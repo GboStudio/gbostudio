@@ -9,4 +9,4 @@ Photo de ciel utilisée dans l’ouverture du plafond (`origin-room-look.js`).
 - Licence : CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
 - Fichiers : JPEG équirectangulaire dérivé du JPG tonemappé Poly Haven, 2048×1024 (bureau) et 1024×512 (mobile). Les canaux sont plafonnés sous 255 pour qu’aucun pixel du fichier ne soit brûlé. La longitude retenue montre la rive de gros cumulus, à l’écart du disque solaire.
 
-Ordinateur et téléphone affichent cette photo. Le téléphone charge le JPEG 1024×512, l’ordinateur le 2048×1024. Les cartes de volume restent dans la scène (un seul appel, hors du miroir) mais aucun fragment n’est dessiné : elles faisaient une tache. Le cumulus visible est celui de la photo. Aucun fichier payant.
+Ordinateur et téléphone affichent cette photo, tous deux en JPEG 2048×1024. Les cartes de volume restent dans la scène (un seul appel, hors du miroir) mais aucun fragment n’est dessiné : elles faisaient une tache. Le cumulus visible est celui de la photo. Aucun fichier payant.

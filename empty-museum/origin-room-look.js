@@ -272,7 +272,7 @@ export function createOriginMaterials({mobile}) {
     lift: 1.08,
     roughMix: 0.4,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 0.5 : 0,
+    mobileWarm: mobile ? 0.65 : 0,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
@@ -395,7 +395,7 @@ function adoptMarble(mat, source, trackMarble) {
 function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length}) {
   const overlay = document.getElementById("walkOverlay");
   const loader = new GLTFLoader();
-  loader.load("./assets/kit/origin-partitions.glb?v=20261128j23", gltf => {
+  loader.load("./assets/kit/origin-partitions.glb?v=20261128j23b", gltf => {
     const named = {};
     gltf.scene.traverse(obj => {
       if (obj.isMesh) named[obj.name] = obj;

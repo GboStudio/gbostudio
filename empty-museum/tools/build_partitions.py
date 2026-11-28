@@ -145,8 +145,8 @@ def paint_relief(obj):
             ahead = side * (other.y - co.y)
             if ahead < 0.05 or ahead > 0.22:
                 continue
-            if abs(other.x - co.x) < 0.10 and abs(other.z - co.z) < 0.08:
-                shade[i] = min(shade[i], 0.62)
+            if abs(other.x - co.x) < 0.06 and abs(other.z - co.z) < 0.045:
+                shade[i] = min(shade[i], 0.78)
                 break
         if abs(co.y) > THICK + 0.08:
             shade[i] = min(1.0, shade[i] + 0.08)
