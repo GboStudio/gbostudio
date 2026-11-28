@@ -416,7 +416,7 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
         inst.setMatrixAt(index, dummy.matrix);
       });
       inst.instanceMatrix.needsUpdate = true;
-      inst.castShadow = !mobile;
+      inst.castShadow = false;
       inst.receiveShadow = true;
       inst.frustumCulled = false;
       inst.name = mesh.name;
