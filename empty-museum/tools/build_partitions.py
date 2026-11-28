@@ -84,21 +84,26 @@ def union_boxes(name, boxes, material):
 
 
 def wall_boxes(x0, x1):
-    trim = 0.22
-    jamb = 0.34
+    # Plinth 28 cm, proud 18 cm. Cornice proud 18 cm. Door frame in two steps.
+    trim = 0.28
     boxes = [
         (-HALF, x0, -THICK, THICK, 0.0, HEIGHT),
         (x1, HALF, -THICK, THICK, 0.0, HEIGHT),
         (x0, x1, -THICK, THICK, LINTEL, HEIGHT),
-        (-HALF, x0, -0.40, 0.40, 0.0, 0.42),
-        (x1, HALF, -0.40, 0.40, 0.0, 0.42),
-        (x0 - trim, x0, -jamb, jamb, 0.0, LINTEL),
-        (x1, x1 + trim, -jamb, jamb, 0.0, LINTEL),
-        (x0 - trim, x1 + trim, -jamb, jamb, LINTEL, LINTEL + trim),
-        (-HALF, x0 - trim, -0.32, 0.32, 2.42, 2.56),
-        (x1 + trim, HALF, -0.32, 0.32, 2.42, 2.56),
-        (-HALF, HALF, -0.46, 0.46, 6.02, 6.32),
-        (-HALF, HALF, -0.34, 0.34, 6.26, 6.40),
+        (-HALF, x0, -0.43, 0.43, 0.0, 0.20),
+        (x1, HALF, -0.43, 0.43, 0.0, 0.20),
+        (-HALF, x0, -0.36, 0.36, 0.20, 0.28),
+        (x1, HALF, -0.36, 0.36, 0.20, 0.28),
+        (x0 - trim, x0, -0.42, 0.42, 0.0, LINTEL),
+        (x1, x1 + trim, -0.42, 0.42, 0.0, LINTEL),
+        (x0 - trim + 0.08, x0 - 0.02, -0.34, 0.34, 0.28, LINTEL),
+        (x1 + 0.02, x1 + trim - 0.08, -0.34, 0.34, 0.28, LINTEL),
+        (x0 - trim, x1 + trim, -0.42, 0.42, LINTEL, LINTEL + 0.16),
+        (x0 - trim + 0.06, x1 + trim - 0.06, -0.33, 0.33, LINTEL + 0.16, LINTEL + 0.28),
+        (-HALF, x0 - trim, -0.38, 0.38, 2.32, 2.48),
+        (x1 + trim, HALF, -0.38, 0.38, 2.32, 2.48),
+        (-HALF, HALF, -0.43, 0.43, 5.92, 6.18),
+        (-HALF, HALF, -0.35, 0.35, 6.18, 6.40),
     ]
     return boxes
 
@@ -126,6 +131,32 @@ def coffer_boxes():
     return boxes
 
 
+def paint_relief(obj):
+    """Darken the crease under each proud moulding so the step reads at a distance."""
+    mesh = obj.data
+    attr = mesh.color_attributes.new(name="Relief", type="BYTE_COLOR", domain="CORNER")
+    mesh.color_attributes.active = attr
+    mesh.color_attributes.active_color = attr
+    coords = [v.co.copy() for v in mesh.vertices]
+    shade = [1.0] * len(coords)
+    for i, co in enumerate(coords):
+        side = 1.0 if co.y >= 0.0 else -1.0
+        for other in coords:
+            ahead = side * (other.y - co.y)
+            if ahead < 0.05 or ahead > 0.22:
+                continue
+            if abs(other.x - co.x) < 0.10 and abs(other.z - co.z) < 0.08:
+                shade[i] = min(shade[i], 0.62)
+                break
+        if abs(co.y) > THICK + 0.08:
+            shade[i] = min(1.0, shade[i] + 0.08)
+    for poly in mesh.polygons:
+        for loop_index in poly.loop_indices:
+            vi = mesh.loops[loop_index].vertex_index
+            s = shade[vi]
+            attr.data[loop_index].color = (s, s * 0.985, s * 0.96, 1.0)
+
+
 def main():
     dest = output_path()
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -137,6 +168,8 @@ def main():
         union_boxes("coffer", coffer_boxes(), material),
     ]
     for obj in pieces:
+        if obj.name.startswith("partition"):
+            paint_relief(obj)
         obj.select_set(True)
         print(f"PIECE {obj.name} verts={len(obj.data.vertices)}", flush=True)
     bpy.context.view_layer.objects.active = pieces[0]
@@ -148,6 +181,7 @@ def main():
         export_yup=True,
         export_texcoords=True,
         export_normals=True,
+        export_colors=True,
         export_materials="EXPORT",
         export_cameras=False,
         export_lights=False,

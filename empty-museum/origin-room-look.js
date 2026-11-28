@@ -22,7 +22,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j22d";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j23";
 
 export const enabled = true;
 
@@ -146,7 +146,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uRoughMix = {value: roughMix};
   shader.uniforms.uFloorEdge = {value: floorEdge};
   shader.vertexShader = shader.vertexShader
-    .replace("#include <common>", "#include <common>\nvarying vec3 vMarbleWp;\nvarying vec3 vMarbleN;")
+    .replace("#include <common>", "#include <common>\nvarying vec3 vMarbleWp;\nvarying vec3 vMarbleN;\nvarying vec3 vRelief;")
     .replace("#include <begin_vertex>", `#include <begin_vertex>
 	vec4 marbleWp = vec4(transformed, 1.0);
 	mat3 marbleN = mat3(1.0);
@@ -155,11 +155,16 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
 		marbleN = mat3(instanceMatrix);
 	#endif
 	vMarbleWp = (modelMatrix * marbleWp).xyz;
-	vMarbleN = normalize(mat3(modelMatrix) * marbleN * objectNormal);`);
+	vMarbleN = normalize(mat3(modelMatrix) * marbleN * objectNormal);
+	vRelief = vec3(1.0);
+	#ifdef USE_COLOR
+		vRelief = color.rgb;
+	#endif`);
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>
 varying vec3 vMarbleWp;
 varying vec3 vMarbleN;
+varying vec3 vRelief;
 uniform float uMarbleLift;
 uniform float uMarbleScale;
 uniform float uRoughMix;
@@ -186,7 +191,7 @@ ${MARBLE_GLSL}`)
 	float da = abs(fract(along / 3.0) - 0.5) * 3.0;
 	float seam = 1.0 - smoothstep(0.003, 0.016, min(dy, da));
 	alb = mix(alb, alb * vec3(0.80, 0.80, 0.78), seam * (1.0 - uFloorEdge));
-	diffuseColor.rgb = alb * uMarbleLift;
+	diffuseColor.rgb = alb * uMarbleLift * vRelief;
 	#ifdef USE_LIGHTMAP
 		float baked = dot(texture2D(lightMap, vLightMapUv).rgb, vec3(0.333));
 		diffuseColor.rgb *= mix(0.78, 1.0, clamp(baked, 0.0, 1.0));
@@ -267,7 +272,7 @@ export function createOriginMaterials({mobile}) {
     lift: 1.08,
     roughMix: 0.4,
     envMapIntensity: 0.16,
-    mobileWarm: 0,
+    mobileWarm: mobile ? 0.5 : 0,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
@@ -277,7 +282,7 @@ export function createOriginMaterials({mobile}) {
     roughMix: 0.04,
     envMapIntensity: mobile ? 0.12 : 0.03,
     floorEdge: true,
-    mobileWarm: 0,
+    mobileWarm: mobile ? 0.15 : 0,
     desktopLook: 1
   });
   floor.polygonOffset = true;
@@ -390,12 +395,13 @@ function adoptMarble(mat, source, trackMarble) {
 function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length}) {
   const overlay = document.getElementById("walkOverlay");
   const loader = new GLTFLoader();
-  loader.load("./assets/kit/origin-partitions.glb?v=20261128j22d", gltf => {
+  loader.load("./assets/kit/origin-partitions.glb?v=20261128j23", gltf => {
     const named = {};
     gltf.scene.traverse(obj => {
       if (obj.isMesh) named[obj.name] = obj;
     });
     const mat = wallMaterial.clone();
+    mat.vertexColors = true;
     mat.customProgramCacheKey = () => wallMaterial.customProgramCacheKey() + "-modelled";
     adoptMarble(mat, wallMaterial, trackMarble);
     const dummy = new THREE.Object3D();
@@ -425,6 +431,13 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
     const coffers = [];
     for (let z = step / 2; z < length - 1; z += step) coffers.push([0, 0, z]);
     if (named.coffer) place(named.coffer, coffers);
+    const graze = new THREE.SpotLight(0xfff1dc, mobile ? 3.2 : 4, 8, 0.55, 0.85, 1.4);
+    graze.position.set(-1.8, 2.5, zs[0] - 2.8);
+    graze.target.position.set(-0.6, 1.4, zs[0]);
+    graze.castShadow = false;
+    graze.name = "origin-partition-graze";
+    scene.add(graze);
+    scene.add(graze.target);
     if (overlay) overlay.dataset.originPartitions = "ready";
   }, undefined, () => {
     if (overlay) overlay.dataset.originPartitions = "fallback";
@@ -473,9 +486,9 @@ function skyMaterial(mobile) {
     fog: false,
     toneMapped: true
   });
-  const size = mobile ? "1k" : "2k";
+  const size = "2k";
   const loader = new THREE.TextureLoader();
-  loader.load("./assets/sky/sunflowers-" + size + ".jpg?v=20261128j22", tex => {
+  loader.load("./assets/sky/sunflowers-" + size + ".jpg?v=20261128j23", tex => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;

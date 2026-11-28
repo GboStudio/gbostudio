@@ -155,7 +155,11 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - L’inscription 3D du portail est cachée sur mobile, le bandeau la porte déjà. L’or des cadres est un peu plus chaud, sans appel de dessin en plus.
 - État : proposé, non fusionné, non déployé.
 
-## Mobile allégé et cloisons modélisées — 28 novembre 2026 (nouvelle PR brouillon, non fusionnée, non déployée)
+## Cloisons lisibles et mobile crème — 28 novembre 2026 (nouvelle PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `ba2f460` (PR #57 fusionnée). Les cloisons ont une plinthe de 28 cm, un encadrement en deux ressauts et une corniche saillante de 18 cm. Une ombre cuite dans les couleurs de sommet marque les creux. Le téléphone vise un blanc crème (luminance 190–210, R−B 12–18) et charge le ciel Sunflowers en 2K. L’ouverture reste libre.
+- État : proposé, non fusionné, non déployé.
+
+## Mobile allégé et cloisons modélisées — 28 novembre 2026 (PR #57, fusionnée dans main `ba2f460`)
 - Partant de `main` `7cc300f` (j21 fusionnée). Le téléphone suit le même rendu que l’ordinateur : ciel Sunflowers, mêmes matériaux, textures 1K, une seule cloison, pas de miroir planaire. Les cloisons et la corniche du plafond viennent de `tools/build_partitions.py` (GLB), marbre Marble019. L’ouverture du ciel est libre : plus de barre blanche en travers. Le plafond plat cuit de l’entrée est masqué. Le filet doré au sol n’est plus posé.
 - État : proposé, non fusionné, non déployé.
 
