@@ -78,14 +78,14 @@ test('the kit replaces stand-ins without moving the colliders, behind the rollba
   const look = read('origin-room-look.js');
   const build = read('origin-room-build.js');
   assert.match(look, /export const enabled = true/);
-  assert.match(look, /marble019-/);
+  assert.match(look, /marble005-/);
   assert.match(look, /mountArchitectureKit/);
   assert.match(build, /origin-kit\.glb/);
   assert.match(build, /removeStandIns/);
   assert.match(build, /EXT_meshopt_compression|MeshoptDecoder/);
   for (const file of ['color', 'normal', 'rough']) {
     for (const size of ['1k', '2k']) {
-      assert.ok(existsSync(new URL(`assets/marble/marble019-${file}-${size}.jpg`, root)));
+      assert.ok(existsSync(new URL(`assets/marble/marble005-${file}-${size}.jpg`, root)));
     }
   }
   assert.equal(existsSync(new URL('assets/marble/marble012-color-2k.jpg', root)), false);

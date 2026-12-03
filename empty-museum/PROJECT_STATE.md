@@ -250,3 +250,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume, après la j26 : le marbre lisait comme du plâtre beige, et les reflets du téléphone étaient des cartes posées dans l’allée. Même branche, par-dessus `bc5ff6a`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
 - Le marbre reprend le dessin de Marble019, en diagonale, fond blanc et veines grises. Les cartes au sol sont retirées. Sur téléphone, la salle (coque, kit, pilastres, tableau du fond, cadres instanciés) est dupliquée sous la dalle, qui est semi-transparente. Pas de second rendu. Le bureau garde le miroir planaire. Une colonne laiteuse tient le centre, du sol à l’ouverture.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j27, pas une preuve de mise en ligne.
+
+## Chantier 3D, j28 — Carrare Marble005, sol poli, halos — 3 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `c4febae`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ». Les cadres crème vides restent.
+- Le marbre chargé est Marble005 (ambientCG, CC0), blanc à veines grises, à grande échelle. Les pilastres utilisent le même marbre. Le sol du bureau mélange ce marbre, des joints discrets et un reflet d’environ 30 à 44 %, un peu flou. Le carré gris de l’emplacement d’allée vide n’est plus dessiné ; l’emplacement reste cliquable. Les halos sont un dégradé chaud le long du cadre, plus une tache additive. La colonne de lumière reste, plus faible en bas.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j28, pas une preuve de mise en ligne.

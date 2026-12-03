@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261128j27g";
+} from "./origin-room-look.js?v=20261128j28c";
 import {
   slideVisitor,
   separateVisitor,
@@ -68,7 +68,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // Warm museum white needs plausible daylight detail, not crushed grey midtones.
   renderer.toneMappingExposure = .91;
-  if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.10 : 1.34;
+  if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.14 : 1.34;
   renderer.shadowMap.enabled = !(mobile && ORIGIN_ROOM_LOOK_ENABLED);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0xf7f6f3,1);
@@ -716,6 +716,19 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   function platform(slot){
     const x=slot.x,z=slot.z;
     if(!slot.piece){
+      if(ORIGIN_ROOM_LOOK_ENABLED){
+        // The aisle square read as a dark patch on the polished floor.
+        // The lot stays clickable, without the inset, the corners or the label.
+        const hit=new THREE.Mesh(
+          new THREE.PlaneGeometry(1.5,1.8),
+          new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide})
+        );
+        hit.position.set(x,.045,z);
+        hit.rotation.x=-Math.PI/2;
+        interactive.add(hit);
+        markInteractive(hit,slot);
+        return;
+      }
       // Empty floor lots are flush inlaid squares, never floating slabs.
       const inset=new THREE.MeshBasicMaterial({
         color:0xb5ad9d,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide

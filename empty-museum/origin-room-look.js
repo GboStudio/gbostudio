@@ -3,7 +3,7 @@
  * Pour retrouver l'ancien rendu calcaire : mettre `enabled` à false.
  * Le reste du musée (parcours, cadres, allée, joysticks, secours 2D) ne change pas.
  *
- * Marbre : Marble019 d'ambientCG (CC0), albédo + normale + rugosité, 2K bureau / 1K mobile.
+ * Marbre : Marble005 d'ambientCG (CC0), albédo + normale + rugosité, 2K bureau / 1K mobile.
  * Kit : pilastre, plinthe, corniche, panneau et banquette (glTF meshopt), mêmes positions.
  * Or : MeshStandardMaterial metalness 1, environnement RoomEnvironment.
  * Sol : miroir planaire sur ordinateur. Sur téléphone, la salle est dupliquée sous un sol semi-transparent, sans second rendu.
@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j27a";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j28b";
 
 export const enabled = true;
 
@@ -127,8 +127,8 @@ vec2 marbleRot(vec2 uv, float a){
 vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
   vec3 b = pow(abs(normalize(n)), vec3(4.0));
   b /= max(b.x + b.y + b.z, 0.0001);
-  float ang = 0.62;
-  vec2 bend = vec2(mNoise(p * 0.015), mNoise(p.zxy * 0.013)) * 0.05;
+  float ang = 0.55;
+  vec2 bend = vec2(mNoise(p * 0.012), mNoise(p.zxy * 0.011)) * 0.035;
   vec2 uX = marbleRot(p.zy * uMarbleScale + bend, ang);
   vec2 uY = marbleRot(p.xz * uMarbleScale + bend.yx, ang);
   vec2 uZ = marbleRot(p.xy * uMarbleScale - bend, ang);
@@ -140,7 +140,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 0.82};
+  shader.uniforms.uMarbleScale = {value: 0.28};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -181,19 +181,21 @@ ${MARBLE_GLSL}`)
       `#include <color_fragment>
 	vec3 alb = marbleTri(uMarbleMap, vMarbleWp, vMarbleN);
 	float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722));
-	float vein = smoothstep(0.90, 0.58, lum);
-	alb = mix(vec3(0.975, 0.968, 0.952), vec3(0.50, 0.515, 0.535), vein * 0.82);
+	alb = mix(alb, vec3(0.955, 0.962, 0.972), 0.22);
+	float vein = smoothstep(0.74, 0.46, lum);
+	alb = mix(alb, alb * vec3(0.80, 0.82, 0.84), vein * 0.22);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.030);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
-	float along = abs(vMarbleN.x) > abs(vMarbleN.z) ? vMarbleWp.z : vMarbleWp.x;
-	float dy = abs(fract(vMarbleWp.y / 1.5) - 0.5) * 1.5;
-	float da = abs(fract(along / 3.0) - 0.5) * 3.0;
-	float seam = 1.0 - smoothstep(0.003, 0.016, min(dy, da));
-	alb = mix(alb, alb * vec3(0.97, 0.97, 0.96), seam * 0.15 * (1.0 - uFloorEdge));
+	if (uFloorEdge > 0.5) {
+		float jx = abs(fract(vMarbleWp.x / 2.6) - 0.5);
+		float jz = abs(fract(vMarbleWp.z / 2.6) - 0.5);
+		float joint = 1.0 - smoothstep(0.004, 0.02, min(jx, jz));
+		alb = mix(alb, alb * vec3(0.90, 0.91, 0.92), joint * 0.55);
+	}
 	diffuseColor.rgb = alb * uMarbleLift * vRelief;
 	#ifdef USE_LIGHTMAP
 		float baked = dot(texture2D(lightMap, vLightMapUv).rgb, vec3(0.333));
-		diffuseColor.rgb *= mix(0.78, 1.0, clamp(baked, 0.0, 1.0));
+		diffuseColor.rgb *= mix(0.94, 1.0, clamp(baked, 0.0, 1.0));
 	#endif
 	if (vMarbleN.y < -0.4) {
 		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.97, 0.95), 0.72);
@@ -224,7 +226,7 @@ ${MARBLE_GLSL}`)
       "#include <normal_fragment_begin>",
       `#include <normal_fragment_begin>
 	vec3 scannedN = marbleTri(uMarbleNor, vMarbleWp, vMarbleN) * 2.0 - 1.0;
-	normal = normalize(normal + vec3(scannedN.x, scannedN.y, 0.0) * 0.42);`
+	normal = normalize(normal + vec3(scannedN.x, scannedN.y, 0.0) * 0.14);`
     );
   return shader;
 }
@@ -270,16 +272,16 @@ export function createOriginMaterials({mobile}) {
     roughness: 0.46,
     metalness: 0,
     lift: mobile ? 1.06 : 1.12,
-    roughMix: 0.4,
+    roughMix: 0.12,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 2.0 : 1.55,
+    mobileWarm: mobile ? 2.45 : 4.6,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
-    roughness: mobile ? 0.22 : 0.45,
+    roughness: mobile ? 0.16 : 0.18,
     metalness: 0,
-    lift: 1.02,
-    roughMix: 0.04,
+    lift: 1.04,
+    roughMix: 0.08,
     envMapIntensity: mobile ? 0.9 : 0.08,
     floorEdge: true,
     mobileWarm: mobile ? 0.15 : 0,
@@ -290,7 +292,7 @@ export function createOriginMaterials({mobile}) {
   floor.polygonOffsetUnits = 1;
   const tracked = [wall, floor];
   const size = mobile ? "1k" : "2k";
-  const stem = "./assets/marble/marble019-";
+  const stem = "./assets/marble/marble005-";
   Promise.all([
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
@@ -481,8 +483,8 @@ function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height,
   const colors = [];
   const position = geo.attributes.position;
   for (let i = 0; i < position.count; i++) {
-    const shade = position.getZ(i) < -0.49 ? 0.58 : 1.0;
-    colors.push(shade, shade * 0.985, shade * 0.96);
+    const shade = position.getZ(i) < -0.49 ? 0.94 : 1.0;
+    colors.push(shade, shade, shade);
   }
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   const mat = wallMaterial.clone();
@@ -519,7 +521,7 @@ function mirrorable(obj) {
   return false;
 }
 
-function placeMobileRoomMirror({THREE, scene, floorMesh, trackMarble}) {
+function placeMobileRoomMirror({THREE, scene, floorMesh, floorMaterial, trackMarble}) {
   // The room, flipped under the floor slab. Same materials, no second render,
   // and no pictures lying in the aisle. The slab stays half clear so the
   // flipped room reads as one continuous mirror.
@@ -560,11 +562,11 @@ function placeMobileRoomMirror({THREE, scene, floorMesh, trackMarble}) {
   setTimeout(refresh, 1800);
   setTimeout(refresh, 3200);
   const shellFloor = scene.getObjectByName("origin-shell-floor");
-  if (shellFloor) {
-    const mat = shellFloor.material.clone();
-    adoptMarble(mat, shellFloor.material, trackMarble);
+  if (shellFloor && floorMaterial) {
+    const mat = floorMaterial.clone();
+    adoptMarble(mat, floorMaterial, trackMarble);
     mat.transparent = true;
-    mat.opacity = 0.4;
+    mat.opacity = 0.62;
     mat.depthWrite = false;
     shellFloor.material = mat;
     shellFloor.renderOrder = 2;
@@ -659,9 +661,14 @@ const reflectorShader = {
     }
     void main() {
       #include <logdepthbuf_fragment>
-      vec4 base = texture2DProj(tDiffuse, vUv);
-      float fade = smoothstep(26.0, 1.4, vDist);
-      float mirror = 0.72 * fade;
+      vec4 base = (
+        texture2DProj(tDiffuse, vUv) +
+        texture2DProj(tDiffuse, vUv + vec4(0.012, 0.0, 0.0, 0.0)) +
+        texture2DProj(tDiffuse, vUv + vec4(-0.012, 0.006, 0.0, 0.0)) +
+        texture2DProj(tDiffuse, vUv + vec4(0.0, -0.008, 0.0, 0.0))
+      ) * 0.25;
+      float grazing = smoothstep(16.0, 2.2, vDist);
+      float mirror = mix(0.30, 0.44, grazing);
       gl_FragColor = vec4(base.rgb, mirror);
     }`
 };
@@ -826,7 +833,7 @@ export function installOriginRoomLook({
     floorMesh.receiveShadow = true;
   }
   if (mobile) {
-    const mirror = placeMobileRoomMirror({THREE, scene, floorMesh, trackMarble});
+    const mirror = placeMobileRoomMirror({THREE, scene, floorMesh, floorMaterial, trackMarble});
     roomMirror.refresh = mirror.refresh;
     mirror.refresh();
   }
@@ -884,11 +891,11 @@ export function installOriginRoomLook({
       varying vec2 vUv;
       varying vec3 vWorld;
       void main() {
-        if (abs(vWorld.x) > 0.72) discard;
-        float across = 1.0 - smoothstep(0.05, 0.5, abs(vUv.x - 0.5));
-        float reach = smoothstep(0.0, 0.2, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y));
-        float alpha = across * across * (0.08 + 0.09 * reach);
-        gl_FragColor = vec4(1.0, 0.985, 0.96, alpha);
+        float halfW = mix(0.62, 0.34, vUv.y);
+        float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
+        if (abs(vWorld.x) > mix(1.35, 0.7, vUv.y)) discard;
+        float alpha = across * across * mix(0.016, 0.034, smoothstep(0.2, 0.9, vUv.y));
+        gl_FragColor = vec4(0.97, 0.975, 0.97, alpha);
       }
     `
   }), 11);
@@ -896,7 +903,7 @@ export function installOriginRoomLook({
   [7.2].forEach((z, index) => {
     card.position.set(0, 3.7, z);
     card.rotation.set(0, 0, 0);
-    card.scale.set(1.35, 7.3, 1);
+    card.scale.set(2.4, 7.3, 1);
     card.updateMatrix();
     shaft.setMatrixAt(index, card.matrix);
   });
@@ -919,8 +926,8 @@ export function installOriginRoomLook({
   if (!mobile && floorMesh) {
     const mirror = new Reflector(new THREE.PlaneGeometry(half * 2 + 0.3, length - 0.2), {
       clipBias: 0.003,
-      textureWidth: 512,
-      textureHeight: 256,
+      textureWidth: 320,
+      textureHeight: 160,
       color: 0xf3eee6,
       multisample: 0,
       shader: reflectorShader

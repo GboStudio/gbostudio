@@ -265,23 +265,33 @@ export function placeWarmHalos({THREE, interactive}) {
   }
   if (!nodes.length) return null;
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 64;
+  canvas.height = 256;
   const ctx = canvas.getContext("2d");
-  const glow = ctx.createRadialGradient(64, 58, 6, 64, 64, 64);
-  glow.addColorStop(0, "rgba(255, 214, 160, 0.72)");
-  glow.addColorStop(0.45, "rgba(255, 186, 120, 0.28)");
-  glow.addColorStop(1, "rgba(255, 186, 120, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 128, 128);
+  const img = ctx.createImageData(64, 256);
+  for (let y = 0; y < 256; y++) {
+    const down = y / 255;
+    const vertical = Math.pow(1 - down, 1.35);
+    for (let x = 0; x < 64; x++) {
+      const side = Math.abs(x / 63 - 0.5) * 2;
+      const cone = Math.max(0, 1 - side * (0.55 + down * 0.9));
+      const alpha = Math.round(vertical * cone * 78);
+      const i = (y * 64 + x) * 4;
+      img.data[i] = 255;
+      img.data[i + 1] = 232;
+      img.data[i + 2] = 204;
+      img.data[i + 3] = alpha;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshBasicMaterial({
     map: tex,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false
+    blending: THREE.NormalBlending,
+    toneMapped: true
   });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, nodes.length);
   mesh.name = "origin-warm-halos";
@@ -293,9 +303,9 @@ export function placeWarmHalos({THREE, interactive}) {
     node.updateWorldMatrix(true, false);
     const w = node.userData.w;
     const h = node.userData.h;
-    local.position.set(0, h * 0.92, 0.03);
+    local.position.set(0, h * 0.02, 0.045);
     local.rotation.set(0, 0, 0);
-    local.scale.set(Math.max(0.7, w * 1.15), Math.max(0.34, h * 0.48), 1);
+    local.scale.set(Math.max(0.5, w * 0.86), Math.max(0.9, h * 1.05), 1);
     local.updateMatrix();
     dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
     dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
