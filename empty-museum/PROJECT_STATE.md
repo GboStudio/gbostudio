@@ -156,7 +156,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé, non fusionné, non déployé.
 
 ## Vers la 4K — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
-- Les caissons sombres le long de l’ouverture ne sont plus posés : leurs faces vers le bas lisaient comme des barres noires. Le ciel Sunflowers et l’ouverture dégagée restent.
+- Les caissons sombres le long de l’ouverture ne sont plus posés : leurs faces vers le bas lisaient comme des barres noires. Les cloisons ont une plinthe de 30 cm et une corniche saillante de 19 cm, avec un trait d’ombre cuit sous chaque moulure. Le téléphone vise R−B 15–18 et une luminance 195–205. Le ciel Sunflowers 2K et l’ouverture dégagée restent.
 - État : proposé, non fusionné, non déployé.
 
 ## Cloisons lisibles et mobile crème — 28 novembre 2026 (nouvelle PR brouillon, non fusionnée, non déployée)

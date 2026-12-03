@@ -272,7 +272,7 @@ export function createOriginMaterials({mobile}) {
     lift: 1.08,
     roughMix: 0.4,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 0.65 : 0,
+    mobileWarm: mobile ? 1.05 : 0.2,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
@@ -395,7 +395,7 @@ function adoptMarble(mat, source, trackMarble) {
 function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length}) {
   const overlay = document.getElementById("walkOverlay");
   const loader = new GLTFLoader();
-  loader.load("./assets/kit/origin-partitions.glb?v=20261128j24a", gltf => {
+  loader.load("./assets/kit/origin-partitions.glb?v=20261128j24b", gltf => {
     const named = {};
     gltf.scene.traverse(obj => {
       if (obj.isMesh) named[obj.name] = obj;
@@ -427,8 +427,8 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
     if (!mobile && named["partition-center"]) {
       place(named["partition-center"], zs.slice(1).map(z => [0, 0, z]));
     }
-    const graze = new THREE.SpotLight(0xfff1dc, mobile ? 3.2 : 4, 8, 0.55, 0.85, 1.4);
-    graze.position.set(-1.8, 2.5, zs[0] - 2.8);
+    const graze = new THREE.SpotLight(0xfff0d4, mobile ? 5 : 6.5, 10, 0.7, 0.7, 1.2);
+    graze.position.set(-3.1, 3.4, zs[0] - 1.4);
     graze.target.position.set(-0.6, 1.4, zs[0]);
     graze.castShadow = false;
     graze.name = "origin-partition-graze";
@@ -543,7 +543,7 @@ const reflectorShader = {
       #include <logdepthbuf_fragment>
       vec4 base = texture2DProj(tDiffuse, vUv);
       float fade = smoothstep(26.0, 1.4, vDist);
-      float mirror = 0.36 * fade;
+      float mirror = 0.48 * fade;
       gl_FragColor = vec4(base.rgb, mirror);
     }`
 };

@@ -84,77 +84,49 @@ def union_boxes(name, boxes, material):
 
 
 def wall_boxes(x0, x1):
-    # Plinth 28 cm, proud 18 cm. Cornice proud 18 cm. Door frame in two steps.
-    trim = 0.28
+    # Plinth 30 cm, proud 19 cm. Cornice proud 19 cm, tall enough to read down the hall.
+    trim = 0.32
     boxes = [
         (-HALF, x0, -THICK, THICK, 0.0, HEIGHT),
         (x1, HALF, -THICK, THICK, 0.0, HEIGHT),
         (x0, x1, -THICK, THICK, LINTEL, HEIGHT),
-        (-HALF, x0, -0.43, 0.43, 0.0, 0.20),
-        (x1, HALF, -0.43, 0.43, 0.0, 0.20),
-        (-HALF, x0, -0.36, 0.36, 0.20, 0.28),
-        (x1, HALF, -0.36, 0.36, 0.20, 0.28),
-        (x0 - trim, x0, -0.42, 0.42, 0.0, LINTEL),
-        (x1, x1 + trim, -0.42, 0.42, 0.0, LINTEL),
-        (x0 - trim + 0.08, x0 - 0.02, -0.34, 0.34, 0.28, LINTEL),
-        (x1 + 0.02, x1 + trim - 0.08, -0.34, 0.34, 0.28, LINTEL),
-        (x0 - trim, x1 + trim, -0.42, 0.42, LINTEL, LINTEL + 0.16),
-        (x0 - trim + 0.06, x1 + trim - 0.06, -0.33, 0.33, LINTEL + 0.16, LINTEL + 0.28),
-        (-HALF, x0 - trim, -0.38, 0.38, 2.32, 2.48),
-        (x1 + trim, HALF, -0.38, 0.38, 2.32, 2.48),
-        (-HALF, HALF, -0.43, 0.43, 5.92, 6.18),
-        (-HALF, HALF, -0.35, 0.35, 6.18, 6.40),
+        (-HALF, x0, -0.44, 0.44, 0.0, 0.22),
+        (x1, HALF, -0.44, 0.44, 0.0, 0.22),
+        (-HALF, x0, -0.37, 0.37, 0.22, 0.30),
+        (x1, HALF, -0.37, 0.37, 0.22, 0.30),
+        (x0 - trim, x0, -0.44, 0.44, 0.0, LINTEL),
+        (x1, x1 + trim, -0.44, 0.44, 0.0, LINTEL),
+        (x0 - trim + 0.08, x0 - 0.02, -0.36, 0.36, 0.30, LINTEL),
+        (x1 + 0.02, x1 + trim - 0.08, -0.36, 0.36, 0.30, LINTEL),
+        (x0 - trim, x1 + trim, -0.44, 0.44, LINTEL, LINTEL + 0.18),
+        (x0 - trim + 0.07, x1 + trim - 0.07, -0.35, 0.35, LINTEL + 0.18, LINTEL + 0.32),
+        (-HALF, x0 - trim, -0.40, 0.40, 2.22, 2.42),
+        (x1 + trim, HALF, -0.40, 0.40, 2.22, 2.42),
+        (-HALF, HALF, -0.44, 0.44, 5.70, 6.16),
+        (-HALF, HALF, -0.36, 0.36, 6.16, 6.40),
     ]
     return boxes
 
 
-def coffer_boxes():
-    """Cornice on the opening edge, coffers only toward the wall.
-
-    Nothing crosses the sky. The fascia is a tall marble face, not a flat bar.
-    """
-    boxes = []
-    y0, y1 = -1.75, 1.75
-    for sign in (-1, 1):
-        lip = sign * 2.50
-        outer = sign * HALF
-        def span(a, b):
-            return tuple(sorted((a, b)))
-        # Vertical fascia against the sky, then two moulding steps.
-        boxes.append((*span(lip, lip + sign * 0.14), y0, y1, 5.92, 6.28))
-        boxes.append((*span(lip + sign * 0.08, lip + sign * 0.32), y0, y1, 6.16, 6.32))
-        boxes.append((*span(lip + sign * 0.24, lip + sign * 0.58), y0, y1, 6.26, 6.40))
-        field = span(lip + sign * 0.58, outer)
-        boxes.append((*field, y0, y1, 6.24, 6.40))
-        for y in (-1.62, 0.02, 1.58):
-            boxes.append((*field, y, y + 0.18, 6.08, 6.40))
-    return boxes
-
-
 def paint_relief(obj):
-    """Darken the crease under each proud moulding so the step reads at a distance."""
+    """Paint a dark contact line on the wall face under each moulding.
+
+    The middle of the wall stays at full brightness so the cream reading holds.
+    """
     mesh = obj.data
     attr = mesh.color_attributes.new(name="Relief", type="BYTE_COLOR", domain="CORNER")
     mesh.color_attributes.active = attr
     mesh.color_attributes.active_color = attr
-    coords = [v.co.copy() for v in mesh.vertices]
-    shade = [1.0] * len(coords)
-    for i, co in enumerate(coords):
-        side = 1.0 if co.y >= 0.0 else -1.0
-        for other in coords:
-            ahead = side * (other.y - co.y)
-            if ahead < 0.05 or ahead > 0.22:
-                continue
-            if abs(other.x - co.x) < 0.06 and abs(other.z - co.z) < 0.045:
-                shade[i] = min(shade[i], 0.78)
-                break
-        if abs(co.y) > THICK + 0.08:
-            shade[i] = min(1.0, shade[i] + 0.08)
+    bands = ((0.28, 0.38), (2.40, 2.52), (5.58, 5.72))
     for poly in mesh.polygons:
         for loop_index in poly.loop_indices:
-            vi = mesh.loops[loop_index].vertex_index
-            s = shade[vi]
-            attr.data[loop_index].color = (s, s * 0.985, s * 0.96, 1.0)
+            co = mesh.vertices[mesh.loops[loop_index].vertex_index].co
+            shade = 1.0
+            if any(z0 <= co.z <= z1 for z0, z1 in bands):
+                shade = 0.42
+            elif co.z <= 0.30 and abs(co.y) > THICK + 0.04:
+                shade = 0.84
+            attr.data[loop_index].color = (shade, shade * 0.99, shade * 0.97, 1.0)
 
 
 def main():
@@ -165,7 +137,6 @@ def main():
     pieces = [
         union_boxes("partition-side", wall_boxes(1.55, 3.65), material),
         union_boxes("partition-center", wall_boxes(-1.1, 1.1), material),
-        union_boxes("coffer", coffer_boxes(), material),
     ]
     for obj in pieces:
         if obj.name.startswith("partition"):
