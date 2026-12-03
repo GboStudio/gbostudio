@@ -140,7 +140,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 0.38};
+  shader.uniforms.uMarbleScale = {value: 0.62};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -186,7 +186,7 @@ ${MARBLE_GLSL}`)
 	alb = mix(alb, warm, 0.04);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.032);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
-	alb = mix(alb, alb * vec3(0.88, 0.89, 0.90), vein * 0.10);
+	alb = mix(alb, alb * vec3(0.92, 0.925, 0.93), vein * 0.06);
 	float along = abs(vMarbleN.x) > abs(vMarbleN.z) ? vMarbleWp.z : vMarbleWp.x;
 	float dy = abs(fract(vMarbleWp.y / 1.5) - 0.5) * 1.5;
 	float da = abs(fract(along / 3.0) - 0.5) * 3.0;
@@ -210,10 +210,10 @@ ${MARBLE_GLSL}`)
 			: 1.0 - smoothstep(2.05, 4.5, abs(vMarbleWp.x));
 		vec3 bounce = uDesktopLook > 0.5 ? vec3(1.0, 0.96, 0.90) : vec3(0.94, 0.97, 1.0);
 		float gain = uDesktopLook > 0.5 ? (0.22 + 0.18 * opening) : (0.55 + 1.25 * opening);
-		totalEmissiveRadiance += bounce * gain;
+		totalEmissiveRadiance += bounce * gain * 1.8;
 	}
-	if (vMarbleWp.y > 4.6 && abs(vMarbleN.y) < 0.5) {
-		totalEmissiveRadiance += vec3(0.98, 0.96, 0.92) * 0.16;
+	if (vMarbleWp.y > 4.2 && abs(vMarbleN.y) < 0.55) {
+		totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * 0.28;
 	}`
     )
     .replace(
@@ -509,6 +509,36 @@ function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height,
   scene.add(mesh);
 }
 
+function placeCheapFloorMirror({THREE, interactive}) {
+  // A few real frame copies on the floor. No second scene render, so the
+  // mobile draw-call budget stays under 200. Not a gold stripe.
+  const nodes = [];
+  for (const child of interactive.children) {
+    if (!child.userData?.wallFrame || !child.userData.w) continue;
+    if (child.position.z > 26) continue;
+    nodes.push(child);
+  }
+  const group = new THREE.Group();
+  group.name = "origin-cheap-floor-mirror";
+  nodes.slice(0, 8).forEach(node => {
+    const copy = node.clone(true);
+    copy.traverse(obj => {
+      if (!obj.isMesh || !obj.material) return;
+      const source = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      const mat = source.clone();
+      mat.transparent = true;
+      mat.opacity = 0.42;
+      mat.depthWrite = false;
+      obj.material = mat;
+    });
+    copy.position.y = 0.02;
+    copy.scale.y = Math.max(0.08, node.scale.y * 0.22);
+    copy.rotation.x = 0;
+    group.add(copy);
+  });
+  if (group.children.length) interactive.add(group);
+}
+
 function skyMaterial(mobile) {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -530,9 +560,9 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.98, 0.985, 0.99), 0.62);
-        col = mix(col, vec3(max(l, 0.82)), 0.28);
-        col = min(col, vec3(0.97));
+        vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.78);
+        col = mix(col, vec3(max(l, 0.9)), 0.2);
+        col = min(col, vec3(0.985));
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -742,7 +772,7 @@ export function installOriginRoomLook({
 
   buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile});
   placeWarmHalos({THREE, interactive});
-  // No floor reflection cards: they read as a gold line. The desktop mirror stays.
+  if (mobile) placeCheapFloorMirror({THREE, interactive});
   const overlay = document.getElementById("walkOverlay");
   if (overlay) overlay.dataset.originKit = "loading";
   mountArchitectureKit({
@@ -817,8 +847,8 @@ export function installOriginRoomLook({
         if (abs(vWorld.x) > 1.15) discard;
         float across = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
         float along = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
-        float alpha = across * across * along * along * 0.16;
-        gl_FragColor = vec4(0.98, 0.98, 0.97, alpha);
+        float alpha = across * across * along * along * 0.22;
+        gl_FragColor = vec4(1.0, 0.995, 0.98, alpha);
       }
     `
   }), 11);
