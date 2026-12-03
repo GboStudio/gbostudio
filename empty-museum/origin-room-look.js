@@ -6,7 +6,7 @@
  * Marbre : Marble019 d'ambientCG (CC0), albédo + normale + rugosité, 2K bureau / 1K mobile.
  * Kit : pilastre, plinthe, corniche, panneau et banquette (glTF meshopt), mêmes positions.
  * Or : MeshStandardMaterial metalness 1, environnement RoomEnvironment.
- * Sol : miroir planaire sur ordinateur. Sur téléphone, huit cadres proches sont posés sur le sol, sans second rendu.
+ * Sol : miroir planaire sur ordinateur. Sur téléphone, la salle est dupliquée sous un sol semi-transparent, sans second rendu.
  * Ciel : Sunflowers Pure Sky (CC0) sur ordinateur et sur téléphone.
  */
 import * as THREE from "three";
@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j25";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j27a";
 
 export const enabled = true;
 
@@ -127,11 +127,11 @@ vec2 marbleRot(vec2 uv, float a){
 vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
   vec3 b = pow(abs(normalize(n)), vec3(4.0));
   b /= max(b.x + b.y + b.z, 0.0001);
-  float ang = (mNoise(p * 0.028) - 0.5) * 0.7;
-  vec2 bend = vec2(mNoise(p * 0.05), mNoise(p.zxy * 0.046)) * 0.32;
+  float ang = 0.62;
+  vec2 bend = vec2(mNoise(p * 0.015), mNoise(p.zxy * 0.013)) * 0.05;
   vec2 uX = marbleRot(p.zy * uMarbleScale + bend, ang);
-  vec2 uY = marbleRot(p.xz * uMarbleScale + bend.yx, ang * 0.6);
-  vec2 uZ = marbleRot(p.xy * uMarbleScale - bend, -ang * 0.45);
+  vec2 uY = marbleRot(p.xz * uMarbleScale + bend.yx, ang);
+  vec2 uZ = marbleRot(p.xy * uMarbleScale - bend, ang);
   return texture2D(tex, uX).rgb * b.x + texture2D(tex, uY).rgb * b.y + texture2D(tex, uZ).rgb * b.z;
 }
 `;
@@ -140,7 +140,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 2.05};
+  shader.uniforms.uMarbleScale = {value: 0.82};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -181,11 +181,9 @@ ${MARBLE_GLSL}`)
       `#include <color_fragment>
 	vec3 alb = marbleTri(uMarbleMap, vMarbleWp, vMarbleN);
 	float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722));
-	vec3 warm = vec3(0.965, 0.945, 0.915);
-	float vein = smoothstep(0.88, 0.62, lum);
-	alb = mix(alb, warm, 0.18);
-	alb = mix(alb, vec3(0.74, 0.73, 0.71), vein * 0.20);
-	alb.r = min(1.0, alb.r + uMobileWarm * 0.032);
+	float vein = smoothstep(0.90, 0.58, lum);
+	alb = mix(vec3(0.975, 0.968, 0.952), vec3(0.50, 0.515, 0.535), vein * 0.82);
+	alb.r = min(1.0, alb.r + uMobileWarm * 0.030);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
 	float along = abs(vMarbleN.x) > abs(vMarbleN.z) ? vMarbleWp.z : vMarbleWp.x;
 	float dy = abs(fract(vMarbleWp.y / 1.5) - 0.5) * 1.5;
@@ -271,10 +269,10 @@ export function createOriginMaterials({mobile}) {
   const wall = marbleMaterial(maps, {
     roughness: 0.46,
     metalness: 0,
-    lift: mobile ? 1.14 : 1.24,
+    lift: mobile ? 1.06 : 1.12,
     roughMix: 0.4,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 2.45 : 0.7,
+    mobileWarm: mobile ? 2.0 : 1.55,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
@@ -465,49 +463,10 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
     art.rotation.y = Math.PI;
     art.name = "origin-enfilade-art";
     scene.add(art);
-    const refMat = mobile ? new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-      toneMapped: true,
-      side: THREE.DoubleSide
-    }) : null;
-    if (refMat) {
-      // From the entrance, the floor mirror of this painting lands several
-      // metres in front of the wall. A second scene render is not used.
-      const length = 3.05;
-      const ref = new THREE.Mesh(new THREE.PlaneGeometry(frame.w * 1.05, length), refMat);
-      ref.rotation.x = -Math.PI / 2;
-      ref.position.set(frame.x, 0.18, frame.z - 7.35);
-      ref.renderOrder = 3;
-      ref.name = "origin-cheap-floor-mirror";
-      scene.add(ref);
-      const rim = new THREE.Mesh(
-        new THREE.PlaneGeometry(frame.w + 0.16, length + 0.12),
-        new THREE.MeshBasicMaterial({
-          color: 0xd7b15a,
-          transparent: true,
-          opacity: 0.7,
-          depthWrite: false,
-          toneMapped: true,
-          side: THREE.DoubleSide
-        })
-      );
-      rim.rotation.x = -Math.PI / 2;
-      rim.position.set(frame.x, 0.17, frame.z - 7.35);
-      rim.renderOrder = 2;
-      rim.name = "origin-cheap-floor-mirror";
-      scene.add(rim);
-    }
     paintingLoader.load(paintingUrl(paintings[frameIndex], mobile), tex => {
       preparePainting(tex, mobile);
       mat.map = tex;
       mat.needsUpdate = true;
-      if (refMat) {
-        refMat.map = tex;
-        refMat.needsUpdate = true;
-      }
     });
   });
   lips.instanceMatrix.needsUpdate = true;
@@ -548,44 +507,70 @@ function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height,
   scene.add(mesh);
 }
 
-function placeCheapFloorMirror({THREE, interactive}) {
-  // Eight nearby frames, laid face-up on the floor. No second scene render,
-  // so the mobile draw-call budget stays under 200. Not a gold stripe.
-  const nodes = [];
-  for (const child of interactive.children) {
-    if (!child.userData?.wallFrame || !child.userData.w) continue;
-    if (child.position.z > 22) continue;
-    nodes.push(child);
-  }
-  nodes.sort((a, b) => a.position.z - b.position.z);
-  const group = new THREE.Group();
-  group.name = "origin-cheap-floor-mirror";
-  nodes.slice(0, 8).forEach(node => {
-    const copy = node.clone(true);
-    copy.traverse(obj => {
-      if (!obj.isMesh || !obj.material) return;
-      const source = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-      if (source.transparent) {
-        obj.visible = false;
-        return;
-      }
-      const mat = source.clone();
-      mat.transparent = true;
-      mat.opacity = 0.55;
-      mat.depthWrite = false;
-      mat.side = THREE.DoubleSide;
-      obj.material = mat;
-      obj.renderOrder = 2;
+function mirrorable(obj) {
+  if (!obj.visible || obj.userData?.mirrorCopy) return false;
+  const name = obj.name || "";
+  const parent = obj.parent?.name || "";
+  if (name === "origin-stone-shell" || name === "origin-depth-piers") return true;
+  if (name === "origin-enfilade-art" || name === "origin-enfilade-frame") return true;
+  if (name === "origin-hall-display") return true;
+  if (name.startsWith("origin-kit-")) return true;
+  if (parent === "origin-ornate-frames" || parent === "origin-frame-instances") return obj.isInstancedMesh;
+  return false;
+}
+
+function placeMobileRoomMirror({THREE, scene, floorMesh, trackMarble}) {
+  // The room, flipped under the floor slab. Same materials, no second render,
+  // and no pictures lying in the aisle. The slab stays half clear so the
+  // flipped room reads as one continuous mirror.
+  const seen = new Set();
+  const root = new THREE.Group();
+  root.name = "origin-room-mirror";
+  scene.add(root);
+  const plane = 0.08;
+  root.position.y = plane * 2;
+  root.scale.y = -1;
+  const refresh = () => {
+    scene.updateMatrixWorld(true);
+    const found = [];
+    scene.traverse(obj => {
+      if (!obj.isMesh && !obj.isInstancedMesh) return;
+      if (!mirrorable(obj) || seen.has(obj)) return;
+      found.push(obj);
     });
-    const side = Math.sign(node.position.x) || 1;
-    const reach = Math.max(2.05, (node.userData.h || 1.2) * 1.35);
-    copy.position.x = node.position.x - side * reach;
-    copy.position.y = 0.18;
-    copy.position.z = node.position.z;
-    copy.rotation.set(-Math.PI / 2, node.rotation.y, Math.PI);
-    group.add(copy);
-  });
-  if (group.children.length) interactive.add(group);
+    for (const source of found) {
+      seen.add(source);
+      const copy = source.clone();
+      copy.userData.mirrorCopy = true;
+      const mats = Array.isArray(copy.material) ? copy.material : [copy.material];
+      for (const mat of mats) {
+        if (mat) mat.side = THREE.DoubleSide;
+      }
+      copy.matrix.copy(source.matrixWorld);
+      copy.matrixAutoUpdate = false;
+      copy.castShadow = false;
+      copy.receiveShadow = false;
+      copy.frustumCulled = false;
+      copy.name = "origin-room-mirror-piece";
+      root.add(copy);
+    }
+  };
+  refresh();
+  setTimeout(refresh, 800);
+  setTimeout(refresh, 1800);
+  setTimeout(refresh, 3200);
+  const shellFloor = scene.getObjectByName("origin-shell-floor");
+  if (shellFloor) {
+    const mat = shellFloor.material.clone();
+    adoptMarble(mat, shellFloor.material, trackMarble);
+    mat.transparent = true;
+    mat.opacity = 0.4;
+    mat.depthWrite = false;
+    shellFloor.material = mat;
+    shellFloor.renderOrder = 2;
+  }
+  if (floorMesh) floorMesh.visible = false;
+  return {refresh};
 }
 
 function skyMaterial(mobile) {
@@ -821,14 +806,15 @@ export function installOriginRoomLook({
 
   buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile});
   placeWarmHalos({THREE, interactive});
-  if (mobile) placeCheapFloorMirror({THREE, interactive});
   const overlay = document.getElementById("walkOverlay");
   if (overlay) overlay.dataset.originKit = "loading";
+  const roomMirror = mobile ? {refresh() {}} : null;
   mountArchitectureKit({
     THREE, architecture, wallMaterial, length, half, height, mobile,
     trackMarble
   }).then(info => {
     if (overlay) overlay.dataset.originKit = info.ready ? "ready" : "fallback";
+    roomMirror?.refresh();
   }).catch(error => {
     console.warn("[TEM] Architecture kit failed; box stand-ins remain", error);
     if (overlay) overlay.dataset.originKit = "fallback";
@@ -838,6 +824,11 @@ export function installOriginRoomLook({
     floorMesh.material = floorMaterial;
     floorMesh.position.y = -0.02;
     floorMesh.receiveShadow = true;
+  }
+  if (mobile) {
+    const mirror = placeMobileRoomMirror({THREE, scene, floorMesh, trackMarble});
+    roomMirror.refresh = mirror.refresh;
+    mirror.refresh();
   }
 
   scene.background = new THREE.Color(0xe4edf2);
@@ -851,10 +842,10 @@ export function installOriginRoomLook({
     if (obj.isHemisphereLight) {
       obj.color.set(0xfff4e6);
       obj.groundColor.set(0xe4d4c0);
-      obj.intensity = mobile ? 0.74 : 0.82;
+      obj.intensity = mobile ? 0.64 : 0.82;
     } else if (obj.isDirectionalLight) {
       obj.color.set(0xfff6ea);
-      obj.intensity = mobile ? 0.40 : 0.48;
+      obj.intensity = mobile ? 0.34 : 0.48;
       if (mobile) obj.castShadow = false;
     } else if (obj.isAmbientLight) {
       obj.intensity = 0.06;
@@ -893,23 +884,23 @@ export function installOriginRoomLook({
       varying vec2 vUv;
       varying vec3 vWorld;
       void main() {
-        if (abs(vWorld.x) > 1.15) discard;
-        float across = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
-        float along = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
-        float alpha = across * across * along * along * 0.11;
-        gl_FragColor = vec4(0.98, 0.99, 1.0, alpha);
+        if (abs(vWorld.x) > 0.72) discard;
+        float across = 1.0 - smoothstep(0.05, 0.5, abs(vUv.x - 0.5));
+        float reach = smoothstep(0.0, 0.2, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y));
+        float alpha = across * across * (0.08 + 0.09 * reach);
+        gl_FragColor = vec4(1.0, 0.985, 0.96, alpha);
       }
     `
   }), 11);
   const card = new THREE.Object3D();
-  [6, 10, 14].forEach((z, index) => {
-    card.position.set(0, 5.6, z);
+  [7.2].forEach((z, index) => {
+    card.position.set(0, 3.7, z);
     card.rotation.set(0, 0, 0);
-    card.scale.set(1.8, 3.2, 1);
+    card.scale.set(1.35, 7.3, 1);
     card.updateMatrix();
     shaft.setMatrixAt(index, card.matrix);
   });
-  for (let index = 3; index < 11; index++) {
+  for (let index = 1; index < 11; index++) {
     card.position.set(0, -10, 0);
     card.scale.set(0.001, 0.001, 1);
     card.updateMatrix();

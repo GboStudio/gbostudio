@@ -454,13 +454,19 @@ export function buildStoneShell({
   }
   geos.push(placedBox(THREE, half * 2 + 0.4, height, 0.28, 0, yMid, -0.2));
   geos.push(placedBox(THREE, half * 2 + 0.4, height, 0.28, 0, yMid, length + 0.1));
-  geos.push(placedBox(THREE, half * 2 - 0.2, 0.08, length - 0.2, 0, 0.04, length / 2));
   const shell = new THREE.Mesh(mergeGeometries(geos, false), wallMaterial);
   geos.forEach(geom => geom.dispose());
   shell.name = "origin-stone-shell";
   shell.castShadow = true;
   shell.receiveShadow = true;
   architecture.add(shell);
+  const floor = new THREE.Mesh(
+    placedBox(THREE, half * 2 - 0.2, 0.08, length - 0.2, 0, 0.04, length / 2),
+    wallMaterial
+  );
+  floor.name = "origin-shell-floor";
+  floor.receiveShadow = true;
+  architecture.add(floor);
 
   const posts = originPilasters({half, length});
   const black = new THREE.MeshStandardMaterial({color: 0x1c1b19, roughness: 0.45, metalness: 0.65});
