@@ -102,7 +102,7 @@ def wall_boxes(x0, x1):
         (x0 - trim + 0.07, x1 + trim - 0.07, -0.35, 0.35, LINTEL + 0.18, LINTEL + 0.32),
         (-HALF, x0 - trim, -0.40, 0.40, 2.22, 2.42),
         (x1 + trim, HALF, -0.40, 0.40, 2.22, 2.42),
-        (-HALF, HALF, -0.44, 0.44, 5.70, 6.16),
+        (-HALF, HALF, -0.45, 0.45, 5.48, 6.16),
         (-HALF, HALF, -0.36, 0.36, 6.16, 6.40),
     ]
     return boxes
@@ -121,7 +121,7 @@ def paint_relief(obj):
     for poly in mesh.polygons:
         for loop_index in poly.loop_indices:
             co = mesh.vertices[mesh.loops[loop_index].vertex_index].co
-            shade = 1.0
+            shade = 0.55 if abs(poly.normal.x) > 0.65 else 1.0
             if any(z0 <= co.z <= z1 for z0, z1 in bands):
                 shade = 0.42
             elif co.z <= 0.30 and abs(co.y) > THICK + 0.04:

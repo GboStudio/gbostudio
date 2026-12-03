@@ -269,8 +269,8 @@ export function placeWarmHalos({THREE, interactive}) {
   canvas.height = 128;
   const ctx = canvas.getContext("2d");
   const glow = ctx.createRadialGradient(64, 58, 6, 64, 64, 64);
-  glow.addColorStop(0, "rgba(255, 226, 190, 0.38)");
-  glow.addColorStop(0.45, "rgba(255, 200, 140, 0.12)");
+  glow.addColorStop(0, "rgba(255, 214, 160, 0.72)");
+  glow.addColorStop(0.45, "rgba(255, 186, 120, 0.28)");
   glow.addColorStop(1, "rgba(255, 186, 120, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 128, 128);
@@ -295,7 +295,7 @@ export function placeWarmHalos({THREE, interactive}) {
     const h = node.userData.h;
     local.position.set(0, h * 0.92, 0.03);
     local.rotation.set(0, 0, 0);
-    local.scale.set(Math.max(0.45, w * 0.9), Math.max(0.22, h * 0.36), 1);
+    local.scale.set(Math.max(0.7, w * 1.15), Math.max(0.34, h * 0.48), 1);
     local.updateMatrix();
     dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
     dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);

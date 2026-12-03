@@ -16,13 +16,14 @@ import {
   FRAME,
   ENFILADE,
   enfiladeFrameLayout,
+  originPilasters,
   frameAnchorX,
   frameRotationY,
   commercialFrameZ,
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j24a";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j25";
 
 export const enabled = true;
 
@@ -190,7 +191,7 @@ ${MARBLE_GLSL}`)
 	float dy = abs(fract(vMarbleWp.y / 1.5) - 0.5) * 1.5;
 	float da = abs(fract(along / 3.0) - 0.5) * 3.0;
 	float seam = 1.0 - smoothstep(0.003, 0.016, min(dy, da));
-	alb = mix(alb, alb * vec3(0.80, 0.80, 0.78), seam * (1.0 - uFloorEdge));
+	alb = mix(alb, alb * vec3(0.97, 0.97, 0.96), seam * 0.15 * (1.0 - uFloorEdge));
 	diffuseColor.rgb = alb * uMarbleLift * vRelief;
 	#ifdef USE_LIGHTMAP
 		float baked = dot(texture2D(lightMap, vLightMapUv).rgb, vec3(0.333));
@@ -276,7 +277,7 @@ export function createOriginMaterials({mobile}) {
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
-    roughness: mobile ? 0.55 : 0.72,
+    roughness: mobile ? 0.38 : 0.58,
     metalness: 0,
     lift: 0.84,
     roughMix: 0.04,
@@ -395,7 +396,7 @@ function adoptMarble(mat, source, trackMarble) {
 function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length}) {
   const overlay = document.getElementById("walkOverlay");
   const loader = new GLTFLoader();
-  loader.load("./assets/kit/origin-partitions.glb?v=20261128j24b", gltf => {
+  loader.load("./assets/kit/origin-partitions.glb?v=20261128j25", gltf => {
     const named = {};
     gltf.scene.traverse(obj => {
       if (obj.isMesh) named[obj.name] = obj;
@@ -474,17 +475,70 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
   scene.add(lips);
 }
 
+function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length}) {
+  const posts = originPilasters({half, length}).filter(post => post.z < 24);
+  if (!posts.length) return;
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const colors = [];
+  const position = geo.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const shade = position.getZ(i) < -0.49 ? 0.58 : 1.0;
+    colors.push(shade, shade * 0.985, shade * 0.96);
+  }
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  const mat = wallMaterial.clone();
+  mat.vertexColors = true;
+  mat.customProgramCacheKey = () => wallMaterial.customProgramCacheKey() + "-pier";
+  adoptMarble(mat, wallMaterial, trackMarble);
+  const mesh = new THREE.InstancedMesh(geo, mat, posts.length);
+  const dummy = new THREE.Object3D();
+  posts.forEach((post, index) => {
+    const face = wallInnerFaceX(post.side, half);
+    const into = 0.92;
+    dummy.position.set(face - post.side * (into / 2), height * 0.48, post.z);
+    dummy.scale.set(into, height * 0.96, 0.64);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  mesh.name = "origin-depth-piers";
+  scene.add(mesh);
+}
+
 function skyMaterial(mobile) {
-  const material = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+  const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     fog: false,
-    toneMapped: true
+    toneMapped: true,
+    uniforms: {uMap: {value: null}, uOffset: {value: new THREE.Vector2(0.10, 0)}},
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec2 uOffset;
+      varying vec2 vUv;
+      void main() {
+        vec3 src = texture2D(uMap, vUv + uOffset).rgb;
+        float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
+        vec3 col = mix(src, vec3(l), 0.62);
+        col = mix(col, vec3(0.93, 0.94, 0.95), 0.42);
+        col = min(col, vec3(0.94));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
   });
   const size = "2k";
   const loader = new THREE.TextureLoader();
-  loader.load("./assets/sky/sunflowers-" + size + ".jpg?v=20261128j23", tex => {
+  loader.load("./assets/sky/sunflowers-" + size + ".jpg?v=20261128j25", tex => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -493,8 +547,7 @@ function skyMaterial(mobile) {
     tex.anisotropy = 8;
     tex.offset.x = 0.10;
     tex.needsUpdate = true;
-    material.map = tex;
-    material.needsUpdate = true;
+    material.uniforms.uMap.value = tex;
     const overlay = document.getElementById("walkOverlay");
     if (overlay) overlay.dataset.originSky = "ready";
   }, undefined, () => {
@@ -543,7 +596,7 @@ const reflectorShader = {
       #include <logdepthbuf_fragment>
       vec4 base = texture2DProj(tDiffuse, vUv);
       float fade = smoothstep(26.0, 1.4, vDist);
-      float mirror = 0.48 * fade;
+      float mirror = 0.72 * fade;
       gl_FragColor = vec4(base.rgb, mirror);
     }`
 };
@@ -734,6 +787,7 @@ export function installOriginRoomLook({
   sky.position.y = 2.2;
   sky.name = "origin-cumulus";
   scene.add(sky);
+  placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length});
   placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackMarble, length});
   const clouds = cloudVolume({THREE, mobile});
   scene.add(clouds);
@@ -761,9 +815,10 @@ export function installOriginRoomLook({
       void main() {
         float across = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
         float along = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
-        float down = smoothstep(3.0, 5.6, vHeight);
-        float alpha = across * across * along * along * down * 0.02;
-        gl_FragColor = vec4(0.90, 0.93, 0.97, alpha);
+        if (vHeight < 5.45) discard;
+        float down = smoothstep(5.45, 6.4, vHeight);
+        float alpha = across * across * along * along * down * 0.11;
+        gl_FragColor = vec4(0.96, 0.97, 0.98, alpha);
       }
     `
   }), 11);
