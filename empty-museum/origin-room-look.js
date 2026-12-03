@@ -531,9 +531,11 @@ function placeCheapFloorMirror({THREE, interactive}) {
       mat.depthWrite = false;
       obj.material = mat;
     });
-    copy.position.y = 0.02;
-    copy.scale.y = Math.max(0.08, node.scale.y * 0.22);
-    copy.rotation.x = 0;
+    const side = Math.sign(node.position.x) || 1;
+    copy.position.x = node.position.x - side * 0.7;
+    copy.position.y = 0.15;
+    copy.rotation.x = -Math.PI / 2;
+    copy.scale.y = Math.max(0.35, (node.userData.h || 1.4) * 0.55);
     group.add(copy);
   });
   if (group.children.length) interactive.add(group);
@@ -560,9 +562,9 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.78);
-        col = mix(col, vec3(max(l, 0.9)), 0.2);
-        col = min(col, vec3(0.985));
+        vec3 col = mix(src, vec3(0.97, 0.98, 0.99), 0.7);
+        col = mix(col, vec3(max(l, 0.86)), 0.22);
+        col = min(col, vec3(0.90));
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -847,20 +849,20 @@ export function installOriginRoomLook({
         if (abs(vWorld.x) > 1.15) discard;
         float across = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
         float along = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
-        float alpha = across * across * along * along * 0.22;
-        gl_FragColor = vec4(1.0, 0.995, 0.98, alpha);
+        float alpha = across * across * along * along * 0.07;
+        gl_FragColor = vec4(0.96, 0.97, 0.98, alpha);
       }
     `
   }), 11);
   const card = new THREE.Object3D();
-  [4.5, 9, 14, 20, 28].forEach((z, index) => {
-    card.position.set(0, 3.15, z);
+  [5, 8.5, 12].forEach((z, index) => {
+    card.position.set(0, 3.0, z);
     card.rotation.set(0, 0, 0);
-    card.scale.set(2.1, 6.3, 1);
+    card.scale.set(1.5, 6.0, 1);
     card.updateMatrix();
     shaft.setMatrixAt(index, card.matrix);
   });
-  for (let index = 5; index < 11; index++) {
+  for (let index = 3; index < 11; index++) {
     card.position.set(0, -10, 0);
     card.scale.set(0.001, 0.001, 1);
     card.updateMatrix();
