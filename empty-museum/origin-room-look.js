@@ -140,7 +140,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 0.16};
+  shader.uniforms.uMarbleScale = {value: 0.38};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -182,11 +182,11 @@ ${MARBLE_GLSL}`)
 	vec3 alb = marbleTri(uMarbleMap, vMarbleWp, vMarbleN);
 	float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722));
 	vec3 warm = vec3(0.965, 0.945, 0.915);
-	float vein = smoothstep(0.86, 0.62, lum);
-	alb = mix(alb, warm, 0.06);
+	float vein = smoothstep(0.78, 0.55, lum);
+	alb = mix(alb, warm, 0.04);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.032);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
-	alb = mix(alb, alb * vec3(0.72, 0.74, 0.76), vein * 0.36);
+	alb = mix(alb, alb * vec3(0.88, 0.89, 0.90), vein * 0.10);
 	float along = abs(vMarbleN.x) > abs(vMarbleN.z) ? vMarbleWp.z : vMarbleWp.x;
 	float dy = abs(fract(vMarbleWp.y / 1.5) - 0.5) * 1.5;
 	float da = abs(fract(along / 3.0) - 0.5) * 3.0;
@@ -198,9 +198,7 @@ ${MARBLE_GLSL}`)
 		diffuseColor.rgb *= mix(0.78, 1.0, clamp(baked, 0.0, 1.0));
 	#endif
 	if (vMarbleN.y < -0.4) {
-		diffuseColor.rgb = uDesktopLook > 0.5
-			? mix(diffuseColor.rgb, vec3(0.97, 0.95, 0.92), 0.16)
-			: mix(diffuseColor.rgb, vec3(0.98, 0.98, 0.96), 0.84);
+		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.97, 0.95), 0.72);
 	}`
     )
     .replace(
@@ -211,8 +209,11 @@ ${MARBLE_GLSL}`)
 			? 1.0 - smoothstep(3.05, 4.4, abs(vMarbleWp.x))
 			: 1.0 - smoothstep(2.05, 4.5, abs(vMarbleWp.x));
 		vec3 bounce = uDesktopLook > 0.5 ? vec3(1.0, 0.96, 0.90) : vec3(0.94, 0.97, 1.0);
-		float gain = uDesktopLook > 0.5 ? (0.04 + 0.06 * opening) : (0.55 + 1.25 * opening);
+		float gain = uDesktopLook > 0.5 ? (0.22 + 0.18 * opening) : (0.55 + 1.25 * opening);
 		totalEmissiveRadiance += bounce * gain;
+	}
+	if (vMarbleWp.y > 4.6 && abs(vMarbleN.y) < 0.5) {
+		totalEmissiveRadiance += vec3(0.98, 0.96, 0.92) * 0.16;
 	}`
     )
     .replace(
@@ -273,15 +274,15 @@ export function createOriginMaterials({mobile}) {
     lift: 1.08,
     roughMix: 0.4,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 1.85 : 0.2,
+    mobileWarm: mobile ? 2.15 : 0.35,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
-    roughness: mobile ? 0.38 : 0.58,
+    roughness: mobile ? 0.22 : 0.45,
     metalness: 0,
-    lift: 0.84,
+    lift: 0.92,
     roughMix: 0.04,
-    envMapIntensity: mobile ? 0.12 : 0.03,
+    envMapIntensity: mobile ? 0.9 : 0.08,
     floorEdge: true,
     mobileWarm: mobile ? 0.15 : 0,
     desktopLook: 1
@@ -529,9 +530,9 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(l), 0.62);
-        col = mix(col, vec3(0.93, 0.94, 0.95), 0.42);
-        col = min(col, vec3(0.94));
+        vec3 col = mix(src, vec3(0.98, 0.985, 0.99), 0.62);
+        col = mix(col, vec3(max(l, 0.82)), 0.28);
+        col = min(col, vec3(0.97));
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -771,10 +772,10 @@ export function installOriginRoomLook({
     if (obj.isHemisphereLight) {
       obj.color.set(0xfff4e6);
       obj.groundColor.set(0xe4d4c0);
-      obj.intensity = mobile ? 0.5 : 0.4;
+      obj.intensity = mobile ? 0.62 : 0.72;
     } else if (obj.isDirectionalLight) {
-      obj.color.set(0xffefdc);
-      obj.intensity = mobile ? 0.28 : 0.24;
+      obj.color.set(0xfff6ea);
+      obj.intensity = mobile ? 0.34 : 0.42;
       if (mobile) obj.castShadow = false;
     } else if (obj.isAmbientLight) {
       obj.intensity = 0.06;
@@ -801,42 +802,40 @@ export function installOriginRoomLook({
     fog: false,
     vertexShader: `
       varying vec2 vUv;
-      varying float vHeight;
+      varying vec3 vWorld;
       void main() {
         vUv = uv;
         vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.0);
-        vHeight = world.y;
+        vWorld = world.xyz;
         gl_Position = projectionMatrix * viewMatrix * world;
       }
     `,
     fragmentShader: `
       varying vec2 vUv;
-      varying float vHeight;
+      varying vec3 vWorld;
       void main() {
+        if (abs(vWorld.x) > 1.15) discard;
         float across = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
         float along = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
-        if (vHeight < 5.45) discard;
-        float down = smoothstep(5.45, 6.4, vHeight);
-        float alpha = across * across * along * along * down * 0.11;
-        gl_FragColor = vec4(0.96, 0.97, 0.98, alpha);
+        float alpha = across * across * along * along * 0.16;
+        gl_FragColor = vec4(0.98, 0.98, 0.97, alpha);
       }
     `
   }), 11);
   const card = new THREE.Object3D();
-  [4.2, 10, 18, 28, 40].forEach((z, index) => {
-    card.position.set(0, 4.55, z);
+  [4.5, 9, 14, 20, 28].forEach((z, index) => {
+    card.position.set(0, 3.15, z);
     card.rotation.set(0, 0, 0);
-    card.scale.set(4.6, 5.4, 1);
+    card.scale.set(2.1, 6.3, 1);
     card.updateMatrix();
     shaft.setMatrixAt(index, card.matrix);
   });
-  [[6, 5.75], [12, 5.35], [18, 4.95], [26, 4.5], [34, 4.05], [42, 3.6]].forEach(([z, y], index) => {
-    card.position.set(0, y, z);
-    card.rotation.set(-Math.PI / 2, 0, 0);
-    card.scale.set(4.4, 12, 1);
+  for (let index = 5; index < 11; index++) {
+    card.position.set(0, -10, 0);
+    card.scale.set(0.001, 0.001, 1);
     card.updateMatrix();
-    shaft.setMatrixAt(5 + index, card.matrix);
-  });
+    shaft.setMatrixAt(index, card.matrix);
+  }
   shaft.instanceMatrix.needsUpdate = true;
   shaft.frustumCulled = false;
   shaft.renderOrder = 1;

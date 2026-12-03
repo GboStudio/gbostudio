@@ -155,6 +155,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - L’inscription 3D du portail est cachée sur mobile, le bandeau la porte déjà. L’or des cadres est un peu plus chaud, sans appel de dessin en plus.
 - État : proposé, non fusionné, non déployé.
 
+## Plus blanc, veines plus fines — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
+- L’exposition du bureau remonte. Le haut des murs et le dessous de la corniche sont éclairés. Le ciel est tiré vers le blanc et le faisceau descend au centre jusqu’au sol, sans sortir sur les murs. Les veines du marbre sont plus fines et moins contrastées. Le sol du téléphone réfléchit l’environnement, sans second rendu.
+- État : proposé, non fusionné, non déployé.
+
 ## Lumière laiteuse et pilastres — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
 - Le ciel Sunflowers est voilé vers le blanc, avec un faisceau doux qui s’arrête au-dessus des murs. Les caissons sombres restent absents. Des pilastres en saillie rythment l’entrée. La grille de joints du marbre est presque effacée. Le miroir du sol est plus fort au bureau.
 - État : proposé, non fusionné, non déployé.
