@@ -155,6 +155,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - L’inscription 3D du portail est cachée sur mobile, le bandeau la porte déjà. L’or des cadres est un peu plus chaud, sans appel de dessin en plus.
 - État : proposé, non fusionné, non déployé.
 
+## Vers la 4K — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
+- Les caissons sombres le long de l’ouverture ne sont plus posés : leurs faces vers le bas lisaient comme des barres noires. Le ciel Sunflowers et l’ouverture dégagée restent.
+- État : proposé, non fusionné, non déployé.
+
 ## Cloisons lisibles et mobile crème — 28 novembre 2026 (nouvelle PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `ba2f460` (PR #57 fusionnée). Les cloisons ont une plinthe de 28 cm, un encadrement en deux ressauts et une corniche saillante de 18 cm. Une ombre cuite dans les couleurs de sommet marque les creux. Le téléphone vise un blanc crème (luminance 190–210, R−B 12–18) et charge le ciel Sunflowers en 2K. L’ouverture reste libre.
 - État : proposé, non fusionné, non déployé.

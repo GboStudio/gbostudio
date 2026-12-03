@@ -22,7 +22,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j23";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j24a";
 
 export const enabled = true;
 
@@ -395,7 +395,7 @@ function adoptMarble(mat, source, trackMarble) {
 function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length}) {
   const overlay = document.getElementById("walkOverlay");
   const loader = new GLTFLoader();
-  loader.load("./assets/kit/origin-partitions.glb?v=20261128j23b", gltf => {
+  loader.load("./assets/kit/origin-partitions.glb?v=20261128j24a", gltf => {
     const named = {};
     gltf.scene.traverse(obj => {
       if (obj.isMesh) named[obj.name] = obj;
@@ -427,10 +427,6 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
     if (!mobile && named["partition-center"]) {
       place(named["partition-center"], zs.slice(1).map(z => [0, 0, z]));
     }
-    const step = 3.5;
-    const coffers = [];
-    for (let z = step / 2; z < length - 1; z += step) coffers.push([0, 0, z]);
-    if (named.coffer) place(named.coffer, coffers);
     const graze = new THREE.SpotLight(0xfff1dc, mobile ? 3.2 : 4, 8, 0.55, 0.85, 1.4);
     graze.position.set(-1.8, 2.5, zs[0] - 2.8);
     graze.target.position.set(-0.6, 1.4, zs[0]);
