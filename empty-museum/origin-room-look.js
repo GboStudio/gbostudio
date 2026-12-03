@@ -6,7 +6,7 @@
  * Marbre : Marble019 d'ambientCG (CC0), albédo + normale + rugosité, 2K bureau / 1K mobile.
  * Kit : pilastre, plinthe, corniche, panneau et banquette (glTF meshopt), mêmes positions.
  * Or : MeshStandardMaterial metalness 1, environnement RoomEnvironment.
- * Sol : miroir planaire 1024 sur ordinateur, environnement seul sur mobile.
+ * Sol : miroir planaire sur ordinateur. Sur téléphone, huit cadres proches sont posés sur le sol, sans second rendu.
  * Ciel : Sunflowers Pure Sky (CC0) sur ordinateur et sur téléphone.
  */
 import * as THREE from "three";
@@ -140,7 +140,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 0.62};
+  shader.uniforms.uMarbleScale = {value: 1.55};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -182,11 +182,11 @@ ${MARBLE_GLSL}`)
 	vec3 alb = marbleTri(uMarbleMap, vMarbleWp, vMarbleN);
 	float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722));
 	vec3 warm = vec3(0.965, 0.945, 0.915);
-	float vein = smoothstep(0.78, 0.55, lum);
-	alb = mix(alb, warm, 0.04);
+	float vein = smoothstep(0.88, 0.62, lum);
+	alb = mix(alb, warm, 0.18);
+	alb = mix(alb, vec3(0.74, 0.73, 0.71), vein * 0.20);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.032);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
-	alb = mix(alb, alb * vec3(0.92, 0.925, 0.93), vein * 0.06);
 	float along = abs(vMarbleN.x) > abs(vMarbleN.z) ? vMarbleWp.z : vMarbleWp.x;
 	float dy = abs(fract(vMarbleWp.y / 1.5) - 0.5) * 1.5;
 	float da = abs(fract(along / 3.0) - 0.5) * 3.0;
@@ -271,7 +271,7 @@ export function createOriginMaterials({mobile}) {
   const wall = marbleMaterial(maps, {
     roughness: 0.46,
     metalness: 0,
-    lift: 1.08,
+    lift: 1.14,
     roughMix: 0.4,
     envMapIntensity: 0.16,
     mobileWarm: mobile ? 2.45 : 0.7,
@@ -280,7 +280,7 @@ export function createOriginMaterials({mobile}) {
   const floor = marbleMaterial(maps, {
     roughness: mobile ? 0.22 : 0.45,
     metalness: 0,
-    lift: 0.92,
+    lift: 1.02,
     roughMix: 0.04,
     envMapIntensity: mobile ? 0.9 : 0.08,
     floorEdge: true,
@@ -510,14 +510,15 @@ function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height,
 }
 
 function placeCheapFloorMirror({THREE, interactive}) {
-  // A few real frame copies on the floor. No second scene render, so the
-  // mobile draw-call budget stays under 200. Not a gold stripe.
+  // Eight nearby frames, laid face-up on the floor. No second scene render,
+  // so the mobile draw-call budget stays under 200. Not a gold stripe.
   const nodes = [];
   for (const child of interactive.children) {
     if (!child.userData?.wallFrame || !child.userData.w) continue;
-    if (child.position.z > 26) continue;
+    if (child.position.z > 22) continue;
     nodes.push(child);
   }
+  nodes.sort((a, b) => a.position.z - b.position.z);
   const group = new THREE.Group();
   group.name = "origin-cheap-floor-mirror";
   nodes.slice(0, 8).forEach(node => {
@@ -525,17 +526,24 @@ function placeCheapFloorMirror({THREE, interactive}) {
     copy.traverse(obj => {
       if (!obj.isMesh || !obj.material) return;
       const source = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+      if (source.transparent) {
+        obj.visible = false;
+        return;
+      }
       const mat = source.clone();
       mat.transparent = true;
-      mat.opacity = 0.42;
+      mat.opacity = 0.55;
       mat.depthWrite = false;
+      mat.side = THREE.DoubleSide;
       obj.material = mat;
+      obj.renderOrder = 2;
     });
     const side = Math.sign(node.position.x) || 1;
-    copy.position.x = node.position.x - side * 0.7;
-    copy.position.y = 0.15;
-    copy.rotation.x = -Math.PI / 2;
-    copy.scale.y = Math.max(0.35, (node.userData.h || 1.4) * 0.55);
+    const reach = Math.max(0.55, (node.userData.h || 1.2) * 0.42);
+    copy.position.x = node.position.x - side * reach;
+    copy.position.y = 0.04;
+    copy.position.z = node.position.z;
+    copy.rotation.set(-Math.PI / 2, node.rotation.y, Math.PI);
     group.add(copy);
   });
   if (group.children.length) interactive.add(group);
@@ -562,9 +570,9 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.97, 0.98, 0.99), 0.7);
-        col = mix(col, vec3(max(l, 0.86)), 0.22);
-        col = min(col, vec3(0.90));
+        vec3 col = mix(src, vec3(0.985, 0.99, 1.0), 0.72);
+        col = mix(col, vec3(max(l, 0.90)), 0.16);
+        col = min(col, vec3(0.93));
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -804,10 +812,10 @@ export function installOriginRoomLook({
     if (obj.isHemisphereLight) {
       obj.color.set(0xfff4e6);
       obj.groundColor.set(0xe4d4c0);
-      obj.intensity = mobile ? 0.62 : 0.72;
+      obj.intensity = mobile ? 0.74 : 0.82;
     } else if (obj.isDirectionalLight) {
       obj.color.set(0xfff6ea);
-      obj.intensity = mobile ? 0.34 : 0.42;
+      obj.intensity = mobile ? 0.40 : 0.48;
       if (mobile) obj.castShadow = false;
     } else if (obj.isAmbientLight) {
       obj.intensity = 0.06;
@@ -849,16 +857,16 @@ export function installOriginRoomLook({
         if (abs(vWorld.x) > 1.15) discard;
         float across = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
         float along = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5));
-        float alpha = across * across * along * along * 0.07;
-        gl_FragColor = vec4(0.96, 0.97, 0.98, alpha);
+        float alpha = across * across * along * along * 0.11;
+        gl_FragColor = vec4(0.98, 0.99, 1.0, alpha);
       }
     `
   }), 11);
   const card = new THREE.Object3D();
-  [5, 8.5, 12].forEach((z, index) => {
-    card.position.set(0, 3.0, z);
+  [6, 10, 14].forEach((z, index) => {
+    card.position.set(0, 5.6, z);
     card.rotation.set(0, 0, 0);
-    card.scale.set(1.5, 6.0, 1);
+    card.scale.set(1.8, 3.2, 1);
     card.updateMatrix();
     shaft.setMatrixAt(index, card.matrix);
   });

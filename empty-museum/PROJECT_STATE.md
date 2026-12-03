@@ -240,3 +240,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume : « Oui, lance l'étape 4 : cadres ornementés, ciel nuageux avec rayon de lumière, bande centrale lissée et titre mobile corrigé ». Dernier jalon de cet essai. Rien n’est fusionné ni déployé.
 - `empty-museum/tools/build_frames.py` produit une baguette sculptée et un coin à feuilles, instanciés sur les cadres existants. Le clic sur l’œuvre reste. Le ciel est un cumulus procédural (voir `assets/sky/CREDITS.md`) avec un rayon additif. La jonction entre l’allée mate et le miroir est un dégradé. Sur mobile, le second titre flottant est caché.
 - État : proposé, non fusionné, non déployé.
+
+## Chantier 3D, j26 — lumière laiteuse, veines fines, sol du téléphone — 3 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume, après la j25 : « Yes on continue faut que ce soit identique ». Même branche `cursor/chantier-3d-j23-be39`, même PR brouillon, `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
+- La lumière du haut est un faisceau étroit dans l’ouverture, plus un ciel Sunflowers voilé vers le blanc. Le mur du fond ne doit plus porter le disque blanc. Le marbre Marble019 est répété plus fin (échelle 1,55) et les veines sombres sont ramenées vers un gris clair. Le téléphone pose huit cadres proches à plat sur le sol, sans second rendu de la scène. Le miroir planaire du bureau reste.
+- État : proposé, non fusionné, non déployé. Les mesures de la capture du dernier commit sont dans les artefacts de la j26, pas une preuve de mise en ligne.
