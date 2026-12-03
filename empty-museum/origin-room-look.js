@@ -418,7 +418,7 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
       });
       inst.instanceMatrix.needsUpdate = true;
       inst.castShadow = false;
-      inst.receiveShadow = true;
+      inst.receiveShadow = false;
       inst.frustumCulled = false;
       inst.name = mesh.name;
       scene.add(inst);
@@ -502,7 +502,7 @@ function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height,
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.castShadow = false;
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = false;
   mesh.frustumCulled = false;
   mesh.name = "origin-depth-piers";
   scene.add(mesh);
@@ -846,6 +846,7 @@ export function installOriginRoomLook({
   placeHallDisplays({THREE, interactive, mobile});
 
   let reflector = null;
+  const addMirror = () => {
   if (!mobile && floorMesh) {
     const mirror = new Reflector(new THREE.PlaneGeometry(half * 2 + 0.3, length - 0.2), {
       clipBias: 0.003,
@@ -881,6 +882,8 @@ export function installOriginRoomLook({
     scene.add(mirror);
     reflector = mirror;
   }
+  };
+  if (!mobile) setTimeout(addMirror, 800);
 
   const spots = [];
   scene.traverse(obj => { if (obj.isSpotLight) spots.push(obj); });
