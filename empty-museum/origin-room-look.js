@@ -140,7 +140,7 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 1.55};
+  shader.uniforms.uMarbleScale = {value: 2.05};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -271,7 +271,7 @@ export function createOriginMaterials({mobile}) {
   const wall = marbleMaterial(maps, {
     roughness: 0.46,
     metalness: 0,
-    lift: 1.14,
+    lift: mobile ? 1.14 : 1.24,
     roughMix: 0.4,
     envMapIntensity: 0.16,
     mobileWarm: mobile ? 2.45 : 0.7,
@@ -465,10 +465,49 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
     art.rotation.y = Math.PI;
     art.name = "origin-enfilade-art";
     scene.add(art);
+    const refMat = mobile ? new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      toneMapped: true,
+      side: THREE.DoubleSide
+    }) : null;
+    if (refMat) {
+      // From the entrance, the floor mirror of this painting lands several
+      // metres in front of the wall. A second scene render is not used.
+      const length = 3.05;
+      const ref = new THREE.Mesh(new THREE.PlaneGeometry(frame.w * 1.05, length), refMat);
+      ref.rotation.x = -Math.PI / 2;
+      ref.position.set(frame.x, 0.18, frame.z - 7.35);
+      ref.renderOrder = 3;
+      ref.name = "origin-cheap-floor-mirror";
+      scene.add(ref);
+      const rim = new THREE.Mesh(
+        new THREE.PlaneGeometry(frame.w + 0.16, length + 0.12),
+        new THREE.MeshBasicMaterial({
+          color: 0xd7b15a,
+          transparent: true,
+          opacity: 0.7,
+          depthWrite: false,
+          toneMapped: true,
+          side: THREE.DoubleSide
+        })
+      );
+      rim.rotation.x = -Math.PI / 2;
+      rim.position.set(frame.x, 0.17, frame.z - 7.35);
+      rim.renderOrder = 2;
+      rim.name = "origin-cheap-floor-mirror";
+      scene.add(rim);
+    }
     paintingLoader.load(paintingUrl(paintings[frameIndex], mobile), tex => {
       preparePainting(tex, mobile);
       mat.map = tex;
       mat.needsUpdate = true;
+      if (refMat) {
+        refMat.map = tex;
+        refMat.needsUpdate = true;
+      }
     });
   });
   lips.instanceMatrix.needsUpdate = true;
@@ -539,9 +578,9 @@ function placeCheapFloorMirror({THREE, interactive}) {
       obj.renderOrder = 2;
     });
     const side = Math.sign(node.position.x) || 1;
-    const reach = Math.max(0.55, (node.userData.h || 1.2) * 0.42);
+    const reach = Math.max(2.05, (node.userData.h || 1.2) * 1.35);
     copy.position.x = node.position.x - side * reach;
-    copy.position.y = 0.04;
+    copy.position.y = 0.18;
     copy.position.z = node.position.z;
     copy.rotation.set(-Math.PI / 2, node.rotation.y, Math.PI);
     group.add(copy);
@@ -570,9 +609,9 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.985, 0.99, 1.0), 0.72);
-        col = mix(col, vec3(max(l, 0.90)), 0.16);
-        col = min(col, vec3(0.93));
+        vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.84);
+        col = mix(col, vec3(max(l, 0.92)), 0.08);
+        col = min(col, vec3(0.94));
         gl_FragColor = vec4(col, 1.0);
       }
     `

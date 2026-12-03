@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261128j26e";
+} from "./origin-room-look.js?v=20261128j26f";
 import {
   slideVisitor,
   separateVisitor,
