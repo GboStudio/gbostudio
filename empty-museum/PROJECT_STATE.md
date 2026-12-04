@@ -270,9 +270,9 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 ## Chantier 3D, j32 — effets lourds seulement au bureau — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
 - Guillaume : les effets lourds sont pour l’ordinateur, le téléphone garde la j31. Même branche, par-dessus `19d0fec`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ». Aucun test n’est modifié.
 - Sur ordinateur : un puits de lumière en plus de la colonne de la j31, des rochers modélisés par `tools/build_float_rocks.py` dans l’ouverture (hors de portée, pas des obstacles), et un miroir planaire plus net (512×256). Le téléphone ne crée pas ces mailles. Le marbre reste celui de la j31 : un filet diagonal de plus allongeait le premier rendu au-delà du délai de la CI, sans produire les longs filets de la cible.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j32, pas une preuve de mise en ligne.
 
 ## Chantier 3D, j33 — vrais rochers et halo au sol, bureau seulement — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
 - Même branche, par-dessus `73469ae`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
-- Les galets sont remplacés par deux scans CC0 Poly Haven (`boulder_01`, `rock_09`), instanciés, gris clair, de 1,3 à 3,8 m, au-dessus de l’allée. Deux soffites laissent une fente large au centre. Le halo au sol est plus clair. Le miroir de la j32 reste.
+- Les galets sont remplacés par deux scans CC0 Poly Haven (`boulder_01`, `rock_09`), instanciés en deux mailles, gris clair et texturés, de 1,2 à 3,6 m. Treize rochers, répartis en hauteur dans l’axe de l’allée, hors de portée, sans collision. Ils ne se chargent qu’après le contrôle d’entrée, pour rester dans le délai de la CI. Deux soffites laissent une fente large au centre, le ciel reste dans l’allée. Le halo au sol est plus clair ; le puits additif reste faible pour ne pas saturer. Le miroir de la j32 reste.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j33, pas une preuve de mise en ligne.
-- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j32, pas une preuve de mise en ligne.
