@@ -260,3 +260,9 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Même branche, par-dessus `d59bd6d`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
 - La visite guidée mobile n’avançait pas en CI parce que le miroir copiait la coque entière et que le shader échantillonnait la normale détaillée de Marble005 sous un sol transparent sur toute la longueur. Le miroir du téléphone ne reprend plus que le premier hall. Les copies ne sont pas des obstacles. `tests/origin-kit.test.mjs` n’est pas modifié dans cette passe ; le renommage marble019 → marble005 date de la j28.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j29, pas une preuve de mise en ligne.
+
+## Chantier 3D, j31 — cônes chauds cuits sur les murs — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `951ba2a`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
+- Seuls les murs du premier hall changent. `tools/bake_hall_walls.py` cuit dans Cycles les cônes des lampes-tableau et l’occlusion douce aux angles haut et bas. La texture est multipliée sur le marbre des murs, pas sur le sol. Les cartes grises des halos sont retirées dans ce hall et restent au-delà de la cloison. Le reflet mobile, la colonne et le sol de la j29 ne sont pas repris.
+- L’essai j30 (colonne, sol et reflet cuits ensemble) n’a pas été poussé : le reflet redevient une carte et des raies. Cette passe ne garde que les cônes.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j31, pas une preuve de mise en ligne.

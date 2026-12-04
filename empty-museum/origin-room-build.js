@@ -252,7 +252,7 @@ function litMaterial(THREE, wallMaterial, lightMap, cell, trackMarble) {
   return material;
 }
 
-export function placeWarmHalos({THREE, interactive}) {
+export function placeWarmHalos({THREE, interactive, minZ = 0}) {
   const previous = interactive.getObjectByName("origin-warm-halos");
   if (previous) {
     interactive.remove(previous);
@@ -260,7 +260,7 @@ export function placeWarmHalos({THREE, interactive}) {
   }
   const nodes = [];
   for (const child of interactive.children) {
-    if (!child.userData?.wallFrame || !child.userData.w) continue;
+    if (!child.userData?.wallFrame || !child.userData.w || child.position.z < minZ) continue;
     nodes.push(child);
   }
   if (!nodes.length) return null;

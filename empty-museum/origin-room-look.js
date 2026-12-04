@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j29a";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j31d";
 
 export const enabled = true;
 
@@ -146,6 +146,8 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uMarbleRough = {value: maps.rough};
   shader.uniforms.uRoughMix = {value: roughMix};
   shader.uniforms.uFloorEdge = {value: floorEdge};
+  shader.uniforms.uWallLight = {value: maps.wallLight};
+  shader.uniforms.uWallNeutral = {value: maps.wallNeutral};
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vMarbleWp;\nvarying vec3 vMarbleN;\nvarying vec3 vRelief;")
     .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -175,7 +177,21 @@ uniform float uDesktopLook;
 uniform sampler2D uMarbleMap;
 uniform sampler2D uMarbleNor;
 uniform sampler2D uMarbleRough;
-${MARBLE_GLSL}`)
+uniform sampler2D uWallLight;
+uniform float uWallNeutral;
+${MARBLE_GLSL}
+vec2 wallLightUv(vec3 p, vec3 n){
+  float ax = abs(n.x), az = abs(n.z);
+  if (az >= ax && p.z > 16.15 && abs(p.x) < 4.55) {
+    float u = clamp((p.x + 4.6) / 9.2, 0.0, 1.0);
+    float v = clamp(p.y / 6.4, 0.0, 1.0);
+    return vec2(0.15 + u * 0.70, 0.52 + v * 0.46);
+  }
+  float u = clamp(p.z / 18.0, 0.0, 1.0);
+  float v = clamp(p.y / 6.4, 0.0, 1.0);
+  float base = p.x < 0.0 ? 0.02 : 0.52;
+  return vec2(base + u * 0.46, 0.02 + v * 0.46);
+}`)
     .replace(
       "#include <color_fragment>",
       `#include <color_fragment>
@@ -197,6 +213,20 @@ ${MARBLE_GLSL}`)
 		float baked = dot(texture2D(lightMap, vLightMapUv).rgb, vec3(0.333));
 		diffuseColor.rgb *= mix(0.94, 1.0, clamp(baked, 0.0, 1.0));
 	#endif
+	float wallUp = abs(vMarbleN.y);
+	bool hallWall = wallUp < 0.65 && vMarbleWp.y > 0.18 && vMarbleWp.y < 6.15
+		&& (abs(vMarbleWp.x) > 3.35 || (vMarbleWp.z > 16.15 && abs(vMarbleWp.x) < 4.55));
+	if (hallWall && vMarbleWp.z > -0.2 && vMarbleWp.z < 18.2) {
+		vec3 cone = texture2D(uWallLight, wallLightUv(vMarbleWp, vMarbleN)).rgb;
+		float coneLum = dot(cone, vec3(0.333));
+		cone = mix(vec3(coneLum), cone, 0.42);
+		float coverage = smoothstep(0.05, 0.16, coneLum);
+		float along = abs(vMarbleN.z) > abs(vMarbleN.x) && vMarbleWp.z > 16.15
+			? 1.0
+			: 1.0 - smoothstep(15.4, 17.6, vMarbleWp.z);
+		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(0.76), vec3(1.62));
+		diffuseColor.rgb *= mix(vec3(1.0), rel, coverage * along);
+	}
 	if (vMarbleN.y < -0.4) {
 		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.97, 0.95), 0.72);
 	}`
@@ -229,26 +259,37 @@ function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapInten
   material.onBeforeCompile = shader => {
     material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook);
   };
-  material.customProgramCacheKey = () => "origin-marble-j21-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
+  material.customProgramCacheKey = () => "origin-marble-j31-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
   return material;
 }
 
 function pushMarble(materials, maps) {
-  const names = {color: "uMarbleMap", normal: "uMarbleNor", rough: "uMarbleRough"};
+  const names = {color: "uMarbleMap", normal: "uMarbleNor", rough: "uMarbleRough", wallLight: "uWallLight"};
   for (const mat of materials) {
     const shader = mat.userData.shader;
     if (!shader) continue;
     for (const key of Object.keys(names)) {
       if (maps[key]) shader.uniforms[names[key]].value = maps[key];
     }
+    if (maps.wallNeutral) shader.uniforms.uWallNeutral.value = maps.wallNeutral;
   }
+}
+
+function wallLightPlaceholder() {
+  const data = new Uint8Array([130, 130, 130, 255]);
+  const tex = new THREE.DataTexture(data, 1, 1);
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function createOriginMaterials({mobile}) {
   const maps = {
     color: canvasPixel(214, 210, 204),
     normal: canvasPixel(128, 128, 255),
-    rough: canvasPixel(40, 40, 40)
+    rough: canvasPixel(40, 40, 40),
+    wallLight: wallLightPlaceholder(),
+    wallNeutral: 122 / 255
   };
   const gold = new THREE.MeshStandardMaterial({
     color: 0xe2b34a,
@@ -262,7 +303,7 @@ export function createOriginMaterials({mobile}) {
     lift: mobile ? 1.06 : 1.12,
     roughMix: 0.12,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 2.45 : 4.6,
+    mobileWarm: mobile ? 2.45 : 4.15,
     desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
@@ -281,14 +322,23 @@ export function createOriginMaterials({mobile}) {
   const tracked = [wall, floor];
   const size = mobile ? "1k" : "2k";
   const stem = "./assets/marble/marble005-";
+  const wallFile = mobile ? "hall-walls-1k.webp" : "hall-walls.webp";
   Promise.all([
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
-    loadMarbleMap(stem + "rough-" + size + ".jpg", false)
-  ]).then(([color, normal, rough]) => {
+    loadMarbleMap(stem + "rough-" + size + ".jpg", false),
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261128j31d", false)
+  ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
     if (rough) maps.rough = rough;
+    if (wallLight) {
+      wallLight.colorSpace = THREE.LinearSRGBColorSpace;
+      wallLight.wrapS = wallLight.wrapT = THREE.ClampToEdgeWrapping;
+      wallLight.flipY = true;
+      wallLight.generateMipmaps = true;
+      maps.wallLight = wallLight;
+    }
     pushMarble(tracked, maps);
     const overlay = document.getElementById("walkOverlay");
     if (overlay) overlay.dataset.originMarble = color && normal && rough ? "ready" : "fallback";
@@ -828,7 +878,9 @@ export function installOriginRoomLook({
   for (const sign of kept) sign.visible = true;
 
   buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile});
-  placeWarmHalos({THREE, interactive});
+  // First-hall frames take their light from the baked cones. The gray cards stay
+  // only past the entrance partition, where that bake does not reach.
+  placeWarmHalos({THREE, interactive, minZ: 16.7});
   const overlay = document.getElementById("walkOverlay");
   if (overlay) overlay.dataset.originKit = "loading";
   const roomMirror = mobile ? {refresh() {}} : null;
