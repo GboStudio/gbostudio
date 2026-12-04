@@ -286,3 +286,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume : plus de rochers et un grand puits de lumière, plus blanc. Même branche, par-dessus `8d3a06d`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles et garde le ciel de la j34.
 - Vingt-quatre rochers, deux mailles instanciées, tailles et hauteurs variées, plusieurs grands près de l’entrée. Les soffites ne couvrent plus que le haut des murs. Le ciel du bureau est un blanc laiteux plafonné. Le faisceau étroit partagé est caché au bureau. Les rochers apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j35, pas une preuve de mise en ligne.
+
+## Chantier 3D, j36 — nuée descendue et flaque au sol — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume : continuer jusqu’à ce que ce soit proche de la cible. Même branche, par-dessus `0123388`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
+- Les rochers sont plus bas et plus écartés dans le cadrage d’entrée, toujours au-dessus de la tête, sans collision. Une flaque douce est au sol sous le puits. Une version plus marquée brûlait des pixels : celle qui reste n’en a pas dans le puits ni dans la colonne. Les rochers apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j36, pas une preuve de mise en ligne.

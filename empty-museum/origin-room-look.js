@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j35c";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j36d";
 
 export const enabled = true;
 
@@ -326,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j35c", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j36d", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -891,13 +891,13 @@ function placeDesktopWell(THREE, scene, length) {
         float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
         if (abs(vWorld.x) > mix(3.55, 2.15, vUv.y)) discard;
         // Broad and milky over the aisle, gone before the sky so the core stays under 255.
-        float alpha = across * across * mix(0.070, 0.006, smoothstep(0.22, 0.78, vUv.y));
+        float alpha = across * across * mix(0.058, 0.003, smoothstep(0.18, 0.74, vUv.y));
         gl_FragColor = vec4(0.94, 0.95, 0.96, alpha);
       }
     `
   }));
-  well.position.set(0, 3.55, 9.0);
-  well.scale.set(8.4, 9.0, 1);
+  well.position.set(0, 3.5, 9.2);
+  well.scale.set(8.0, 8.8, 1);
   well.frustumCulled = false;
   well.renderOrder = 1;
   well.name = "origin-light-well";
@@ -919,16 +919,16 @@ function placeDesktopWell(THREE, scene, length) {
       varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
-        float r = length(vec2(p.x / 0.70, p.y / 0.90));
-        float alpha = exp(-r * r * 1.15);
-        alpha *= 1.0 - smoothstep(0.84, 1.08, r);
-        gl_FragColor = vec4(0.96, 0.965, 0.965, alpha * 0.62);
+        float r = length(vec2(p.x / 0.64, p.y / 0.86));
+        float alpha = exp(-r * r * 1.25);
+        alpha *= 1.0 - smoothstep(0.78, 1.05, r);
+        gl_FragColor = vec4(0.95, 0.955, 0.955, alpha * 0.58);
       }
     `
   }));
   halo.rotation.x = -Math.PI / 2;
-  halo.scale.set(14.0, 26.0, 1);
-  halo.position.set(0, 0.12, 11);
+  halo.scale.set(12.0, 22.0, 1);
+  halo.position.set(0, 0.12, 9.4);
   halo.name = "origin-floor-halo";
   halo.renderOrder = 2;
   scene.add(halo);
@@ -953,33 +953,37 @@ function placeDesktopRocks(THREE, scene) {
   scene.add(group);
   // Two scanned stones, instanced. [x, z, meters, spin, bottom]. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j35c", spots: [
-      [-2.55, 9.2, 3.1, 0.4, 4.0],
-      [2.65, 11.6, 2.7, 1.4, 4.8],
-      [-0.15, 16.5, 2.1, 0.7, 5.2],
-      [-2.2, 20.0, 1.8, 1.6, 4.2],
-      [2.15, 23.5, 1.9, 0.5, 5.0],
-      [0.2, 27.5, 1.6, 2.1, 6.0],
-      [-1.4, 31.5, 1.5, 0.9, 4.4],
-      [1.5, 35.5, 1.7, 1.2, 5.4],
-      [-0.5, 40.0, 1.4, 1.8, 4.6],
-      [0.8, 44.5, 1.5, 0.3, 5.8],
-      [-2.0, 14.0, 1.6, 2.0, 6.2],
-      [1.7, 18.5, 1.4, 0.6, 3.8]
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j36d", spots: [
+      [-2.15, 7.8, 2.0, 0.4, 4.5],
+      [2.2, 8.6, 1.9, 1.3, 4.2],
+      [-2.3, 10.6, 1.4, 1.6, 3.3],
+      [1.1, 10.0, 1.15, 0.6, 3.7],
+      [-1.3, 15.5, 1.3, 2.0, 3.6],
+      [0.2, 20.0, 1.2, 1.1, 4.0],
+      [-0.5, 14.5, 1.05, 0.3, 5.0],
+      [0.15, 24.5, 1.1, 1.8, 3.4],
+      [-1.45, 9.4, 1.05, 0.9, 3.85],
+      [0.3, 8.0, 0.9, 1.5, 5.35],
+      [1.65, 16.8, 1.05, 0.4, 3.45]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j35c", spots: [
-      [0.15, 8.4, 1.4, 1.1, 6.0],
-      [-1.1, 12.4, 1.3, 0.4, 5.6],
-      [1.15, 13.8, 1.4, 1.7, 4.5],
-      [-0.6, 19.0, 1.2, 2.2, 6.3],
-      [0.7, 22.0, 1.3, 0.8, 4.7],
-      [-2.3, 25.5, 1.2, 1.5, 5.3],
-      [2.0, 29.0, 1.3, 0.2, 4.1],
-      [0.0, 33.0, 1.1, 1.9, 6.1],
-      [-1.2, 37.5, 1.2, 0.7, 4.9],
-      [1.3, 42.0, 1.2, 1.3, 5.5],
-      [-0.3, 46.5, 1.1, 2.4, 4.3],
-      [2.4, 15.5, 1.2, 0.9, 5.9]
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j36d", spots: [
+      [0.9, 9.0, 0.95, 1.1, 5.1],
+      [-0.8, 9.6, 1.1, 0.5, 3.4],
+      [2.2, 11.2, 1.15, 1.8, 3.1],
+      [-1.85, 8.4, 1.0, 0.7, 2.45],
+      [1.55, 8.7, 0.95, 2.1, 2.45],
+      [-0.2, 12.0, 1.05, 1.4, 2.45],
+      [1.25, 13.8, 1.0, 0.4, 2.5],
+      [1.5, 18.0, 1.0, 1.5, 3.1],
+      [-1.6, 22.0, 0.95, 0.9, 3.4],
+      [0.6, 26.0, 0.9, 2.2, 2.8],
+      [2.45, 13.5, 0.95, 0.2, 3.9],
+      [-2.4, 12.8, 0.95, 1.7, 4.2],
+      [-1.95, 11.4, 0.9, 1.2, 2.5],
+      [0.35, 17.2, 0.85, 0.8, 2.5],
+      [-0.85, 13.4, 0.85, 1.9, 4.55],
+      [1.95, 9.6, 0.85, 0.3, 3.55],
+      [-1.05, 19.2, 0.8, 2.0, 3.15]
     ]}
   ];
   const loader = new GLTFLoader();
