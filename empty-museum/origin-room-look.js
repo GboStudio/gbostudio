@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j33c";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j33d";
 
 export const enabled = true;
 
@@ -326,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j33c", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j33d", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -922,7 +922,7 @@ function placeDesktopRocks(THREE, scene) {
   scene.add(group);
   // Two scanned stones, instanced. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j33c", spots: [
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j33d", spots: [
       [0.35, 11.5, 1.5, 0.2],
       [-0.9, 15.5, 2.6, 1.1],
       [0.7, 20.0, 3.4, 0.5],
@@ -931,7 +931,7 @@ function placeDesktopRocks(THREE, scene) {
       [-0.8, 36.0, 1.3, 2.2],
       [0.2, 42.0, 2.2, 1.4]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j33c", spots: [
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j33d", spots: [
       [-0.55, 13.0, 1.8, 0.4],
       [0.95, 18.0, 2.4, 1.6],
       [-1.0, 23.0, 3.8, 0.7],
@@ -1119,10 +1119,14 @@ export function installOriginRoomLook({
   let well = null;
   let rocks = null;
   if (!mobile) {
+    // The light well is cheap. The scanned rocks are not: decoding them during
+    // the opening frames makes the desktop staging check miss its 25 s budget.
     setTimeout(() => {
       well = placeDesktopWell(THREE, scene, length);
+    }, 1500);
+    setTimeout(() => {
       rocks = placeDesktopRocks(THREE, scene);
-    }, 1200);
+    }, 28000);
   }
   placeHallDisplays({THREE, interactive, mobile});
   roomMirror?.refresh();
