@@ -266,3 +266,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Seuls les murs du premier hall changent. `tools/bake_hall_walls.py` cuit dans Cycles les cônes des lampes-tableau et l’occlusion douce aux angles haut et bas. La texture est multipliée sur le marbre des murs, pas sur le sol. Les cartes grises des halos sont retirées dans ce hall et restent au-delà de la cloison. Le reflet mobile, la colonne et le sol de la j29 ne sont pas repris.
 - L’essai j30 (colonne, sol et reflet cuits ensemble) n’a pas été poussé : le reflet redevient une carte et des raies. Cette passe ne garde que les cônes. Le push de `35b10d4` n’a ouvert aucun workflow ; un commit vide, `d78b870`, non plus.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j31, pas une preuve de mise en ligne.
+
+## Chantier 3D, j32 — effets lourds seulement au bureau — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume : les effets lourds sont pour l’ordinateur, le téléphone garde la j31. Même branche, par-dessus `19d0fec`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ». Aucun test n’est modifié.
+- Sur ordinateur : un puits de lumière en plus de la colonne de la j31, des rochers modélisés par `tools/build_float_rocks.py` dans l’ouverture (hors de portée, pas des obstacles), un miroir planaire plus net (512×256), et un filet diagonal ajouté au marbre. Le téléphone ne crée pas ces mailles. Le shader de marbre ne s’en sert que si `uHeavy` vaut 1, ce qui n’arrive pas au téléphone.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j32, pas une preuve de mise en ligne.
