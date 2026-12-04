@@ -365,7 +365,7 @@ export function createOriginMaterials({mobile}) {
     lift: mobile ? 1.06 : 1.12,
     roughMix: 0.12,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 2.45 : 4.62,
+    mobileWarm: mobile ? 2.45 : 4.5,
     desktopLook: 1,
     veinScale: mobile ? 0.28 : 0.09,
     slab: !mobile
@@ -393,7 +393,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
     loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j39d", false)
   ];
-  if (!mobile) loads.push(loadMarbleMap("./assets/marble/carrara-slabs.jpg?v=20261204j40a", true));
+  if (!mobile) loads.push(loadMarbleMap("./assets/marble/carrara-photo.jpg?v=20261204j41a", true));
   Promise.all(loads).then(([color, normal, rough, wallLight, slabColor]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -958,45 +958,37 @@ function placeDesktopRocks(THREE, scene) {
   const group = new THREE.Group();
   group.name = "origin-float-rocks";
   scene.add(group);
-  // [shape, x, z, meters, spin, bottom]. Spread like the j37 cloud.
-  // The first rocks sit apart, left and right, instead of one mass in the axis.
+  // [shape, x, z, meters, spin, bottom]. Three large shards stay apart.
   const spots = [
-    [0, -2.35, 8.2, 1.85, 0.4, 3.55],
-    [5, 2.45, 9.4, 1.75, 1.2, 3.35],
-    [7, -2.15, 12.2, 1.45, 0.8, 2.85],
-    [3, 1.35, 11.0, 1.15, 0.5, 3.45],
-    [1, -1.2, 15.6, 1.3, 1.7, 3.4],
-    [2, 0.35, 18.8, 1.15, 1.0, 3.7],
-    [4, -0.4, 14.4, 1.05, 0.3, 4.7],
-    [6, 0.25, 23.5, 1.05, 1.6, 3.2],
-    [8, -1.55, 10.0, 1.0, 0.9, 4.4],
-    [2, 0.45, 8.6, 0.85, 1.4, 5.05],
-    [4, 1.85, 16.6, 1.05, 0.4, 3.25],
-    [1, 1.05, 9.6, 0.95, 1.1, 4.85],
-    [6, -0.7, 10.4, 1.05, 0.6, 3.15],
-    [8, 2.35, 12.6, 1.1, 1.8, 2.9],
-    [0, -2.05, 9.0, 0.95, 0.7, 2.6],
-    [3, 1.7, 9.2, 0.9, 2.0, 2.55],
-    [5, -0.15, 13.0, 1.0, 1.3, 2.55],
-    [7, 1.4, 14.6, 0.95, 0.4, 2.6],
-    [2, 1.65, 18.4, 0.95, 1.5, 3.0],
-    [4, -1.7, 21.4, 0.9, 0.9, 3.25],
-    [6, 0.7, 25.4, 0.85, 2.1, 2.8],
-    [8, 2.55, 14.2, 0.9, 0.2, 3.7],
-    [1, -2.5, 13.4, 0.9, 1.6, 3.95],
-    [3, -2.1, 11.8, 0.85, 1.1, 2.6],
-    [5, 0.45, 17.6, 0.8, 0.8, 2.6],
-    [7, -0.85, 14.0, 0.8, 1.8, 4.3],
-    [0, 2.1, 10.2, 0.8, 0.3, 3.4],
-    [2, -1.15, 19.2, 0.75, 1.9, 3.05],
-    [4, -0.55, 8.8, 0.8, 0.5, 2.5],
-    [6, 0.8, 9.8, 0.75, 1.2, 2.5],
-    [8, -1.25, 11.4, 0.7, 1.7, 2.55],
-    [1, 0.15, 27.5, 0.8, 0.6, 4.1],
-    [3, -0.35, 31.0, 0.7, 1.1, 4.45]
+    [0, -2.55, 8.8, 1.45, 0.5, 3.05],
+    [3, 2.55, 11.2, 1.3, 1.2, 3.25],
+    [6, -0.2, 15.2, 1.15, 0.8, 3.65],
+    [1, -1.7, 12.4, 0.72, 1.5, 4.55],
+    [2, 1.35, 9.4, 0.58, 0.3, 4.95],
+    [4, 0.55, 13.0, 0.5, 1.7, 5.15],
+    [5, -2.2, 16.6, 0.78, 0.6, 2.85],
+    [7, 1.85, 17.2, 0.68, 1.1, 3.15],
+    [8, -1.15, 18.8, 0.62, 0.9, 4.15],
+    [9, 0.7, 20.8, 0.55, 1.4, 3.45],
+    [2, -2.35, 20.2, 0.48, 0.4, 4.7],
+    [4, 2.2, 14.4, 0.42, 1.8, 4.85],
+    [5, -0.85, 10.2, 0.4, 0.2, 5.2],
+    [7, 0.15, 22.6, 0.5, 1.3, 3.9],
+    [8, -1.9, 24.4, 0.42, 0.7, 4.3],
+    [9, 1.5, 25.8, 0.38, 1.6, 4.6],
+    [1, 0.25, 28.2, 0.36, 0.5, 4.4],
+    [0, -0.6, 31.0, 0.34, 1.1, 4.7],
+    [3, 1.1, 19.4, 0.46, 0.8, 5.05],
+    [6, -2.4, 13.6, 0.44, 1.9, 4.75],
+    [2, 2.35, 21.6, 0.4, 0.4, 3.55],
+    [4, -0.4, 17.0, 0.36, 1.2, 5.25],
+    [5, 0.9, 8.4, 0.32, 0.6, 5.35],
+    [7, -1.4, 27.0, 0.34, 1.5, 4.15],
+    [8, 2.0, 29.4, 0.3, 0.3, 4.5],
+    [9, -0.3, 33.2, 0.28, 1.0, 4.8]
   ];
   const loader = new GLTFLoader();
-  loader.load("./assets/rocks/blocks.glb?v=20261204j40b", gltf => {
+  loader.load("./assets/rocks/blocks.glb?v=20261204j41a", gltf => {
     const sources = [];
     gltf.scene.traverse(obj => { if (obj.isMesh) sources.push(obj); });
     if (!sources.length) return;
@@ -1013,10 +1005,10 @@ function placeDesktopRocks(THREE, scene) {
       const material = source.material;
       if (material) {
         material.metalness = 0.0;
-        material.roughness = 0.78;
+        material.roughness = 0.7;
         material.flatShading = true;
-        material.color.set(0xf4f1ec);
-        if (material.normalScale) material.normalScale.set(0.35, 0.35);
+        material.vertexColors = true;
+        material.color.set(0xffffff);
         material.onBeforeCompile = shader => {
           shader.fragmentShader = shader.fragmentShader.replace(
             "#include <fog_fragment>",
@@ -1025,7 +1017,7 @@ function placeDesktopRocks(THREE, scene) {
             gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.925, 0.932, 0.940), aerial * 0.78);`
           );
         };
-        material.customProgramCacheKey = () => "origin-rock-j40";
+        material.customProgramCacheKey = () => "origin-rock-j41";
       }
       const mesh = new THREE.InstancedMesh(geometry, material, list.length);
       mesh.name = "origin-float-rocks-mesh";
@@ -1200,7 +1192,7 @@ export function installOriginRoomLook({
     }, 1500);
     setTimeout(() => {
       rocks = placeDesktopRocks(THREE, scene);
-    }, 48000);
+    }, 28000);
   }
   placeHallDisplays({THREE, interactive, mobile});
   roomMirror?.refresh();

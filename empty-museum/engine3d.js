@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261204j40c";
+} from "./origin-room-look.js?v=20261204j41a";
 import {
   slideVisitor,
   separateVisitor,
@@ -587,12 +587,27 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     const y=pose ? pose.y : 2.10,rot=frameRotationY(side);
     let mat;
     if(slot.piece)mat=pictureMaterial(slot.piece);
-    else if(slot.reservedForAds)mat=new THREE.MeshStandardMaterial({
-      map:reservedExhibitionTexture(slot),roughness:.87,side:THREE.DoubleSide
-    });
-    else mat=new THREE.MeshStandardMaterial({
-      map:futureExhibitionTexture(slot),roughness:.92,side:THREE.DoubleSide
-    });
+    else if(slot.reservedForAds){
+      mat=new THREE.MeshStandardMaterial({
+        map:reservedExhibitionTexture(slot),roughness:.87,side:THREE.DoubleSide
+      });
+      if(!mobile){
+        mat.transparent=true;
+        mat.opacity=0;
+        mat.depthWrite=false;
+      }
+    }
+    else{
+      mat=new THREE.MeshStandardMaterial({
+        map:futureExhibitionTexture(slot),roughness:.92,side:THREE.DoubleSide
+      });
+      // The pale card read as a panel behind the empty frame. The cartel stays.
+      if(!mobile){
+        mat.transparent=true;
+        mat.opacity=0;
+        mat.depthWrite=false;
+      }
+    }
     addFrame(interactive,w,h,x,y,z,rot,mat,slot);
   }
   // The 34 commercial bays use independent, geometrically correct frames.
@@ -601,6 +616,13 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   const modularBareMat=new THREE.MeshStandardMaterial({
     color:0xf1ede7,roughness:.93,metalness:0,side:THREE.DoubleSide
   });
+  // Desktop hall paintings sit on this fill. It showed as a light panel
+  // behind Constable, Rembrandt and the empty frames. The click target stays.
+  if(ORIGIN_ROOM_LOOK_ENABLED && !mobile){
+    modularBareMat.transparent=true;
+    modularBareMat.opacity=0;
+    modularBareMat.depthWrite=false;
+  }
   const modularMountMat=new THREE.MeshStandardMaterial({
     color:0xe3dfd5,roughness:.82,metalness:0
   });
