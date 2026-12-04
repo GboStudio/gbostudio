@@ -296,3 +296,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Même branche, par-dessus `2540f06`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone garde l’échelle de marbre précédente.
 - Sur les murs du bureau, Marble005 est posé en une grande dalle. Les rochers sont plus pâles, le brouillard du bureau les éclaircit avec la distance, et quelques-uns sont plus bas, toujours au-dessus de la tête. Le voile de colonne a été retiré : trop faible il ne se lisait pas, un cran au-dessus il brûlait. Le miroir de la j32 reste.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j37, pas une preuve de mise en ligne.
+
+## Chantier 3D, j38 — ombres de cadres adoucies, un gros rocher — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `46ea1a3`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne change pas. La colonne de lumière n’est pas reprise.
+- Marble004 (ambientCG, CC0) et `marble_01` (Poly Haven) ne donnent pas de longs filets de Carrare. Les murs restent Marble005. Les ombres de contact des cadres sont plus faibles au bureau, et le flanc des cloisons n’est presque plus assombri. Les rochers proches reprennent la normale du scan ; les plus gros sont agrandis. Ils apparaissent toujours après le contrôle d’entrée.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j38, pas une preuve de mise en ligne.

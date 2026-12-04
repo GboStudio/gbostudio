@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j37c";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j38c";
 
 export const enabled = true;
 
@@ -136,12 +136,61 @@ vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
 }
 `;
 
-function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook, veinScale) {
+const MARBLE_SLAB_GLSL = `
+float mHash(vec3 p){
+  p = fract(p * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+float mNoise(vec3 p){
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = mHash(i);
+  float n100 = mHash(i + vec3(1.0, 0.0, 0.0));
+  float n010 = mHash(i + vec3(0.0, 1.0, 0.0));
+  float n110 = mHash(i + vec3(1.0, 1.0, 0.0));
+  float n001 = mHash(i + vec3(0.0, 0.0, 1.0));
+  float n101 = mHash(i + vec3(1.0, 0.0, 1.0));
+  float n011 = mHash(i + vec3(0.0, 1.0, 1.0));
+  float n111 = mHash(i + vec3(1.0, 1.0, 1.0));
+  return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+             mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+}
+vec2 marbleRot(vec2 uv, float a){
+  float c = cos(a), s = sin(a);
+  return vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
+}
+vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
+  vec3 an = abs(normalize(n));
+  if (an.y < 0.65) {
+    float panel = 3.5;
+    float horiz = an.x >= an.z ? p.z : p.x;
+    float idx = floor(horiz / panel);
+    float u = fract(horiz / panel);
+    if (mod(abs(idx), 2.0) >= 1.0) u = 1.0 - u;
+    float facing = an.x >= an.z ? n.x : n.z;
+    if (facing > 0.0) u = 1.0 - u;
+    float v = clamp(p.y / 6.4, 0.0, 1.0);
+    return texture2D(tex, vec2(u, v)).rgb;
+  }
+  vec3 b = pow(an, vec3(4.0));
+  b /= max(b.x + b.y + b.z, 0.0001);
+  float ang = 0.52;
+  vec2 stretch = vec2(0.42, 1.15);
+  vec2 uX = marbleRot(vec2(p.z, p.y) * uMarbleScale * stretch, ang);
+  vec2 uY = marbleRot(vec2(p.x, p.z) * uMarbleScale * stretch, ang);
+  vec2 uZ = marbleRot(vec2(p.x, p.y) * uMarbleScale * stretch.yx, ang);
+  return texture2D(tex, uX).rgb * b.x + texture2D(tex, uY).rgb * b.y + texture2D(tex, uZ).rgb * b.z;
+}
+`;
+
+function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook, veinScale, slab) {
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
   shader.uniforms.uMarbleScale = {value: veinScale};
-  shader.uniforms.uMarbleMap = {value: maps.color};
+  shader.uniforms.uMarbleMap = {value: (slab && maps.slabColor) ? maps.slabColor : maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
   shader.uniforms.uRoughMix = {value: roughMix};
@@ -179,7 +228,7 @@ uniform sampler2D uMarbleNor;
 uniform sampler2D uMarbleRough;
 uniform sampler2D uWallLight;
 uniform float uWallNeutral;
-${MARBLE_GLSL}
+${slab ? MARBLE_SLAB_GLSL : MARBLE_GLSL}
 vec2 wallLightUv(vec3 p, vec3 n){
   float ax = abs(n.x), az = abs(n.z);
   if (az >= ax && p.z > 16.15 && abs(p.x) < 4.55) {
@@ -223,7 +272,7 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		float coverage = smoothstep(0.05, 0.16, coneLum);
 		float along = step(abs(vMarbleN.x), abs(vMarbleN.z)) * step(16.15, vMarbleWp.z);
 		along = max(along, 1.0 - smoothstep(15.4, 17.6, vMarbleWp.z));
-		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(0.76), vec3(1.62));
+		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(${slab ? "0.90" : "0.76"}), vec3(1.62));
 		diffuseColor.rgb *= mix(vec3(1.0), rel, coverage * along);
 	}
 	if (vMarbleN.y < -0.4) {
@@ -248,7 +297,7 @@ vec2 wallLightUv(vec3 p, vec3 n){
   return shader;
 }
 
-function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapIntensity, floorEdge, mobileWarm = 0, desktopLook = 0, veinScale = 0.28}) {
+function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapIntensity, floorEdge, mobileWarm = 0, desktopLook = 0, veinScale = 0.28, slab = false}) {
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness,
@@ -256,9 +305,10 @@ function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapInten
     envMapIntensity
   });
   material.onBeforeCompile = shader => {
-    material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook, veinScale);
+    material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook, veinScale, slab);
   };
-  material.customProgramCacheKey = () => "origin-marble-j31-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
+  material.userData.slab = slab;
+  material.customProgramCacheKey = () => "origin-marble-j31-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook + (slab ? "-slab" : "");
   return material;
 }
 
@@ -268,7 +318,12 @@ function pushMarble(materials, maps) {
     const shader = mat.userData.shader;
     if (!shader) continue;
     for (const key of Object.keys(names)) {
-      if (maps[key]) shader.uniforms[names[key]].value = maps[key];
+      if (!maps[key]) continue;
+      if (key === "color" && mat.userData.slab && maps.slabColor) {
+        shader.uniforms[names[key]].value = maps.slabColor;
+        continue;
+      }
+      shader.uniforms[names[key]].value = maps[key];
     }
     if (maps.wallNeutral) shader.uniforms.uWallNeutral.value = maps.wallNeutral;
   }
@@ -304,8 +359,8 @@ export function createOriginMaterials({mobile}) {
     envMapIntensity: 0.16,
     mobileWarm: mobile ? 2.45 : 4.15,
     desktopLook: 1,
-    // One large slab on the desktop walls. Mobile keeps the previous scale.
-    veinScale: mobile ? 0.28 : 0.09
+    veinScale: mobile ? 0.28 : 0.09,
+    slab: false
   });
   const floor = marbleMaterial(maps, {
     roughness: mobile ? 0.16 : 0.18,
@@ -324,12 +379,13 @@ export function createOriginMaterials({mobile}) {
   const size = mobile ? "1k" : "2k";
   const stem = "./assets/marble/marble005-";
   const wallFile = mobile ? "hall-walls-1k.webp" : "hall-walls.webp";
-  Promise.all([
+  const loads = [
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j37c", false)
-  ]).then(([color, normal, rough, wallLight]) => {
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j38c", false)
+  ];
+  Promise.all(loads).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
     if (rough) maps.rough = rough;
@@ -426,6 +482,7 @@ function cloudVolume({THREE, mobile}) {
 }
 
 function adoptMarble(mat, source, trackMarble) {
+  mat.userData.slab = source.userData.slab;
   mat.onBeforeCompile = shader => {
     const previous = source.userData.shader;
     source.onBeforeCompile(shader);
@@ -517,14 +574,14 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
   scene.add(lips);
 }
 
-function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length}) {
+function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length, mobile}) {
   const posts = originPilasters({half, length}).filter(post => post.z < 24);
   if (!posts.length) return;
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const colors = [];
   const position = geo.attributes.position;
   for (let i = 0; i < position.count; i++) {
-    const shade = position.getZ(i) < -0.49 ? 0.94 : 1.0;
+    const shade = position.getZ(i) < -0.49 ? (mobile ? 0.94 : 0.985) : 1.0;
     colors.push(shade, shade, shade);
   }
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -890,20 +947,20 @@ function placeDesktopRocks(THREE, scene) {
   scene.add(group);
   // Two scanned stones, instanced. [x, z, meters, spin, bottom]. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j37c", spots: [
-      [-2.15, 7.8, 2.0, 0.4, 4.5],
-      [2.2, 8.6, 1.9, 1.3, 4.2],
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j38c", spots: [
+      [-2.05, 7.6, 3.8, 0.4, 4.15],
+      [2.15, 8.4, 3.5, 1.3, 4.25],
       [-2.3, 10.6, 1.4, 1.6, 3.3],
       [1.1, 10.0, 1.15, 0.6, 3.7],
       [-1.3, 15.5, 1.3, 2.0, 3.6],
       [0.2, 20.0, 1.2, 1.1, 4.0],
       [-0.5, 14.5, 1.05, 0.3, 5.0],
       [0.15, 24.5, 1.1, 1.8, 3.4],
-      [-1.45, 9.4, 1.05, 0.9, 3.85],
-      [0.3, 8.0, 0.9, 1.5, 5.35],
+      [-1.35, 9.2, 2.6, 0.9, 4.05],
+      [0.15, 8.0, 2.9, 1.5, 4.55],
       [1.65, 16.8, 1.05, 0.4, 3.45]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j37c", spots: [
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j38c", spots: [
       [0.9, 9.0, 0.95, 1.1, 5.1],
       [-0.8, 9.6, 1.1, 0.5, 3.4],
       [2.2, 11.2, 1.15, 1.8, 3.1],
@@ -940,7 +997,6 @@ function placeDesktopRocks(THREE, scene) {
       if (material) {
         material.metalness = 0.02;
         material.roughness = Math.min(0.92, material.roughness ?? 0.8);
-        if (material.normalScale) material.normalScale.set(0.4, 0.4);
       }
       const mesh = new THREE.InstancedMesh(geometry, material, set.spots.length);
       mesh.name = "origin-float-rocks-mesh";
@@ -1048,7 +1104,7 @@ export function installOriginRoomLook({
   sky.position.y = 2.2;
   sky.name = "origin-cumulus";
   scene.add(sky);
-  placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length});
+  placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length, mobile});
   placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackMarble, length});
   const clouds = cloudVolume({THREE, mobile});
   scene.add(clouds);

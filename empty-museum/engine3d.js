@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261204j37c";
+} from "./origin-room-look.js?v=20261204j38c";
 import {
   slideVisitor,
   separateVisitor,
@@ -96,7 +96,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   sun.shadow.camera.near=.5;sun.shadow.camera.far=55;
   sun.shadow.bias=-.00025;
   sun.shadow.normalBias=.012;
-  sun.shadow.radius=mobile?2:2.8;
+  sun.shadow.radius=mobile?2:(ORIGIN_ROOM_LOOK_ENABLED?8:2.8);
   scene.add(sun);
 
   // V8 WHITE LUXURY: honed limestone / physical plaster / quiet metal.
@@ -514,10 +514,11 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // Static, low-cost baked contact occlusion: subtle feathered shadow around
   // each frame, directly against the fluted plaster bay.
   const frameContactMap=canvasTexture((g,w,h)=>{
-    const grad=g.createRadialGradient(w/2,h/2,w*.18,w/2,h/2,w*.68);
-    grad.addColorStop(0,"rgba(31,28,24,.24)");
-    grad.addColorStop(.58,"rgba(31,28,24,.18)");
-    grad.addColorStop(.82,"rgba(31,28,24,.07)");
+    const soft=ORIGIN_ROOM_LOOK_ENABLED && !mobile;
+    const grad=g.createRadialGradient(w/2,h/2,w*(soft?.08:.18),w/2,h/2,w*(soft?.46:.68));
+    grad.addColorStop(0, soft?"rgba(31,28,24,.06)":"rgba(31,28,24,.24)");
+    grad.addColorStop(.58, soft?"rgba(31,28,24,.03)":"rgba(31,28,24,.18)");
+    grad.addColorStop(.82, soft?"rgba(31,28,24,.01)":"rgba(31,28,24,.07)");
     grad.addColorStop(1,"rgba(31,28,24,0)");
     g.clearRect(0,0,w,h);g.fillStyle=grad;g.fillRect(0,0,w,h);
   },256,256);
@@ -539,7 +540,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     if(ORIGIN_ROOM_LOOK_ENABLED){
       // Moulding back is FRAME.clearanceM off the structural wall. The pool
       // sits in that gap so it reads on the marble, not inside the wall.
-      const shadow=surface(unit,w+.62,h+.7,frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
+      const shadow=surface(unit,w+(mobile?.62:.26),h+(mobile?.70:.30),frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
       shadow.renderOrder=0;
       const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
       partnerLip.userData.ornateStandIn=true;
