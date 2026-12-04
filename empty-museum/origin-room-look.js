@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j28b";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j29a";
 
 export const enabled = true;
 
@@ -127,11 +127,11 @@ vec2 marbleRot(vec2 uv, float a){
 vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
   vec3 b = pow(abs(normalize(n)), vec3(4.0));
   b /= max(b.x + b.y + b.z, 0.0001);
-  float ang = 0.55;
-  vec2 bend = vec2(mNoise(p * 0.012), mNoise(p.zxy * 0.011)) * 0.035;
-  vec2 uX = marbleRot(p.zy * uMarbleScale + bend, ang);
-  vec2 uY = marbleRot(p.xz * uMarbleScale + bend.yx, ang);
-  vec2 uZ = marbleRot(p.xy * uMarbleScale - bend, ang);
+  float ang = 0.52;
+  vec2 stretch = vec2(0.42, 1.15);
+  vec2 uX = marbleRot(vec2(p.z, p.y) * uMarbleScale * stretch, ang);
+  vec2 uY = marbleRot(vec2(p.x, p.z) * uMarbleScale * stretch, ang);
+  vec2 uZ = marbleRot(vec2(p.x, p.y) * uMarbleScale * stretch.yx, ang);
   return texture2D(tex, uX).rgb * b.x + texture2D(tex, uY).rgb * b.y + texture2D(tex, uZ).rgb * b.z;
 }
 `;
@@ -182,8 +182,8 @@ ${MARBLE_GLSL}`)
 	vec3 alb = marbleTri(uMarbleMap, vMarbleWp, vMarbleN);
 	float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722));
 	alb = mix(alb, vec3(0.955, 0.962, 0.972), 0.22);
-	float vein = smoothstep(0.74, 0.46, lum);
-	alb = mix(alb, alb * vec3(0.80, 0.82, 0.84), vein * 0.22);
+	float vein = smoothstep(0.78, 0.42, lum);
+	alb = mix(alb, alb * vec3(0.72, 0.745, 0.77), vein * 0.42);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.030);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
 	if (uFloorEdge > 0.5) {
@@ -215,18 +215,6 @@ ${MARBLE_GLSL}`)
 	if (vMarbleWp.y > 4.2 && abs(vMarbleN.y) < 0.55) {
 		totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * 0.28;
 	}`
-    )
-    .replace(
-      "#include <roughnessmap_fragment>",
-      `#include <roughnessmap_fragment>
-	float scannedRough = dot(marbleTri(uMarbleRough, vMarbleWp, vMarbleN), vec3(0.333));
-	roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor * (0.55 + scannedRough * 1.4), 0.045, 0.92), uRoughMix);`
-    )
-    .replace(
-      "#include <normal_fragment_begin>",
-      `#include <normal_fragment_begin>
-	vec3 scannedN = marbleTri(uMarbleNor, vMarbleWp, vMarbleN) * 2.0 - 1.0;
-	normal = normalize(normal + vec3(scannedN.x, scannedN.y, 0.0) * 0.14);`
     );
   return shader;
 }
@@ -512,66 +500,94 @@ function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height,
 function mirrorable(obj) {
   if (!obj.visible || obj.userData?.mirrorCopy) return false;
   const name = obj.name || "";
-  const parent = obj.parent?.name || "";
-  if (name === "origin-stone-shell" || name === "origin-depth-piers") return true;
+  // Entrance pieces only. The full shell and the kit run the whole 140 m
+  // gallery; copying them stalled the guided tour under SwiftShader.
+  if (name === "origin-depth-piers") return true;
   if (name === "origin-enfilade-art" || name === "origin-enfilade-frame") return true;
   if (name === "origin-hall-display") return true;
-  if (name === "origin-kit-pilaster") return true;
-  if (parent === "origin-ornate-frames" || parent === "origin-frame-instances") return obj.isInstancedMesh;
   return false;
 }
 
-function placeMobileRoomMirror({THREE, scene, floorMesh, floorMaterial, trackMarble}) {
-  // The room, flipped under the floor slab. Same materials, no second render,
-  // and no pictures lying in the aisle. The slab stays half clear so the
-  // flipped room reads as one continuous mirror.
-  const seen = new Set();
+function placeMobileRoomMirror({
+  THREE, scene, floorMesh, floorMaterial, wallMaterial, trackMarble, half, height, length
+}) {
+  // First hall only, flipped under a short slab. The mirrored meshes are not
+  // colliders and do not raycast. No delayed copies: those recompiled shaders
+  // while the guided tour was trying to move.
   const root = new THREE.Group();
   root.name = "origin-room-mirror";
-  scene.add(root);
-  const plane = 0.08;
-  root.position.y = plane * 2;
+  root.position.y = 0.16;
   root.scale.y = -1;
+  scene.add(root);
+  const mirrorMat = wallMaterial.clone();
+  adoptMarble(mirrorMat, wallMaterial, trackMarble);
+  mirrorMat.side = THREE.DoubleSide;
+  const hall = 22;
+  const yMid = height * 0.5;
+  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mirrorMat, 3);
+  const dummy = new THREE.Object3D();
+  [
+    [-(half + 0.03), yMid, hall / 2, 0.22, height, hall],
+    [half + 0.03, yMid, hall / 2, 0.22, height, hall],
+    [0, yMid, 16.55, half * 2, height, 0.28]
+  ].forEach((spot, index) => {
+    dummy.position.set(spot[0], spot[1], spot[2]);
+    dummy.scale.set(spot[3], spot[4], spot[5]);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    walls.setMatrixAt(index, dummy.matrix);
+  });
+  walls.instanceMatrix.needsUpdate = true;
+  walls.castShadow = false;
+  walls.receiveShadow = false;
+  walls.raycast = () => {};
+  walls.frustumCulled = true;
+  walls.name = "origin-room-mirror-walls";
+  root.add(walls);
+  const seen = new Set();
   const refresh = () => {
     scene.updateMatrixWorld(true);
     const found = [];
     scene.traverse(obj => {
-      if (!obj.isMesh && !obj.isInstancedMesh) return;
-      if (!mirrorable(obj) || seen.has(obj)) return;
+      if ((!obj.isMesh && !obj.isInstancedMesh) || !mirrorable(obj) || seen.has(obj)) return;
       found.push(obj);
     });
     for (const source of found) {
       seen.add(source);
       const copy = source.clone();
       copy.userData.mirrorCopy = true;
-      const mats = Array.isArray(copy.material) ? copy.material : [copy.material];
-      for (const mat of mats) {
-        if (mat) mat.side = THREE.DoubleSide;
-      }
-      copy.matrix.copy(source.matrixWorld);
-      copy.matrixAutoUpdate = false;
+      copy.raycast = () => {};
       copy.castShadow = false;
       copy.receiveShadow = false;
       copy.frustumCulled = true;
+      copy.matrix.copy(source.matrixWorld);
+      copy.matrixAutoUpdate = false;
       copy.name = "origin-room-mirror-piece";
+      const mats = Array.isArray(copy.material) ? copy.material : [copy.material];
+      for (const mat of mats) if (mat) mat.side = THREE.DoubleSide;
       root.add(copy);
     }
   };
-  refresh();
-  setTimeout(refresh, 800);
-  setTimeout(refresh, 1800);
-  setTimeout(refresh, 3200);
   const shellFloor = scene.getObjectByName("origin-shell-floor");
-  if (shellFloor && floorMaterial) {
-    const mat = floorMaterial.clone();
-    adoptMarble(mat, floorMaterial, trackMarble);
-    mat.transparent = true;
-    mat.opacity = 0.62;
-    mat.depthWrite = false;
-    shellFloor.material = mat;
-    shellFloor.renderOrder = 2;
-  }
+  if (shellFloor) shellFloor.visible = false;
   if (floorMesh) floorMesh.visible = false;
+  const nearMat = floorMaterial.clone();
+  adoptMarble(nearMat, floorMaterial, trackMarble);
+  nearMat.transparent = true;
+  nearMat.opacity = 0.62;
+  nearMat.depthWrite = false;
+  const near = new THREE.Mesh(new THREE.BoxGeometry(half * 2 - 0.2, 0.08, hall), nearMat);
+  near.position.set(0, 0.04, hall / 2);
+  near.name = "origin-shell-floor-near";
+  near.renderOrder = 2;
+  near.receiveShadow = true;
+  scene.add(near);
+  const farLen = Math.max(1, length - hall - 0.2);
+  const far = new THREE.Mesh(new THREE.BoxGeometry(half * 2 - 0.2, 0.08, farLen), floorMaterial);
+  far.position.set(0, 0.04, hall + farLen / 2);
+  far.name = "origin-shell-floor-far";
+  far.receiveShadow = true;
+  scene.add(far);
   return {refresh};
 }
 
@@ -821,7 +837,6 @@ export function installOriginRoomLook({
     trackMarble
   }).then(info => {
     if (overlay) overlay.dataset.originKit = info.ready ? "ready" : "fallback";
-    roomMirror?.refresh();
   }).catch(error => {
     console.warn("[TEM] Architecture kit failed; box stand-ins remain", error);
     if (overlay) overlay.dataset.originKit = "fallback";
@@ -833,7 +848,9 @@ export function installOriginRoomLook({
     floorMesh.receiveShadow = true;
   }
   if (mobile) {
-    const mirror = placeMobileRoomMirror({THREE, scene, floorMesh, floorMaterial, trackMarble});
+    const mirror = placeMobileRoomMirror({
+      THREE, scene, floorMesh, floorMaterial, wallMaterial, trackMarble, half, height, length
+    });
     roomMirror.refresh = mirror.refresh;
     mirror.refresh();
   }
@@ -891,11 +908,11 @@ export function installOriginRoomLook({
       varying vec2 vUv;
       varying vec3 vWorld;
       void main() {
-        float halfW = mix(0.62, 0.34, vUv.y);
+        float halfW = mix(0.55, 0.32, vUv.y);
         float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
-        if (abs(vWorld.x) > mix(1.35, 0.7, vUv.y)) discard;
-        float alpha = across * across * mix(0.016, 0.034, smoothstep(0.2, 0.9, vUv.y));
-        gl_FragColor = vec4(0.97, 0.975, 0.97, alpha);
+        if (abs(vWorld.x) > mix(1.15, 0.62, vUv.y)) discard;
+        float alpha = across * across * mix(0.042, 0.060, smoothstep(0.12, 0.72, vUv.y));
+        gl_FragColor = vec4(0.88, 0.90, 0.92, alpha);
       }
     `
   }), 11);
@@ -903,7 +920,7 @@ export function installOriginRoomLook({
   [7.2].forEach((z, index) => {
     card.position.set(0, 3.7, z);
     card.rotation.set(0, 0, 0);
-    card.scale.set(2.4, 7.3, 1);
+    card.scale.set(1.7, 7.3, 1);
     card.updateMatrix();
     shaft.setMatrixAt(index, card.matrix);
   });
@@ -920,6 +937,7 @@ export function installOriginRoomLook({
   scene.add(shaft);
   const rocks = null;
   placeHallDisplays({THREE, interactive, mobile});
+  roomMirror?.refresh();
 
   let reflector = null;
   const addMirror = () => {
