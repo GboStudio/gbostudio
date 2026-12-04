@@ -516,7 +516,7 @@ function mirrorable(obj) {
   if (name === "origin-stone-shell" || name === "origin-depth-piers") return true;
   if (name === "origin-enfilade-art" || name === "origin-enfilade-frame") return true;
   if (name === "origin-hall-display") return true;
-  if (name.startsWith("origin-kit-")) return true;
+  if (name === "origin-kit-pilaster") return true;
   if (parent === "origin-ornate-frames" || parent === "origin-frame-instances") return obj.isInstancedMesh;
   return false;
 }
@@ -552,7 +552,7 @@ function placeMobileRoomMirror({THREE, scene, floorMesh, floorMaterial, trackMar
       copy.matrixAutoUpdate = false;
       copy.castShadow = false;
       copy.receiveShadow = false;
-      copy.frustumCulled = false;
+      copy.frustumCulled = true;
       copy.name = "origin-room-mirror-piece";
       root.add(copy);
     }
