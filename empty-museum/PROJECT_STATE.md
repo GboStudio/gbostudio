@@ -291,3 +291,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume : continuer jusqu’à ce que ce soit proche de la cible. Même branche, par-dessus `0123388`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
 - Les rochers sont plus bas et plus écartés dans le cadrage d’entrée, toujours au-dessus de la tête, sans collision. Une flaque douce est au sol sous le puits. Une version plus marquée brûlait des pixels : celle qui reste n’en a pas dans le puits ni dans la colonne. Les rochers apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j36, pas une preuve de mise en ligne.
+
+## Chantier 3D, j37 — veines plus grandes, rochers pâles — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `2540f06`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone garde l’échelle de marbre précédente.
+- Sur les murs du bureau, Marble005 est posé en une grande dalle. Les rochers sont plus pâles, le brouillard du bureau les éclaircit avec la distance, et quelques-uns sont plus bas, toujours au-dessus de la tête. Le voile de colonne a été retiré : trop faible il ne se lisait pas, un cran au-dessus il brûlait. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j37, pas une preuve de mise en ligne.

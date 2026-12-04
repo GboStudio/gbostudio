@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j36d";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j37c";
 
 export const enabled = true;
 
@@ -136,11 +136,11 @@ vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
 }
 `;
 
-function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook) {
+function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook, veinScale) {
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uMarbleScale = {value: 0.28};
+  shader.uniforms.uMarbleScale = {value: veinScale};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
   shader.uniforms.uMarbleRough = {value: maps.rough};
@@ -248,7 +248,7 @@ vec2 wallLightUv(vec3 p, vec3 n){
   return shader;
 }
 
-function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapIntensity, floorEdge, mobileWarm = 0, desktopLook = 0}) {
+function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapIntensity, floorEdge, mobileWarm = 0, desktopLook = 0, veinScale = 0.28}) {
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness,
@@ -256,7 +256,7 @@ function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapInten
     envMapIntensity
   });
   material.onBeforeCompile = shader => {
-    material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook);
+    material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook, veinScale);
   };
   material.customProgramCacheKey = () => "origin-marble-j31-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
   return material;
@@ -303,7 +303,9 @@ export function createOriginMaterials({mobile}) {
     roughMix: 0.12,
     envMapIntensity: 0.16,
     mobileWarm: mobile ? 2.45 : 4.15,
-    desktopLook: 1
+    desktopLook: 1,
+    // One large slab on the desktop walls. Mobile keeps the previous scale.
+    veinScale: mobile ? 0.28 : 0.09
   });
   const floor = marbleMaterial(maps, {
     roughness: mobile ? 0.16 : 0.18,
@@ -326,7 +328,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j36d", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j37c", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -866,72 +868,7 @@ function placeHallDisplays({THREE, interactive, mobile}) {
 }
 
 function placeDesktopWell(THREE, scene, length) {
-  const well = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    toneMapped: true,
-    fog: false,
-    vertexShader: `
-      varying vec2 vUv;
-      varying vec3 vWorld;
-      void main() {
-        vUv = uv;
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vWorld = world.xyz;
-        gl_Position = projectionMatrix * viewMatrix * world;
-      }
-    `,
-    fragmentShader: `
-      varying vec2 vUv;
-      varying vec3 vWorld;
-      void main() {
-        float halfW = mix(0.96, 0.70, vUv.y);
-        float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
-        if (abs(vWorld.x) > mix(3.55, 2.15, vUv.y)) discard;
-        // Broad and milky over the aisle, gone before the sky so the core stays under 255.
-        float alpha = across * across * mix(0.058, 0.003, smoothstep(0.18, 0.74, vUv.y));
-        gl_FragColor = vec4(0.94, 0.95, 0.96, alpha);
-      }
-    `
-  }));
-  well.position.set(0, 3.5, 9.2);
-  well.scale.set(8.0, 8.8, 1);
-  well.frustumCulled = false;
-  well.renderOrder = 1;
-  well.name = "origin-light-well";
-  scene.add(well);
-  // Long falloff down the aisle. Alpha is zero inside the quad, so no rim.
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    toneMapped: true,
-    fog: false,
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying vec2 vUv;
-      void main() {
-        vec2 p = vUv * 2.0 - 1.0;
-        float r = length(vec2(p.x / 0.64, p.y / 0.86));
-        float alpha = exp(-r * r * 1.25);
-        alpha *= 1.0 - smoothstep(0.78, 1.05, r);
-        gl_FragColor = vec4(0.95, 0.955, 0.955, alpha * 0.58);
-      }
-    `
-  }));
-  halo.rotation.x = -Math.PI / 2;
-  halo.scale.set(12.0, 22.0, 1);
-  halo.position.set(0, 0.12, 9.4);
-  halo.name = "origin-floor-halo";
-  halo.renderOrder = 2;
-  scene.add(halo);
+  // A milky column either stayed invisible or burned to 255. It is not drawn.
   // Thin cornices at the wall tops. The well between them is most of the ceiling.
   const soffitMat = new THREE.MeshStandardMaterial({color: 0xf3f0ea, roughness: 0.7, metalness: 0});
   const soffits = [];
@@ -944,7 +881,7 @@ function placeDesktopWell(THREE, scene, length) {
     scene.add(slab);
     soffits.push(slab);
   }
-  return {well, halo, soffits};
+  return {soffits};
 }
 
 function placeDesktopRocks(THREE, scene) {
@@ -953,7 +890,7 @@ function placeDesktopRocks(THREE, scene) {
   scene.add(group);
   // Two scanned stones, instanced. [x, z, meters, spin, bottom]. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j36d", spots: [
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j37c", spots: [
       [-2.15, 7.8, 2.0, 0.4, 4.5],
       [2.2, 8.6, 1.9, 1.3, 4.2],
       [-2.3, 10.6, 1.4, 1.6, 3.3],
@@ -966,7 +903,7 @@ function placeDesktopRocks(THREE, scene) {
       [0.3, 8.0, 0.9, 1.5, 5.35],
       [1.65, 16.8, 1.05, 0.4, 3.45]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j36d", spots: [
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j37c", spots: [
       [0.9, 9.0, 0.95, 1.1, 5.1],
       [-0.8, 9.6, 1.1, 0.5, 3.4],
       [2.2, 11.2, 1.15, 1.8, 3.1],
@@ -983,7 +920,10 @@ function placeDesktopRocks(THREE, scene) {
       [0.35, 17.2, 0.85, 0.8, 2.5],
       [-0.85, 13.4, 0.85, 1.9, 4.55],
       [1.95, 9.6, 0.85, 0.3, 3.55],
-      [-1.05, 19.2, 0.8, 2.0, 3.15]
+      [-1.05, 19.2, 0.8, 2.0, 3.15],
+      [-0.55, 8.3, 0.85, 0.5, 2.38],
+      [0.7, 9.2, 0.8, 1.3, 2.38],
+      [-1.15, 10.8, 0.75, 1.9, 2.42]
     ]}
   ];
   const loader = new GLTFLoader();
@@ -1000,6 +940,7 @@ function placeDesktopRocks(THREE, scene) {
       if (material) {
         material.metalness = 0.02;
         material.roughness = Math.min(0.92, material.roughness ?? 0.8);
+        if (material.normalScale) material.normalScale.set(0.4, 0.4);
       }
       const mesh = new THREE.InstancedMesh(geometry, material, set.spots.length);
       mesh.name = "origin-float-rocks-mesh";
@@ -1082,8 +1023,8 @@ export function installOriginRoomLook({
 
   scene.background = new THREE.Color(0xe4edf2);
   if (scene.fog) {
-    scene.fog.color.set(0xf3f0ea);
-    scene.fog.density = mobile ? 0.0007 : 0.00042;
+    scene.fog.color.set(mobile ? 0xf3f0ea : 0xf6f4f0);
+    scene.fog.density = mobile ? 0.0007 : 0.016;
   }
   scene.environmentIntensity = mobile ? 0.42 : 0.55;
 
@@ -1203,25 +1144,16 @@ export function installOriginRoomLook({
       const shaftWas = shaft.visible;
       const cloudsWere = clouds.visible;
       const rocksWere = rocks ? rocks.visible : false;
-      const wellWas = well ? well.well.visible : false;
-      const haloWas = well ? well.halo.visible : false;
       sky.visible = false;
       shaft.visible = false;
       clouds.visible = false;
       if (rocks) rocks.visible = false;
-      if (well) {
-        well.well.visible = false;
-        well.halo.visible = false;
-      }
+      // The column is not drawn. Sky, shaft and rocks stay out of the mirror.
       reflect.call(this, renderer, scene, camera);
       sky.visible = skyWas;
       shaft.visible = shaftWas;
       clouds.visible = cloudsWere;
       if (rocks) rocks.visible = rocksWere;
-      if (well) {
-        well.well.visible = wellWas;
-        well.halo.visible = haloWas;
-      }
     };
     scene.add(mirror);
     reflector = mirror;
