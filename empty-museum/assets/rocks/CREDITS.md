@@ -1,6 +1,6 @@
 # Rochers de l’ouverture
 
-Deux scans photogrammétriques CC0 de Poly Haven, instanciés. L’albédo est désaturé, refroidi, puis éclairci pour qu’ils se noient dans le puits ; les normales et la rugosité restent celles du scan. Ils ne sont dessinés que sur ordinateur, dans le puits, au-dessus de la tête, et ils ne sont pas des obstacles.
+`blocks.glb` est une géométrie originale : six blocs coupés par des plans dans `tools/build_float_rocks.py`, albédo pâle et occlusion. Les scans Poly Haven `boulder_01` et `rock_09` restent dans le dépôt, crédit CC0, et ne sont plus dessinés dans la nuée. Ils ne sont dessinés que sur ordinateur, dans le puits, au-dessus de la tête, et ils ne sont pas des obstacles.
 
 - `ph-a` : [boulder_01](https://polyhaven.com/a/boulder_01), CC0
 - `ph-b` : [rock_09](https://polyhaven.com/a/rock_09), CC0

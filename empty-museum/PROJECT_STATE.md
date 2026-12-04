@@ -301,3 +301,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Même branche, par-dessus `46ea1a3`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne change pas. La colonne de lumière n’est pas reprise.
 - Marble004 (ambientCG, CC0) et `marble_01` (Poly Haven) ne donnent pas de longs filets de Carrare. Les murs restent Marble005. Les ombres de contact des cadres sont plus faibles au bureau, et le flanc des cloisons n’est presque plus assombri. Les rochers proches reprennent la normale du scan ; les plus gros sont agrandis. Ils apparaissent toujours après le contrôle d’entrée.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j38, pas une preuve de mise en ligne.
+
+## Chantier 3D, j39 — blocs taillés et dalles de Carrare — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `6f6f11a`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone garde Marble005 et ne charge pas les blocs.
+- `tools/build_float_rocks.py` taille six blocs. `tools/build_carrara_slabs.py` cuit deux dalles à veines longues. Au bureau, une dalle par panneau. Les ombres de contact des cadres et l’ombre portée du soleil ne sont plus dessinées sur l’ordinateur : elles faisaient les panneaux gris. La colonne de lumière n’est pas reprise.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j39, pas une preuve de mise en ligne.

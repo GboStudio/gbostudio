@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261204j38c";
+} from "./origin-room-look.js?v=20261204j39d";
 import {
   slideVisitor,
   separateVisitor,
@@ -89,7 +89,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   sun.position.set(-8,18,15);
   // V9: true contact and frame shadows on iPhone too; constrained shadow
   // volume follows the visitor so the 140m gallery needs only one light map.
-  sun.castShadow=!(mobile && ORIGIN_ROOM_LOOK_ENABLED);
+  sun.castShadow=!ORIGIN_ROOM_LOOK_ENABLED;
   sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);
   sun.shadow.camera.left=-12;sun.shadow.camera.right=12;
   sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;
@@ -540,8 +540,10 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     if(ORIGIN_ROOM_LOOK_ENABLED){
       // Moulding back is FRAME.clearanceM off the structural wall. The pool
       // sits in that gap so it reads on the marble, not inside the wall.
-      const shadow=surface(unit,w+(mobile?.62:.26),h+(mobile?.70:.30),frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
-      shadow.renderOrder=0;
+      if(mobile){
+        const shadow=surface(unit,w+.62,h+.7,frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
+        shadow.renderOrder=0;
+      }
       const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
       partnerLip.userData.ornateStandIn=true;
       art=surface(unit,Math.max(.08,w-.036),Math.max(.08,h-.036),frontMat,0,0,FRAME.artLocalZ);
