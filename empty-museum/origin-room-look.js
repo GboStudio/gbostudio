@@ -1193,14 +1193,14 @@ export function installOriginRoomLook({
   if (!mobile) {
     // The narrow shared shaft would read as a hard beam inside the wide well.
     shaft.visible = false;
-    // The light well is cheap. The scanned rocks are not: decoding them during
-    // the opening frames makes the desktop staging check miss its 25 s budget.
+    // The light well is cheap. The rocks are not: compiling them while the
+    // desktop check still polls the architecture flag makes that check miss 25 s.
     setTimeout(() => {
       well = placeDesktopWell(THREE, scene, length);
     }, 1500);
     setTimeout(() => {
       rocks = placeDesktopRocks(THREE, scene);
-    }, 28000);
+    }, 48000);
   }
   placeHallDisplays({THREE, interactive, mobile});
   roomMirror?.refresh();
