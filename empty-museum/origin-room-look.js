@@ -171,9 +171,16 @@ vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
     if (mod(abs(idx), 2.0) >= 1.0) u = 1.0 - u;
     float facing = an.x >= an.z ? n.x : n.z;
     if (facing > 0.0) u = 1.0 - u;
-    float band = mod(floor(abs(idx) / 2.0), 2.0);
-    float v = (band < 0.5 ? 0.02 : 0.52) + clamp(p.y / 6.4, 0.0, 1.0) * 0.46;
-    return texture2D(tex, vec2(u, v)).rgb;
+    float v = clamp(p.y / 6.4, 0.0, 1.0);
+    float cell = mod(abs(idx), 8.0);
+    float col = mod(cell, 4.0);
+    float row = floor(cell / 4.0);
+    float inset = 0.012;
+    vec2 uv = vec2(
+      (col + inset + u * (1.0 - 2.0 * inset)) / 4.0,
+      (row + inset + v * (1.0 - 2.0 * inset)) / 2.0
+    );
+    return texture2D(tex, uv).rgb;
   }
   vec3 b = pow(an, vec3(4.0));
   b /= max(b.x + b.y + b.z, 0.0001);
@@ -386,12 +393,15 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
     loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j39d", false)
   ];
-  if (!mobile) loads.push(loadMarbleMap("./assets/marble/carrara-slabs.jpg?v=20261204j39d", true));
+  if (!mobile) loads.push(loadMarbleMap("./assets/marble/carrara-slabs.jpg?v=20261204j40a", true));
   Promise.all(loads).then(([color, normal, rough, wallLight, slabColor]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
     if (rough) maps.rough = rough;
-    if (slabColor) maps.slabColor = slabColor;
+    if (slabColor) {
+      slabColor.wrapS = slabColor.wrapT = THREE.ClampToEdgeWrapping;
+      maps.slabColor = slabColor;
+    }
     if (wallLight) {
       wallLight.colorSpace = THREE.LinearSRGBColorSpace;
       wallLight.wrapS = wallLight.wrapT = THREE.ClampToEdgeWrapping;
@@ -948,38 +958,44 @@ function placeDesktopRocks(THREE, scene) {
   const group = new THREE.Group();
   group.name = "origin-float-rocks";
   scene.add(group);
-  // [shape, x, z, meters, spin, bottom]. The three nearest stay apart.
+  // [shape, x, z, meters, spin, bottom]. The four nearest are separate blocks.
+  // The rest fill the well down to mid-height and fade with the distance.
   const spots = [
-    [0, -1.9, 10.4, 2.6, 0.4, 3.25],
-    [1, 2.0, 12.2, 2.4, 1.2, 3.35],
-    [2, 0.05, 14.6, 2.2, 0.8, 3.45],
-    [3, -1.4, 17.6, 1.55, 0.5, 4.2],
-    [4, 1.5, 19.2, 1.45, 1.4, 4.0],
-    [0, 0.35, 21.6, 1.35, 0.2, 4.6],
-    [1, -2.05, 23.4, 1.25, 1.7, 3.8],
-    [2, 1.85, 25.8, 1.2, 0.6, 4.4],
-    [3, -0.45, 28.2, 1.25, 1.1, 4.1],
-    [4, 0.85, 31.0, 1.1, 0.3, 4.8],
-    [0, -1.6, 16.2, 1.2, 1.5, 5.2],
-    [1, 0.65, 18.4, 1.15, 0.9, 5.0],
-    [2, -0.25, 22.6, 1.1, 1.8, 5.4],
-    [3, 1.25, 27.2, 1.05, 0.4, 3.9],
-    [4, -1.85, 30.2, 1.0, 1.2, 4.5],
-    [0, 0.15, 33.2, 1.1, 0.7, 4.3],
-    [1, -0.95, 36.0, 0.95, 1.6, 4.7],
-    [2, 1.55, 20.6, 1.2, 0.2, 5.3],
-    [3, -0.15, 13.4, 1.3, 1.0, 5.1],
-    [4, 2.15, 16.8, 1.15, 0.8, 4.6],
-    [0, -2.2, 19.8, 1.05, 1.3, 3.7],
-    [1, 0.95, 24.2, 1.0, 0.5, 5.5],
-    [2, -1.45, 27.8, 1.05, 1.9, 4.2],
-    [3, 0.25, 15.8, 1.2, 0.6, 5.6],
-    [4, -0.55, 12.8, 1.25, 1.4, 5.0],
-    [0, 1.35, 29.6, 0.95, 0.3, 4.0],
-    [2, 0.75, 34.6, 0.9, 1.1, 4.4]
+    [0, -1.85, 8.8, 2.75, 0.35, 2.85],
+    [5, 1.95, 10.6, 2.45, 1.15, 3.05],
+    [7, 0.05, 12.8, 2.25, 0.7, 3.35],
+    [1, -2.15, 15.0, 1.75, 1.5, 2.65],
+    [3, 1.45, 13.6, 1.35, 0.45, 4.55],
+    [4, -0.85, 11.0, 1.05, 1.8, 4.85],
+    [8, 0.65, 9.2, 0.95, 0.25, 5.1],
+    [6, -1.15, 16.4, 1.4, 0.9, 3.4],
+    [2, 1.65, 17.0, 1.2, 1.25, 4.15],
+    [4, 0.15, 15.8, 1.1, 0.55, 5.15],
+    [8, -1.7, 18.6, 1.15, 1.1, 3.15],
+    [3, 0.9, 19.0, 1.05, 0.35, 4.4],
+    [0, -0.35, 20.4, 1.3, 1.55, 3.7],
+    [5, 1.9, 21.2, 1.1, 0.8, 3.25],
+    [6, -1.35, 22.6, 1.0, 1.4, 4.25],
+    [7, 0.45, 23.8, 1.15, 0.5, 3.5],
+    [1, -0.15, 25.4, 1.05, 1.9, 4.05],
+    [2, 1.5, 26.6, 0.95, 0.7, 4.35],
+    [4, -1.75, 27.8, 0.9, 1.2, 3.85],
+    [8, 0.55, 29.2, 0.95, 0.4, 4.55],
+    [3, -0.8, 30.8, 0.85, 1.7, 4.15],
+    [6, 1.15, 32.4, 0.8, 0.9, 4.7],
+    [0, -0.25, 34.0, 0.85, 1.3, 4.4],
+    [2, 0.85, 17.8, 1.0, 0.2, 5.25],
+    [5, -1.45, 19.8, 0.9, 1.5, 4.95],
+    [7, 0.25, 11.8, 0.85, 0.6, 5.3],
+    [1, 2.05, 19.4, 0.9, 1.0, 4.65],
+    [4, -2.0, 24.6, 0.85, 0.8, 4.85],
+    [8, 0.1, 28.4, 0.8, 1.6, 5.05],
+    [6, -1.05, 35.0, 0.75, 0.3, 4.65],
+    [3, 1.7, 14.4, 0.9, 1.2, 4.95],
+    [2, -0.45, 21.6, 0.8, 0.5, 5.35]
   ];
   const loader = new GLTFLoader();
-  loader.load("./assets/rocks/blocks.glb?v=20261204j39d", gltf => {
+  loader.load("./assets/rocks/blocks.glb?v=20261204j40a", gltf => {
     const sources = [];
     gltf.scene.traverse(obj => { if (obj.isMesh) sources.push(obj); });
     if (!sources.length) return;
@@ -998,6 +1014,17 @@ function placeDesktopRocks(THREE, scene) {
         material.metalness = 0.0;
         material.roughness = 0.78;
         material.flatShading = true;
+        material.color.set(0xf4f1ec);
+        if (material.normalScale) material.normalScale.set(0.35, 0.35);
+        material.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <fog_fragment>",
+            `#include <fog_fragment>
+            float aerial = smoothstep(9.0, 32.0, length(vViewPosition));
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.925, 0.932, 0.940), aerial * 0.78);`
+          );
+        };
+        material.customProgramCacheKey = () => "origin-rock-j40";
       }
       const mesh = new THREE.InstancedMesh(geometry, material, list.length);
       mesh.name = "origin-float-rocks-mesh";
