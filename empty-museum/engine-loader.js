@@ -29,7 +29,7 @@
       const {fitMuseumVisualViewport}=await import("./visual-viewport-v1.js?v=20261106v2");
       fitMobile=fitMuseumVisualViewport();
     }
-    await import("./engine3d.js?v=20261204j40a");
+    await import("./engine3d.js?v=20261204j40b");
     // The 3D engine mounts the joystick and dock asynchronously during import.
     fitMobile();
   }catch(error){legacy(error);}
