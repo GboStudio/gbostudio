@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j32c";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j32e";
 
 export const enabled = true;
 
@@ -136,11 +136,10 @@ vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
 }
 `;
 
-function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook, heavy) {
+function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook) {
   shader.uniforms.uMarbleLift = {value: lift};
   shader.uniforms.uMobileWarm = {value: mobileWarm};
   shader.uniforms.uDesktopLook = {value: desktopLook};
-  shader.uniforms.uHeavy = {value: heavy};
   shader.uniforms.uMarbleScale = {value: 0.28};
   shader.uniforms.uMarbleMap = {value: maps.color};
   shader.uniforms.uMarbleNor = {value: maps.normal};
@@ -180,7 +179,6 @@ uniform sampler2D uMarbleNor;
 uniform sampler2D uMarbleRough;
 uniform sampler2D uWallLight;
 uniform float uWallNeutral;
-uniform float uHeavy;
 ${MARBLE_GLSL}
 vec2 wallLightUv(vec3 p, vec3 n){
   float ax = abs(n.x), az = abs(n.z);
@@ -204,11 +202,6 @@ vec2 wallLightUv(vec3 p, vec3 n){
 	alb = mix(alb, alb * vec3(0.72, 0.745, 0.77), vein * 0.42);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.030);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
-	if (uHeavy > 0.5) {
-		float diag = abs(fract((vMarbleWp.x * 0.62 + vMarbleWp.z * 0.78) * 0.11 + mNoise(vMarbleWp * 0.045) * 0.2) - 0.5);
-		float fillet = 1.0 - smoothstep(0.012, 0.045, diag);
-		alb = mix(alb, alb * vec3(0.80, 0.812, 0.824), fillet * 0.28);
-	}
 	if (uFloorEdge > 0.5) {
 		float jx = abs(fract(vMarbleWp.x / 2.6) - 0.5);
 		float jz = abs(fract(vMarbleWp.z / 2.6) - 0.5);
@@ -255,7 +248,7 @@ vec2 wallLightUv(vec3 p, vec3 n){
   return shader;
 }
 
-function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapIntensity, floorEdge, mobileWarm = 0, desktopLook = 0, heavy = 0}) {
+function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapIntensity, floorEdge, mobileWarm = 0, desktopLook = 0}) {
   const material = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness,
@@ -263,9 +256,9 @@ function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapInten
     envMapIntensity
   });
   material.onBeforeCompile = shader => {
-    material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook, heavy);
+    material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook);
   };
-  material.customProgramCacheKey = () => "origin-marble-j32-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook + "-" + heavy;
+  material.customProgramCacheKey = () => "origin-marble-j31-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
   return material;
 }
 
@@ -310,8 +303,7 @@ export function createOriginMaterials({mobile}) {
     roughMix: 0.12,
     envMapIntensity: 0.16,
     mobileWarm: mobile ? 2.45 : 4.15,
-    desktopLook: 1,
-    heavy: mobile ? 0 : 1
+    desktopLook: 1
   });
   const floor = marbleMaterial(maps, {
     roughness: mobile ? 0.16 : 0.18,
@@ -321,8 +313,7 @@ export function createOriginMaterials({mobile}) {
     envMapIntensity: mobile ? 0.9 : 0.08,
     floorEdge: true,
     mobileWarm: mobile ? 0.15 : 0,
-    desktopLook: 1,
-    heavy: mobile ? 0 : 1
+    desktopLook: 1
   });
   floor.polygonOffset = true;
   floor.polygonOffsetFactor = 1;
@@ -335,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j32c", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j32e", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -1091,8 +1082,16 @@ export function installOriginRoomLook({
   shaft.renderOrder = 1;
   shaft.name = "origin-light-shaft";
   scene.add(shaft);
-  const well = mobile ? null : placeDesktopWell(THREE, scene);
-  const rocks = mobile ? null : placeDesktopRocks(THREE, scene);
+  // After the first frames. Compiling these with the opening render pushed
+  // the desktop staging check past its 25 s budget. Mobile never builds them.
+  let well = null;
+  let rocks = null;
+  if (!mobile) {
+    setTimeout(() => {
+      well = placeDesktopWell(THREE, scene);
+      rocks = placeDesktopRocks(THREE, scene);
+    }, 1200);
+  }
   placeHallDisplays({THREE, interactive, mobile});
   roomMirror?.refresh();
 
