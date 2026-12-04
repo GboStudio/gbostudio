@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j31d";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261128j31e";
 
 export const enabled = true;
 
@@ -214,16 +214,15 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		diffuseColor.rgb *= mix(0.94, 1.0, clamp(baked, 0.0, 1.0));
 	#endif
 	float wallUp = abs(vMarbleN.y);
-	bool hallWall = wallUp < 0.65 && vMarbleWp.y > 0.18 && vMarbleWp.y < 6.15
-		&& (abs(vMarbleWp.x) > 3.35 || (vMarbleWp.z > 16.15 && abs(vMarbleWp.x) < 4.55));
-	if (hallWall && vMarbleWp.z > -0.2 && vMarbleWp.z < 18.2) {
+	float hallWall = step(wallUp, 0.65) * step(0.18, vMarbleWp.y) * step(vMarbleWp.y, 6.15)
+		* max(step(3.35, abs(vMarbleWp.x)), step(16.15, vMarbleWp.z) * step(abs(vMarbleWp.x), 4.55));
+	if (hallWall > 0.5 && vMarbleWp.z > -0.2 && vMarbleWp.z < 18.2) {
 		vec3 cone = texture2D(uWallLight, wallLightUv(vMarbleWp, vMarbleN)).rgb;
 		float coneLum = dot(cone, vec3(0.333));
 		cone = mix(vec3(coneLum), cone, 0.42);
 		float coverage = smoothstep(0.05, 0.16, coneLum);
-		float along = abs(vMarbleN.z) > abs(vMarbleN.x) && vMarbleWp.z > 16.15
-			? 1.0
-			: 1.0 - smoothstep(15.4, 17.6, vMarbleWp.z);
+		float along = step(abs(vMarbleN.x), abs(vMarbleN.z)) * step(16.15, vMarbleWp.z);
+		along = max(along, 1.0 - smoothstep(15.4, 17.6, vMarbleWp.z));
 		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(0.76), vec3(1.62));
 		diffuseColor.rgb *= mix(vec3(1.0), rel, coverage * along);
 	}
@@ -327,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261128j31d", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261128j31e", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -336,7 +335,9 @@ export function createOriginMaterials({mobile}) {
       wallLight.colorSpace = THREE.LinearSRGBColorSpace;
       wallLight.wrapS = wallLight.wrapT = THREE.ClampToEdgeWrapping;
       wallLight.flipY = true;
-      wallLight.generateMipmaps = true;
+      wallLight.generateMipmaps = false;
+      wallLight.minFilter = THREE.LinearFilter;
+      wallLight.magFilter = THREE.LinearFilter;
       maps.wallLight = wallLight;
     }
     pushMarble(tracked, maps);
