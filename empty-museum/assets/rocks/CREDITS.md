@@ -1,6 +1,6 @@
 # Rochers de l’ouverture
 
-Deux scans photogrammétriques CC0 de Poly Haven, éclaircis vers un gris clair. Ils ne sont dessinés que sur ordinateur, au-dessus de l’allée, hors de portée, et ils ne sont pas des obstacles.
+Deux scans photogrammétriques CC0 de Poly Haven. L’albédo est désaturé et refroidi vers un gris clair ; les normales et la rugosité restent celles du scan. Ils ne sont dessinés que sur ordinateur, dans la fente de ciel, hors de portée, et ils ne sont pas des obstacles.
 
 - `ph-a` : [boulder_01](https://polyhaven.com/a/boulder_01), CC0
 - `ph-b` : [rock_09](https://polyhaven.com/a/rock_09), CC0

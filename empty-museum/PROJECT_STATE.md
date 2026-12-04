@@ -276,3 +276,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Même branche, par-dessus `73469ae`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
 - Les galets sont remplacés par deux scans CC0 Poly Haven (`boulder_01`, `rock_09`), instanciés en deux mailles, gris clair et texturés, de 1,2 à 3,6 m. Treize rochers, répartis en hauteur dans l’axe de l’allée, hors de portée, sans collision. Ils ne se chargent qu’après le contrôle d’entrée, pour rester dans le délai de la CI. Deux soffites laissent une fente large au centre, le ciel reste dans l’allée. Le halo au sol est plus clair ; le puits additif reste faible pour ne pas saturer. Le miroir de la j32 reste.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j33, pas une preuve de mise en ligne.
+
+## Chantier 3D, j34 — halo doux, rochers gris dans la fente — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `9be6256`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
+- Le disque au sol devient un dégradé sans bord, allongé dans l’axe. Le voile de la colonne est un peu plus présent vers le sol et s’éteint avant le ciel. L’albédo des deux scans est désaturé et refroidi ; normales et rugosité d’origine. Les rochers sont remontés dans la fente, plus loin dans l’axe. Ils apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j34, pas une preuve de mise en ligne.

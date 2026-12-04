@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j33e";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j34b";
 
 export const enabled = true;
 
@@ -326,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j33e", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j34b", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -875,29 +875,49 @@ function placeDesktopWell(THREE, scene, length) {
       varying vec2 vUv;
       varying vec3 vWorld;
       void main() {
-        float halfW = mix(0.72, 0.46, vUv.y);
+        float halfW = mix(0.86, 0.52, vUv.y);
         float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
-        if (abs(vWorld.x) > mix(1.7, 0.95, vUv.y)) discard;
-        float alpha = across * across * mix(0.008, 0.016, smoothstep(0.05, 0.8, vUv.y));
-        gl_FragColor = vec4(0.90, 0.91, 0.92, alpha);
+        if (abs(vWorld.x) > mix(2.05, 1.15, vUv.y)) discard;
+        // Stronger near the floor, gone before the bright sky, so the veil
+        // joins the halo to the slot without a white core.
+        float alpha = across * across * mix(0.055, 0.008, smoothstep(0.32, 0.84, vUv.y));
+        gl_FragColor = vec4(0.90, 0.92, 0.94, alpha);
       }
     `
   }));
-  well.position.set(0, 3.55, 7.2);
-  well.scale.set(3.6, 8.4, 1);
+  well.position.set(0, 3.45, 8.4);
+  well.scale.set(4.2, 8.2, 1);
   well.frustumCulled = false;
   well.renderOrder = 1;
   well.name = "origin-light-well";
   scene.add(well);
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({
-    color: 0xf8f6f1,
+  // Long falloff down the aisle. Alpha is zero inside the quad, so no rim.
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.5,
     depthWrite: false,
-    toneMapped: true
+    toneMapped: true,
+    fog: false,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(vec2(p.x / 0.46, p.y / 0.82));
+        float alpha = exp(-r * r * 1.45);
+        alpha *= 1.0 - smoothstep(0.78, 1.05, r);
+        gl_FragColor = vec4(0.95, 0.955, 0.95, alpha * 0.55);
+      }
+    `
   }));
   halo.rotation.x = -Math.PI / 2;
-  halo.position.set(0, 0.12, 7.2);
+  halo.scale.set(10.0, 22.0, 1);
+  halo.position.set(0, 0.12, 9.2);
   halo.name = "origin-floor-halo";
   halo.renderOrder = 2;
   scene.add(halo);
@@ -922,22 +942,22 @@ function placeDesktopRocks(THREE, scene) {
   scene.add(group);
   // Two scanned stones, instanced. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j33e", spots: [
-      [-1.35, 8.8, 1.6, 0.3],
-      [1.25, 10.2, 2.3, 1.2],
-      [-0.15, 13.5, 1.4, 0.8],
-      [0.95, 17.0, 3.0, 1.6],
-      [-1.05, 22.0, 2.0, 0.5],
-      [0.45, 28.0, 1.3, 2.0],
-      [-0.7, 35.0, 2.6, 1.1]
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j34b", spots: [
+      [-0.85, 12.2, 2.2, 0.4],
+      [0.15, 16.5, 1.6, 1.2],
+      [-0.4, 21.0, 3.0, 0.7],
+      [0.7, 26.0, 1.8, 1.6],
+      [-0.55, 31.5, 2.5, 0.3],
+      [0.4, 37.0, 1.4, 2.0],
+      [-0.3, 43.0, 2.2, 1.0]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j33e", spots: [
-      [0.85, 9.2, 1.5, 0.6],
-      [-1.15, 12.0, 2.8, 1.4],
-      [0.35, 15.5, 1.7, 2.1],
-      [-0.75, 20.0, 3.6, 0.4],
-      [1.15, 26.0, 1.2, 1.8],
-      [-0.25, 32.0, 2.1, 0.9]
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j34b", spots: [
+      [0.9, 13.6, 1.7, 0.6],
+      [-0.2, 18.5, 2.6, 1.4],
+      [0.6, 23.5, 1.5, 2.1],
+      [-0.75, 28.5, 3.2, 0.5],
+      [0.25, 34.0, 1.4, 1.8],
+      [-0.5, 40.0, 2.1, 0.9]
     ]}
   ];
   const loader = new GLTFLoader();
@@ -966,7 +986,7 @@ function placeDesktopRocks(THREE, scene) {
         const meters = spot[2];
         const scale = meters / maxDim;
         const height = size.y * scale;
-        dummy.position.set(spot[0], 4.8 + height / 2, spot[1]);
+        dummy.position.set(spot[0], 6.05 + height / 2, spot[1]);
         dummy.scale.setScalar(scale);
         dummy.rotation.set(spot[3] * 0.35, spot[3], spot[3] * 0.15);
         dummy.updateMatrix();
