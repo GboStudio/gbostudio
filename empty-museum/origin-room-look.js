@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j32e";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j33c";
 
 export const enabled = true;
 
@@ -326,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j32e", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j33c", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -853,7 +853,7 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   });
 }
 
-function placeDesktopWell(THREE, scene) {
+function placeDesktopWell(THREE, scene, length) {
   const well = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -878,8 +878,8 @@ function placeDesktopWell(THREE, scene) {
         float halfW = mix(0.72, 0.46, vUv.y);
         float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
         if (abs(vWorld.x) > mix(1.7, 0.95, vUv.y)) discard;
-        float alpha = across * across * mix(0.012, 0.026, smoothstep(0.05, 0.8, vUv.y));
-        gl_FragColor = vec4(0.96, 0.97, 0.98, alpha);
+        float alpha = across * across * mix(0.008, 0.016, smoothstep(0.05, 0.8, vUv.y));
+        gl_FragColor = vec4(0.90, 0.91, 0.92, alpha);
       }
     `
   }));
@@ -889,10 +889,10 @@ function placeDesktopWell(THREE, scene) {
   well.renderOrder = 1;
   well.name = "origin-light-well";
   scene.add(well);
-  const halo = new THREE.Mesh(new THREE.CircleGeometry(1.7, 28), new THREE.MeshBasicMaterial({
-    color: 0xf3efe6,
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), new THREE.MeshBasicMaterial({
+    color: 0xf8f6f1,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.5,
     depthWrite: false,
     toneMapped: true
   }));
@@ -901,49 +901,81 @@ function placeDesktopWell(THREE, scene) {
   halo.name = "origin-floor-halo";
   halo.renderOrder = 2;
   scene.add(halo);
-  return {well, halo};
+  // Side soffits leave a wide slot down the aisle. The sky stays in that slot.
+  const soffitMat = new THREE.MeshStandardMaterial({color: 0xf7f4ee, roughness: 0.64, metalness: 0});
+  const soffits = [];
+  for (const side of [-1, 1]) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.16, Math.max(8, length - 1)), soffitMat);
+    slab.position.set(side * 3.45, 6.28, length / 2);
+    slab.castShadow = false;
+    slab.receiveShadow = false;
+    slab.name = "origin-sky-soffit";
+    scene.add(slab);
+    soffits.push(slab);
+  }
+  return {well, halo, soffits};
 }
 
 function placeDesktopRocks(THREE, scene) {
   const group = new THREE.Group();
   group.name = "origin-float-rocks";
   scene.add(group);
+  // Two scanned stones, instanced. Bottoms stay above head height.
+  const sets = [
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j33c", spots: [
+      [0.35, 11.5, 1.5, 0.2],
+      [-0.9, 15.5, 2.6, 1.1],
+      [0.7, 20.0, 3.4, 0.5],
+      [-0.4, 25.0, 1.6, 1.8],
+      [1.0, 30.0, 2.8, 0.9],
+      [-0.8, 36.0, 1.3, 2.2],
+      [0.2, 42.0, 2.2, 1.4]
+    ]},
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j33c", spots: [
+      [-0.55, 13.0, 1.8, 0.4],
+      [0.95, 18.0, 2.4, 1.6],
+      [-1.0, 23.0, 3.8, 0.7],
+      [0.45, 28.0, 1.4, 2.1],
+      [-0.35, 34.0, 2.2, 1.2],
+      [0.75, 40.0, 1.6, 0.3]
+    ]}
+  ];
   const loader = new GLTFLoader();
-  loader.load("./assets/rocks/float-rock.glb?v=20261204j32", gltf => {
-    const source = gltf.scene.getObjectByProperty("type", "Mesh") || gltf.scene.children[0];
-    const geometry = source?.geometry;
-    if (!geometry) return;
-    const material = new THREE.MeshStandardMaterial({
-      color: 0xd5d0c6,
-      roughness: 0.88,
-      metalness: 0.02
+  for (const set of sets) {
+    loader.load(set.url, gltf => {
+      const source = gltf.scene.getObjectByProperty("isMesh", true) || gltf.scene.children[0];
+      const geometry = source?.geometry;
+      if (!geometry) return;
+      geometry.computeBoundingBox();
+      const size = new THREE.Vector3();
+      geometry.boundingBox.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const material = source.material;
+      if (material) {
+        material.metalness = 0.02;
+        material.roughness = Math.min(0.92, material.roughness ?? 0.8);
+      }
+      const mesh = new THREE.InstancedMesh(geometry, material, set.spots.length);
+      mesh.name = "origin-float-rocks-mesh";
+      mesh.raycast = () => {};
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      mesh.frustumCulled = false;
+      const dummy = new THREE.Object3D();
+      set.spots.forEach((spot, index) => {
+        const meters = spot[2];
+        const scale = meters / maxDim;
+        const height = size.y * scale;
+        dummy.position.set(spot[0], 4.8 + height / 2, spot[1]);
+        dummy.scale.setScalar(scale);
+        dummy.rotation.set(spot[3] * 0.35, spot[3], spot[3] * 0.15);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      group.add(mesh);
     });
-    const count = 6;
-    const mesh = new THREE.InstancedMesh(geometry, material, count);
-    mesh.name = "origin-float-rocks-mesh";
-    mesh.raycast = () => {};
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.frustumCulled = false;
-    const dummy = new THREE.Object3D();
-    const spots = [
-      [-0.35, 7.4, 5.4, 0.85],
-      [0.55, 8.1, 7.6, 1.15],
-      [-0.15, 7.1, 9.8, 0.7],
-      [0.4, 8.6, 12.2, 0.95],
-      [-0.6, 7.8, 14.4, 0.6],
-      [0.2, 8.9, 6.1, 0.5]
-    ];
-    spots.forEach((spot, index) => {
-      dummy.position.set(spot[0], spot[1], spot[2]);
-      dummy.scale.setScalar(spot[3]);
-      dummy.rotation.set(index * 0.7, index * 1.1, index * 0.4);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(index, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    group.add(mesh);
-  });
+  }
   return group;
 }
 
@@ -1088,7 +1120,7 @@ export function installOriginRoomLook({
   let rocks = null;
   if (!mobile) {
     setTimeout(() => {
-      well = placeDesktopWell(THREE, scene);
+      well = placeDesktopWell(THREE, scene, length);
       rocks = placeDesktopRocks(THREE, scene);
     }, 1200);
   }

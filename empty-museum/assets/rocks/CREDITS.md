@@ -1,3 +1,10 @@
 # Rochers de l’ouverture
 
-`float-rock.glb` est une géométrie originale produite par `tools/build_float_rocks.py`. Aucun modèle téléchargé, aucun fichier payant. Les pierres ne sont dessinées que sur ordinateur, au-dessus de l’allée, hors de portée du visiteur, et elles ne sont pas des obstacles.
+Deux scans photogrammétriques CC0 de Poly Haven, éclaircis vers un gris clair. Ils ne sont dessinés que sur ordinateur, au-dessus de l’allée, hors de portée, et ils ne sont pas des obstacles.
+
+- `ph-a` : [boulder_01](https://polyhaven.com/a/boulder_01), CC0
+- `ph-b` : [rock_09](https://polyhaven.com/a/rock_09), CC0
+- Licence : CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+- Fichiers : glTF 1K (maillage, albédo, normale, occlusion/rugosité)
+
+Aucun fichier payant.
