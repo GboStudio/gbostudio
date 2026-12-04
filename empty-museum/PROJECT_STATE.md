@@ -281,3 +281,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Même branche, par-dessus `9be6256`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
 - Le disque au sol devient un dégradé sans bord, allongé dans l’axe. Le voile de la colonne est un peu plus présent vers le sol et s’éteint avant le ciel. L’albédo des deux scans est désaturé et refroidi ; normales et rugosité d’origine. Les rochers sont remontés dans la fente, plus loin dans l’axe. Ils apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
 - État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j34, pas une preuve de mise en ligne.
+
+## Chantier 3D, j35 — nuée de rochers et puits large — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume : plus de rochers et un grand puits de lumière, plus blanc. Même branche, par-dessus `8d3a06d`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles et garde le ciel de la j34.
+- Vingt-quatre rochers, deux mailles instanciées, tailles et hauteurs variées, plusieurs grands près de l’entrée. Les soffites ne couvrent plus que le haut des murs. Le ciel du bureau est un blanc laiteux plafonné. Le faisceau étroit partagé est caché au bureau. Les rochers apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j35, pas une preuve de mise en ligne.

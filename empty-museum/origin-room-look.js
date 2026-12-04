@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j34b";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j35c";
 
 export const enabled = true;
 
@@ -326,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j34b", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j35c", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -656,7 +656,7 @@ function skyMaterial(mobile) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
-    fragmentShader: `
+    fragmentShader: mobile ? `
       uniform sampler2D uMap;
       uniform vec2 uOffset;
       varying vec2 vUv;
@@ -665,6 +665,18 @@ function skyMaterial(mobile) {
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
         vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.84);
         col = mix(col, vec3(max(l, 0.92)), 0.08);
+        col = min(col, vec3(0.94));
+        gl_FragColor = vec4(col, 1.0);
+      }
+    ` : `
+      uniform sampler2D uMap;
+      uniform vec2 uOffset;
+      varying vec2 vUv;
+      void main() {
+        vec3 src = texture2D(uMap, vUv + uOffset).rgb;
+        float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
+        vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.94);
+        col = mix(col, vec3(max(l, 0.93)), 0.40);
         col = min(col, vec3(0.94));
         gl_FragColor = vec4(col, 1.0);
       }
@@ -875,18 +887,17 @@ function placeDesktopWell(THREE, scene, length) {
       varying vec2 vUv;
       varying vec3 vWorld;
       void main() {
-        float halfW = mix(0.86, 0.52, vUv.y);
+        float halfW = mix(0.96, 0.70, vUv.y);
         float across = 1.0 - smoothstep(0.0, halfW, abs(vUv.x - 0.5));
-        if (abs(vWorld.x) > mix(2.05, 1.15, vUv.y)) discard;
-        // Stronger near the floor, gone before the bright sky, so the veil
-        // joins the halo to the slot without a white core.
-        float alpha = across * across * mix(0.055, 0.008, smoothstep(0.32, 0.84, vUv.y));
-        gl_FragColor = vec4(0.90, 0.92, 0.94, alpha);
+        if (abs(vWorld.x) > mix(3.55, 2.15, vUv.y)) discard;
+        // Broad and milky over the aisle, gone before the sky so the core stays under 255.
+        float alpha = across * across * mix(0.070, 0.006, smoothstep(0.22, 0.78, vUv.y));
+        gl_FragColor = vec4(0.94, 0.95, 0.96, alpha);
       }
     `
   }));
-  well.position.set(0, 3.45, 8.4);
-  well.scale.set(4.2, 8.2, 1);
+  well.position.set(0, 3.55, 9.0);
+  well.scale.set(8.4, 9.0, 1);
   well.frustumCulled = false;
   well.renderOrder = 1;
   well.name = "origin-light-well";
@@ -908,25 +919,25 @@ function placeDesktopWell(THREE, scene, length) {
       varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
-        float r = length(vec2(p.x / 0.46, p.y / 0.82));
-        float alpha = exp(-r * r * 1.45);
-        alpha *= 1.0 - smoothstep(0.78, 1.05, r);
-        gl_FragColor = vec4(0.95, 0.955, 0.95, alpha * 0.55);
+        float r = length(vec2(p.x / 0.70, p.y / 0.90));
+        float alpha = exp(-r * r * 1.15);
+        alpha *= 1.0 - smoothstep(0.84, 1.08, r);
+        gl_FragColor = vec4(0.96, 0.965, 0.965, alpha * 0.62);
       }
     `
   }));
   halo.rotation.x = -Math.PI / 2;
-  halo.scale.set(10.0, 22.0, 1);
-  halo.position.set(0, 0.12, 9.2);
+  halo.scale.set(14.0, 26.0, 1);
+  halo.position.set(0, 0.12, 11);
   halo.name = "origin-floor-halo";
   halo.renderOrder = 2;
   scene.add(halo);
-  // Side soffits leave a wide slot down the aisle. The sky stays in that slot.
-  const soffitMat = new THREE.MeshStandardMaterial({color: 0xf7f4ee, roughness: 0.64, metalness: 0});
+  // Thin cornices at the wall tops. The well between them is most of the ceiling.
+  const soffitMat = new THREE.MeshStandardMaterial({color: 0xf3f0ea, roughness: 0.7, metalness: 0});
   const soffits = [];
   for (const side of [-1, 1]) {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.16, Math.max(8, length - 1)), soffitMat);
-    slab.position.set(side * 3.45, 6.28, length / 2);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, Math.max(8, length - 1)), soffitMat);
+    slab.position.set(side * 4.22, 6.34, length / 2);
     slab.castShadow = false;
     slab.receiveShadow = false;
     slab.name = "origin-sky-soffit";
@@ -940,24 +951,35 @@ function placeDesktopRocks(THREE, scene) {
   const group = new THREE.Group();
   group.name = "origin-float-rocks";
   scene.add(group);
-  // Two scanned stones, instanced. Bottoms stay above head height.
+  // Two scanned stones, instanced. [x, z, meters, spin, bottom]. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j34b", spots: [
-      [-0.85, 12.2, 2.2, 0.4],
-      [0.15, 16.5, 1.6, 1.2],
-      [-0.4, 21.0, 3.0, 0.7],
-      [0.7, 26.0, 1.8, 1.6],
-      [-0.55, 31.5, 2.5, 0.3],
-      [0.4, 37.0, 1.4, 2.0],
-      [-0.3, 43.0, 2.2, 1.0]
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j35c", spots: [
+      [-2.55, 9.2, 3.1, 0.4, 4.0],
+      [2.65, 11.6, 2.7, 1.4, 4.8],
+      [-0.15, 16.5, 2.1, 0.7, 5.2],
+      [-2.2, 20.0, 1.8, 1.6, 4.2],
+      [2.15, 23.5, 1.9, 0.5, 5.0],
+      [0.2, 27.5, 1.6, 2.1, 6.0],
+      [-1.4, 31.5, 1.5, 0.9, 4.4],
+      [1.5, 35.5, 1.7, 1.2, 5.4],
+      [-0.5, 40.0, 1.4, 1.8, 4.6],
+      [0.8, 44.5, 1.5, 0.3, 5.8],
+      [-2.0, 14.0, 1.6, 2.0, 6.2],
+      [1.7, 18.5, 1.4, 0.6, 3.8]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j34b", spots: [
-      [0.9, 13.6, 1.7, 0.6],
-      [-0.2, 18.5, 2.6, 1.4],
-      [0.6, 23.5, 1.5, 2.1],
-      [-0.75, 28.5, 3.2, 0.5],
-      [0.25, 34.0, 1.4, 1.8],
-      [-0.5, 40.0, 2.1, 0.9]
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j35c", spots: [
+      [0.15, 8.4, 1.4, 1.1, 6.0],
+      [-1.1, 12.4, 1.3, 0.4, 5.6],
+      [1.15, 13.8, 1.4, 1.7, 4.5],
+      [-0.6, 19.0, 1.2, 2.2, 6.3],
+      [0.7, 22.0, 1.3, 0.8, 4.7],
+      [-2.3, 25.5, 1.2, 1.5, 5.3],
+      [2.0, 29.0, 1.3, 0.2, 4.1],
+      [0.0, 33.0, 1.1, 1.9, 6.1],
+      [-1.2, 37.5, 1.2, 0.7, 4.9],
+      [1.3, 42.0, 1.2, 1.3, 5.5],
+      [-0.3, 46.5, 1.1, 2.4, 4.3],
+      [2.4, 15.5, 1.2, 0.9, 5.9]
     ]}
   ];
   const loader = new GLTFLoader();
@@ -986,7 +1008,7 @@ function placeDesktopRocks(THREE, scene) {
         const meters = spot[2];
         const scale = meters / maxDim;
         const height = size.y * scale;
-        dummy.position.set(spot[0], 6.05 + height / 2, spot[1]);
+        dummy.position.set(spot[0], spot[4] + height / 2, spot[1]);
         dummy.scale.setScalar(scale);
         dummy.rotation.set(spot[3] * 0.35, spot[3], spot[3] * 0.15);
         dummy.updateMatrix();
@@ -1139,6 +1161,8 @@ export function installOriginRoomLook({
   let well = null;
   let rocks = null;
   if (!mobile) {
+    // The narrow shared shaft would read as a hard beam inside the wide well.
+    shaft.visible = false;
     // The light well is cheap. The scanned rocks are not: decoding them during
     // the opening frames makes the desktop staging check miss its 25 s budget.
     setTimeout(() => {
