@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j33d";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j33e";
 
 export const enabled = true;
 
@@ -326,7 +326,7 @@ export function createOriginMaterials({mobile}) {
     loadMarbleMap(stem + "color-" + size + ".jpg", true),
     loadMarbleMap(stem + "normal-" + size + ".jpg", false),
     loadMarbleMap(stem + "rough-" + size + ".jpg", false),
-    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j33d", false)
+    loadMarbleMap("./assets/hall/" + wallFile + "?v=20261204j33e", false)
   ]).then(([color, normal, rough, wallLight]) => {
     if (color) maps.color = color;
     if (normal) maps.normal = normal;
@@ -922,22 +922,22 @@ function placeDesktopRocks(THREE, scene) {
   scene.add(group);
   // Two scanned stones, instanced. Bottoms stay above head height.
   const sets = [
-    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j33d", spots: [
-      [0.35, 11.5, 1.5, 0.2],
-      [-0.9, 15.5, 2.6, 1.1],
-      [0.7, 20.0, 3.4, 0.5],
-      [-0.4, 25.0, 1.6, 1.8],
-      [1.0, 30.0, 2.8, 0.9],
-      [-0.8, 36.0, 1.3, 2.2],
-      [0.2, 42.0, 2.2, 1.4]
+    {url: "./assets/rocks/ph-a/model.gltf?v=20261204j33e", spots: [
+      [-1.35, 8.8, 1.6, 0.3],
+      [1.25, 10.2, 2.3, 1.2],
+      [-0.15, 13.5, 1.4, 0.8],
+      [0.95, 17.0, 3.0, 1.6],
+      [-1.05, 22.0, 2.0, 0.5],
+      [0.45, 28.0, 1.3, 2.0],
+      [-0.7, 35.0, 2.6, 1.1]
     ]},
-    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j33d", spots: [
-      [-0.55, 13.0, 1.8, 0.4],
-      [0.95, 18.0, 2.4, 1.6],
-      [-1.0, 23.0, 3.8, 0.7],
-      [0.45, 28.0, 1.4, 2.1],
-      [-0.35, 34.0, 2.2, 1.2],
-      [0.75, 40.0, 1.6, 0.3]
+    {url: "./assets/rocks/ph-b/model.gltf?v=20261204j33e", spots: [
+      [0.85, 9.2, 1.5, 0.6],
+      [-1.15, 12.0, 2.8, 1.4],
+      [0.35, 15.5, 1.7, 2.1],
+      [-0.75, 20.0, 3.6, 0.4],
+      [1.15, 26.0, 1.2, 1.8],
+      [-0.25, 32.0, 2.1, 0.9]
     ]}
   ];
   const loader = new GLTFLoader();
