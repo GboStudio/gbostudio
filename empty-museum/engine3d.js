@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261204j41a";
+} from "./origin-room-look.js?v=20261204j37c";
 import {
   slideVisitor,
   separateVisitor,
@@ -89,14 +89,14 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   sun.position.set(-8,18,15);
   // V9: true contact and frame shadows on iPhone too; constrained shadow
   // volume follows the visitor so the 140m gallery needs only one light map.
-  sun.castShadow=!ORIGIN_ROOM_LOOK_ENABLED;
+  sun.castShadow=!(mobile && ORIGIN_ROOM_LOOK_ENABLED);
   sun.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);
   sun.shadow.camera.left=-12;sun.shadow.camera.right=12;
   sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;
   sun.shadow.camera.near=.5;sun.shadow.camera.far=55;
   sun.shadow.bias=-.00025;
   sun.shadow.normalBias=.012;
-  sun.shadow.radius=mobile?2:(ORIGIN_ROOM_LOOK_ENABLED?8:2.8);
+  sun.shadow.radius=mobile?2:2.8;
   scene.add(sun);
 
   // V8 WHITE LUXURY: honed limestone / physical plaster / quiet metal.
@@ -514,11 +514,10 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // Static, low-cost baked contact occlusion: subtle feathered shadow around
   // each frame, directly against the fluted plaster bay.
   const frameContactMap=canvasTexture((g,w,h)=>{
-    const soft=ORIGIN_ROOM_LOOK_ENABLED && !mobile;
-    const grad=g.createRadialGradient(w/2,h/2,w*(soft?.08:.18),w/2,h/2,w*(soft?.46:.68));
-    grad.addColorStop(0, soft?"rgba(31,28,24,.06)":"rgba(31,28,24,.24)");
-    grad.addColorStop(.58, soft?"rgba(31,28,24,.03)":"rgba(31,28,24,.18)");
-    grad.addColorStop(.82, soft?"rgba(31,28,24,.01)":"rgba(31,28,24,.07)");
+    const grad=g.createRadialGradient(w/2,h/2,w*.18,w/2,h/2,w*.68);
+    grad.addColorStop(0,"rgba(31,28,24,.24)");
+    grad.addColorStop(.58,"rgba(31,28,24,.18)");
+    grad.addColorStop(.82,"rgba(31,28,24,.07)");
     grad.addColorStop(1,"rgba(31,28,24,0)");
     g.clearRect(0,0,w,h);g.fillStyle=grad;g.fillRect(0,0,w,h);
   },256,256);
@@ -540,10 +539,8 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     if(ORIGIN_ROOM_LOOK_ENABLED){
       // Moulding back is FRAME.clearanceM off the structural wall. The pool
       // sits in that gap so it reads on the marble, not inside the wall.
-      if(mobile){
-        const shadow=surface(unit,w+.62,h+.7,frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
-        shadow.renderOrder=0;
-      }
+      const shadow=surface(unit,w+.62,h+.7,frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
+      shadow.renderOrder=0;
       const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
       partnerLip.userData.ornateStandIn=true;
       art=surface(unit,Math.max(.08,w-.036),Math.max(.08,h-.036),frontMat,0,0,FRAME.artLocalZ);
@@ -587,27 +584,12 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     const y=pose ? pose.y : 2.10,rot=frameRotationY(side);
     let mat;
     if(slot.piece)mat=pictureMaterial(slot.piece);
-    else if(slot.reservedForAds){
-      mat=new THREE.MeshStandardMaterial({
-        map:reservedExhibitionTexture(slot),roughness:.87,side:THREE.DoubleSide
-      });
-      if(!mobile){
-        mat.transparent=true;
-        mat.opacity=0;
-        mat.depthWrite=false;
-      }
-    }
-    else{
-      mat=new THREE.MeshStandardMaterial({
-        map:futureExhibitionTexture(slot),roughness:.92,side:THREE.DoubleSide
-      });
-      // The pale card read as a panel behind the empty frame. The cartel stays.
-      if(!mobile){
-        mat.transparent=true;
-        mat.opacity=0;
-        mat.depthWrite=false;
-      }
-    }
+    else if(slot.reservedForAds)mat=new THREE.MeshStandardMaterial({
+      map:reservedExhibitionTexture(slot),roughness:.87,side:THREE.DoubleSide
+    });
+    else mat=new THREE.MeshStandardMaterial({
+      map:futureExhibitionTexture(slot),roughness:.92,side:THREE.DoubleSide
+    });
     addFrame(interactive,w,h,x,y,z,rot,mat,slot);
   }
   // The 34 commercial bays use independent, geometrically correct frames.
@@ -616,13 +598,6 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   const modularBareMat=new THREE.MeshStandardMaterial({
     color:0xf1ede7,roughness:.93,metalness:0,side:THREE.DoubleSide
   });
-  // Desktop hall paintings sit on this fill. It showed as a light panel
-  // behind Constable, Rembrandt and the empty frames. The click target stays.
-  if(ORIGIN_ROOM_LOOK_ENABLED && !mobile){
-    modularBareMat.transparent=true;
-    modularBareMat.opacity=0;
-    modularBareMat.depthWrite=false;
-  }
   const modularMountMat=new THREE.MeshStandardMaterial({
     color:0xe3dfd5,roughness:.82,metalness:0
   });
