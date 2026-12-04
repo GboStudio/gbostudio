@@ -400,6 +400,9 @@ export function createOriginMaterials({mobile}) {
     if (rough) maps.rough = rough;
     if (slabColor) {
       slabColor.wrapS = slabColor.wrapT = THREE.ClampToEdgeWrapping;
+      slabColor.generateMipmaps = false;
+      slabColor.minFilter = THREE.LinearFilter;
+      slabColor.magFilter = THREE.LinearFilter;
       maps.slabColor = slabColor;
     }
     if (wallLight) {
