@@ -988,3 +988,137 @@ body.um #exhibit .reserve-art-preview{
 body.um #exhibit .reserve-art-preview span{
   color:#3f3c35
 }
+
+/* ——— Design v3 n°5 — piste du mur d’exemples, marbre (5 décembre 2026)
+   Bloc ajouté après les dialogues (n°4).
+   Une fois le mur ouvert, la piste beige (dégradé, quadrillage, bords)
+   reprend le marbre et le filet or. Le veinage est celui déjà défini ici.
+   Ouverture, défilement, filtres, glisser, focus et textes ne changent pas.
+   Aucune image tierce. Aucun script. */
+body.um .um-gallery .museum{
+  background:#f5f3ee;
+  border-color:#c6a35a
+}
+body.um .um-gallery .track{
+  background-color:#f5f3ee;
+  background-image:
+    linear-gradient(180deg,rgba(251,250,247,.7),rgba(245,243,238,.35)),
+    var(--veins);
+  background-size:auto,1600px 1200px;
+  background-position:center,-160px -40px;
+  background-repeat:no-repeat
+}
+body.um .um-gallery .grid{
+  background-color:transparent;
+  background-image:
+    linear-gradient(90deg,rgba(154,116,54,.22) 1px,transparent 1px),
+    linear-gradient(rgba(154,116,54,.16) 1px,transparent 1px);
+  background-size:128px 100%,100% calc(100% / 6)
+}
+body.um .um-gallery .origin,
+body.um .um-gallery .end{
+  background:#fbfaf7;
+  border-color:rgba(154,116,54,.55)
+}
+body.um .um-gallery .origin span,
+body.um .um-gallery .end span{
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:600;
+  color:#79581c
+}
+body.um .um-gallery .origin strong{
+  font-weight:500;
+  color:#1c1b18
+}
+body.um .um-gallery .origin small,
+body.um .um-gallery .end small{
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:500;
+  color:#3f3c35
+}
+body.um .um-gallery .end b{
+  font-weight:400;
+  color:#79581c
+}
+body.um .um-gallery .hint{
+  background:#fbfaf7;
+  border-top:1px solid rgba(154,116,54,.45);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:500;
+  color:#3f3c35
+}
+body.um .um-gallery .bar i{
+  background:#c6a35a;
+  box-shadow:0 0 0 4px rgba(198,163,90,.28)
+}
+
+/* ——— Carte texte du mur d’exemples (5 décembre 2026)
+   Le poème (.wordsArt) était en Georgia 19 px, centré sur toute
+   la carte, et passait sur le titre, l’auteur et le numéro (.lab).
+   Il reste dans le flux, au-dessus du cartouche. Textes inchangés. */
+body.um .um-gallery .tile.words{
+  display:flex;
+  flex-direction:column
+}
+body.um .um-gallery .tile.words .wordsArt{
+  flex:1 1 auto;
+  min-height:0;
+  height:auto;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:stretch;
+  margin:0;
+  padding:8px 8px 2px;
+  overflow:hidden;
+  text-align:center;
+  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  font-weight:400;
+  font-size:15px;
+  line-height:1.15;
+  color:#1c1b18
+}
+body.um .um-gallery .tile.words .lab{
+  position:relative;
+  top:auto;
+  right:auto;
+  bottom:auto;
+  left:auto;
+  flex:0 0 auto;
+  z-index:1;
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"title title" "author num";
+  align-items:baseline;
+  column-gap:6px;
+  row-gap:1px;
+  width:100%;
+  margin:0;
+  padding:4px 8px 8px;
+  color:#1c1b18;
+  background:#fbfaf7
+}
+body.um .um-gallery .tile.words .lab>div{
+  display:contents
+}
+body.um .um-gallery .tile.words .lab b{
+  grid-area:title;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip
+}
+body.um .um-gallery .tile.words .lab>div span{
+  grid-area:author
+}
+body.um .um-gallery .tile.words .lab>span{
+  grid-area:num;
+  justify-self:end
+}
+body.um .um-gallery .tile.words .lab b,
+body.um .um-gallery .tile.words .lab span{
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:600;
+  color:#1c1b18
+}
