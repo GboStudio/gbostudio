@@ -1436,17 +1436,19 @@ body.um .um-pillars span{text-wrap:balance}
 
 /* ——— Design v7 — dialogues, surtitres, bandeau final (5 décembre 2026)
    Bloc autonome en fin de feuille.
-   1. #floorStudio : largeur d’écran, cinq types en grille, filet or, croix en haut à droite.
-      Les règles restent sous dialog#floorStudio, et gagnent aussi quand walk.css est chargé.
+   1. #floorStudio : largeur d’écran, filet or, croix en haut à droite.
+      En 390, deux listes côte à côte et types en 3 colonnes, comme walk.css.
+      Au-dessus, cinq colonnes. L’accueil et la visite partagent cette mise en page.
    2. #exhibit tient dans 720 px, sans passer sous la largeur utile du formulaire.
    3. Les surtitres I, III et IV redeviennent le sourcil or de 12 px.
    4. Le bandeau final reprend l’ivoire et le marbre, lumière venant du haut.
    Textes, clics et champs ne changent pas. ——— */
 body.um dialog#floorStudio{
-  width:min(980px,calc(100vw - 24px));
-  max-width:calc(100vw - 24px);
+  width:min(980px,calc(100vw - 22px));
+  max-width:calc(100vw - 22px);
   max-height:min(92dvh,calc(100vh - 24px));
   box-sizing:border-box;
+  padding:0;
   overflow-x:hidden;
   overflow-y:auto
 }
@@ -1472,6 +1474,23 @@ body.um dialog#floorStudio .floor-preview-side,
 body.um dialog#floorStudio .floor-types{
   min-width:0;
   max-width:100%
+}
+body.um dialog#floorStudio .floor-pricing-choices{
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:flex-start;
+  gap:12px
+}
+body.um dialog#floorStudio .floor-pricing-choices>label{
+  flex:1 1 0;
+  min-width:0
+}
+body.um dialog#floorStudio .floor-pricing-choices select{
+  width:100%;
+  min-width:0 !important;
+  max-width:100%;
+  box-sizing:border-box
 }
 body.um dialog#floorStudio .floor-types{
   display:grid;
@@ -1530,8 +1549,17 @@ body.um dialog#floorStudio #floorModelCanvas{
   height:100%;
   display:block
 }
-@media (max-width:640px){
-  body.um dialog#floorStudio .floor-types{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){
+  body.um dialog#floorStudio{
+    width:calc(100vw - 18px);
+    max-width:calc(100vw - 18px)
+  }
+}
+@media (max-width:450px){
+  body.um dialog#floorStudio .floor-types{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:4px
+  }
 }
 body.um dialog#exhibit{
   width:min(720px,calc(100vw - 24px));

@@ -501,7 +501,7 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - État : fusionné dans `main` (`b06741f`, #85). Le déploiement public sert cette révision.
 
 ## Série v7 — dialogues, surtitres, bandeau, configurateur (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `b06741f`. Une seule PR. `#floorStudio` ne dépasse plus l’écran : les cinq types sont une grille à filet or, la croix est en haut à droite. Les règles restent sous `dialog#floorStudio` et tiennent aussi quand `walk.css` est chargé. `#exhibit` est borné à 720 px. Les surtitres I, III et IV redeviennent le sourcil or de 12 px. Le bandeau final reprend l’ivoire, avec la lumière qui vient du haut. Dans le configurateur, le plateau et les cases sont ivoire à filet or.
+- Partant de `main` `b06741f`. Une seule PR. `#floorStudio` ne dépasse plus l’écran : filet or, croix en haut à droite. En 390, les deux listes restent côte à côte et les types en 3 colonnes, comme `walk.css` ; au-dessus, cinq colonnes. L’accueil et la visite ont la même mise en page. `#exhibit` est borné à 720 px. Les surtitres I, III et IV redeviennent le sourcil or de 12 px. Le bandeau final reprend l’ivoire, avec la lumière qui vient du haut. Dans le configurateur, le plateau et les cases sont ivoire à filet or.
 - Les mots, les clics, les champs, les prix et la ligne « Dimensions estimées » ne changent pas. `walk.css` et son chargement ne sont pas touchés.
 - Seul `entree-premium.css?v=20261205v7` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
