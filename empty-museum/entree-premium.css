@@ -1178,3 +1178,25 @@ body.um .um-gallery .tile.words .lab span{
     -webkit-backdrop-filter:none
   }
 }
+
+/* ——— Design v4 n°2 — fond de la fiche d’œuvre (5 décembre 2026)
+   Le panneau #piece .media était un aplat beige #d8d2c6.
+   L’œuvre (dégradé, losange 220 px, texte) ne change pas de taille.
+   Le losange gris et le poème resteraient brouillés par un marbre franc :
+   ivoire, veinage très voilé, filet or. Les images gardent leur propre fond. */
+body.um #piece .media{
+  background-color:#f7f4ee;
+  box-shadow:inset 0 0 0 1px rgba(198,163,90,.7)
+}
+body.um #piece .media.threed,
+body.um #piece .media.words{
+  background-image:
+    linear-gradient(180deg,rgba(247,244,238,.88),rgba(251,250,247,.92)),
+    var(--veins);
+  background-size:auto,980px 740px;
+  background-position:center;
+  background-repeat:no-repeat
+}
+body.um #piece .media.words{
+  color:#1c1b18
+}
