@@ -808,11 +808,6 @@ function isFlutedBay(mesh) {
   return key === "52,3280,3160" || key === "16,3270,14" || key === "45,45,3060";
 }
 
-const HALL_DISPLAYS = [
-  "pd-02.jpg", "pd-04.jpg", "pd-05.jpg", "pd-06.jpg", "pd-07.jpg",
-  "pd-08.jpg", "pd-09.jpg", "pd-10.jpg", "pd-02.jpg", "pd-05.jpg"
-];
-
 function paintingUrl(name, mobile) {
   const file = mobile ? name.replace(/\.jpg$/, "-m.jpg") : name;
   return "./assets/paintings/" + file + "?v=20261128j14";
@@ -839,7 +834,7 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   const cols = 4;
   const rows = 3;
   const atlas = document.createElement("canvas");
-  const atlasSize = mobile ? 1024 : 2048;
+  const atlasSize = mobile ? 2048 : 4096;
   atlas.width = atlasSize;
   atlas.height = atlasSize;
   const ctx = atlas.getContext("2d");
@@ -847,12 +842,22 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   ctx.fillRect(0, 0, atlas.width, atlas.height);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
+  // The plate is what the visitor reads. A painting here hid « À exposer ».
+  // One atlas, one draw, same mesh. Ivory, dark ink, no light of its own.
+  const cellPxW = atlas.width / cols;
+  const cellPxH = atlas.height / rows;
+  hosts.forEach((_, index) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    paintFreePlate(ctx, col * cellPxW, row * cellPxH, cellPxW, cellPxH);
+  });
   const map = new THREE.CanvasTexture(atlas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.generateMipmaps = true;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.magFilter = THREE.LinearFilter;
-  map.anisotropy = mobile ? 4 : 8;
+  map.anisotropy = mobile ? 8 : 16;
+  map.needsUpdate = true;
   const cellW = 1 / cols;
   const cellH = 1 / rows;
   const geo = new THREE.PlaneGeometry(1, 1);
@@ -862,7 +867,7 @@ function placeHallDisplays({THREE, interactive, mobile}) {
     offsets[index * 2 + 1] = (rows - 1 - Math.floor(index / cols)) * cellH;
   });
   geo.setAttribute("uvOffset", new THREE.InstancedBufferAttribute(offsets, 2));
-  const material = new THREE.MeshBasicMaterial({map, color: 0xffffff, toneMapped: false});
+  const material = new THREE.MeshBasicMaterial({map, color: 0xffffff, toneMapped: true});
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <uv_pars_vertex>", "#include <uv_pars_vertex>\nattribute vec2 uvOffset;\nvarying vec2 vOilUv;")
@@ -891,27 +896,30 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   });
   art.instanceMatrix.needsUpdate = true;
   interactive.add(art);
-  const loader = new THREE.TextureLoader();
-  HALL_DISPLAYS.slice(0, hosts.length).forEach((file, index) => {
-    loader.load(paintingUrl(file, mobile), image => {
-      const pic = document.createElement("canvas");
-      pic.width = image.image.width;
-      pic.height = image.image.height;
-      // TextureLoader gives a texture; draw its image.
-      const source = image.image;
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      const dx = col * (atlas.width / cols);
-      const dy = row * (atlas.height / rows);
-      const dw = atlas.width / cols;
-      const dh = atlas.height / rows;
-      const scale = Math.min(dw / source.width, dh / source.height);
-      const w = source.width * scale;
-      const h = source.height * scale;
-      ctx.drawImage(source, dx + (dw - w) / 2, dy + (dh - h) / 2, w, h);
-      map.needsUpdate = true;
-    });
-  });
+}
+
+function paintFreePlate(ctx, x, y, w, h) {
+  ctx.fillStyle = "#f3eee4";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "#5c554c";
+  ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.014));
+  const inset = Math.round(Math.min(w, h) * 0.07);
+  ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+  ctx.fillStyle = "#241e16";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const label = "À exposer";
+  let size = Math.round(h * 0.2);
+  ctx.font = "500 " + size + "px Georgia";
+  while (size > 32 && ctx.measureText(label).width > w * 0.8) {
+    size -= 4;
+    ctx.font = "500 " + size + "px Georgia";
+  }
+  ctx.fillText(label, x + w / 2, y + h * 0.44);
+  const small = Math.max(22, Math.round(size * 0.38));
+  ctx.font = "600 " + small + "px Arial";
+  ctx.fillStyle = "#3a342c";
+  ctx.fillText("ESPACE LIBRE", x + w / 2, y + h * 0.64);
 }
 
 function placeDesktopWell(THREE, scene, length) {

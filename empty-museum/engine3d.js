@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205finitions3";
+} from "./origin-room-look.js?v=20261205plaque2";
 import {
   slideVisitor,
   separateVisitor,
@@ -626,8 +626,35 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // The 34 commercial bays use independent, geometrically correct frames.
   // Unlike the historical oversized plaque on every bay, these share museum
   // materials and avoid rendering 116 giant 640x950 textures on mobile.
+  // One shared sheet for every empty commercial frame. No extra mesh, so
+  // the phone keeps the same draw. « À exposer » fills most of the width.
+  // Drawn here; no third-party image.
+  const freeSheet=canvasTexture((g,w,h)=>{
+    g.fillStyle="#f3eee4";
+    g.fillRect(0,0,w,h);
+    g.strokeStyle="#5c554c";
+    g.lineWidth=Math.round(Math.min(w,h)*0.012);
+    const inset=Math.round(Math.min(w,h)*0.07);
+    g.strokeRect(inset,inset,w-inset*2,h-inset*2);
+    g.fillStyle="#241e16";
+    g.textAlign="center";
+    g.textBaseline="middle";
+    const label="À exposer";
+    let size=Math.round(h*0.28);
+    g.font="500 "+size+"px Georgia";
+    while(size>64 && g.measureText(label).width>w*0.84){
+      size-=6;
+      g.font="500 "+size+"px Georgia";
+    }
+    g.fillText(label,w/2,h*0.5);
+  },2048,1366);
+  freeSheet.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  freeSheet.generateMipmaps=true;
+  freeSheet.minFilter=THREE.LinearMipmapLinearFilter;
+  freeSheet.magFilter=THREE.LinearFilter;
+  freeSheet.needsUpdate=true;
   const modularBareMat=new THREE.MeshStandardMaterial({
-    color:0xf1ede7,roughness:.93,metalness:0,side:THREE.DoubleSide
+    map:freeSheet,color:0xf7f2ea,roughness:.96,metalness:0,side:THREE.DoubleSide
   });
   const modularMountMat=new THREE.MeshStandardMaterial({
     color:0xe3dfd5,roughness:.82,metalness:0
