@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205finitions3";
+} from "./origin-room-look.js?v=20261205transitions";
 import {
   slideVisitor,
   separateVisitor,
@@ -71,6 +71,19 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // Warm museum white needs plausible daylight detail, not crushed grey midtones.
   renderer.toneMappingExposure = .91;
   if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.15 : 1.34;
+  // Entry fade. The visit chrome is already on screen. The first image starts
+  // dim and the exposure eases up to the settled value. Reduced motion, or a
+  // stalled fade, keeps that settled value so the room cannot stay black.
+  const settledExposure = renderer.toneMappingExposure;
+  let entryReduced = true;
+  try { entryReduced = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e) { entryReduced = true; }
+  let entryPhase = entryReduced ? "done" : "wait";
+  let entryFrom = settledExposure;
+  let entryShown = 0;
+  let entryBeat = 0;
+  const ENTRY_MS = 780;
+  // A fast machine tracks real time, so the ramp lasts 0.78 s. One slow frame
+  // cannot skip the rest: it advances the ramp by at most 0.12 s.
   renderer.shadowMap.enabled = !(mobile && ORIGIN_ROOM_LOOK_ENABLED);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0xf7f6f3,1);
@@ -1331,9 +1344,42 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
       frame=requestAnimationFrame(tick);
       return;
     }
+    if(entryPhase==="wait"){
+      entryFrom=settledExposure*.22;
+      renderer.toneMappingExposure=entryFrom;
+      entryPhase="primed";
+      overlay.dataset.entryFade="0.000";
+    }else if(entryPhase==="run"){
+      const now=performance.now();
+      const gap=entryBeat?Math.min(120,now-entryBeat):0;
+      entryBeat=now;
+      entryShown=Math.min(ENTRY_MS,entryShown+gap);
+      const fadeT=entryShown/ENTRY_MS;
+      const fadeS=fadeT*fadeT*(3-2*fadeT);
+      renderer.toneMappingExposure=entryFrom+(settledExposure-entryFrom)*fadeS;
+      if(fadeT>=1){renderer.toneMappingExposure=settledExposure;entryPhase="done";}
+      overlay.dataset.entryFade=entryPhase==="done"?"1":fadeS.toFixed(3);
+    }
     const renderStarted=performance.now();
     renderer.render(scene,camera);
     lastRenderMs=performance.now()-renderStarted;
+    if(entryPhase==="primed"){
+      entryBeat=performance.now();
+      entryShown=0;
+      entryPhase="run";
+      const restoreEntry=()=>{
+        if(entryPhase==="done")return;
+        if(performance.now()-entryBeat>2500){
+          renderer.toneMappingExposure=settledExposure;
+          entryPhase="done";
+          overlay.dataset.entryFade="1";
+          try{ if(active) renderer.render(scene,camera); }catch(e){}
+          return;
+        }
+        setTimeout(restoreEntry,400);
+      };
+      setTimeout(restoreEntry,400);
+    }
     fpsFrames++;
     if(time-fpsStamp>1000){
       overlay.dataset.museumFps=((fpsFrames*1000)/Math.max(1,time-fpsStamp)).toFixed(1);
@@ -1360,6 +1406,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     overlay.hidden=false;document.body.classList.add("walk-is-open");
     resize();orient();
     overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    if(entryReduced) overlay.dataset.entryFade="1";
     if(progress){
       const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
         window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
