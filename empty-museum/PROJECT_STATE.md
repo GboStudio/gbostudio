@@ -306,6 +306,11 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `8d5f417`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Sol poli — 5 décembre 2026 (brouillon, non fusionné, non déployé)
+- Guillaume accepte le hall plus sombre. Le sol du bureau était un miroir trop net. Cette passe part du head d’éclairage qui inclut `e8ba2e5`.
+- Au bureau, le reflet du sol suit l’angle : faible sous les pieds, plus présent en regardant le long de la salle, un peu flou, et plus doux au loin. Le marbre du sol est un peu plus bas. Les veines ne changent pas. Le téléphone ne construit pas ce miroir.
+- État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt. Dépend de la PR #60.
+
 ## Visite publique — l’overlay avant le moteur — 5 décembre 2026 (fusionné dans main, non redéployé par cette note)
 - Le contrôle du site en ligne a échoué au bureau juste après la fusion de la j37 : `#walkOverlay` n’était pas vu en 12 s, sans erreur console, alors que le téléphone passait. L’historique des runs « site health » n’avait pas cet échec avant ce merge.
 - `engine-loader.js` affiche l’overlay et la coque de navigation, puis laisse le thread respirer, avant d’évaluer `engine3d.js`. Le rendu final, le téléphone et les tests ne changent pas.

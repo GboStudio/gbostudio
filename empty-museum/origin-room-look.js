@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205shade";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205floor";
 
 export const enabled = true;
 
@@ -348,7 +348,7 @@ export function createOriginMaterials({mobile}) {
   const floor = marbleMaterial(maps, {
     roughness: mobile ? 0.16 : 0.18,
     metalness: 0,
-    lift: 1.04,
+    lift: mobile ? 1.04 : 0.78,
     roughMix: 0.08,
     envMapIntensity: mobile ? 0.9 : 0.08,
     floorEdge: true,
@@ -754,12 +754,15 @@ const reflectorShader = {
     uniform mat4 textureMatrix;
     varying vec4 vUv;
     varying float vDist;
-    varying float vAbsX;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
     #include <common>
     #include <logdepthbuf_pars_vertex>
     void main() {
       vUv = textureMatrix * vec4(position, 1.0);
-      vAbsX = abs(position.x);
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vWorld = world.xyz;
+      vNormal = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       vDist = length(mv.xyz);
       gl_Position = projectionMatrix * mv;
@@ -770,25 +773,31 @@ const reflectorShader = {
     uniform sampler2D tDiffuse;
     varying vec4 vUv;
     varying float vDist;
-    varying float vAbsX;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
     #include <logdepthbuf_pars_fragment>
-    float blendOverlay(float base, float blend) {
-      return (base < 0.5 ? (2.0 * base * blend) : (1.0 - 2.0 * (1.0 - base) * (1.0 - blend)));
-    }
-    vec3 blendOverlay(vec3 base, vec3 blend) {
-      return vec3(blendOverlay(base.r, blend.r), blendOverlay(base.g, blend.g), blendOverlay(base.b, blend.b));
-    }
     void main() {
       #include <logdepthbuf_fragment>
-      vec4 base = (
-        texture2DProj(tDiffuse, vUv) +
-        texture2DProj(tDiffuse, vUv + vec4(0.004, 0.0, 0.0, 0.0)) +
-        texture2DProj(tDiffuse, vUv + vec4(-0.004, 0.002, 0.0, 0.0)) +
-        texture2DProj(tDiffuse, vUv + vec4(0.0, -0.003, 0.0, 0.0))
-      ) * 0.25;
-      float grazing = smoothstep(16.0, 2.2, vDist);
-      float mirror = mix(0.42, 0.58, grazing);
-      gl_FragColor = vec4(base.rgb, mirror);
+      float reach = smoothstep(2.0, 16.0, vDist);
+      float rad = mix(0.0018, 0.016, reach);
+      vec4 center = texture2DProj(tDiffuse, vUv);
+      vec4 blur = (
+        center * 2.0
+        + texture2DProj(tDiffuse, vUv + vec4(rad, 0.0, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(-rad, 0.0, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(0.0, rad, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(0.0, -rad, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(rad, rad, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(-rad, -rad, 0.0, 0.0))
+      ) / 8.0;
+      vec3 n = normalize(vNormal);
+      vec3 viewDir = normalize(cameraPosition - vWorld);
+      float facing = abs(dot(n, viewDir));
+      float fresnel = pow(1.0 - facing, 4.0);
+      float mirror = mix(0.10, 0.62, fresnel);
+      mirror *= mix(1.0, 0.72, reach);
+      vec3 refl = blur.rgb * vec3(0.72, 0.735, 0.75);
+      gl_FragColor = vec4(refl, mirror);
     }`
 };
 
