@@ -447,8 +447,14 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `56cc2b8`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Fiche d’œuvre, fond du panneau — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `56cc2b8`. Série v4, point 2 : le panneau `#piece .media` quitte l’aplat beige. Le losange 3D et le texte reposent sur un ivoire au veinage très voilé, avec un filet or. Les images gardent leur propre fond. Taille et cadrage de l’œuvre inchangés.
+- Texte, métadonnées, bouton « Partager cette pièce », fermeture et clavier restent. Seul le `?v=` de `entree-premium.css` passe à `20261205fiche`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `2854e56`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
 ## Compteur visible sur téléphone — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Sur `main` `d175209`, repris ensuite sur `main` `56cc2b8`. Sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible.
-- Le compteur reprend le traitement de « GALERIE 01 / L’ENTRÉE » : `inline-block`, padding 5 px 9 px, coins de 4 px, fond `rgba(35,35,32,.45)`, texte clair et ombre. 9 px s’il tient sur une ligne dans 180 px. L’en-tête à deux lignes, les joysticks et la pastille de zoom ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
+- Sur `main` `d175209`, repris ensuite sur `main` `56cc2b8` et `2854e56` (`entree-premium.css?v=20261205fiche`). Sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible.
+- Le compteur reprend le traitement de « GALERIE 01 / L’ENTRÉE » : `inline-block`, padding 5 px 9 px, coins de 4 px, fond `rgba(35,35,32,.45)`, texte clair et ombre. 9 px, sur une ligne, dans 180 px. L’en-tête à deux lignes, les joysticks et la pastille de zoom ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
 - `museum-mobile-v13.css?v=20261205compteur`. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205compteur`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
