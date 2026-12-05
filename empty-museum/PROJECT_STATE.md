@@ -473,3 +473,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - La visite guidée garde le rattrapage de 0,45 s déjà sur `main`. Aucune seconde courbe n’est ajoutée.
 - La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205fondu`. `museum-mobile-v13.css?v=20261205compteur`, `origin-room-look.js?v=20261205finitions3` et `entree-premium.css?v=20261205bureau` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `f3ad076`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Plafond C01–C03, cadres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `8aec5a7`, puis fusion de `main` `f9605a0` et de `main` `f3ad076`. Série v4, point 4 : chaque offre de `.um-ceiling-grid` reçoit un cadre en CSS, filet or et marie-louise ivoire, du même genre que les types d’œuvre I à IV. L’intérieur reste calme. Aucun prix, aucun bouton d’achat, aucun lien. Les textes ne changent pas. La mention « PLAFOND RÉSERVÉ » reste au-dessus. Les trois boutons restent désactivés.
+- Retouche : C01 est un portrait 2:3, le plus petit ; C02 et C03 sont des paysages 3:2, C03 le plus grand. Les trois cadres partagent la même base, donc les libellés s’alignent. Sous 900 px, le plus grand cadre reste à 150 px de haut.
+- Seul le `?v=` de `entree-premium.css` passe à `20261205plafond`. `engine-loader.js?v=20261205fondu` vient de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas modifiés par cette passe.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
+## Carte de portée de l’allée — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Même branche que le plafond, partant du `main` fusionné `f3ad076`. Série v4, point 3 : dans `commerce-configurator.html`, onglet installations 3D, `.aisle-map` quitte le rectangle beige. Le fond est ivoire, le filet est or et fin. « Zone incluse » reste le lavis or. « Au-delà du seuil » reste l’ivoire nu.
+- Seuils, distances 15 à 75 m, prix, stations, clics et simulation ne changent pas. Le CSS est dans la page : aucun `?v=` de plus. Le seul `?v=` de la PR reste `entree-premium.css?v=20261205plafond`.
+- État : proposé dans la même PR brouillon que le plafond. Ni fusionné, ni déployé.
