@@ -818,8 +818,22 @@ body.um .um-kinds .um-kind:nth-child(4)::before{
   background-origin:content-box,content-box,content-box,border-box;
   background-clip:content-box,content-box,content-box,border-box
 }
+/* Le cadre I n’a pas le padding-left 32 px ni la bordure 1 px des suivants :
+   il partait à 0 px du bord de colonne, les autres à 33 px.
+   On lui rend ce retrait, donc la même largeur.
+   Entre 641 et 1180 px la grille a deux colonnes et le 3e cadre perd aussi
+   ce retrait : même correction. Sous 640 px les quatre ont déjà le même retrait. */
 @media (min-width:1181px){
-  body.um .um-kinds .um-kind:first-child::before{width:calc(100% - 32px)}
+  body.um .um-kinds .um-kind:first-child::before{
+    margin-left:33px;
+    width:calc(100% - 33px)
+  }
+}
+@media (min-width:641px) and (max-width:1180px){
+  body.um .um-kinds .um-kind:nth-child(odd)::before{
+    margin-left:33px;
+    width:calc(100% - 33px)
+  }
 }
 @media (max-width:640px){
   body.um .um-kinds .um-kind::before{
