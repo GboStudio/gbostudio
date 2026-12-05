@@ -842,6 +842,20 @@ body.um .um-kinds .um-kind:nth-child(4)::before{
     margin-right:auto
   }
 }
+/* Le texte (numéro, lieu, titre, phrase) restait à 0 px dans la colonne
+   dont le cadre a été décalé de 33 px. On aligne ce texte sur le cadre.
+   Dès 1181 px : colonne I. Entre 641 et 1180 px : colonnes I et III.
+   Le cadre lui-même ne bouge pas. Aucun texte ne change. */
+@media (min-width:1181px){
+  body.um .um-kinds .um-kind:first-child>*{
+    margin-left:33px
+  }
+}
+@media (min-width:641px) and (max-width:1180px){
+  body.um .um-kinds .um-kind:nth-child(odd)>*{
+    margin-left:33px
+  }
+}
 
 /* ——— Design v3 n°4 — dialogues d’exposition, marbre et or (5 décembre 2026)
    Bloc ajouté après les cadres (n°3).
