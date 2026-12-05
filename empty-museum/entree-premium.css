@@ -1383,3 +1383,48 @@ body.um #exhibit .reserve-art-preview{
     height:150px
   }
 }
+
+/* ——— Design v6 — parcours, matières et piliers (5 décembre 2026)
+   Bloc autonome en fin de feuille.
+   Le parcours : chiffres Cormorant or, même retrait dans les quatre colonnes,
+   cadre ivoire à filet or. Les mots, les boutons d’essai et « En toute
+   transparence » ne changent pas.
+   Sous 640 px, les matières ont un rapport fixe recadré : veines, roches,
+   cadre doré. Le 1440 des matières reste celui d’avant.
+   « S01 à S04 » se répartit sur ses lignes, sans changer les mots. ——— */
+body.um ol.um-steps{border-top:0;gap:14px}
+body.um .um-steps li+li,
+body.um .um-steps li:nth-child(n+3){border-left:0;border-top:0}
+body.um .um-steps article,
+body.um .um-steps li:first-child article,
+body.um .um-steps li:nth-child(3) article{
+  height:100%;
+  box-sizing:border-box;
+  padding:22px 12px 26px;
+  border:1px solid #9a7436;
+  background:#fbfaf7;
+  box-shadow:inset 0 0 0 1px rgba(198,163,90,.5),0 8px 18px rgba(28,27,24,.06)
+}
+body.um .um-step-n{
+  font-family:var(--serif);
+  font-weight:500;
+  font-style:normal;
+  font-size:clamp(32px,8vw,40px);
+  letter-spacing:.04em;
+  line-height:1;
+  color:var(--gold-text);
+  margin-bottom:18px
+}
+body.um .um-pillars span{text-wrap:balance}
+@media (max-width:640px){
+  body.um .um-steps article,
+  body.um .um-steps li:first-child article,
+  body.um .um-steps li:nth-child(3) article{padding:22px 18px 26px}
+  body.um figure.um-matiere img{
+    aspect-ratio:11/12;
+    object-fit:cover;
+    object-position:center 36%
+  }
+  body.um .um-materials li:nth-child(2) figure.um-matiere img{object-position:center 42%}
+  body.um .um-materials li:nth-child(3) figure.um-matiere img{object-position:center 100%}
+}

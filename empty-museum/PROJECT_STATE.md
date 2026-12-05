@@ -487,8 +487,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - État : proposé dans la même PR brouillon que le plafond. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `22dfe2b`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
-## Série v5 — accueil et aperçu (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
+## Série v5 — accueil et aperçu (5 décembre 2026, fusionnée dans #84, `8d7a0e3`)
 - Partant de `main` `22dfe2b`. Une seule PR. Dans `app.js`, le libellé du plafond devient « CADRES MURAUX OCCUPÉS ». Le calcul, le compteur « 114 PLACES LIBRES », `index.html` (les 116 écrits) et `project-contract.json` ne changent pas.
 - Au-dessus de 640 px, la légende du hero reprend l’encart ivoire à filet or, en Inter 16 px. Le texte reste. Entre 1024 et 1180 px, « Le parcours » tient sur une ligne. Sous 640 px, « Découvrir au hasard » et « Revenir au début » tiennent sur une ligne, sans soulignement permanent, en Inter 15 px. L’aperçu du dialogue suit le rapport du format, dans le filet or déjà en place. Prix, dimensions et textes du dialogue ne changent pas.
 - `entree-premium.css?v=20261205v5`. `app.js?v=20261205cadres`. `engine-loader.js?v=20261205fondu` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : fusionné dans `main` (`8d7a0e3`, #84). Le déploiement public sert cette révision.
+
+## Série v6 — parcours, matières, piliers (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `8d7a0e3`. Une seule PR. Dans `#parcours`, les chiffres 01 à 04 passent en Cormorant or, les quatre colonnes ont le même retrait, et chaque geste a un cadre ivoire à filet or. Les mots, les deux boutons d’essai et le bloc « En toute transparence » ne changent pas.
+- Sous 640 px, les images des trois matières ont un rapport fixe (`11 / 12`) en `object-fit: cover`. Le cadrage garde les veines du marbre, plusieurs roches dans le ciel, et le cadre doré entier. Le 1440 de ces images ne change pas.
+- `text-wrap: balance` sur `.um-pillars span`, pour que « S04 » ne reste pas seul sur sa ligne. Mots et chiffres inchangés.
+- Seul `entree-premium.css?v=20261205v6` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
