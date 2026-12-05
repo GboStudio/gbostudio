@@ -1249,3 +1249,71 @@ body.um #piece .media.words{
     color:#3f3c35
   }
 }
+
+/* ——— Design v4 n°4 — cadres du plafond C01–C03 (5 décembre 2026)
+   Les trois offres étaient des colonnes de texte.
+   Chacune reçoit un cadre du même genre que les types I à IV :
+   filet or, marie-louise ivoire, intérieur calme.
+   Aucun prix, aucun achat, aucun lien. Les mots ne changent pas.
+   La mention « PLAFOND RÉSERVÉ » reste au-dessus des cadres.
+   Les boutons restent désactivés tant que le plafond n’est pas ouvert. */
+body.um .um-ceiling-grid button{
+  min-width:0
+}
+body.um .um-ceiling-grid button::before{
+  content:"";
+  display:block;
+  box-sizing:border-box;
+  margin:0;
+  border:1px solid #9a7436;
+  padding:10px;
+  justify-self:start;
+  background-repeat:no-repeat;
+  background-clip:content-box,border-box;
+  background-image:
+    linear-gradient(#f3eee4,#efe8da),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  box-shadow:0 8px 18px rgba(28,27,24,.06)
+}
+/* 20 × 30 cm est un portrait 2:3, le plus petit.
+   60 × 40 cm et 90 × 60 cm sont des paysages 3:2 ; C03 est le plus grand. */
+body.um .um-ceiling-grid button[data-plan="ceiling-mini"]::before{
+  aspect-ratio:2/3;
+  width:24%;
+  max-width:120px
+}
+body.um .um-ceiling-grid button[data-plan="ceiling-medium"]::before{
+  aspect-ratio:3/2;
+  width:70%
+}
+body.um .um-ceiling-grid button[data-plan="ceiling-large"]::before{
+  aspect-ratio:3/2;
+  width:100%
+}
+@media (min-width:901px){
+  body.um .um-ceiling-grid{
+    grid-template-rows:auto auto auto auto
+  }
+  body.um .um-ceiling-grid button{
+    grid-template-rows:subgrid;
+    grid-row:span 4
+  }
+  body.um .um-ceiling-grid button::before{
+    align-self:end
+  }
+}
+@media (max-width:900px){
+  body.um .um-ceiling-grid button[data-plan="ceiling-mini"]::before{
+    width:auto;
+    height:120px;
+    max-width:none
+  }
+  body.um .um-ceiling-grid button[data-plan="ceiling-medium"]::before{
+    width:auto;
+    height:128px
+  }
+  body.um .um-ceiling-grid button[data-plan="ceiling-large"]::before{
+    width:auto;
+    height:150px
+  }
+}
