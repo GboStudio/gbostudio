@@ -818,8 +818,22 @@ body.um .um-kinds .um-kind:nth-child(4)::before{
   background-origin:content-box,content-box,content-box,border-box;
   background-clip:content-box,content-box,content-box,border-box
 }
+/* Le cadre I n’a pas le padding-left 32 px ni la bordure 1 px des suivants :
+   il partait à 0 px du bord de colonne, les autres à 33 px.
+   On lui rend ce retrait, donc la même largeur.
+   Entre 641 et 1180 px la grille a deux colonnes et le 3e cadre perd aussi
+   ce retrait : même correction. Sous 640 px les quatre ont déjà le même retrait. */
 @media (min-width:1181px){
-  body.um .um-kinds .um-kind:first-child::before{width:calc(100% - 32px)}
+  body.um .um-kinds .um-kind:first-child::before{
+    margin-left:33px;
+    width:calc(100% - 33px)
+  }
+}
+@media (min-width:641px) and (max-width:1180px){
+  body.um .um-kinds .um-kind:nth-child(odd)::before{
+    margin-left:33px;
+    width:calc(100% - 33px)
+  }
 }
 @media (max-width:640px){
   body.um .um-kinds .um-kind::before{
@@ -827,4 +841,150 @@ body.um .um-kinds .um-kind:nth-child(4)::before{
     margin-left:auto;
     margin-right:auto
   }
+}
+/* Le texte (numéro, lieu, titre, phrase) restait à 0 px dans la colonne
+   dont le cadre a été décalé de 33 px. On aligne ce texte sur le cadre.
+   Dès 1181 px : colonne I. Entre 641 et 1180 px : colonnes I et III.
+   Le cadre lui-même ne bouge pas. Aucun texte ne change. */
+@media (min-width:1181px){
+  body.um .um-kinds .um-kind:first-child>*{
+    margin-left:33px
+  }
+}
+@media (min-width:641px) and (max-width:1180px){
+  body.um .um-kinds .um-kind:nth-child(odd)>*{
+    margin-left:33px
+  }
+}
+
+/* ——— Design v3 n°4 — dialogues d’exposition, marbre et or (5 décembre 2026)
+   Bloc ajouté après les cadres (n°3).
+   Les dialogues sont le HTML de la page (#exhibit, #piece, #share, #floorStudio).
+   Seuls les couleurs, la typo et le filet changent. Ouverture, fermeture,
+   focus, Échap et formulaires restent ceux du navigateur et des scripts.
+   Aucune image tierce. Polices déjà chargées par cette feuille. */
+body.um dialog#exhibit,
+body.um dialog#piece,
+body.um dialog#share,
+body.um dialog#floorStudio{
+  background:#fbfaf7;
+  color:#1c1b18;
+  border:1px solid #9a7436;
+  border-radius:0;
+  box-shadow:inset 0 3px 0 #c6a35a, 0 24px 70px rgba(28,27,24,.28);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif
+}
+body.um dialog#exhibit::backdrop,
+body.um dialog#piece::backdrop,
+body.um dialog#share::backdrop,
+body.um dialog#floorStudio::backdrop{
+  background:rgba(28,27,24,.52)
+}
+body.um #exhibit h2,
+body.um #piece h2,
+body.um #share h2,
+body.um #floorStudio h2{
+  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  font-weight:400;
+  letter-spacing:-.02em;
+  color:#1c1b18
+}
+body.um #exhibit h2 em,
+body.um #piece h2 em,
+body.um #share h2 em,
+body.um #floorStudio h2 em{
+  font-style:italic;
+  font-weight:400;
+  color:#79581c
+}
+body.um #exhibit .eyebrow,
+body.um #piece .eyebrow,
+body.um #share .eyebrow,
+body.um #floorStudio .eyebrow{
+  color:#79581c;
+  letter-spacing:.14em
+}
+body.um #exhibit .x,
+body.um #piece .x,
+body.um #share .x,
+body.um #floorStudio .floor-close{
+  width:44px;
+  height:44px;
+  border-radius:0;
+  border:1px solid #9a7436;
+  background:#fbfaf7;
+  color:#1c1b18
+}
+body.um #exhibit .btn.dark,
+body.um #piece .btn.dark,
+body.um #share .btn.dark,
+body.um #floorStudio .floor-publish{
+  background:#c6a35a;
+  color:#1c1b18;
+  border:1px solid #9a7436;
+  border-radius:0
+}
+body.um #exhibit .btn.dark:hover,
+body.um #piece .btn.dark:hover,
+body.um #share .btn.dark:hover,
+body.um #floorStudio .floor-publish:hover{
+  background:#b8924a;
+  color:#1c1b18
+}
+body.um #share .btn:not(.dark){
+  background:transparent;
+  color:#1c1b18;
+  border:1px solid #1c1b18;
+  border-radius:0
+}
+body.um #exhibit .reserve-art-preview{
+  border-color:#c6a35a;
+  background:#f7f4ee
+}
+body.um #exhibit .reserve-disclaimer strong{
+  color:#79581c
+}
+
+/* ——— Retouches du dialogue #exhibit (5 décembre 2026)
+   Le prix était passé en Cormorant 500, trop fin.
+   « 1 MOIS » et le montant étaient collés.
+   L’aperçu « VOTRE CRÉATION » formait une bande grise.
+   Textes et logique inchangés. Inter 600 déjà dans assets/fonts (SIL OFL). */
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
+body.um #exhibit .reserve-price-block{
+  display:flex;
+  flex-flow:row wrap;
+  align-items:baseline;
+  gap:6px 12px
+}
+body.um #exhibit #reservePrice,
+body.um #exhibit .reserve-pay strong{
+  margin:0;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:600;
+  font-size:20px;
+  line-height:1.25;
+  letter-spacing:0;
+  color:#1c1b18
+}
+body.um #exhibit .reserve-frame-area{
+  background:transparent;
+  padding:0 0 14px
+}
+body.um #exhibit .reserve-art-preview{
+  display:inline-grid;
+  place-items:center;
+  width:auto;
+  max-width:100%;
+  min-height:0;
+  margin:0;
+  padding:14px 18px;
+  box-sizing:border-box;
+  background:#fbfaf7;
+  border:1px solid rgba(28,27,24,.22);
+  box-shadow:inset 0 0 0 1px rgba(198,163,90,.7);
+  color:#1c1b18
+}
+body.um #exhibit .reserve-art-preview span{
+  color:#3f3c35
 }
