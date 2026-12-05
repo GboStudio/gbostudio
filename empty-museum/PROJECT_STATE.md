@@ -445,3 +445,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `d175209`. Série v4, point 1 : dans `commerce-configurator.html`, le plateau `.frame-stage` et les cadres `.slot` quittent le gros filet charbon. Le plateau est ivoire, le filet est or et fin. Le cadre choisi reste plus chaud et plus marqué. Un cadre réservé reste gris.
 - Libellés « CADRE N », dimensions, clics, clavier, formats 1, 2, 4, 8 et 16, modules 1 à 4 partenaires, prix et textes ne changent pas. Aucun `?v=` du moteur, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `56cc2b8`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Fiche d’œuvre, fond du panneau — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `56cc2b8`. Série v4, point 2 : le panneau `#piece .media` quitte l’aplat beige. Le losange 3D et le texte reposent sur un ivoire au veinage très voilé, avec un filet or. Les images gardent leur propre fond. Taille et cadrage de l’œuvre inchangés.
+- Texte, métadonnées, bouton « Partager cette pièce », fermeture et clavier restent. Seul le `?v=` de `entree-premium.css` passe à `20261205fiche`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
