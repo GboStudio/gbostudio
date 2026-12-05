@@ -433,9 +433,24 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `d175209`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
-## Transitions — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `2af043c`, repris ensuite sur `main` `99be5fd`, `9e40e6e` et `d175209` (`entree-premium.css?v=20261205rythme`). À l’entrée, le bandeau de visite est toujours là tout de suite. La première image part à 22 % de l’exposition réglée. Sur une machine rapide, l’exposition rejoint sa valeur en 0,78 s. Une image lente n’avale pas la rampe : elle n’avance que de 0,12 s. `prefers-reduced-motion: reduce` laisse l’exposition finale dès la première image. Si les images s’arrêtent, l’exposition finale revient, pour que la salle ne reste pas noire.
-- Les rochers, les deux bandeaux de plafond et le miroir du sol, qui arrivent après l’ouverture, montent en 0,5 s sur une machine rapide. Une image lente n’avance cette montée que de 0,08 s, pour qu’ils n’apparaissent pas d’un coup. Le miroir utilise le coefficient de son shader (`uAppear`, 1 au repos). Aucun appel de dessin n’est ajouté. Le téléphone ne construit pas ces pièces.
-- La visite guidée garde le rattrapage de 0,45 s. Son approche est déjà une courbe de 1,6 à 3,15 s ; elle n’est pas doublée.
-- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205transitions`. `origin-room-look.js` prend le même numéro, parce que le shader du miroir change. Les autres `?v=` restent ceux de `main`, dont `entree-premium.css?v=20261205rythme`.
+## Série v4 — design et rendu (5 décembre 2026)
+Ordre validé, chacune dans sa PR :
+1. Grille de cadres du configurateur.
+2. Fiche d’œuvre.
+3. Bandeau DÉMO au bureau.
+4. Plafond.
+5. Carte de portée.
+Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadres vides de la visite.
+
+## Grille de cadres du configurateur — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `d175209`. Série v4, point 1 : dans `commerce-configurator.html`, le plateau `.frame-stage` et les cadres `.slot` quittent le gros filet charbon. Le plateau est ivoire, le filet est or et fin. Le cadre choisi reste plus chaud et plus marqué. Un cadre réservé reste gris.
+- Libellés « CADRE N », dimensions, clics, clavier, formats 1, 2, 4, 8 et 16, modules 1 à 4 partenaires, prix et textes ne changent pas. Aucun `?v=` du moteur, aucun test.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `56cc2b8`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Fondu d'entrée — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `2af043c`, repris ensuite jusqu'à `main` `56cc2b8`. À l’entrée, le bandeau de visite est toujours là tout de suite. La première image part à 22 % de l’exposition réglée. Sur une machine rapide, l’exposition rejoint sa valeur en 0,78 s. Une image lente n’avale pas la rampe : elle n’avance que de 0,12 s. `prefers-reduced-motion: reduce` laisse l’exposition finale dès la première image. Si les images s’arrêtent, l’exposition finale revient, pour que la salle ne reste pas noire.
+- Le fondu des rochers, des bandeaux et du miroir est retiré. Ces objets arrivent comme sur `main`.
+- La visite guidée garde le rattrapage de 0,45 s déjà sur `main`. Aucune seconde courbe n’est ajoutée.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205transitions`. `origin-room-look.js?v=20261205finitions3` reste celui de `main`. Les autres `?v=` aussi, dont `entree-premium.css?v=20261205rythme`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
