@@ -43,7 +43,7 @@
       overlay.hidden=false;
       await new Promise(resolve=>setTimeout(resolve,0));
     }
-    await import("./engine3d.js?v=20261205overlay");
+    await import("./engine3d.js?v=20261205shade");
     // The 3D engine mounts the joystick and dock asynchronously during import.
     fitMobile();
   }catch(error){legacy(error);}

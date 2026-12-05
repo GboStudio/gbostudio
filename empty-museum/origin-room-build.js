@@ -317,6 +317,73 @@ export function placeWarmHalos({THREE, interactive, minZ = 0}) {
   return mesh;
 }
 
+// One baked warm pool per frame. Desktop only: a second mesh would cost the phone a draw call.
+export function placePictureLights({THREE, interactive}) {
+  const previous = interactive.getObjectByName("origin-picture-lights");
+  if (previous) {
+    interactive.remove(previous);
+    previous.geometry?.dispose();
+  }
+  const nodes = [];
+  for (const child of interactive.children) {
+    if (!child.userData?.wallFrame || !child.userData.w || !child.userData.h) continue;
+    nodes.push(child);
+  }
+  if (!nodes.length) return null;
+  const loader = new THREE.TextureLoader();
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendEquation: THREE.AddEquation,
+    // The cookie is already the warm colour we want. Tone mapping would
+    // push that orange through to white, which is what burned the wall.
+    toneMapped: false
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, nodes.length);
+  mesh.name = "origin-picture-lights";
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const dummy = new THREE.Object3D();
+  const local = new THREE.Object3D();
+  nodes.forEach((node, index) => {
+    node.updateWorldMatrix(true, false);
+    const w = node.userData.w;
+    const h = node.userData.h;
+    // Cookie peak (v=0.30) sits just above the frame. The plane stops
+    // before the bright band at the top of the wall, so the cones do not
+    // stack on the skylight and clip.
+    const planeH = Math.max(1.2, h * 0.92);
+    const peakLocal = h / 2 + 0.38;
+    const centerLocal = peakLocal - (0.5 - 0.30) * planeH;
+    local.position.set(0, centerLocal, 0.034);
+    local.rotation.set(0, 0, 0);
+    local.scale.set(Math.max(0.72, w * 1.38), planeH, 1);
+    local.updateMatrix();
+    dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
+    dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.count = nodes.length;
+  loader.load("./assets/lights/frame-pool.png?v=20261205shade", tex => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 4;
+    material.map = tex;
+    material.needsUpdate = true;
+  });
+  interactive.add(mesh);
+  return mesh;
+}
+
 export function placeFrameReflections({THREE, interactive}) {
   const previous = interactive.getObjectByName("origin-frame-reflections");
   if (previous) {

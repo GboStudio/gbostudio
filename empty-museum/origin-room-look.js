@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j37c";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205shade";
 
 export const enabled = true;
 
@@ -180,6 +180,23 @@ uniform sampler2D uMarbleRough;
 uniform sampler2D uWallLight;
 uniform float uWallNeutral;
 ${MARBLE_GLSL}
+float pictureNear(vec3 p){
+  float dz = abs(p.z - 6.05);
+  dz = min(dz, abs(p.z - 9.22));
+  dz = min(dz, abs(p.z - 10.78));
+  dz = min(dz, abs(p.z - 13.15));
+  dz = min(dz, abs(p.z - 14.05));
+  dz = min(dz, abs(p.z - 14.95));
+  if (p.z > 17.2) {
+    float m = mod(p.z - 24.6 + 1.75, 3.5);
+    dz = abs(m - 1.75);
+  }
+  // Only the cone footprint stays at the old luminance. The marble between
+  // frames, and the wall above that footprint, steps down.
+  float nearZ = 1.0 - smoothstep(0.62, 1.25, dz);
+  float yBand = 1.0 - smoothstep(0.95, 1.55, abs(p.y - 2.9));
+  return nearZ * yBand;
+}
 vec2 wallLightUv(vec3 p, vec3 n){
   float ax = abs(n.x), az = abs(n.z);
   if (az >= ax && p.z > 16.15 && abs(p.x) < 4.55) {
@@ -226,6 +243,21 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(0.76), vec3(1.62));
 		diffuseColor.rgb *= mix(vec3(1.0), rel, coverage * along);
 	}
+	// Desktop walls away from the frames step down 11–15 %, a little more toward
+	// the ceiling, so the warm cones read. The same amount leaves R and B.
+	// Phone walls stay on the previous lift (uMobileWarm is below this test).
+	if (uMobileWarm > 3.5 && wallUp < 0.65 && vMarbleWp.y > 0.18 && vMarbleWp.y < 6.05) {
+		float nearFrame = pictureNear(vMarbleWp);
+		float far = 1.0 - nearFrame;
+		float up = smoothstep(2.3, 5.4, vMarbleWp.y);
+		float crown = smoothstep(4.15, 5.5, vMarbleWp.y);
+		float drop = far * mix(0.46, 0.56, up) + nearFrame * crown * 0.22;
+		vec3 shaded = diffuseColor.rgb * (1.0 - drop);
+		float gap = drop * 0.024;
+		shaded.r += gap;
+		shaded.b = max(0.0, shaded.b - gap * 0.2);
+		diffuseColor.rgb = shaded;
+	}
 	if (vMarbleN.y < -0.4) {
 		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.97, 0.95), 0.72);
 	}`
@@ -242,7 +274,13 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		totalEmissiveRadiance += bounce * gain * 1.8;
 	}
 	if (vMarbleWp.y > 4.2 && abs(vMarbleN.y) < 0.55) {
-		totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * 0.28;
+		float wash = 0.28;
+		if (uMobileWarm > 3.5) {
+			float far = 1.0 - pictureNear(vMarbleWp);
+			float crown = smoothstep(4.2, 5.6, vMarbleWp.y);
+			wash *= mix(1.0, 0.34, max(far, crown * 0.85));
+		}
+		totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * wash;
 	}`
     );
   return shader;
@@ -258,7 +296,7 @@ function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapInten
   material.onBeforeCompile = shader => {
     material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook, veinScale);
   };
-  material.customProgramCacheKey = () => "origin-marble-j31-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
+  material.customProgramCacheKey = () => "origin-marble-shade1-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
   return material;
 }
 
@@ -994,7 +1032,10 @@ export function installOriginRoomLook({
   buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile});
   // First-hall frames take their light from the baked cones. The gray cards stay
   // only past the entrance partition, where that bake does not reach.
-  placeWarmHalos({THREE, interactive, minZ: 16.7});
+  // Desktop adds one instanced warm pool per frame. A second mesh on the phone
+  // would be an extra draw call, so the phone keeps the cards it already has.
+  if (mobile) placeWarmHalos({THREE, interactive, minZ: 16.7});
+  else placePictureLights({THREE, interactive});
   const overlay = document.getElementById("walkOverlay");
   if (overlay) overlay.dataset.originKit = "loading";
   const roomMirror = mobile ? {refresh() {}} : null;
