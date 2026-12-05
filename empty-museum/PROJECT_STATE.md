@@ -403,8 +403,15 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `054ba98`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Visite guidée et temps réel — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Le contrôle du site sur `main` `054ba98` a échoué au bureau : `tourCameraZ` n’avait pas gagné 0,2 m en 20 s après le départ de la visite guidée. Le musée était prêt, sans erreur. Le téléphone passait.
+- La visite n’avance que dans `tick`, et `tick` n’est rappelé qu’après `renderer.render`. Sur SwiftShader cette image bloque le fil plus longtemps que les 20 s. Le délai de 250 ms de la galerie robuste n’est pas en cause : l’échec est 35 s après que le musée est prêt. Il reste en place, drapeau et compteur avant la première image.
+- Sur une machine rapide, une image dure moins de 50 ms et la courbe d’approche est inchangée. Après une image de plus d’une seconde, la visite rattrape au plus 0,45 s, par pas qui respectent les murs, et les images suivantes de la visite guidée ne redessinent pas tant que l’approche n’est pas finie, pour que `tourCameraZ` soit lisible. La chaîne du moteur passe à `20261205visite`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `f4ea4f9`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
 ## Finitions — 5 décembre 2026 (PR brouillon #69, non fusionnée, non déployée)
-- Partant de `main` `ed488bd`, repris ensuite sur `main` `426cc27`, `9080184` et `054ba98`. Bureau seulement. Les bancs du second essai restent.
+- Partant de `main` `ed488bd`, repris ensuite sur `main` `426cc27`, `9080184`, `054ba98` et `f4ea4f9`. Bureau seulement. Les bancs et la plinthe corrigée restent, avec la visite guidée au temps réel.
 - La corniche blanche d’origine et son profil restent, avec une ombre de contact douce. La plinthe est une extrusion continue de marbre plus sombre, décalée du mur, avec un seul chanfrein. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 et un piétement de marbre. Crédits : `assets/finishes/CREDITS.md`.
-- Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne du moteur reste `20261205finitions3`. `entree-premium.css?v=20261205cadres` est celui de `main`.
+- Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205finitions4`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
