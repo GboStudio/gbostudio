@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205shade";
+} from "./origin-room-look.js?v=20261205ambiance";
 import {
   slideVisitor,
   separateVisitor,
@@ -68,7 +68,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // Warm museum white needs plausible daylight detail, not crushed grey midtones.
   renderer.toneMappingExposure = .91;
-  if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.15 : 1.34;
+  if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.15 : 1.22;
   renderer.shadowMap.enabled = !(mobile && ORIGIN_ROOM_LOOK_ENABLED);
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0xf7f6f3,1);
@@ -1313,8 +1313,17 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     clearTourSession();
     overlay.hidden=false;document.body.classList.add("walk-is-open");
     resize();orient();
-    frame=requestAnimationFrame(tick);
+    overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    if(progress){
+      const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
+        window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
+        window.TEM.getFloorSlots().filter(s=>!s.piece).length;
+      progress.textContent=window.TEM.getPieces().length+" CRÉATIONS · "+frees+" PLACES LIBRES";
+    }
     window.__TUM_PREMIUM_READY=true;
+    // Same yield as the gallery-robustness fix: the first software frame
+    // blocks the thread longer than the architecture check waits.
+    setTimeout(()=>{ if(active) frame=requestAnimationFrame(tick); }, 250);
     overlay.querySelector(".walk-close")?.focus({preventScroll:true});
   }
   function close(){

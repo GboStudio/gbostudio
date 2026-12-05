@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205shade";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205ambiance";
 
 export const enabled = true;
 
@@ -332,15 +332,17 @@ export function createOriginMaterials({mobile}) {
     color: 0xe2b34a,
     metalness: 1,
     roughness: 0.16,
-    envMapIntensity: mobile ? 1.45 : 2.35
+    envMapIntensity: mobile ? 1.45 : 3.05,
+    emissive: mobile ? 0x000000 : 0xffd7a4,
+    emissiveIntensity: mobile ? 0 : 0.07
   });
   const wall = marbleMaterial(maps, {
     roughness: 0.46,
     metalness: 0,
-    lift: mobile ? 1.06 : 1.12,
+    lift: mobile ? 1.06 : 1.24,
     roughMix: 0.12,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 2.45 : 4.15,
+    mobileWarm: mobile ? 2.45 : 5.05,
     desktopLook: 1,
     // One large slab on the desktop walls. Mobile keeps the previous scale.
     veinScale: mobile ? 0.28 : 0.09
@@ -348,7 +350,7 @@ export function createOriginMaterials({mobile}) {
   const floor = marbleMaterial(maps, {
     roughness: mobile ? 0.16 : 0.18,
     metalness: 0,
-    lift: 1.04,
+    lift: mobile ? 1.04 : 0.78,
     roughMix: 0.08,
     envMapIntensity: mobile ? 0.9 : 0.08,
     floorEdge: true,
@@ -754,12 +756,15 @@ const reflectorShader = {
     uniform mat4 textureMatrix;
     varying vec4 vUv;
     varying float vDist;
-    varying float vAbsX;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
     #include <common>
     #include <logdepthbuf_pars_vertex>
     void main() {
       vUv = textureMatrix * vec4(position, 1.0);
-      vAbsX = abs(position.x);
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vWorld = world.xyz;
+      vNormal = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       vDist = length(mv.xyz);
       gl_Position = projectionMatrix * mv;
@@ -770,25 +775,31 @@ const reflectorShader = {
     uniform sampler2D tDiffuse;
     varying vec4 vUv;
     varying float vDist;
-    varying float vAbsX;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
     #include <logdepthbuf_pars_fragment>
-    float blendOverlay(float base, float blend) {
-      return (base < 0.5 ? (2.0 * base * blend) : (1.0 - 2.0 * (1.0 - base) * (1.0 - blend)));
-    }
-    vec3 blendOverlay(vec3 base, vec3 blend) {
-      return vec3(blendOverlay(base.r, blend.r), blendOverlay(base.g, blend.g), blendOverlay(base.b, blend.b));
-    }
     void main() {
       #include <logdepthbuf_fragment>
-      vec4 base = (
-        texture2DProj(tDiffuse, vUv) +
-        texture2DProj(tDiffuse, vUv + vec4(0.004, 0.0, 0.0, 0.0)) +
-        texture2DProj(tDiffuse, vUv + vec4(-0.004, 0.002, 0.0, 0.0)) +
-        texture2DProj(tDiffuse, vUv + vec4(0.0, -0.003, 0.0, 0.0))
-      ) * 0.25;
-      float grazing = smoothstep(16.0, 2.2, vDist);
-      float mirror = mix(0.42, 0.58, grazing);
-      gl_FragColor = vec4(base.rgb, mirror);
+      float reach = smoothstep(2.0, 16.0, vDist);
+      float rad = mix(0.0018, 0.016, reach);
+      vec4 center = texture2DProj(tDiffuse, vUv);
+      vec4 blur = (
+        center * 2.0
+        + texture2DProj(tDiffuse, vUv + vec4(rad, 0.0, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(-rad, 0.0, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(0.0, rad, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(0.0, -rad, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(rad, rad, 0.0, 0.0))
+        + texture2DProj(tDiffuse, vUv + vec4(-rad, -rad, 0.0, 0.0))
+      ) / 8.0;
+      vec3 n = normalize(vNormal);
+      vec3 viewDir = normalize(cameraPosition - vWorld);
+      float facing = abs(dot(n, viewDir));
+      float fresnel = pow(1.0 - facing, 4.0);
+      float mirror = mix(0.10, 0.62, fresnel);
+      mirror *= mix(1.0, 0.72, reach);
+      vec3 refl = blur.rgb * vec3(0.72, 0.735, 0.75);
+      gl_FragColor = vec4(refl, mirror);
     }`
 };
 
@@ -910,6 +921,29 @@ function placeDesktopWell(THREE, scene, length) {
   // Thin cornices at the wall tops. The well between them is most of the ceiling.
   const soffitMat = new THREE.MeshStandardMaterial({color: 0xf3f0ea, roughness: 0.7, metalness: 0});
   const soffits = [];
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, Math.min(34, length * 0.4)), new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.AdditiveBlending,
+    toneMapped: true,
+    side: THREE.DoubleSide,
+    vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: `
+      varying vec2 vUv;
+      void main(){
+        float across = smoothstep(0.0, 0.28, vUv.x) * smoothstep(1.0, 0.72, vUv.x);
+        float along = smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+        gl_FragColor = vec4(1.0, 0.93, 0.78, across * along * 0.03);
+      }
+    `
+  }));
+  glow.rotation.x = Math.PI / 2;
+  glow.position.set(0, 5.72, Math.min(16, length * 0.1));
+  glow.renderOrder = 1;
+  glow.frustumCulled = false;
+  glow.name = "origin-well-glow";
+  scene.add(glow);
   for (const side of [-1, 1]) {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, Math.max(8, length - 1)), soffitMat);
     slab.position.set(side * 4.22, 6.34, length / 2);
@@ -1065,7 +1099,7 @@ export function installOriginRoomLook({
   scene.background = new THREE.Color(0xe4edf2);
   if (scene.fog) {
     scene.fog.color.set(mobile ? 0xf3f0ea : 0xf6f4f0);
-    scene.fog.density = mobile ? 0.0007 : 0.016;
+    scene.fog.density = mobile ? 0.0007 : 0.023;
   }
   scene.environmentIntensity = mobile ? 0.42 : 0.55;
 
