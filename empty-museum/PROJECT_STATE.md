@@ -487,14 +487,21 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - État : proposé dans la même PR brouillon que le plafond. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `22dfe2b`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
-## Série v5 — accueil et aperçu (5 décembre 2026)
+## Série v5 — accueil et aperçu (5 décembre 2026, fusionnée dans #84, `8d7a0e3`)
 - Partant de `main` `22dfe2b`. Une seule PR. Dans `app.js`, le libellé du plafond devient « CADRES MURAUX OCCUPÉS ». Le calcul, le compteur « 114 PLACES LIBRES », `index.html` (les 116 écrits) et `project-contract.json` ne changent pas.
 - Au-dessus de 640 px, la légende du hero reprend l’encart ivoire à filet or, en Inter 16 px. Le texte reste. Entre 1024 et 1180 px, « Le parcours » tient sur une ligne. Sous 640 px, « Découvrir au hasard » et « Revenir au début » tiennent sur une ligne, sans soulignement permanent, en Inter 15 px. L’aperçu du dialogue suit le rapport du format, dans le filet or déjà en place. Prix, dimensions et textes du dialogue ne changent pas.
 - `entree-premium.css?v=20261205v5`. `app.js?v=20261205cadres`. `engine-loader.js?v=20261205fondu` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
-- 5 décembre 2026 : cette PR a été fusionnée dans `main` `8d7a0e3`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+- État : fusionné dans `main` (`8d7a0e3`, #84). Le déploiement public sert cette révision.
+
+## Série v6 — parcours, matières, piliers (5 décembre 2026)
+- Partant de `main` `8d7a0e3`. Une seule PR. Dans `#parcours`, les chiffres 01 à 04 passent en Cormorant or, les quatre colonnes ont le même retrait, et chaque geste a un cadre ivoire à filet or. Les mots, les deux boutons d’essai et le bloc « En toute transparence » ne changent pas.
+- Sous 640 px, les images des trois matières ont un rapport fixe (`11 / 12`) en `object-fit: cover`. L’or seul est un peu plus large (`5 / 6`), calé en bas, pour que le grand cadre montre ses quatre bords. Le cadrage garde les veines du marbre et plusieurs roches dans le ciel. Le 1440 de ces images ne change pas.
+- `text-wrap: balance` sur `.um-pillars span`, pour que « S04 » ne reste pas seul sur sa ligne. Mots et chiffres inchangés.
+- Seul `entree-premium.css?v=20261205v6` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `b06741f`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
 ## Plaques des emplacements libres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `f3ad076`, repris ensuite sur `main` `8d7a0e3` (`entree-premium.css?v=20261205v5`, `app.js?v=20261205cadres`). Le cartel de laiton et la feuille « À exposer » sont redessinés dans le moteur, sans image tierce. Le titre (« ESPACE LIBRE », ou « EXPOSITION » pour un emplacement partenaire) est en grand, encre sombre sur laiton satiné. « À exposer » est plus grand et plus sombre sur la feuille ivoire. Les mots ne changent pas. Mipmaps et anisotropie 8. Aucun appel de dessin ajouté. La pastille du compteur reste.
-- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205plaque2`. Les autres `?v=` restent ceux de `main`, dont `museum-mobile-v13.css?v=20261205compteur` et `entree-premium.css?v=20261205v5`.
-- Seconde passe : dans la salle d’entrée, une toile était posée par-dessus chaque cadre libre (`origin-hall-display`), donc la feuille restait cachée. Cette toile devient la plaque : ivoire, « À exposer » en grand, « ESPACE LIBRE » en dessous, encre sombre. Même maillage, même appel de dessin, le rayon ne s’y arrête pas, le compteur des places libres ne change pas. Atlas 4096 au bureau et 2048 au téléphone, mipmaps, anisotropie 16 / 8. L’exposition du tonemap reste, pour éviter une plaque brûlée. `origin-room-look.js?v=20261205plaque2`.
+- Partant de `main` `f3ad076`, repris ensuite sur `main` `b06741f` (`entree-premium.css?v=20261205v6`, `app.js?v=20261205cadres`). Le cartel de laiton et la feuille « À exposer » sont redessinés dans le moteur, sans image tierce. Le titre (« ESPACE LIBRE », ou « EXPOSITION » pour un emplacement partenaire) est en grand, encre sombre sur laiton satiné. « À exposer » est plus grand et plus sombre sur la feuille ivoire. Les mots ne changent pas. Mipmaps et anisotropie 8. Aucun appel de dessin ajouté. La pastille du compteur reste.
+- Dans la salle d’entrée, la toile posée sur chaque cadre libre est remplacée par la feuille : ivoire, « À exposer » en grand, « ESPACE LIBRE » en dessous. Même maillage, le rayon ne s’y arrête pas. L’encre, accent du « À » compris, reste à au moins 8 % de la largeur de chaque côté. Atlas 4096 au bureau et 2048 au téléphone, mipmaps, anisotropie 16 / 8.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205plaque3`. `origin-room-look.js?v=20261205plaque3`. Les autres `?v=` restent ceux de `main`, dont `entree-premium.css?v=20261205v6` et `museum-mobile-v13.css?v=20261205compteur`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
