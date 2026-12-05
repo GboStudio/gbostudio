@@ -1249,3 +1249,31 @@ body.um #piece .media.words{
     color:#3f3c35
   }
 }
+
+/* ——— Design v4 n°4 — cadres du plafond C01–C03 (5 décembre 2026)
+   Les trois offres étaient des colonnes de texte.
+   Chacune reçoit un cadre du même genre que les types I à IV :
+   filet or, marie-louise ivoire, intérieur calme.
+   Aucun prix, aucun achat, aucun lien. Les mots ne changent pas.
+   La mention « PLAFOND RÉSERVÉ » reste au-dessus des cadres.
+   Les boutons restent désactivés tant que le plafond n’est pas ouvert. */
+body.um .um-ceiling-grid button{
+  min-width:0
+}
+body.um .um-ceiling-grid button::before{
+  content:"";
+  display:block;
+  width:100%;
+  max-width:100%;
+  aspect-ratio:3/2;
+  margin:0 0 6px;
+  box-sizing:border-box;
+  border:1px solid #9a7436;
+  padding:11px;
+  background-repeat:no-repeat;
+  background-clip:content-box,border-box;
+  background-image:
+    linear-gradient(#f3eee4,#efe8da),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  box-shadow:0 8px 18px rgba(28,27,24,.06)
+}

@@ -457,3 +457,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `2854e56`. Série v4, point 5 : à partir de 641 px, la phrase du bandeau `.um-demo` quitte l’Arial 12 px. Elle est en Inter 16 px, à côté de l’étiquette « VERSION DÉMONSTRATION » en or, séparées par un filet. Une ligne à 1024, 1280 et 1440. Un second rang seulement en dessous, jamais un troisième.
 - Les mots ne changent pas. Sous 640 px, le bandeau de la v3 reste. Seul le `?v=` de `entree-premium.css` passe à `20261205bureau`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `8aec5a7`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Plafond C01–C03, cadres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `8aec5a7`. Série v4, point 4 : chaque offre de `.um-ceiling-grid` reçoit un cadre en CSS, filet or et marie-louise ivoire, du même genre que les types d’œuvre I à IV. L’intérieur reste calme. Aucun prix, aucun bouton d’achat, aucun lien. Les textes ne changent pas. La mention « PLAFOND RÉSERVÉ » reste au-dessus. Les trois boutons restent désactivés.
+- Seul le `?v=` de `entree-premium.css` passe à `20261205plafond`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
