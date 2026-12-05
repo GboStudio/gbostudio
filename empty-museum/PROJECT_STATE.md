@@ -448,9 +448,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `56cc2b8`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Fiche d’œuvre, fond du panneau — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `56cc2b8`. Série v4, point 2 : le panneau `#piece .media` quitte l’aplat beige. Le losange 3D et le texte reposent sur un ivoire au veinage très voilé, avec un filet or. Les images gardent leur propre fond. Taille et cadrage de l’œuvre inchangés.
+- Texte, métadonnées, bouton « Partager cette pièce », fermeture et clavier restent. Seul le `?v=` de `entree-premium.css` passe à `20261205fiche`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `2854e56`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
 ## Fondu d'entrée — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `2af043c`, repris ensuite jusqu'à `main` `56cc2b8`. À l’entrée, le bandeau de visite est toujours là tout de suite. La première image part à 22 % de l’exposition réglée. Sur une machine rapide, l’exposition rejoint sa valeur en 0,78 s. Une image lente n’avale pas la rampe : elle n’avance que de 0,12 s. `prefers-reduced-motion: reduce` laisse l’exposition finale dès la première image. Si les images s’arrêtent, l’exposition finale revient, pour que la salle ne reste pas noire.
+- Partant de `main` `2af043c`, repris ensuite jusqu'à `main` `2854e56` (`entree-premium.css?v=20261205fiche`). À l’entrée, le bandeau de visite est toujours là tout de suite. La première image part à 22 % de l’exposition réglée. Sur une machine rapide, l’exposition rejoint sa valeur en 0,78 s. Une image lente n’avale pas la rampe : elle n’avance que de 0,12 s. `prefers-reduced-motion: reduce` laisse l’exposition finale dès la première image. Si les images s’arrêtent, l’exposition finale revient, pour que la salle ne reste pas noire.
 - Le fondu des rochers, des bandeaux et du miroir est retiré. Ces objets arrivent comme sur `main`.
 - La visite guidée garde le rattrapage de 0,45 s déjà sur `main`. Aucune seconde courbe n’est ajoutée.
-- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205transitions`. `origin-room-look.js?v=20261205finitions3` reste celui de `main`. Les autres `?v=` aussi, dont `entree-premium.css?v=20261205rythme`.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205transitions`. `origin-room-look.js?v=20261205finitions3` reste celui de `main`. Les autres `?v=` aussi, dont `entree-premium.css?v=20261205fiche`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
