@@ -1313,8 +1313,17 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     clearTourSession();
     overlay.hidden=false;document.body.classList.add("walk-is-open");
     resize();orient();
-    frame=requestAnimationFrame(tick);
+    overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    if(progress){
+      const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
+        window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
+        window.TEM.getFloorSlots().filter(s=>!s.piece).length;
+      progress.textContent=window.TEM.getPieces().length+" CRÉATIONS · "+frees+" PLACES LIBRES";
+    }
     window.__TUM_PREMIUM_READY=true;
+    // Same yield as the gallery-robustness fix: the first software frame
+    // blocks the thread longer than the architecture check waits.
+    setTimeout(()=>{ if(active) frame=requestAnimationFrame(tick); }, 250);
     overlay.querySelector(".walk-close")?.focus({preventScroll:true});
   }
   function close(){
