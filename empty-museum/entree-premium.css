@@ -690,3 +690,65 @@ body.um .um-gallery .bar button:active{color:#6e5224}
     transition:none
   }
 }
+
+/* ——— Design v3 n°2 — en-tête mobile lisible (5 décembre 2026)
+   Bloc ajouté après les boutons (n°5). Sous 400 px le mot-marque
+   tombait à 10 px et « Entrer dans le musée » à 9 px.
+   Deux lignes : la marque et le bouton restent, le menu aussi.
+   Marque 15 px (14 px sous 400 px), bouton 12 px. Contraste inchangé
+   (or #c6a35a, texte encre). Au-dessus de 640 px, l’en-tête ne change pas.
+   Aucun texte retiré. */
+@media (max-width:640px){
+  body.um{--header:96px}
+  body.um header.um-header{
+    height:var(--header);
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:minmax(0,auto) minmax(44px,auto);
+    align-content:center;
+    row-gap:8px;
+    padding-top:8px;
+    padding-bottom:8px
+  }
+  body.um header.um-header .um-brand{
+    grid-column:1 / -1;
+    grid-row:1;
+    justify-self:start;
+    min-width:0;
+    max-width:100%
+  }
+  body.um header.um-header .um-wordmark{
+    font-size:15px;
+    letter-spacing:.08em;
+    line-height:1.2
+  }
+  body.um header.um-header .um-header-end{
+    grid-column:1 / -1;
+    grid-row:2;
+    width:100%;
+    min-width:0;
+    justify-self:stretch;
+    gap:8px
+  }
+  body.um header.um-header .um-header-visit{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:44px;
+    justify-content:center;
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:.06em;
+    padding:0 12px;
+    gap:8px
+  }
+}
+@media (max-width:400px){
+  body.um header.um-header .um-wordmark{
+    font-size:14px;
+    letter-spacing:.05em
+  }
+  body.um header.um-header .um-header-visit{
+    font-size:12px;
+    letter-spacing:.04em;
+    padding:0 10px
+  }
+}
