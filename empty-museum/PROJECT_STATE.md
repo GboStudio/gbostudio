@@ -400,7 +400,13 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `054ba98`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Visite guidée et temps réel — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Le contrôle du site sur `main` `054ba98` a échoué au bureau : `tourCameraZ` n’avait pas gagné 0,2 m en 20 s après le départ de la visite guidée. Le musée était prêt, sans erreur. Le téléphone passait.
+- La visite n’avance que dans `tick`, et `tick` n’est rappelé qu’après `renderer.render`. Sur SwiftShader cette image bloque le fil plus longtemps que les 20 s. Le délai de 250 ms de la galerie robuste n’est pas en cause : l’échec est 35 s après que le musée est prêt. Il reste en place, drapeau et compteur avant la première image.
+- Sur une machine rapide, une image dure moins de 50 ms et la courbe d’approche est inchangée. Après une image de plus d’une seconde, la visite rattrape au plus 0,45 s, par pas qui respectent les murs, et les images suivantes de la visite guidée ne redessinent pas tant que l’approche n’est pas finie, pour que `tourCameraZ` soit lisible. La chaîne du moteur passe à `20261205visite`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
 ## Dialogues d’exposition, marbre et or — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `054ba98`. Série v3, passe n°4 : les dialogues `#exhibit`, `#piece`, `#share` et `#floorStudio` sont du HTML de la page. Un bloc CSS en fin de `entree-premium.css` pose le marbre, le filet or, le titre Cormorant et le bouton or. Les scripts, l’ouverture, la fermeture, le focus, Échap et les formulaires ne changent pas.
-- Seul le `?v=` de cette feuille passe à `20261205dialogue`. `engine-loader.js?v=20261205robust` reste celui de `main`. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent. Aucun fichier du moteur 3D, aucun test.
+- Seul le `?v=` de cette feuille passe à `20261205dialogue`. `engine-loader.js?v=20261205visite` reste celui de `main`. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent. Aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

@@ -868,7 +868,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     }
   }else overlay.dataset.originRoomLook="classic";
 
-  let active=false,frame=0,last=0,yaw=0,pitch=0,yawTarget=0,pitchTarget=0,walkTo=null,down=null,focusBefore=null;
+  let active=false,frame=0,last=0,lastRenderMs=0,yaw=0,pitch=0,yawTarget=0,pitchTarget=0,walkTo=null,down=null,focusBefore=null;
   let velX=0,velZ=0,rayTime=0;
   // Museum V10: guided journey uses ONLY occupied exhibits, not anonymous wall bays.
   const TOUR_SESSION_KEY="tem-guided-tour-session-v1";
@@ -1237,18 +1237,43 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     // This overrides empty-corridor cruise while preserving keyboard free roam.
     if(input.auto && tourState.motion && !tourState.motion.pausedAt && !blocked){
       const m=tourState.motion;
-      // Use real elapsed time: software WebGL and lower-end phones may render slowly.
-      m.elapsed=Math.max(0,(time-m.startedAt)/1000);
-      const t=smoothstep(m.elapsed/m.duration);
-      view.x=m.fromX+(m.x-m.fromX)*t;
-      view.z=m.fromZ+(m.z-m.fromZ)*t;
-      yaw=m.fromYaw+(m.yaw-m.fromYaw)*t;
-      pitch=m.fromPitch+(m.pitch-m.fromPitch)*t;
-      yawTarget=yaw;pitchTarget=pitch;
-      velX=0;velZ=0;
-      if(t>=1){
-        tourState.motion=null;
-        showTourStory();
+      // Real elapsed time, not the clamped frame step. A fast machine stays on
+      // the original curve. A long software frame only catches up a bounded
+      // slice, stepped through the walls, so the camera does not teleport.
+      const elapsed=Math.max(0,(performance.now()-m.startedAt)/1000);
+      const previous=m.elapsed||0;
+      const behind=elapsed-previous;
+      const place=(t)=>{
+        const nx=m.fromX+(m.x-m.fromX)*t;
+        const nz=m.fromZ+(m.z-m.fromZ)*t;
+        if(behind<=.05 || !(ORIGIN_ROOM_LOOK_ENABLED && originBounds)){
+          view.x=nx;view.z=nz;
+        }else{
+          const stepped=slideVisitor(view.x,view.z,nx,nz,VISITOR.radius,originObstacles,originBounds);
+          const free=separateVisitor(stepped.x,stepped.z,VISITOR.radius,originObstacles,originBounds);
+          view.x=free.x;view.z=free.z;
+        }
+        yaw=m.fromYaw+(m.yaw-m.fromYaw)*t;
+        pitch=m.fromPitch+(m.pitch-m.fromPitch)*t;
+      };
+      if(behind<=.05){
+        m.elapsed=elapsed;
+        const t=smoothstep(m.elapsed/m.duration);
+        place(t);
+        yawTarget=yaw;pitchTarget=pitch;velX=0;velZ=0;
+        if(t>=1){tourState.motion=null;showTourStory();}
+      }else{
+        const next=Math.min(elapsed,previous+.45);
+        const steps=Math.max(1,Math.ceil((next-previous)/.05));
+        let t=0;
+        for(let i=1;i<=steps;i++){
+          const e=previous+(next-previous)*(i/steps);
+          t=smoothstep(Math.min(1,e/m.duration));
+          place(t);
+        }
+        yawTarget=yaw;pitchTarget=pitch;velX=0;velZ=0;
+        m.elapsed=next;
+        if(t>=1){tourState.motion=null;showTourStory();}
       }
     }
     if(input.cruise && view.z>=LENGTH-3.0){
@@ -1290,7 +1315,18 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
       // Standard depth testing still provides real architectural occlusion.
     }
     originSync(view.x,view.z);
+    // A software frame can block the thread for many seconds. The guided
+    // camera has already moved and tourCameraZ is already published. Keep
+    // scheduling logic frames without drawing, so that advance is visible
+    // before the next long render. A fast machine still draws every frame.
+    const stillTouring=Boolean(input.auto && tourState.motion && !tourState.motion.pausedAt);
+    if(stillTouring && lastRenderMs>1000){
+      frame=requestAnimationFrame(tick);
+      return;
+    }
+    const renderStarted=performance.now();
     renderer.render(scene,camera);
+    lastRenderMs=performance.now()-renderStarted;
     fpsFrames++;
     if(time-fpsStamp>1000){
       overlay.dataset.museumFps=((fpsFrames*1000)/Math.max(1,time-fpsStamp)).toFixed(1);
