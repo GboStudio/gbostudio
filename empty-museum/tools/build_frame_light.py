@@ -44,7 +44,8 @@ def main():
     fall = np.clip(fall, 0.0, None)
     peak = float(fall.max()) or 1.0
     fall /= peak
-    # Added in sRGB on a wall near 210. 0.07 keeps the crown under 255.
+    # Added in sRGB on the wall under the cone, which stays at its old level.
+    # 0.07 keeps that peak under 255.
     alpha = fall * 0.07
     color = np.array([255, 174, 96], np.float32)
     image = np.zeros((n, n, 4), np.uint8)

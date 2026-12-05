@@ -302,6 +302,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume demande d’enchaîner les améliorations du rendu. Les rochers et le marbre restent ceux de la j37. Base `f9d1296`.
 - Au bureau, un cône chaud d’environ 3000 K, texture originale `assets/lights/frame-pool.png`, est instancié une fois pour tous les cadres. Il part du rail au-dessus du cadre, s’adoucit vers le haut et s’éteint avant le bord du quad. Le téléphone garde ses cartes déjà présentes : une maille de plus lui coûterait un appel de dessin.
 - La première flaque ovale se lisait à peine depuis l’entrée. Le cône repris est plus chaud et visible ; son sommet est baissé pour ne pas brûler le mur.
+- 5 décembre 2026 : le cône seul ne se voyait pas, les murs étant déjà trop clairs. La branche reprend `4372e0d` (hero de l’accueil). Au bureau, le marbre loin des cadres descend d’environ 10 %, un peu plus vers le haut du mur, et le cône chaud reste au-dessus de chaque cadre. Le puits, les rochers et le téléphone ne changent pas. Les requêtes de cache du hero et du moteur sont toutes les deux gardées.
 - État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt.
 
 ## Visite publique — l’overlay avant le moteur — 5 décembre 2026 (fusionné dans main, non redéployé par cette note)

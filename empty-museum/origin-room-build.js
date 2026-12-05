@@ -373,7 +373,7 @@ export function placePictureLights({THREE, interactive}) {
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.count = nodes.length;
-  loader.load("./assets/lights/frame-pool.png?v=20261205cone2", tex => {
+  loader.load("./assets/lights/frame-pool.png?v=20261205shade", tex => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.generateMipmaps = true;
     tex.anisotropy = 4;
