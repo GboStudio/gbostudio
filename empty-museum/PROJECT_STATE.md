@@ -338,4 +338,5 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 ## Galerie physique robuste — 5 décembre 2026 (brouillon, non fusionné, non déployé)
 - Le contrôle d’architecture au bureau a expiré en attendant `museumArchitecture=physical-v3`. Ce drapeau n’est écrit qu’après `addPhysicalGalleryV3`. Si la fonction lève, l’ancien `catch` ne l’écrivait pas, alors que la visite démarre quand même.
 - Au bureau, si le GPU refuse le dessin instancié, les dalles et l’ombre des baies deviennent un seul maillage fusionné. Quand l’instancing fonctionne, les mailles restent les mêmes. Le téléphone ne passe pas par ce contrôle.
+- Le premier rendu logiciel bloque le fil assez longtemps pour que le contrôle ne lise pas le drapeau, déjà écrit. La visite laisse donc un court tour de boucle avant cette image.
 - État : proposé, non fusionné, non déployé.

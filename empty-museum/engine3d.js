@@ -1316,8 +1316,12 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     clearTourSession();
     overlay.hidden=false;document.body.classList.add("walk-is-open");
     resize();orient();
-    frame=requestAnimationFrame(tick);
+    overlay.dataset.tourCameraZ=view.z.toFixed(3);
     window.__TUM_PREMIUM_READY=true;
+    // The first software-GL frame can occupy the main thread for longer than
+    // the architecture check waits. The flag is already set; yield once so a
+    // check can read it before that frame starts.
+    setTimeout(()=>{ if(active) frame=requestAnimationFrame(tick); }, 250);
     overlay.querySelector(".walk-close")?.focus({preventScroll:true});
   }
   function close(){
