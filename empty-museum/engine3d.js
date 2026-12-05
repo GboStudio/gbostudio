@@ -1319,8 +1319,8 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     // camera has already moved and tourCameraZ is already published. Keep
     // scheduling logic frames without drawing, so that advance is visible
     // before the next long render. A fast machine still draws every frame.
-    const touring=Boolean(input.auto && tourState.motion && !tourState.motion.pausedAt);
-    if(touring && lastRenderMs>1000){
+    const stillTouring=Boolean(input.auto && tourState.motion && !tourState.motion.pausedAt);
+    if(stillTouring && lastRenderMs>1000){
       frame=requestAnimationFrame(tick);
       return;
     }
