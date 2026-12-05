@@ -13,6 +13,47 @@ main{min-height:100vh;display:flex;align-items:center;justify-content:center;pad
 section{max-width:460px;text-align:center}
 a{display:inline-block;margin:14px auto;background:#292f29;color:#fff;text-decoration:none;padding:12px 20px;font-size:14px;font-weight:700}
 </style>
+<style>
+/* Design v3 n°1 — page relais alignée sur l’accueil (5 décembre 2026).
+   Bloc ajouté après le style d’origine, qui n’est pas réécrit.
+   Le script de redirection et le lien ?visit=immersive ne changent pas.
+   Polices déjà auto-hébergées, SIL OFL : assets/fonts/OFL-Cormorant.txt,
+   assets/fonts/OFL-Inter.txt. Fond : dégradé CSS, aucune image tierce. */
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(assets/fonts/inter-latin-500-normal.woff2) format("woff2")}
+body.tum-relay{
+  margin:0;min-height:100%;color:#1c1b18;
+  background:
+    radial-gradient(55% 42% at 50% 12%, #ffffff 0%, rgba(255,255,255,0) 72%),
+    linear-gradient(180deg, #e7edf0 0%, #fbfaf7 48%, #fbfaf7 100%);
+  font:400 16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+body.tum-relay h1{
+  margin:0;font:500 clamp(22px,4vw,34px)/1.25 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:.16em;text-transform:uppercase;color:#1c1b18
+}
+body.tum-relay h1::after{
+  content:"";display:block;width:72px;height:1px;margin:18px auto 0;
+  background:linear-gradient(90deg,#b08a4a 0%,#e3cf9f 48%,#a98242 100%)
+}
+body.tum-relay p{margin:18px 0 0;color:#3f3c35;font-size:16px;line-height:1.6}
+body.tum-relay a{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-height:48px;margin:26px auto 0;padding:0 22px;
+  background:#c6a35a;color:#1c1b18;border:1px solid #9a7436;border-radius:0;
+  text-decoration:none;font:500 13px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase
+}
+body.tum-relay a:hover{background:#b8924a;border-color:#8a6830;color:#1c1b18}
+body.tum-relay a:focus-visible{outline:2px solid #1c1b18;outline-offset:3px}
+@media (max-width:400px){
+  body.tum-relay h1{letter-spacing:.1em;font-size:20px}
+  body.tum-relay a{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  body.tum-relay *,body.tum-relay *::before,body.tum-relay *::after{transition:none!important}
+}
+</style>
 <script>
 (function(){
   var target=new URL("./",location.href);
@@ -24,7 +65,7 @@ a{display:inline-block;margin:14px auto;background:#292f29;color:#fff;text-decor
 })();
 </script>
 </head>
-<body>
+<body class="tum-relay">
 <main><section>
 <h1>THE UNREAL MUSEUM</h1>
 <p>La visite immersive s'ouvre dans le musée unique.</p>
