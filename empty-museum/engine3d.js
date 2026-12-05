@@ -46,7 +46,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   mobileStyle.rel="stylesheet";mobileStyle.href="./museum-mobile-v12.css?v=20261104c";
   document.head.appendChild(mobileStyle);
   const mobileCompactStyle=document.createElement("link");
-  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261127j2";
+  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261205compteur";
   document.head.appendChild(mobileCompactStyle);
   const dualStickStyle=document.createElement("link");
   dualStickStyle.rel="stylesheet";dualStickStyle.href="./dual-joystick-v1.css?v=20261109dualstick2";
