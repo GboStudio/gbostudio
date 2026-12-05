@@ -927,12 +927,50 @@ body.um #exhibit .reserve-art-preview{
   border-color:#c6a35a;
   background:#f7f4ee
 }
-body.um #exhibit .reserve-price-block b,
-body.um #exhibit .reserve-pay strong{
-  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
-  font-weight:500;
-  color:#1c1b18
-}
 body.um #exhibit .reserve-disclaimer strong{
   color:#79581c
+}
+
+/* ——— Retouches du dialogue #exhibit (5 décembre 2026)
+   Le prix était passé en Cormorant 500, trop fin.
+   « 1 MOIS » et le montant étaient collés.
+   L’aperçu « VOTRE CRÉATION » formait une bande grise.
+   Textes et logique inchangés. Inter 600 déjà dans assets/fonts (SIL OFL). */
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
+body.um #exhibit .reserve-price-block{
+  display:flex;
+  flex-flow:row wrap;
+  align-items:baseline;
+  gap:6px 12px
+}
+body.um #exhibit #reservePrice,
+body.um #exhibit .reserve-pay strong{
+  margin:0;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:600;
+  font-size:20px;
+  line-height:1.25;
+  letter-spacing:0;
+  color:#1c1b18
+}
+body.um #exhibit .reserve-frame-area{
+  background:transparent;
+  padding:0 0 14px
+}
+body.um #exhibit .reserve-art-preview{
+  display:inline-grid;
+  place-items:center;
+  width:auto;
+  max-width:100%;
+  min-height:0;
+  margin:0;
+  padding:14px 18px;
+  box-sizing:border-box;
+  background:#fbfaf7;
+  border:1px solid rgba(28,27,24,.22);
+  box-shadow:inset 0 0 0 1px rgba(198,163,90,.7);
+  color:#1c1b18
+}
+body.um #exhibit .reserve-art-preview span{
+  color:#3f3c35
 }
