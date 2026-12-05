@@ -384,7 +384,6 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 | Cassés | 0 | 0 |
 
 ### Améliorations proposées, non commencées
-4. Les dialogues d’exposition (cadre, sol, fiche, partage) restent sur le papier et l’Arial. Les rapprocher du marbre et de l’or, sans toucher au moteur.
 5. Le mur d’exemples, une fois ouvert, garde la piste beige de l’ancienne galerie. L’habiller dans le même marbre.
 6. Sur mobile, le bandeau DÉMO et la légende du hero forment deux barres sur l’image. Aérer, phrases inchangées.
 
@@ -398,4 +397,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 ## Cadres des quatre types d’œuvres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `a9279a4`. Série v3, passe n°3 : chaque type d’œuvre de la section I reçoit un cadre dessiné en CSS (filet or, marie-louise, motif en dégradés). Création maison, aucune image tierce. Les textes restent : chiffres I à IV, « Sur un mur », « Dans l’allée », les quatre titres et les quatre phrases.
 - Le CSS est un bloc à part, à la fin de `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205cadres`. `engine-loader.js?v=20261205robust` reste celui de `main`. Aucun prix, aucun fichier du moteur 3D, aucun test.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `054ba98`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Dialogues d’exposition, marbre et or — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `054ba98`. Série v3, passe n°4 : les dialogues `#exhibit`, `#piece`, `#share` et `#floorStudio` sont du HTML de la page. Un bloc CSS en fin de `entree-premium.css` pose le marbre, le filet or, le titre Cormorant et le bouton or. Les scripts, l’ouverture, la fermeture, le focus, Échap et les formulaires ne changent pas.
+- Seul le `?v=` de cette feuille passe à `20261205dialogue`. `engine-loader.js?v=20261205robust` reste celui de `main`. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent. Aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

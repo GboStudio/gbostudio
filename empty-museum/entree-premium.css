@@ -828,3 +828,97 @@ body.um .um-kinds .um-kind:nth-child(4)::before{
     margin-right:auto
   }
 }
+
+/* ——— Design v3 n°4 — dialogues d’exposition, marbre et or (5 décembre 2026)
+   Bloc ajouté après les cadres (n°3).
+   Les dialogues sont le HTML de la page (#exhibit, #piece, #share, #floorStudio).
+   Seuls les couleurs, la typo et le filet changent. Ouverture, fermeture,
+   focus, Échap et formulaires restent ceux du navigateur et des scripts.
+   Aucune image tierce. Polices déjà chargées par cette feuille. */
+body.um dialog#exhibit,
+body.um dialog#piece,
+body.um dialog#share,
+body.um dialog#floorStudio{
+  background:#fbfaf7;
+  color:#1c1b18;
+  border:1px solid #9a7436;
+  border-radius:0;
+  box-shadow:inset 0 3px 0 #c6a35a, 0 24px 70px rgba(28,27,24,.28);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif
+}
+body.um dialog#exhibit::backdrop,
+body.um dialog#piece::backdrop,
+body.um dialog#share::backdrop,
+body.um dialog#floorStudio::backdrop{
+  background:rgba(28,27,24,.52)
+}
+body.um #exhibit h2,
+body.um #piece h2,
+body.um #share h2,
+body.um #floorStudio h2{
+  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  font-weight:400;
+  letter-spacing:-.02em;
+  color:#1c1b18
+}
+body.um #exhibit h2 em,
+body.um #piece h2 em,
+body.um #share h2 em,
+body.um #floorStudio h2 em{
+  font-style:italic;
+  font-weight:400;
+  color:#79581c
+}
+body.um #exhibit .eyebrow,
+body.um #piece .eyebrow,
+body.um #share .eyebrow,
+body.um #floorStudio .eyebrow{
+  color:#79581c;
+  letter-spacing:.14em
+}
+body.um #exhibit .x,
+body.um #piece .x,
+body.um #share .x,
+body.um #floorStudio .floor-close{
+  width:44px;
+  height:44px;
+  border-radius:0;
+  border:1px solid #9a7436;
+  background:#fbfaf7;
+  color:#1c1b18
+}
+body.um #exhibit .btn.dark,
+body.um #piece .btn.dark,
+body.um #share .btn.dark,
+body.um #floorStudio .floor-publish{
+  background:#c6a35a;
+  color:#1c1b18;
+  border:1px solid #9a7436;
+  border-radius:0
+}
+body.um #exhibit .btn.dark:hover,
+body.um #piece .btn.dark:hover,
+body.um #share .btn.dark:hover,
+body.um #floorStudio .floor-publish:hover{
+  background:#b8924a;
+  color:#1c1b18
+}
+body.um #share .btn:not(.dark){
+  background:transparent;
+  color:#1c1b18;
+  border:1px solid #1c1b18;
+  border-radius:0
+}
+body.um #exhibit .reserve-art-preview{
+  border-color:#c6a35a;
+  background:#f7f4ee
+}
+body.um #exhibit .reserve-price-block b,
+body.um #exhibit .reserve-pay strong{
+  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  font-weight:500;
+  color:#1c1b18
+}
+body.um #exhibit .reserve-disclaimer strong{
+  color:#79581c
+}
