@@ -2,8 +2,12 @@
 // The renderer remains responsible for all camera physics.
 // Visitors can look freely while moving safely down the central aisle.
 export function createMuseumV5Navigation({overlay,canvas,mobile,home,setZoom,adjustZoom,nextStop,onTourChange,onViewChange}) {
-  const shell=document.createElement("div");
-  shell.className="museum-v5-shell";
+  let shell=overlay.querySelector(":scope > .museum-v5-shell");
+  if(!shell){
+    shell=document.createElement("div");
+    shell.className="museum-v5-shell";
+    overlay.appendChild(shell);
+  }
   shell.innerHTML=`
     <div class="museum-v5-reticle" aria-hidden="true"></div>
     <div class="museum-v5-help" aria-live="polite">GAUCHE : REGARD · DROITE : DÉPLACEMENT · ZOOM + / −</div>

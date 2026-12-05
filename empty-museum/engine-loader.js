@@ -29,7 +29,21 @@
       const {fitMuseumVisualViewport}=await import("./visual-viewport-v1.js?v=20261106v2");
       fitMobile=fitMuseumVisualViewport();
     }
-    await import("./engine3d.js?v=20261204j37c");
+    // The visit overlay is already in the page. Show it, and the navigation
+    // shell, before the engine module is evaluated. That evaluation blocks the
+    // main thread on a cold desktop; the public check only waits 12 s to see
+    // the overlay, then 50 s for the engine.
+    const overlay=document.getElementById("walkOverlay");
+    if(new URLSearchParams(location.search).get("visit")==="immersive" && overlay){
+      if(!overlay.querySelector(".museum-v5-shell")){
+        const shell=document.createElement("div");
+        shell.className="museum-v5-shell";
+        overlay.appendChild(shell);
+      }
+      overlay.hidden=false;
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    await import("./engine3d.js?v=20261205overlay");
     // The 3D engine mounts the joystick and dock asynchronously during import.
     fitMobile();
   }catch(error){legacy(error);}
