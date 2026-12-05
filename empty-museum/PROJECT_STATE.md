@@ -485,3 +485,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Même branche que le plafond, partant du `main` fusionné `f3ad076`. Série v4, point 3 : dans `commerce-configurator.html`, onglet installations 3D, `.aisle-map` quitte le rectangle beige. Le fond est ivoire, le filet est or et fin. « Zone incluse » reste le lavis or. « Au-delà du seuil » reste l’ivoire nu.
 - Seuils, distances 15 à 75 m, prix, stations, clics et simulation ne changent pas. Le CSS est dans la page : aucun `?v=` de plus. Le seul `?v=` de la PR reste `entree-premium.css?v=20261205plafond`.
 - État : proposé dans la même PR brouillon que le plafond. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `22dfe2b`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Série v5 — accueil et aperçu (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `22dfe2b`. Une seule PR. Dans `app.js`, le libellé du plafond devient « CADRES MURAUX OCCUPÉS ». Le calcul, le compteur « 114 PLACES LIBRES », `index.html` (les 116 écrits) et `project-contract.json` ne changent pas.
+- Au-dessus de 640 px, la légende du hero reprend l’encart ivoire à filet or, en Inter 16 px. Le texte reste. Entre 1024 et 1180 px, « Le parcours » tient sur une ligne. Sous 640 px, « Découvrir au hasard » et « Revenir au début » tiennent sur une ligne, sans soulignement permanent, en Inter 15 px. L’aperçu du dialogue suit le rapport du format, dans le filet or déjà en place. Prix, dimensions et textes du dialogue ne changent pas.
+- `entree-premium.css?v=20261205v5`. `app.js?v=20261205cadres`. `engine-loader.js?v=20261205fondu` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
