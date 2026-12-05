@@ -385,7 +385,6 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 | Cassés | 0 | 0 |
 
 ### Améliorations proposées, non commencées
-6. Sur mobile, le bandeau DÉMO et la légende du hero forment deux barres sur l’image. Aérer, phrases inchangées.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `9080184`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
 ## En-tête mobile lisible — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
@@ -424,4 +423,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `99be5fd`. Série v3, passe n°5 : une fois le mur d’exemples ouvert, la piste beige (dégradé, quadrillage, bords « Mur d’origine » et « Le mur continue ») reprend le marbre et un filet or. CSS seulement, en fin de `entree-premium.css`. Le veinage est celui déjà défini dans cette feuille.
 - Ouverture, défilement, glisser, filtres, focus et textes restent. Seul le `?v=` de cette feuille passe à `20261205nocturne`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent.
 - Commit à part : la carte « Nocturne » (seule carte texte parmi les six exemples affichés) gardait le poème en Georgia, centré sur le titre, l’auteur et le numéro. Le poème passe en Cormorant, dans le flux, au-dessus du cartouche. Les textes ne changent pas.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `9e40e6e`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Bandeau DÉMO et légende du hero — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `9e40e6e`. Série v3, passe n°6, la dernière : sous 640 px le bandeau « VERSION DÉMONSTRATION » et la légende du hero ne forment plus deux barres serrées. Le bandeau est en marbre, étiquette or, phrase en Inter 16 px. La légende est un encart ivoire à filet or, Inter 15 px. Au-dessus de 640 px, la page ne change pas.
+- Textes, menus, liens, prix, marque ™, labels DÉMO et compteur « 114 PLACES LIBRES » restent. Seul le `?v=` de `entree-premium.css` passe à `20261205rythme`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

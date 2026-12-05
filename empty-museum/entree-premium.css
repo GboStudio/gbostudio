@@ -1122,3 +1122,59 @@ body.um .um-gallery .tile.words .lab span{
   font-weight:600;
   color:#1c1b18
 }
+
+/* ——— Design v3 n°6 — bandeau DÉMO et légende du hero, mobile (5 décembre 2026)
+   Sous 640 px les deux formaient des barres serrées, 11 et 12 px.
+   Le bandeau s’aère : étiquette or, puis la phrase en Inter 16 px.
+   La légende quitte la barre sombre et devient un encart ivoire, filet or.
+   Au-dessus de 640 px, rien ne change. Textes inchangés. */
+@media (max-width:640px){
+  body.um .um-demo{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    padding:16px 20px 18px;
+    background:#f5f3ee;
+    border-bottom:1px solid #c6a35a;
+    text-align:center
+  }
+  body.um .um-demo strong{
+    display:block;
+    margin:0;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:600;
+    font-size:13px;
+    line-height:1.4;
+    letter-spacing:.14em;
+    color:#79581c
+  }
+  body.um .um-demo strong::after{content:none}
+  body.um .um-demo span{
+    display:block;
+    max-width:36em;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:400;
+    font-size:16px;
+    line-height:1.5;
+    letter-spacing:0;
+    color:#3f3c35
+  }
+  body.um .um-hero-caption{
+    top:18px;
+    left:16px;
+    right:16px;
+    padding:12px 14px;
+    background:#fbfaf7;
+    color:#1c1b18;
+    border:1px solid #c6a35a;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:500;
+    font-size:15px;
+    line-height:1.45;
+    letter-spacing:0;
+    text-align:left;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none
+  }
+}
