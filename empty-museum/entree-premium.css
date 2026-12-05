@@ -462,3 +462,125 @@ body.um figure.um-matiere img{display:block;width:100%;max-width:100%;height:aut
   body.um #pricing #aisle-price-table td:nth-child(3)::before{content:"1 semaine"}
   body.um #pricing #aisle-price-table td:nth-child(4)::before{content:"30 jours"}
 }
+
+/* ——— Design n°4 — typographie et rythme vertical (5 décembre 2026)
+   Bloc autonome, ajouté après les matières (n°2) et les cartes de tarifs (n°3).
+   Aucun sélecteur ne vise #wall-price-table ni #aisle-price-table : les cartes
+   sous 639 px gardent leur échelle (titre serif, montant 17 px, étiquettes).
+   Corps de lecture ≥ 16 px, interligne ~1.6, mesure plafonnée à 60–72 ch
+   dès que la colonne le permet. Sections : clamp(72px, 8vw, 128px).
+   Chapeau mobile à 22 px. Échelle de titres fluide, un pas régulier.
+   Écarts stables entre surtitre, titre, texte et boutons.
+   Direction marbre blanc / or. Cormorant Garamond et Inter, déjà chargées. ——— */
+body.um{
+  --um-space:clamp(72px, 8vw, 128px);
+  --um-after-kicker:clamp(14px, 1.1vw, 18px);
+  --um-after-title:clamp(16px, 1.25vw, 22px);
+  --um-before-actions:clamp(28px, 2.2vw, 40px);
+  --um-after-head:clamp(40px, 4.2vw, 72px);
+  --um-display-gap:clamp(20px, 1.8vw, 32px);
+  --um-ornament:clamp(28px, 3vw, 48px);
+  --um-display:clamp(44px, 5.6vw, 84px);
+  --um-h1:clamp(40px, 4.5vw, 68px);
+  --um-h2:clamp(34px, 3.6vw, 58px);
+  --um-h3:clamp(28px, 2.6vw, 42px);
+  --um-h4:clamp(26px, 2.05vw, 34px);
+  line-height:1.6
+}
+body.um .um-hero h1{font-size:var(--um-h1);line-height:1.05}
+body.um .um-section-head>h2,
+body.um .um-journey-head h3{font-size:var(--um-h2);line-height:1.05}
+body.um .um-final h2{font-size:var(--um-display);line-height:.98}
+body.um .um-manifesto-text{font-size:clamp(32px, 3.4vw, 54px);line-height:1.18;max-width:16em}
+body.um .um-offer-head h3,
+body.um .um-ceiling-head h3{font-size:var(--um-h3);line-height:1.12}
+body.um .um-kind h3,
+body.um .um-steps h4{font-size:var(--um-h4);line-height:1.15;margin:0 0 var(--um-after-title)}
+body.um .um-materials b{font-size:var(--um-h3);line-height:1.05}
+body.um .um-kicker{margin-bottom:var(--um-after-kicker)}
+body.um .um-lead{
+  margin-top:var(--um-after-title);
+  max-width:66ch;
+  font-size:clamp(20px, .8vw + 12px, 22px);
+  line-height:1.5
+}
+body.um .um-hero-actions{margin-top:var(--um-before-actions)}
+body.um .um-access{margin-top:var(--um-after-title);max-width:66ch;font-size:16px;line-height:1.6}
+body.um .um-section,
+body.um .um-manifesto,
+body.um .um-final{padding:var(--um-space) 0}
+body.um .um-figures{padding-bottom:var(--um-space)}
+body.um .um-section-head{row-gap:var(--um-after-title);margin-bottom:var(--um-after-head)}
+body.um .um-section-head>p,
+body.um .um-offer-head>p:last-child,
+body.um .um-ceiling-head>p:last-child{
+  max-width:66ch;
+  font-size:17px;
+  line-height:1.65
+}
+body.um .um-kind>p:last-child,
+body.um .um-steps p,
+body.um .um-pillars span,
+body.um .um-ceiling-grid span,
+body.um .um-materials span{
+  font-size:16px;
+  line-height:1.6
+}
+body.um .um-materials span{max-width:34ch}
+body.um .um-pillars span{max-width:36ch}
+body.um .um-note,
+body.um .um-footnote,
+body.um .um-honest{
+  max-width:68ch;
+  font-size:16px;
+  line-height:1.6
+}
+body.um .um-honest{margin-top:var(--um-before-actions)}
+body.um .um-note{margin-top:var(--um-after-title)}
+body.um .um-kind-n,
+body.um .um-step-n{margin-bottom:var(--um-ornament)}
+body.um .um-journey{margin-top:var(--um-space)}
+body.um .um-journey-head{gap:var(--um-after-title);margin-bottom:var(--um-after-head)}
+body.um .um-try{margin-top:var(--um-before-actions)}
+body.um .um-pillars{margin-bottom:var(--um-space)}
+body.um .um-offer-head{gap:var(--um-after-title);margin-bottom:var(--um-before-actions)}
+body.um .um-offer-block .um-btn{margin-top:var(--um-before-actions)}
+body.um .um-ceiling{margin-top:var(--um-space)}
+body.um .um-ceiling-head{row-gap:var(--um-after-title)}
+body.um .um-monument{margin-top:var(--um-space)}
+body.um .um-monument h3{font-size:var(--um-display);line-height:.98;margin-bottom:var(--um-display-gap)}
+body.um .um-monument p:not(.um-eyebrow){max-width:66ch;font-size:17px;line-height:1.65}
+body.um .um-monument p.um-monument-terms{font-size:16px;line-height:1.6}
+body.um .um-final .um-eyebrow{margin-bottom:var(--um-display-gap)}
+body.um .um-final p:not(.um-eyebrow){
+  margin-top:var(--um-after-title);
+  max-width:62ch;
+  font-size:clamp(20px, .8vw + 12px, 22px);
+  line-height:1.5
+}
+body.um .um-final-actions{margin-top:var(--um-before-actions)}
+body.um .um-demo-strip>summary span{font-size:16px;line-height:1.5}
+body.um footer.um-footer,
+body.um .um-footer p,
+body.um .um-footer nav a{font-size:16px;line-height:1.6}
+@media (min-width:1024px){
+  body.um .um-section-head,
+  body.um .um-ceiling-head{grid-template-columns:minmax(0,1.15fr) minmax(0,66ch);column-gap:clamp(40px,4vw,88px)}
+}
+@media (min-width:641px){
+  body.um .um-table td:first-child small{font-size:16px;line-height:1.5}
+}
+@media (max-width:640px){
+  body.um{
+    --um-display:clamp(42px, 12vw, 56px);
+    --um-h1:clamp(38px, 11vw, 50px);
+    --um-h2:clamp(32px, 8.6vw, 44px);
+    --um-h3:clamp(26px, 7vw, 34px);
+    --um-h4:clamp(24px, 6.4vw, 32px);
+    --um-ornament:24px
+  }
+  body.um .um-lead,
+  body.um .um-final p:not(.um-eyebrow){font-size:22px;line-height:1.45}
+  body.um .um-kind-n{margin-bottom:24px}
+  body.um .um-step-n{margin-bottom:20px}
+}
