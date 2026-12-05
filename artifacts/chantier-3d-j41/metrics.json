@@ -1,0 +1,50 @@
+{
+  "pass": "j41",
+  "head": "b2d31f9f41f4c1bc2a2609625c9e8520dff5447f",
+  "base": "46ea1a3",
+  "counter": "6 CRÉATIONS · 114 PLACES LIBRES",
+  "desktopDrawCalls": 138,
+  "mobileDrawCalls": 108,
+  "j37MobileDrawCallsSameWait": 108,
+  "mobilePixelDeltaVsJ37": 0,
+  "wallLeftBand": {
+    "box": [
+      180,
+      260,
+      340,
+      640
+    ],
+    "r": 217.6,
+    "g": 210.8,
+    "b": 203.3,
+    "rMinusB": 14.3,
+    "luminance": 211.7
+  },
+  "wallInnerBand": {
+    "box": [
+      360,
+      300,
+      520,
+      620
+    ],
+    "r": 206.6,
+    "g": 199.9,
+    "b": 195.7,
+    "rMinusB": 10.9,
+    "luminance": 201.0
+  },
+  "skylightPixelsAt255": {
+    "entranceExcludingUi": 0,
+    "lookUpExcludingUi": 0
+  },
+  "rocks": {
+    "shapes": 10,
+    "instances": 26,
+    "delayMs": 28000,
+    "glbBytes": 20764
+  },
+  "marble": "CC0 photo Jebulon, Marble Kymi, eight crops",
+  "clearlyBetterThanJ37": false,
+  "merged": false,
+  "deployed": false
+}
