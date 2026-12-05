@@ -336,11 +336,13 @@ export function placePictureLights({THREE, interactive}) {
     transparent: true,
     depthWrite: false,
     depthTest: true,
-    blending: THREE.NormalBlending,
-    toneMapped: true,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendEquation: THREE.AddEquation,
+    // The cookie is already the warm colour we want. Tone mapping would
+    // push that orange through to white, which is what burned the wall.
+    toneMapped: false
   });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, nodes.length);
   mesh.name = "origin-picture-lights";
@@ -354,11 +356,15 @@ export function placePictureLights({THREE, interactive}) {
     node.updateWorldMatrix(true, false);
     const w = node.userData.w;
     const h = node.userData.h;
-    // In front of the moulding so the gold and the canvas catch the pool,
-    // and wider than the frame so the oval sits on the marble around it.
-    local.position.set(0, h * 0.34, 0.055);
+    // Cookie peak (v=0.30) sits just above the frame. The plane stops
+    // before the bright band at the top of the wall, so the cones do not
+    // stack on the skylight and clip.
+    const planeH = Math.max(1.2, h * 0.92);
+    const peakLocal = h / 2 + 0.38;
+    const centerLocal = peakLocal - (0.5 - 0.30) * planeH;
+    local.position.set(0, centerLocal, 0.034);
     local.rotation.set(0, 0, 0);
-    local.scale.set(Math.max(0.9, w * 1.85), Math.max(1.25, h * 2.25), 1);
+    local.scale.set(Math.max(0.72, w * 1.38), planeH, 1);
     local.updateMatrix();
     dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
     dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
@@ -367,7 +373,7 @@ export function placePictureLights({THREE, interactive}) {
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.count = nodes.length;
-  loader.load("./assets/lights/frame-pool.png?v=20261205light", tex => {
+  loader.load("./assets/lights/frame-pool.png?v=20261205cone2", tex => {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.generateMipmaps = true;
     tex.anisotropy = 4;

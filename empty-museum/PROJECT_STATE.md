@@ -300,8 +300,9 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 
 ## Éclairage des œuvres — 5 décembre 2026 (brouillon, non fusionné, non déployé)
 - Guillaume demande d’enchaîner les améliorations du rendu. Les rochers et le marbre restent ceux de la j37. Base `f9d1296`.
-- Au bureau, une flaque ovale d’environ 3000 K, texture originale `assets/lights/frame-pool.png`, est instanciée une fois pour tous les cadres. Le téléphone garde ses cartes déjà présentes : une maille de plus lui coûterait un appel de dessin.
-- État : proposé, non fusionné, non déployé. Les mesures sont dans `artifacts/ameliorations-1/`.
+- Au bureau, un cône chaud d’environ 3000 K, texture originale `assets/lights/frame-pool.png`, est instancié une fois pour tous les cadres. Il part du rail au-dessus du cadre, s’adoucit vers le haut et s’éteint avant le bord du quad. Le téléphone garde ses cartes déjà présentes : une maille de plus lui coûterait un appel de dessin.
+- La première flaque ovale se lisait à peine depuis l’entrée. Le cône repris est plus chaud et visible ; son sommet est baissé pour ne pas brûler le mur.
+- État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt.
 
 ## Visite publique — l’overlay avant le moteur — 5 décembre 2026 (fusionné dans main, non redéployé par cette note)
 - Le contrôle du site en ligne a échoué au bureau juste après la fusion de la j37 : `#walkOverlay` n’était pas vu en 12 s, sans erreur console, alors que le téléphone passait. L’historique des runs « site health » n’avait pas cet échec avant ce merge.
