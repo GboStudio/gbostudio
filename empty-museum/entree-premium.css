@@ -392,3 +392,73 @@ body.um figure.um-matiere img{display:block;width:100%;max-width:100%;height:aut
   body.um .um-materials li{padding:28px 0 8px;gap:14px}
   body.um figure.um-matiere{width:min(100%,440px);margin-inline:auto}
 }
+
+/* ——— Design n°3 — tarifs en cartes sous 640 px (5 décembre 2026)
+   Bloc autonome, ajouté après celui des trois matières pour qu’un rebase
+   n’ait qu’à juxtaposer les deux ajouts.
+   Sous 640 px, chaque <tr> de #wall-price-table et #aisle-price-table
+   devient une carte (étiquette / valeur). Les lignes, le texte, l’ordre
+   et les montants ne changent pas : les étiquettes reprennent l’en-tête.
+   À partir de 640 px, le tableau reste celui de main. ——— */
+@media (max-width:639px){
+  body.um #pricing .um-table-wrap{
+    overflow:visible;border-top:0;border-bottom:0;background:transparent
+  }
+  body.um #pricing #wall-price-table,
+  body.um #pricing #aisle-price-table{
+    position:relative;display:block;width:100%;min-width:0;max-width:100%;
+    table-layout:auto;border-collapse:separate;border-spacing:0
+  }
+  body.um #pricing #wall-price-table thead,
+  body.um #pricing #aisle-price-table thead{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0
+  }
+  body.um #pricing #wall-price-table tbody,
+  body.um #pricing #aisle-price-table tbody,
+  body.um #pricing #wall-price-table tr,
+  body.um #pricing #aisle-price-table tr{
+    display:block;width:100%;max-width:100%;box-sizing:border-box
+  }
+  body.um #pricing #wall-price-table tbody tr,
+  body.um #pricing #aisle-price-table tbody tr{
+    margin:0 0 14px;padding:18px 18px 6px;
+    background:var(--marble);border:1px solid var(--line);
+    box-shadow:inset 0 2px 0 var(--gold)
+  }
+  body.um #pricing #wall-price-table tbody tr:last-child,
+  body.um #pricing #aisle-price-table tbody tr:last-child{margin-bottom:0}
+  body.um #pricing #wall-price-table td,
+  body.um #pricing #aisle-price-table td{
+    display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    width:auto;max-width:100%;min-height:48px;box-sizing:border-box;
+    padding:12px 0;border-bottom:1px solid var(--line);
+    font-size:17px;font-weight:500;line-height:1.35;text-align:right;
+    white-space:nowrap;color:var(--ink);background:transparent
+  }
+  body.um #pricing #wall-price-table td:first-child,
+  body.um #pricing #aisle-price-table td:first-child{
+    display:block;width:auto;min-height:0;padding:0 0 14px;margin:0 0 2px;
+    border-bottom:1px solid var(--gold);text-align:left;white-space:normal;
+    font:400 28px/1.12 var(--serif);color:var(--ink)
+  }
+  body.um #pricing #wall-price-table td:first-child::before,
+  body.um #pricing #aisle-price-table td:first-child::before{content:none}
+  body.um #pricing #wall-price-table td:first-child small,
+  body.um #pricing #aisle-price-table td:first-child small{
+    display:block;margin-top:6px;font:400 14px/1.45 var(--sans);color:var(--muted);white-space:normal
+  }
+  body.um #pricing #wall-price-table td:last-child,
+  body.um #pricing #aisle-price-table td:last-child{border-bottom:0}
+  body.um #pricing #wall-price-table td:not(:first-child)::before,
+  body.um #pricing #aisle-price-table td:not(:first-child)::before{
+    flex:1 1 auto;min-width:0;white-space:normal;font:500 12px/1.35 var(--sans);
+    letter-spacing:.12em;text-transform:uppercase;text-align:left;color:var(--muted)
+  }
+  body.um #pricing #wall-price-table td:nth-child(2)::before{content:"Par module"}
+  body.um #pricing #wall-price-table td:nth-child(3)::before{content:"Par mois"}
+  body.um #pricing #wall-price-table td:nth-child(4)::before{content:"Par an"}
+  body.um #pricing #aisle-price-table td:nth-child(2)::before{content:"1 jour"}
+  body.um #pricing #aisle-price-table td:nth-child(3)::before{content:"1 semaine"}
+  body.um #pricing #aisle-price-table td:nth-child(4)::before{content:"30 jours"}
+}
