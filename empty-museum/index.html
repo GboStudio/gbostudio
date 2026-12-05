@@ -5,7 +5,7 @@
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="assets/icons/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="assets/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width:700px)" imagesizes="100vw" imagesrcset="assets/direction/hero-640.avif 640w, assets/direction/hero-960.avif 960w, assets/direction/hero-1280.avif 1280w"><link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width:701px)" imagesizes="100vw" imagesrcset="assets/direction/hero-1280.avif 1280w, assets/direction/hero-1920.avif 1920w, assets/direction/hero-2560.avif 2560w, assets/direction/hero-3840.avif 3840w">
-<link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261205hero"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script></head><body class="um um-blanche">
+<link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261205matieres"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script></head><body class="um um-blanche">
 <span id="page-top"></span>
 <a class="um-skip" href="#top">Aller au contenu</a>
 <header class="um-header">
@@ -57,9 +57,33 @@
     <h2 id="manifesto-title" class="visually-hidden">L’univers du musée</h2>
     <p class="um-manifesto-text">Ici, rien ne pèse. Le marbre flotte, la lumière descend, <em>l’imaginaire n’a plus de limite.</em></p>
     <ul class="um-materials" aria-label="Les trois matières du lieu">
-      <li><b>Le marbre</b><span>Blanc de Carrare, veiné de gris, du sol aux cimaises.</span></li>
-      <li><b>Le ciel</b><span>Ouvert au-dessus des salles, traversé de lumière douce.</span></li>
-      <li><b>L’or</b><span>Celui des cadres, révélés par des spots chauds.</span></li>
+      <li>
+        <figure class="um-matiere">
+          <picture>
+            <source type="image/avif" srcset="assets/direction/matiere-marbre-480.avif 480w, assets/direction/matiere-marbre-960.avif 960w" sizes="(max-width:640px) min(78vw, 440px), 300px">
+            <source type="image/webp" srcset="assets/direction/matiere-marbre-480.webp 480w, assets/direction/matiere-marbre-960.webp 960w" sizes="(max-width:640px) min(78vw, 440px), 300px">
+            <img src="assets/direction/matiere-marbre-480.jpg" srcset="assets/direction/matiere-marbre-480.jpg 480w, assets/direction/matiere-marbre-960.jpg 960w" sizes="(max-width:640px) min(78vw, 440px), 300px" width="480" height="600" alt="Pan de mur en marbre blanc de Carrare, veiné de gris." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+        <b>Le marbre</b><span>Blanc de Carrare, veiné de gris, du sol aux cimaises.</span></li>
+      <li>
+        <figure class="um-matiere">
+          <picture>
+            <source type="image/avif" srcset="assets/direction/matiere-ciel-480.avif 480w, assets/direction/matiere-ciel-960.avif 960w" sizes="(max-width:640px) min(78vw, 440px), 300px">
+            <source type="image/webp" srcset="assets/direction/matiere-ciel-480.webp 480w, assets/direction/matiere-ciel-960.webp 960w" sizes="(max-width:640px) min(78vw, 440px), 300px">
+            <img src="assets/direction/matiere-ciel-480.jpg" srcset="assets/direction/matiere-ciel-480.jpg 480w, assets/direction/matiere-ciel-960.jpg 960w" sizes="(max-width:640px) min(78vw, 440px), 300px" width="480" height="600" alt="Ciel lumineux ouvert au-dessus de la galerie, avec des blocs de marbre en apesanteur." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+        <b>Le ciel</b><span>Ouvert au-dessus des salles, traversé de lumière douce.</span></li>
+      <li>
+        <figure class="um-matiere">
+          <picture>
+            <source type="image/avif" srcset="assets/direction/matiere-or-480.avif 480w, assets/direction/matiere-or-960.avif 960w" sizes="(max-width:640px) min(78vw, 440px), 300px">
+            <source type="image/webp" srcset="assets/direction/matiere-or-480.webp 480w, assets/direction/matiere-or-960.webp 960w" sizes="(max-width:640px) min(78vw, 440px), 300px">
+            <img src="assets/direction/matiere-or-480.jpg" srcset="assets/direction/matiere-or-480.jpg 480w, assets/direction/matiere-or-960.jpg 960w" sizes="(max-width:640px) min(78vw, 440px), 300px" width="480" height="600" alt="Cadre doré ornementé, vu de près, éclairé par un spot chaud." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+        <b>L’or</b><span>Celui des cadres, révélés par des spots chauds.</span></li>
     </ul>
   </div>
 </section>
