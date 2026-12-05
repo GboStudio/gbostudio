@@ -457,3 +457,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `2854e56`. Série v4, point 5 : à partir de 641 px, la phrase du bandeau `.um-demo` quitte l’Arial 12 px. Elle est en Inter 16 px, à côté de l’étiquette « VERSION DÉMONSTRATION » en or, séparées par un filet. Une ligne à 1024, 1280 et 1440. Un second rang seulement en dessous, jamais un troisième.
 - Les mots ne changent pas. Sous 640 px, le bandeau de la v3 reste. Seul le `?v=` de `entree-premium.css` passe à `20261205bureau`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `8aec5a7`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Compteur visible sur téléphone — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Sur `main` `d175209`, repris ensuite jusqu'à `main` `8aec5a7` (`entree-premium.css?v=20261205bureau`). Sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible.
+- Le compteur reprend le traitement de « GALERIE 01 / L’ENTRÉE » : `inline-block`, padding 5 px 9 px, coins de 4 px, fond `rgba(35,35,32,.45)`, texte clair et ombre. 9 px, sur une ligne, dans 180 px. L’en-tête à deux lignes, les joysticks et la pastille de zoom ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
+- `museum-mobile-v13.css?v=20261205compteur`. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205compteur`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
