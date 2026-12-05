@@ -473,3 +473,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - La visite guidée garde le rattrapage de 0,45 s déjà sur `main`. Aucune seconde courbe n’est ajoutée.
 - La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205fondu`. `museum-mobile-v13.css?v=20261205compteur`, `origin-room-look.js?v=20261205finitions3` et `entree-premium.css?v=20261205bureau` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `f3ad076`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Plaques des emplacements libres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `f3ad076`. Le cartel de laiton et la feuille « À exposer » sont redessinés dans le moteur, sans image tierce. Le titre (« ESPACE LIBRE », ou « EXPOSITION » pour un emplacement partenaire) est en grand, encre sombre sur laiton satiné. « À exposer » est plus grand et plus sombre sur la feuille ivoire. Les mots ne changent pas. Mipmaps et anisotropie 8. Aucun appel de dessin ajouté. La pastille du compteur reste.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205plaque`. Les autres `?v=` restent ceux de `main`, dont `museum-mobile-v13.css?v=20261205compteur` et `entree-premium.css?v=20261205bureau`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
