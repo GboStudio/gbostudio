@@ -78,14 +78,14 @@ test('the kit replaces stand-ins without moving the colliders, behind the rollba
   const look = read('origin-room-look.js');
   const build = read('origin-room-build.js');
   assert.match(look, /export const enabled = true/);
-  assert.match(look, /marble019-/);
+  assert.match(look, /marble005-/);
   assert.match(look, /mountArchitectureKit/);
   assert.match(build, /origin-kit\.glb/);
   assert.match(build, /removeStandIns/);
   assert.match(build, /EXT_meshopt_compression|MeshoptDecoder/);
   for (const file of ['color', 'normal', 'rough']) {
     for (const size of ['1k', '2k']) {
-      assert.ok(existsSync(new URL(`assets/marble/marble019-${file}-${size}.jpg`, root)));
+      assert.ok(existsSync(new URL(`assets/marble/marble005-${file}-${size}.jpg`, root)));
     }
   }
   assert.equal(existsSync(new URL('assets/marble/marble012-color-2k.jpg', root)), false);
@@ -101,8 +101,9 @@ test('the kit replaces stand-ins without moving the colliders, behind the rollba
 test('the ceiling opening uses the CC0 Sunflowers sky on desktop and mobile, kept out of the floor mirror', () => {
   const look = read('origin-room-look.js');
   assert.match(look, /assets\/sky\/sunflowers-/);
+  assert.match(look, /sunflowers-" \+ size \+ "\.jpg/);
+  assert.match(look, /const size = "2k"/);
   assert.doesNotMatch(look, /kloofendal-38d-/);
-  assert.match(look, /mobile \? "1k" : "2k"/);
   assert.match(look, /originHideInscription/);
   assert.match(read('engine3d.js'), /originHideInscription/);
   assert.match(look, /origin-light-shaft/);

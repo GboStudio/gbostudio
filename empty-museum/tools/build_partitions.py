@@ -84,46 +84,49 @@ def union_boxes(name, boxes, material):
 
 
 def wall_boxes(x0, x1):
-    trim = 0.22
-    jamb = 0.34
+    # Plinth 30 cm, proud 19 cm. Cornice proud 19 cm, tall enough to read down the hall.
+    trim = 0.32
     boxes = [
         (-HALF, x0, -THICK, THICK, 0.0, HEIGHT),
         (x1, HALF, -THICK, THICK, 0.0, HEIGHT),
         (x0, x1, -THICK, THICK, LINTEL, HEIGHT),
-        (-HALF, x0, -0.40, 0.40, 0.0, 0.42),
-        (x1, HALF, -0.40, 0.40, 0.0, 0.42),
-        (x0 - trim, x0, -jamb, jamb, 0.0, LINTEL),
-        (x1, x1 + trim, -jamb, jamb, 0.0, LINTEL),
-        (x0 - trim, x1 + trim, -jamb, jamb, LINTEL, LINTEL + trim),
-        (-HALF, x0 - trim, -0.32, 0.32, 2.42, 2.56),
-        (x1 + trim, HALF, -0.32, 0.32, 2.42, 2.56),
-        (-HALF, HALF, -0.46, 0.46, 6.02, 6.32),
-        (-HALF, HALF, -0.34, 0.34, 6.26, 6.40),
+        (-HALF, x0, -0.44, 0.44, 0.0, 0.22),
+        (x1, HALF, -0.44, 0.44, 0.0, 0.22),
+        (-HALF, x0, -0.37, 0.37, 0.22, 0.30),
+        (x1, HALF, -0.37, 0.37, 0.22, 0.30),
+        (x0 - trim, x0, -0.44, 0.44, 0.0, LINTEL),
+        (x1, x1 + trim, -0.44, 0.44, 0.0, LINTEL),
+        (x0 - trim + 0.08, x0 - 0.02, -0.36, 0.36, 0.30, LINTEL),
+        (x1 + 0.02, x1 + trim - 0.08, -0.36, 0.36, 0.30, LINTEL),
+        (x0 - trim, x1 + trim, -0.44, 0.44, LINTEL, LINTEL + 0.18),
+        (x0 - trim + 0.07, x1 + trim - 0.07, -0.35, 0.35, LINTEL + 0.18, LINTEL + 0.32),
+        (-HALF, x0 - trim, -0.40, 0.40, 2.22, 2.42),
+        (x1 + trim, HALF, -0.40, 0.40, 2.22, 2.42),
+        (-HALF, HALF, -0.45, 0.45, 5.48, 6.16),
+        (-HALF, HALF, -0.36, 0.36, 6.16, 6.40),
     ]
     return boxes
 
 
-def coffer_boxes():
-    """Cornice on the opening edge, coffers only toward the wall.
+def paint_relief(obj):
+    """Paint a dark contact line on the wall face under each moulding.
 
-    Nothing crosses the sky. The fascia is a tall marble face, not a flat bar.
+    The middle of the wall stays at full brightness so the cream reading holds.
     """
-    boxes = []
-    y0, y1 = -1.75, 1.75
-    for sign in (-1, 1):
-        lip = sign * 2.50
-        outer = sign * HALF
-        def span(a, b):
-            return tuple(sorted((a, b)))
-        # Vertical fascia against the sky, then two moulding steps.
-        boxes.append((*span(lip, lip + sign * 0.14), y0, y1, 5.92, 6.28))
-        boxes.append((*span(lip + sign * 0.08, lip + sign * 0.32), y0, y1, 6.16, 6.32))
-        boxes.append((*span(lip + sign * 0.24, lip + sign * 0.58), y0, y1, 6.26, 6.40))
-        field = span(lip + sign * 0.58, outer)
-        boxes.append((*field, y0, y1, 6.24, 6.40))
-        for y in (-1.62, 0.02, 1.58):
-            boxes.append((*field, y, y + 0.18, 6.08, 6.40))
-    return boxes
+    mesh = obj.data
+    attr = mesh.color_attributes.new(name="Relief", type="BYTE_COLOR", domain="CORNER")
+    mesh.color_attributes.active = attr
+    mesh.color_attributes.active_color = attr
+    bands = ((0.28, 0.38), (2.40, 2.52), (5.58, 5.72))
+    for poly in mesh.polygons:
+        for loop_index in poly.loop_indices:
+            co = mesh.vertices[mesh.loops[loop_index].vertex_index].co
+            shade = 0.55 if abs(poly.normal.x) > 0.65 else 1.0
+            if any(z0 <= co.z <= z1 for z0, z1 in bands):
+                shade = 0.42
+            elif co.z <= 0.30 and abs(co.y) > THICK + 0.04:
+                shade = 0.84
+            attr.data[loop_index].color = (shade, shade * 0.99, shade * 0.97, 1.0)
 
 
 def main():
@@ -134,9 +137,10 @@ def main():
     pieces = [
         union_boxes("partition-side", wall_boxes(1.55, 3.65), material),
         union_boxes("partition-center", wall_boxes(-1.1, 1.1), material),
-        union_boxes("coffer", coffer_boxes(), material),
     ]
     for obj in pieces:
+        if obj.name.startswith("partition"):
+            paint_relief(obj)
         obj.select_set(True)
         print(f"PIECE {obj.name} verts={len(obj.data.vertices)}", flush=True)
     bpy.context.view_layer.objects.active = pieces[0]
@@ -148,6 +152,7 @@ def main():
         export_yup=True,
         export_texcoords=True,
         export_normals=True,
+        export_colors=True,
         export_materials="EXPORT",
         export_cameras=False,
         export_lights=False,

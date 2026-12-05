@@ -252,7 +252,7 @@ function litMaterial(THREE, wallMaterial, lightMap, cell, trackMarble) {
   return material;
 }
 
-export function placeWarmHalos({THREE, interactive}) {
+export function placeWarmHalos({THREE, interactive, minZ = 0}) {
   const previous = interactive.getObjectByName("origin-warm-halos");
   if (previous) {
     interactive.remove(previous);
@@ -260,28 +260,38 @@ export function placeWarmHalos({THREE, interactive}) {
   }
   const nodes = [];
   for (const child of interactive.children) {
-    if (!child.userData?.wallFrame || !child.userData.w) continue;
+    if (!child.userData?.wallFrame || !child.userData.w || child.position.z < minZ) continue;
     nodes.push(child);
   }
   if (!nodes.length) return null;
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 64;
+  canvas.height = 256;
   const ctx = canvas.getContext("2d");
-  const glow = ctx.createRadialGradient(64, 58, 6, 64, 64, 64);
-  glow.addColorStop(0, "rgba(255, 226, 190, 0.38)");
-  glow.addColorStop(0.45, "rgba(255, 200, 140, 0.12)");
-  glow.addColorStop(1, "rgba(255, 186, 120, 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 128, 128);
+  const img = ctx.createImageData(64, 256);
+  for (let y = 0; y < 256; y++) {
+    const down = y / 255;
+    const vertical = Math.pow(1 - down, 1.35);
+    for (let x = 0; x < 64; x++) {
+      const side = Math.abs(x / 63 - 0.5) * 2;
+      const cone = Math.max(0, 1 - side * (0.55 + down * 0.9));
+      const alpha = Math.round(vertical * cone * 78);
+      const i = (y * 64 + x) * 4;
+      img.data[i] = 255;
+      img.data[i + 1] = 232;
+      img.data[i + 2] = 204;
+      img.data[i + 3] = alpha;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.MeshBasicMaterial({
     map: tex,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false
+    blending: THREE.NormalBlending,
+    toneMapped: true
   });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, nodes.length);
   mesh.name = "origin-warm-halos";
@@ -293,9 +303,9 @@ export function placeWarmHalos({THREE, interactive}) {
     node.updateWorldMatrix(true, false);
     const w = node.userData.w;
     const h = node.userData.h;
-    local.position.set(0, h * 0.92, 0.03);
+    local.position.set(0, h * 0.02, 0.045);
     local.rotation.set(0, 0, 0);
-    local.scale.set(Math.max(0.45, w * 0.9), Math.max(0.22, h * 0.36), 1);
+    local.scale.set(Math.max(0.5, w * 0.86), Math.max(0.9, h * 1.05), 1);
     local.updateMatrix();
     dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
     dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
@@ -454,13 +464,19 @@ export function buildStoneShell({
   }
   geos.push(placedBox(THREE, half * 2 + 0.4, height, 0.28, 0, yMid, -0.2));
   geos.push(placedBox(THREE, half * 2 + 0.4, height, 0.28, 0, yMid, length + 0.1));
-  geos.push(placedBox(THREE, half * 2 - 0.2, 0.08, length - 0.2, 0, 0.04, length / 2));
   const shell = new THREE.Mesh(mergeGeometries(geos, false), wallMaterial);
   geos.forEach(geom => geom.dispose());
   shell.name = "origin-stone-shell";
   shell.castShadow = true;
   shell.receiveShadow = true;
   architecture.add(shell);
+  const floor = new THREE.Mesh(
+    placedBox(THREE, half * 2 - 0.2, 0.08, length - 0.2, 0, 0.04, length / 2),
+    wallMaterial
+  );
+  floor.name = "origin-shell-floor";
+  floor.receiveShadow = true;
+  architecture.add(floor);
 
   const posts = originPilasters({half, length});
   const black = new THREE.MeshStandardMaterial({color: 0x1c1b19, roughness: 0.45, metalness: 0.65});

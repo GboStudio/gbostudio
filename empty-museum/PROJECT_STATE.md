@@ -155,7 +155,23 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - L’inscription 3D du portail est cachée sur mobile, le bandeau la porte déjà. L’or des cadres est un peu plus chaud, sans appel de dessin en plus.
 - État : proposé, non fusionné, non déployé.
 
-## Mobile allégé et cloisons modélisées — 28 novembre 2026 (nouvelle PR brouillon, non fusionnée, non déployée)
+## Plus blanc, veines plus fines — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
+- L’exposition du bureau remonte. Le haut des murs et le dessous de la corniche sont éclairés. Le ciel est tiré vers le blanc et le faisceau descend au centre jusqu’au sol, sans sortir sur les murs. Les veines du marbre sont plus fines et moins contrastées. Le sol du téléphone réfléchit l’environnement, sans second rendu.
+- État : proposé, non fusionné, non déployé.
+
+## Lumière laiteuse et pilastres — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
+- Le ciel Sunflowers est voilé vers le blanc, avec un faisceau doux qui s’arrête au-dessus des murs. Les caissons sombres restent absents. Des pilastres en saillie rythment l’entrée. La grille de joints du marbre est presque effacée. Le miroir du sol est plus fort au bureau.
+- État : proposé, non fusionné, non déployé.
+
+## Vers la 4K — 3 décembre 2026 (même PR brouillon #58, non fusionnée, non déployée)
+- Les caissons sombres le long de l’ouverture ne sont plus posés : leurs faces vers le bas lisaient comme des barres noires. Les cloisons ont une plinthe de 30 cm et une corniche saillante de 19 cm, avec un trait d’ombre cuit sous chaque moulure. Le téléphone vise R−B 15–18 et une luminance 195–205. Le ciel Sunflowers 2K et l’ouverture dégagée restent.
+- État : proposé, non fusionné, non déployé.
+
+## Cloisons lisibles et mobile crème — 28 novembre 2026 (nouvelle PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `ba2f460` (PR #57 fusionnée). Les cloisons ont une plinthe de 28 cm, un encadrement en deux ressauts et une corniche saillante de 18 cm. Une ombre cuite dans les couleurs de sommet marque les creux. Le téléphone vise un blanc crème (luminance 190–210, R−B 12–18) et charge le ciel Sunflowers en 2K. L’ouverture reste libre.
+- État : proposé, non fusionné, non déployé.
+
+## Mobile allégé et cloisons modélisées — 28 novembre 2026 (PR #57, fusionnée dans main `ba2f460`)
 - Partant de `main` `7cc300f` (j21 fusionnée). Le téléphone suit le même rendu que l’ordinateur : ciel Sunflowers, mêmes matériaux, textures 1K, une seule cloison, pas de miroir planaire. Les cloisons et la corniche du plafond viennent de `tools/build_partitions.py` (GLB), marbre Marble019. L’ouverture du ciel est libre : plus de barre blanche en travers. Le plafond plat cuit de l’entrée est masqué. Le filet doré au sol n’est plus posé.
 - État : proposé, non fusionné, non déployé.
 
@@ -224,3 +240,60 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume : « Oui, lance l'étape 4 : cadres ornementés, ciel nuageux avec rayon de lumière, bande centrale lissée et titre mobile corrigé ». Dernier jalon de cet essai. Rien n’est fusionné ni déployé.
 - `empty-museum/tools/build_frames.py` produit une baguette sculptée et un coin à feuilles, instanciés sur les cadres existants. Le clic sur l’œuvre reste. Le ciel est un cumulus procédural (voir `assets/sky/CREDITS.md`) avec un rayon additif. La jonction entre l’allée mate et le miroir est un dégradé. Sur mobile, le second titre flottant est caché.
 - État : proposé, non fusionné, non déployé.
+
+## Chantier 3D, j26 — lumière laiteuse, veines fines, sol du téléphone — 3 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume, après la j25 : « Yes on continue faut que ce soit identique ». Même branche `cursor/chantier-3d-j23-be39`, même PR brouillon, `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
+- La lumière du haut est un faisceau étroit dans l’ouverture, plus un ciel Sunflowers voilé vers le blanc. Le mur du fond ne doit plus porter le disque blanc. Le marbre Marble019 est répété plus fin (échelle 2,05) et les veines sombres sont ramenées vers un gris clair. Le téléphone pose le tableau du fond et huit cadres proches à plat sur le sol, sans second rendu de la scène. Le miroir planaire du bureau reste.
+- État : proposé, non fusionné, non déployé. Les mesures de la capture du dernier commit sont dans les artefacts de la j26, pas une preuve de mise en ligne.
+
+## Chantier 3D, j27 — Carrare, miroir continu, colonne — 3 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume, après la j26 : le marbre lisait comme du plâtre beige, et les reflets du téléphone étaient des cartes posées dans l’allée. Même branche, par-dessus `bc5ff6a`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
+- Le marbre reprend le dessin de Marble019, en diagonale, fond blanc et veines grises. Les cartes au sol sont retirées. Sur téléphone, la salle (coque, kit, pilastres, tableau du fond, cadres instanciés) est dupliquée sous la dalle, qui est semi-transparente. Pas de second rendu. Le bureau garde le miroir planaire. Une colonne laiteuse tient le centre, du sol à l’ouverture.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j27, pas une preuve de mise en ligne.
+
+## Chantier 3D, j28 — Carrare Marble005, sol poli, halos — 3 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `c4febae`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ». Les cadres crème vides restent.
+- Le marbre chargé est Marble005 (ambientCG, CC0), blanc à veines grises, à grande échelle. Les pilastres utilisent le même marbre. Le sol du bureau mélange ce marbre, des joints discrets et un reflet d’environ 30 à 44 %, un peu flou. Le carré gris de l’emplacement d’allée vide n’est plus dessiné ; l’emplacement reste cliquable. Les halos sont un dégradé chaud le long du cadre, plus une tache additive. La colonne de lumière reste, plus faible en bas. Le miroir du téléphone reprend la coque, les pilastres, le tableau du fond et les cadres, pas chaque panneau du kit sur toute la longueur.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j28, pas une preuve de mise en ligne.
+
+## Chantier 3D, j29 — miroir allégé, colonne, veines — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `d59bd6d`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
+- La visite guidée mobile n’avançait pas en CI parce que le miroir copiait la coque entière et que le shader échantillonnait la normale détaillée de Marble005 sous un sol transparent sur toute la longueur. Le miroir du téléphone ne reprend plus que le premier hall. Les copies ne sont pas des obstacles. `tests/origin-kit.test.mjs` n’est pas modifié dans cette passe ; le renommage marble019 → marble005 date de la j28.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j29, pas une preuve de mise en ligne.
+
+## Chantier 3D, j31 — cônes chauds cuits sur les murs — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `951ba2a`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ».
+- Seuls les murs du premier hall changent. `tools/bake_hall_walls.py` cuit dans Cycles les cônes des lampes-tableau et l’occlusion douce aux angles haut et bas. La texture est multipliée sur le marbre des murs, pas sur le sol. Les cartes grises des halos sont retirées dans ce hall et restent au-delà de la cloison. Le reflet mobile, la colonne et le sol de la j29 ne sont pas repris.
+- L’essai j30 (colonne, sol et reflet cuits ensemble) n’a pas été poussé : le reflet redevient une carte et des raies. Cette passe ne garde que les cônes. Le push de `35b10d4` n’a ouvert aucun workflow ; un commit vide, `d78b870`, non plus.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j31, pas une preuve de mise en ligne.
+
+## Chantier 3D, j32 — effets lourds seulement au bureau — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume : les effets lourds sont pour l’ordinateur, le téléphone garde la j31. Même branche, par-dessus `19d0fec`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Le compteur reste « 6 CRÉATIONS · 114 PLACES LIBRES ». Aucun test n’est modifié.
+- Sur ordinateur : un puits de lumière en plus de la colonne de la j31, des rochers modélisés par `tools/build_float_rocks.py` dans l’ouverture (hors de portée, pas des obstacles), et un miroir planaire plus net (512×256). Le téléphone ne crée pas ces mailles. Le marbre reste celui de la j31 : un filet diagonal de plus allongeait le premier rendu au-delà du délai de la CI, sans produire les longs filets de la cible.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j32, pas une preuve de mise en ligne.
+
+## Chantier 3D, j33 — vrais rochers et halo au sol, bureau seulement — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `73469ae`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
+- Les galets sont remplacés par deux scans CC0 Poly Haven (`boulder_01`, `rock_09`), instanciés en deux mailles, gris clair et texturés, de 1,2 à 3,6 m. Treize rochers, répartis en hauteur dans l’axe de l’allée, hors de portée, sans collision. Ils ne se chargent qu’après le contrôle d’entrée, pour rester dans le délai de la CI. Deux soffites laissent une fente large au centre, le ciel reste dans l’allée. Le halo au sol est plus clair ; le puits additif reste faible pour ne pas saturer. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j33, pas une preuve de mise en ligne.
+
+## Chantier 3D, j34 — halo doux, rochers gris dans la fente — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `9be6256`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
+- Le disque au sol devient un dégradé sans bord, allongé dans l’axe. Le voile de la colonne est un peu plus présent vers le sol et s’éteint avant le ciel. L’albédo des deux scans est désaturé et refroidi ; normales et rugosité d’origine. Les rochers sont remontés dans la fente, plus loin dans l’axe. Ils apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j34, pas une preuve de mise en ligne.
+
+## Chantier 3D, j35 — nuée de rochers et puits large — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume : plus de rochers et un grand puits de lumière, plus blanc. Même branche, par-dessus `8d3a06d`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles et garde le ciel de la j34.
+- Vingt-quatre rochers, deux mailles instanciées, tailles et hauteurs variées, plusieurs grands près de l’entrée. Les soffites ne couvrent plus que le haut des murs. Le ciel du bureau est un blanc laiteux plafonné. Le faisceau étroit partagé est caché au bureau. Les rochers apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j35, pas une preuve de mise en ligne.
+
+## Chantier 3D, j36 — nuée descendue et flaque au sol — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Guillaume : continuer jusqu’à ce que ce soit proche de la cible. Même branche, par-dessus `0123388`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone ne construit pas ces mailles.
+- Les rochers sont plus bas et plus écartés dans le cadrage d’entrée, toujours au-dessus de la tête, sans collision. Une flaque douce est au sol sous le puits. Une version plus marquée brûlait des pixels : celle qui reste n’en a pas dans le puits ni dans la colonne. Les rochers apparaissent toujours après le contrôle d’entrée. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j36, pas une preuve de mise en ligne.
+
+## Chantier 3D, j37 — veines plus grandes, rochers pâles — 4 décembre 2026 (PR brouillon #58, non fusionnée, non déployée)
+- Même branche, par-dessus `2540f06`. `enabled` reste le retour arrière. Rien n’est fusionné ni déployé. Aucun test n’est modifié. Le téléphone garde l’échelle de marbre précédente.
+- Sur les murs du bureau, Marble005 est posé en une grande dalle. Les rochers sont plus pâles, le brouillard du bureau les éclaircit avec la distance, et quelques-uns sont plus bas, toujours au-dessus de la tête. Le voile de colonne a été retiré : trop faible il ne se lisait pas, un cran au-dessus il brûlait. Le miroir de la j32 reste.
+- État : proposé, non fusionné, non déployé. Les mesures sont dans les artefacts de la j37, pas une preuve de mise en ligne.
+- 4 décembre 2026 : Guillaume arrête après la j41. `empty-museum` est revenu à la j37 (`46ea1a3`). Rien n’est fusionné ni déployé.

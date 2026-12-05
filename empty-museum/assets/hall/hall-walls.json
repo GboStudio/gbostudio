@@ -1,0 +1,11 @@
+{
+  "light": "hall-walls.webp",
+  "mobile": "hall-walls-1k.webp",
+  "neutral": 198,
+  "hallZ": 18.0,
+  "height": 6.4,
+  "half": 4.6,
+  "endZ": 16.5,
+  "projection": "world-three-axes-walls-only",
+  "note": "World projection. The floor, the mirror and the shaft are not baked."
+}
