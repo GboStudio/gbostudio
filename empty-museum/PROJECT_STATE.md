@@ -468,5 +468,6 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 
 ## Plafond C01–C03, cadres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `8aec5a7`, puis fusion de `main` `f9605a0`. Série v4, point 4 : chaque offre de `.um-ceiling-grid` reçoit un cadre en CSS, filet or et marie-louise ivoire, du même genre que les types d’œuvre I à IV. L’intérieur reste calme. Aucun prix, aucun bouton d’achat, aucun lien. Les textes ne changent pas. La mention « PLAFOND RÉSERVÉ » reste au-dessus. Les trois boutons restent désactivés.
+- Retouche : C01 est un portrait 2:3, le plus petit ; C02 et C03 sont des paysages 3:2, C03 le plus grand. Les trois cadres partagent la même base, donc les libellés s’alignent. Sous 900 px, le plus grand cadre reste à 150 px de haut.
 - Seul le `?v=` de `entree-premium.css` passe à `20261205plafond`. `engine-loader.js?v=20261205compteur` vient de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas modifiés par cette passe.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

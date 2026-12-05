@@ -1263,17 +1263,57 @@ body.um .um-ceiling-grid button{
 body.um .um-ceiling-grid button::before{
   content:"";
   display:block;
-  width:100%;
-  max-width:100%;
-  aspect-ratio:3/2;
-  margin:0 0 6px;
   box-sizing:border-box;
+  margin:0;
   border:1px solid #9a7436;
-  padding:11px;
+  padding:10px;
+  justify-self:start;
   background-repeat:no-repeat;
   background-clip:content-box,border-box;
   background-image:
     linear-gradient(#f3eee4,#efe8da),
     linear-gradient(#f7f4ee,#f7f4ee);
   box-shadow:0 8px 18px rgba(28,27,24,.06)
+}
+/* 20 × 30 cm est un portrait 2:3, le plus petit.
+   60 × 40 cm et 90 × 60 cm sont des paysages 3:2 ; C03 est le plus grand. */
+body.um .um-ceiling-grid button[data-plan="ceiling-mini"]::before{
+  aspect-ratio:2/3;
+  width:24%;
+  max-width:120px
+}
+body.um .um-ceiling-grid button[data-plan="ceiling-medium"]::before{
+  aspect-ratio:3/2;
+  width:70%
+}
+body.um .um-ceiling-grid button[data-plan="ceiling-large"]::before{
+  aspect-ratio:3/2;
+  width:100%
+}
+@media (min-width:901px){
+  body.um .um-ceiling-grid{
+    grid-template-rows:auto auto auto auto
+  }
+  body.um .um-ceiling-grid button{
+    grid-template-rows:subgrid;
+    grid-row:span 4
+  }
+  body.um .um-ceiling-grid button::before{
+    align-self:end
+  }
+}
+@media (max-width:900px){
+  body.um .um-ceiling-grid button[data-plan="ceiling-mini"]::before{
+    width:auto;
+    height:120px;
+    max-width:none
+  }
+  body.um .um-ceiling-grid button[data-plan="ceiling-medium"]::before{
+    width:auto;
+    height:128px
+  }
+  body.um .um-ceiling-grid button[data-plan="ceiling-large"]::before{
+    width:auto;
+    height:150px
+  }
 }
