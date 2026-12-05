@@ -133,13 +133,20 @@
   }
   #walkOverlay .walk-progress small {font-size:7px!important;letter-spacing:.08em!important}
   #walkOverlay .walk-progress strong {
-    display:block!important;
-    font-size:8px!important;
+    display:inline-block!important;
+    box-sizing:border-box!important;
+    max-width:180px!important;
+    margin:4px 0 0!important;
+    padding:5px 9px!important;
+    border-radius:4px!important;
+    background:rgba(35,35,32,.45)!important;
+    color:#f4f1ea!important;
+    font-size:9px!important;
+    font-weight:600!important;
     letter-spacing:.02em!important;
-    line-height:1.25!important;
-    max-height:2.6em!important;
-    margin:2px 0 3px!important;
-    white-space:normal!important;
+    line-height:1.2!important;
+    text-shadow:0 1px 3px rgba(0,0,0,.55)!important;
+    white-space:nowrap!important;
     overflow:hidden!important;
   }
   #walkOverlay .walk-progress-track {height:2px!important}
