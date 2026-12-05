@@ -14,7 +14,8 @@ import {
   PILASTER,
   wallInnerFaceX,
   originPilasters,
-  benchLayout
+  benchLayout,
+  flagshipBenches
 } from "./origin-room-geometry.mjs";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
@@ -226,6 +227,199 @@ function againstWall(dummy, side, face, y, z, scaleZ = 1) {
   dummy.position.set(face, y, z);
   dummy.rotation.set(0, side < 0 ? 0 : Math.PI, 0);
   dummy.scale.set(1, 1, scaleZ);
+}
+
+// Original mouldings and benches for the desktop gallery. The phone keeps
+// the kit pieces: these meshes are not free on a phone draw-call budget.
+const PLINTH_POINTS = [
+  [0, 0], [0.16, 0], [0.16, 0.05], [0.11, 0.07], [0.11, 0.125],
+  [0.07, 0.145], [0.07, 0.195], [0.038, 0.215], [0.038, 0.26], [0, 0.26]
+];
+const CORNICE_POINTS = [
+  [0, 0], [0.045, 0], [0.055, 0.04], [0.20, 0.055], [0.24, 0.10],
+  [0.24, 0.15], [0.15, 0.185], [0.09, 0.23], [0.04, 0.27], [0, 0.30]
+];
+
+function instancingSupported() {
+  try {
+    const canvas = document.createElement("canvas");
+    const gl2 = canvas.getContext("webgl2");
+    if (gl2) return typeof gl2.drawElementsInstanced === "function";
+    const gl = canvas.getContext("webgl");
+    return Boolean(gl && gl.getExtension("ANGLE_instanced_arrays"));
+  } catch {
+    return false;
+  }
+}
+
+// One tiny offscreen draw. SwiftShader can reject an instanced program at
+// draw time (GL_INVALID_OPERATION) without throwing while the mesh is built.
+function instancedDrawAccepted(THREE, renderer, mesh) {
+  const gl = renderer?.getContext?.();
+  if (!gl) return true;
+  const target = new THREE.WebGLRenderTarget(4, 4);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 80);
+  camera.position.set(0, 1.2, 3);
+  camera.lookAt(0, 0.2, 0);
+  scene.add(mesh);
+  const previousTarget = renderer.getRenderTarget();
+  const shadows = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = false;
+  while (gl.getError() !== gl.NO_ERROR) {}
+  renderer.setRenderTarget(target);
+  renderer.clear();
+  renderer.render(scene, camera);
+  const error = gl.getError();
+  renderer.setRenderTarget(previousTarget);
+  renderer.shadowMap.enabled = shadows;
+  scene.remove(mesh);
+  target.dispose();
+  return error === gl.NO_ERROR;
+}
+
+function extrudeProfile(THREE, points, depth) {
+  const shape = new THREE.Shape();
+  shape.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
+  shape.closePath();
+  const geom = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false, steps: 1, curveSegments: 1});
+  geom.translate(0, 0, -depth / 2);
+  return geom;
+}
+
+function shadeUnderside(THREE, geometry) {
+  const faces = geometry.index ? geometry.toNonIndexed() : geometry;
+  const pos = faces.getAttribute("position");
+  const colors = new Float32Array(pos.count * 3);
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 3) {
+    a.fromBufferAttribute(pos, i);
+    b.fromBufferAttribute(pos, i + 1);
+    c.fromBufferAttribute(pos, i + 2);
+    ab.subVectors(b, a);
+    ac.subVectors(c, a);
+    normal.crossVectors(ab, ac);
+    const shade = normal.y < -0.0001 ? 0.36 : 1;
+    for (let k = 0; k < 3; k++) {
+      colors[(i + k) * 3] = shade;
+      colors[(i + k) * 3 + 1] = shade;
+      colors[(i + k) * 3 + 2] = shade;
+    }
+  }
+  faces.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return faces;
+}
+
+function boxPiece(THREE, w, h, d, x, y, z) {
+  const geom = new THREE.BoxGeometry(w, h, d);
+  geom.translate(x, y, z);
+  return geom;
+}
+
+function collectMatrices(THREE, count, place) {
+  const dummy = new THREE.Object3D();
+  const matrices = [];
+  for (let index = 0; index < count; index++) {
+    dummy.position.set(0, 0, 0);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    place(dummy, index);
+    dummy.updateMatrix();
+    matrices.push(dummy.matrix.clone());
+  }
+  return matrices;
+}
+
+function mergedMesh(THREE, geometry, material, matrices) {
+  const parts = matrices.map(matrix => {
+    const piece = geometry.clone();
+    piece.applyMatrix4(matrix);
+    return piece;
+  });
+  const merged = mergeGeometries(parts, false);
+  parts.forEach(part => part.dispose());
+  const mesh = new THREE.Mesh(merged, material);
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.userData.finishMerged = true;
+  return mesh;
+}
+
+function stampFinish(THREE, geometry, material, matrices, renderer, mode) {
+  if (mode.kind !== "merged" && instancingSupported()) {
+    try {
+      const mesh = new THREE.InstancedMesh(geometry, material, matrices.length);
+      matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      if (mode.kind === "instanced" || instancedDrawAccepted(THREE, renderer, mesh)) {
+        mode.kind = "instanced";
+        return mesh;
+      }
+      mode.kind = "merged";
+      console.warn("[TEM] Finish instancing was rejected by the GPU; using one merged mesh");
+    } catch (error) {
+      mode.kind = "merged";
+      console.warn("[TEM] Finish instancing failed; merging", error);
+    }
+  } else {
+    mode.kind = "merged";
+  }
+  return mergedMesh(THREE, geometry, material, matrices);
+}
+
+function wallMatrices(THREE, length, half, y) {
+  const modules = Math.max(1, Math.ceil(length / PLINTH_MODULE));
+  return collectMatrices(THREE, modules * 2, (dummy, index) => {
+    const side = index < modules ? -1 : 1;
+    const slot = index % modules;
+    const remain = slot === modules - 1 ? length - (modules - 1) * PLINTH_MODULE : PLINTH_MODULE;
+    const z = slot * PLINTH_MODULE + remain / 2;
+    againstWall(dummy, side, wallInnerFaceX(side, half), y, z, remain / PLINTH_MODULE);
+  });
+}
+
+export function placeDesktopFinishes({THREE, length, half, renderer}) {
+  const mode = {kind: "pending"};
+  const stone = new THREE.MeshStandardMaterial({color: 0x6a5e52, roughness: 0.88, metalness: 0, flatShading: true});
+  const plaster = new THREE.MeshStandardMaterial({
+    color: 0xe4dcd0, roughness: 0.62, metalness: 0, flatShading: true, vertexColors: true
+  });
+  const marble = new THREE.MeshStandardMaterial({color: 0xd5cec2, roughness: 0.7, metalness: 0.02, flatShading: true});
+  const wood = new THREE.MeshStandardMaterial({color: 0x8a552c, roughness: 0.46, metalness: 0});
+  const plinth = extrudeProfile(THREE, PLINTH_POINTS, PLINTH_MODULE);
+  const cornice = shadeUnderside(THREE, extrudeProfile(THREE, CORNICE_POINTS, PLINTH_MODULE));
+  const benchStone = mergeGeometries([
+    boxPiece(THREE, 0.36, 0.10, 1.48, 0, 0.05, 0),
+    boxPiece(THREE, 0.30, 0.24, 0.22, 0, 0.22, -0.58),
+    boxPiece(THREE, 0.30, 0.24, 0.22, 0, 0.22, 0.58)
+  ], false);
+  const benchWood = boxPiece(THREE, 0.50, 0.11, 1.60, 0, 0.395, 0);
+  const benches = benchLayout(length).concat(flagshipBenches());
+  const benchMatrices = collectMatrices(THREE, benches.length, (dummy, index) => {
+    const bench = benches[index];
+    dummy.position.set(bench.x, 0, bench.z);
+  });
+  const meshes = [
+    stampFinish(THREE, plinth, stone, wallMatrices(THREE, length, half, 0), renderer, mode),
+    stampFinish(THREE, cornice, plaster, wallMatrices(THREE, length, half, CORNICE_Y), renderer, mode),
+    stampFinish(THREE, benchStone, marble, benchMatrices, renderer, mode),
+    stampFinish(THREE, benchWood, wood, benchMatrices, renderer, mode)
+  ];
+  meshes[0].name = "origin-finish-plinth";
+  meshes[1].name = "origin-finish-cornice";
+  meshes[2].name = "origin-finish-bench-stone";
+  meshes[3].name = "origin-finish-bench-wood";
+  return {meshes, mode: mode.kind};
 }
 
 const LIGHT_CELLS = {
@@ -440,7 +634,7 @@ export function placeFrameReflections({THREE, interactive}) {
 }
 
 export function mountArchitectureKit({
-  THREE, architecture, wallMaterial, length, half, height, mobile, trackMarble
+  THREE, architecture, wallMaterial, length, half, height, mobile, trackMarble, renderer
 }) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -481,8 +675,21 @@ export function mountArchitectureKit({
           mesh.name = "origin-kit-" + name;
           meshes.push(mesh);
         };
-        run(geom("plinth"), "plinth");
-        run(geom("cornice"), "cornice");
+        let finishMode = null;
+        if (!mobile) {
+          try {
+            const finishes = placeDesktopFinishes({THREE, length, half, renderer});
+            finishMode = finishes.mode;
+            for (const mesh of finishes.meshes) meshes.push(mesh);
+          } catch (error) {
+            finishMode = null;
+            console.warn("[TEM] Desktop finishes failed; keeping the kit mouldings", error);
+          }
+        }
+        if (finishMode == null) {
+          run(geom("plinth"), "plinth");
+          run(geom("cornice"), "cornice");
+        }
         if (posts.length) {
           const mesh = stampKit(THREE, geom("pilaster"), materialFor("pilaster"), posts.length, (dummy, index) => {
             const post = posts[index];
@@ -502,7 +709,7 @@ export function mountArchitectureKit({
         };
         placePanels(wide, geom("panel-wide"), "panel-wide");
         placePanels(narrow, geom("panel-narrow"), "panel-narrow");
-        if (benches.length) {
+        if (finishMode == null && benches.length) {
           const mesh = stampKit(THREE, geom("bench"), materialFor("bench"), benches.length, (dummy, index) => {
             const bench = benches[index];
             dummy.position.set(bench.x, 0, bench.z);
@@ -512,7 +719,7 @@ export function mountArchitectureKit({
         }
         removeStandIns(architecture);
         for (const mesh of meshes) architecture.add(mesh);
-        resolve({ready: true, pieces: meshes.length, lightmap: Boolean(baked)});
+        resolve({ready: true, pieces: meshes.length, lightmap: Boolean(baked), finishes: finishMode});
         } catch (error) {
           reject(error);
         }

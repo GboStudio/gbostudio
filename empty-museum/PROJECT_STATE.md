@@ -348,3 +348,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Les sections sous le hero fondent et montent de 12 px au défilement, seulement si JavaScript pose `html.um-reveal` et que le mouvement est accepté. Sans script, ou avec `prefers-reduced-motion: reduce`, le contenu reste visible, sans animation. Le hero n’est pas masqué. Pas de décalage de mise en page.
 - Le CSS est un bloc à part, après la typographie, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205boutons`. `engine-loader.js?v=20261205shade` reste celui de `main`. Un court script inline dans `index.html`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
+## Finitions — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `ed488bd` (sol poli déjà fusionné). Cette passe, l’amélioration 4, ne change que les finitions du bureau.
+- Plinthes en pierre plus sombre, profil en ressauts. Corniches moulurées en haut des murs, faces du dessous assombries pour l’ombre de contact, sans joint peint et sans nouveau porteur d’ombre. Bancs d’environ 1,60 × 0,50 × 0,45 m, corps de pierre et assise en bois, aux emplacements déjà prévus plus deux bancs face aux œuvres du hall. Géométrie originale, créditée dans `assets/finishes/CREDITS.md`.
+- Mailles instanciées, avec le même repli que la galerie robuste : si l’instancing manque ou si un essai hors écran est rejeté, une seule maille fusionnée. Les collisions des bancs existants ne changent pas. Les deux bancs du hall n’existent qu’au bureau, collision comprise. La visite guidée reste dans l’axe.
+- Le téléphone ne construit pas ces pièces et garde le kit. La chaîne de cache du moteur passe à `20261205finitions`. `entree-premium.css?v=20261205boutons` reste celui de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.

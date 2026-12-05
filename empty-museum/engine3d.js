@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205floor";
+} from "./origin-room-look.js?v=20261205finitions";
 import {
   slideVisitor,
   separateVisitor,
@@ -28,6 +28,8 @@ import {
   visitorBounds,
   frameObstacle,
   frameOuterHalfWidth,
+  flagshipBenches,
+  aabbAt,
   VISITOR
 } from "./origin-room-geometry.mjs";
 import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
@@ -837,6 +839,11 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
         outerHalf:frameOuterHalfWidth(child.userData.w||1,{plaque:child.userData.wallFrame==="partner"})
       }));
     }
+    if(!mobile){
+      for(const bench of flagshipBenches()){
+        originObstacles.push(aabbAt(bench.x,bench.z,bench.into,bench.along));
+      }
+    }
   }
   drawInventory();
   if(ORIGIN_ROOM_LOOK_ENABLED&&originMats){
@@ -846,7 +853,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
         half:HALF,height:HEIGHT,length:LENGTH,museumArtDirection,
         wallMaterial:originMats.wall,floorMaterial:originMats.floor,
         interactive,gold:originMats.gold,bare:modularBareMat,
-        trackMarble:originMats.track
+        trackMarble:originMats.track,renderer
       });
       originSync=look.sync;
       originCompact=()=>{
