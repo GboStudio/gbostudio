@@ -317,6 +317,67 @@ export function placeWarmHalos({THREE, interactive, minZ = 0}) {
   return mesh;
 }
 
+// One baked warm pool per frame. Desktop only: a second mesh would cost the phone a draw call.
+export function placePictureLights({THREE, interactive}) {
+  const previous = interactive.getObjectByName("origin-picture-lights");
+  if (previous) {
+    interactive.remove(previous);
+    previous.geometry?.dispose();
+  }
+  const nodes = [];
+  for (const child of interactive.children) {
+    if (!child.userData?.wallFrame || !child.userData.w || !child.userData.h) continue;
+    nodes.push(child);
+  }
+  if (!nodes.length) return null;
+  const loader = new THREE.TextureLoader();
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.NormalBlending,
+    toneMapped: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, nodes.length);
+  mesh.name = "origin-picture-lights";
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  const dummy = new THREE.Object3D();
+  const local = new THREE.Object3D();
+  nodes.forEach((node, index) => {
+    node.updateWorldMatrix(true, false);
+    const w = node.userData.w;
+    const h = node.userData.h;
+    // In front of the moulding so the gold and the canvas catch the pool,
+    // and wider than the frame so the oval sits on the marble around it.
+    local.position.set(0, h * 0.34, 0.055);
+    local.rotation.set(0, 0, 0);
+    local.scale.set(Math.max(0.9, w * 1.85), Math.max(1.25, h * 2.25), 1);
+    local.updateMatrix();
+    dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
+    dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(index, dummy.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.count = nodes.length;
+  loader.load("./assets/lights/frame-pool.png?v=20261205light", tex => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.anisotropy = 4;
+    material.map = tex;
+    material.needsUpdate = true;
+  });
+  interactive.add(mesh);
+  return mesh;
+}
+
 export function placeFrameReflections({THREE, interactive}) {
   const previous = interactive.getObjectByName("origin-frame-reflections");
   if (previous) {

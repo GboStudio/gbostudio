@@ -1,0 +1,11 @@
+{
+  "pass": "ameliorations-1",
+  "head": "PENDING",
+  "base": "f9d12965f90f725ed1c12150b2cf5afc72b9446d",
+  "counter": "6 CRÉATIONS · 114 PLACES LIBRES",
+  "desktopDrawCalls": 114,
+  "mobileDrawCalls": 89,
+  "mobilePixelDeltaVsMain": 0,
+  "skylightOrScenePixelsAt255ExcludingUi": 0,
+  "merged": false
+}

@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placeFrameReflections} from "./origin-room-build.js?v=20261204j37c";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205light";
 
 export const enabled = true;
 
@@ -994,7 +994,10 @@ export function installOriginRoomLook({
   buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile});
   // First-hall frames take their light from the baked cones. The gray cards stay
   // only past the entrance partition, where that bake does not reach.
-  placeWarmHalos({THREE, interactive, minZ: 16.7});
+  // Desktop adds one instanced warm pool per frame. A second mesh on the phone
+  // would be an extra draw call, so the phone keeps the cards it already has.
+  if (mobile) placeWarmHalos({THREE, interactive, minZ: 16.7});
+  else placePictureLights({THREE, interactive});
   const overlay = document.getElementById("walkOverlay");
   if (overlay) overlay.dataset.originKit = "loading";
   const roomMirror = mobile ? {refresh() {}} : null;
