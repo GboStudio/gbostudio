@@ -1200,3 +1200,52 @@ body.um #piece .media.words{
 body.um #piece .media.words{
   color:#1c1b18
 }
+
+/* ——— Design v4 n°5 — bandeau DÉMO au bureau (5 décembre 2026)
+   À partir de 641 px la phrase restait en Arial 12 px.
+   Étiquette or, filet, phrase en Inter 16 px, sur une ligne.
+   Sous 900 px la phrase passe sur un second rang, jamais un troisième.
+   Sous 640 px, le bandeau de la v3 ne change pas. Les mots ne changent pas. */
+@media (min-width:641px){
+  body.um .um-demo{
+    display:block;
+    padding:5px var(--gutter);
+    background:var(--marble);
+    border-bottom:1px solid var(--line);
+    text-align:center;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px;
+    font-weight:400;
+    line-height:1.35;
+    color:#3f3c35
+  }
+  body.um .um-demo strong{
+    display:inline;
+    margin:0;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:600;
+    font-size:13px;
+    line-height:1.35;
+    letter-spacing:.12em;
+    color:#79581c;
+    white-space:nowrap
+  }
+  body.um .um-demo strong::after{
+    content:"";
+    display:inline-block;
+    width:1px;
+    height:.65em;
+    margin:0 10px;
+    background:#c6a35a;
+    vertical-align:-.06em
+  }
+  body.um .um-demo span{
+    display:inline;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-weight:400;
+    font-size:16px;
+    line-height:1.35;
+    letter-spacing:0;
+    color:#3f3c35
+  }
+}

@@ -436,9 +436,9 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 Ordre validé, chacune dans sa PR :
 1. Grille de cadres du configurateur.
 2. Fiche d’œuvre.
-3. Bandeau DÉMO au bureau.
+5. Bandeau DÉMO au bureau.
 4. Plafond.
-5. Carte de portée.
+3. Carte de portée.
 Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadres vides de la visite.
 
 ## Grille de cadres du configurateur — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
@@ -450,4 +450,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 ## Fiche d’œuvre, fond du panneau — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `56cc2b8`. Série v4, point 2 : le panneau `#piece .media` quitte l’aplat beige. Le losange 3D et le texte reposent sur un ivoire au veinage très voilé, avec un filet or. Les images gardent leur propre fond. Taille et cadrage de l’œuvre inchangés.
 - Texte, métadonnées, bouton « Partager cette pièce », fermeture et clavier restent. Seul le `?v=` de `entree-premium.css` passe à `20261205fiche`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `2854e56`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Bandeau DÉMO au bureau — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `2854e56`. Série v4, point 5 : à partir de 641 px, la phrase du bandeau `.um-demo` quitte l’Arial 12 px. Elle est en Inter 16 px, à côté de l’étiquette « VERSION DÉMONSTRATION » en or, séparées par un filet. Une ligne à 1024, 1280 et 1440. Un second rang seulement en dessous, jamais un troisième.
+- Les mots ne changent pas. Sous 640 px, le bandeau de la v3 reste. Seul le `?v=` de `entree-premium.css` passe à `20261205bureau`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
