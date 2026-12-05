@@ -308,3 +308,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Le contrôle du site en ligne a échoué au bureau juste après la fusion de la j37 : `#walkOverlay` n’était pas vu en 12 s, sans erreur console, alors que le téléphone passait. L’historique des runs « site health » n’avait pas cet échec avant ce merge.
 - `engine-loader.js` affiche l’overlay et la coque de navigation, puis laisse le thread respirer, avant d’évaluer `engine3d.js`. Le rendu final, le téléphone et les tests ne changent pas.
 - État : proposé, non fusionné, non déployé.
+
+## Hero plein cadre — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Guillaume a demandé d’améliorer le design de l’accueil et d’enchaîner les mises à jour. Cette passe ne change que le cadrage du hero.
+- L’image montre le ciel, les blocs de marbre et le sol miroir : `clamp(440px, 64svh, 620px)` au bureau et à la tablette, `min(46svh, 400px)` sur mobile. La légende est conservée, en texte clair sur un fond sombre. Le bandeau DÉMO, la marque ™ et les textes ne changent pas. Aucun prix, aucun fichier du moteur 3D, aucun test.
+- État : **Hero plein cadre, PR brouillon, rien de fusionné/déployé tant que non validé.**
