@@ -355,6 +355,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Au bureau, si le GPU refuse le dessin instancié, les dalles et l’ombre des baies deviennent un seul maillage fusionné. Quand l’instancing fonctionne, les mailles restent les mêmes. Le téléphone ne passe pas par ce contrôle.
 - Le premier rendu logiciel bloque le fil assez longtemps pour que le contrôle ne lise pas le drapeau, déjà écrit. La visite laisse donc un court tour de boucle avant cette image.
 - État : proposé, non fusionné, non déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `426cc27`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
 ## Pages secondaires dans la direction de l’accueil — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Écrite sur `main` `ed488bd`, puis rebasée sur `main` `426cc27`. Série v3, passe n°1 seulement : `commerce-configurator.html` et `3d.html` reprennent le marbre, l’or `#c6a35a`, l’encre et les polices de l’accueil (Cormorant Garamond et Inter, déjà auto-hébergées, SIL OFL).
@@ -387,6 +388,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 4. Les dialogues d’exposition (cadre, sol, fiche, partage) restent sur le papier et l’Arial. Les rapprocher du marbre et de l’or, sans toucher au moteur.
 5. Le mur d’exemples, une fois ouvert, garde la piste beige de l’ancienne galerie. L’habiller dans le même marbre.
 6. Sur mobile, le bandeau DÉMO et la légende du hero forment deux barres sur l’image. Aérer, phrases inchangées.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `9080184`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
 ## En-tête mobile lisible — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `9080184` (passe n°1 déjà fusionnée). Série v3, passe n°2 : sous 640 px l’en-tête de l’accueil passe sur deux lignes. Le mot-marque est à 15 px (14 px sous 400 px), le bouton « Entrer dans le musée » à 12 px. Le menu reste. Au-dessus de 640 px, l’en-tête ne change pas.
@@ -406,3 +408,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - La visite n’avance que dans `tick`, et `tick` n’est rappelé qu’après `renderer.render`. Sur SwiftShader cette image bloque le fil plus longtemps que les 20 s. Le délai de 250 ms de la galerie robuste n’est pas en cause : l’échec est 35 s après que le musée est prêt. Il reste en place, drapeau et compteur avant la première image.
 - Sur une machine rapide, une image dure moins de 50 ms et la courbe d’approche est inchangée. Après une image de plus d’une seconde, la visite rattrape au plus 0,45 s, par pas qui respectent les murs, et les images suivantes de la visite guidée ne redessinent pas tant que l’approche n’est pas finie, pour que `tourCameraZ` soit lisible. La chaîne du moteur passe à `20261205visite`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `f4ea4f9`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Finitions — 5 décembre 2026 (PR brouillon #69, non fusionnée, non déployée)
+- Partant de `main` `ed488bd`, repris ensuite sur `main` `426cc27`, `9080184`, `054ba98` et `f4ea4f9`. Bureau seulement. Les bancs et la plinthe corrigée restent, avec la visite guidée au temps réel.
+- La corniche blanche d’origine et son profil restent, avec une ombre de contact douce. La plinthe est une extrusion continue de marbre plus sombre, décalée du mur, avec un seul chanfrein. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 et un piétement de marbre. Crédits : `assets/finishes/CREDITS.md`.
+- Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205finitions4`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.

@@ -154,6 +154,22 @@ export function originPilasters({half = ROOM.half, length = 142} = {}) {
   return posts;
 }
 
+export function flagshipBenches() {
+  const benches = [];
+  for (const side of [-1, 1]) {
+    const face = wallInnerFaceX(side);
+    const into = 0.5;
+    benches.push({
+      side,
+      x: face - side * (0.2 + into / 2),
+      z: 6.4,
+      along: 1.4,
+      into
+    });
+  }
+  return benches;
+}
+
 export function benchLayout(length = 142) {
   const benches = [];
   const aisleZ = [15, 47, 85, 112];
