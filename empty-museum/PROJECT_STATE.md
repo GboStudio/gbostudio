@@ -332,3 +332,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `e8ba2e5` (matières déjà fusionnées). Sous 640 px, chaque ligne de `#wall-price-table` et de `#aisle-price-table` devient une carte : étiquette et montant. Mêmes lignes, mêmes textes, même ordre, mêmes prix du simulateur `commerce-model.mjs`. À partir de 640 px, le tableau ne change pas.
 - Le CSS est un bloc à part, après celui des matières, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205prix`. Aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `3d5a9e6`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Typographie et rythme de l’accueil — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `3d5a9e6` (cartes de tarifs déjà fusionnées). Cette passe, la n°4, ne change que la typographie et le rythme vertical de l’accueil.
+- Corps de lecture à 16 px au minimum, interligne autour de 1,6, mesure plafonnée entre 60 et 72 caractères quand la colonne le permet. Chapeau mobile à 22 px. Titres sur une échelle fluide. Écarts réguliers entre surtitre, titre, texte et boutons. Espacement de section `clamp(72px, 8vw, 128px)`.
+- Le CSS est un bloc à part, après les matières et les cartes de tarifs, dans `entree-premium.css`. Les cartes sous 640 px restent des cartes. Seul le `?v=` de cette feuille passe à `20261205typo`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
