@@ -167,7 +167,7 @@ function refreshCeilingOffers(){
   const status=document.getElementById('ceilingUnlockText');
   if(status)status.textContent=state.unlocked
     ? 'LA GALERIE ORIGINELLE EST REMPLIE · LES 6 PLACES AU PLAFOND SONT MAINTENANT ACCESSIBLES.'
-    : 'PLAFOND RÉSERVÉ POUR LE FUTUR · '+state.occupied+' / '+state.required+' PLACES MURALES OCCUPÉES AVANT OUVERTURE.';
+    : 'PLAFOND RÉSERVÉ POUR LE FUTUR · '+state.occupied+' / '+state.required+' CADRES MURAUX OCCUPÉS AVANT OUVERTURE.';
 }
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 function bg(p){if(p.image?.startsWith('data:'))return `url("${p.image}")`;return p.image||'linear-gradient(145deg,#ddd8cd,#f8f6f0)'}
