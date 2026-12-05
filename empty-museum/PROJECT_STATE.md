@@ -430,3 +430,18 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `9e40e6e`. Série v3, passe n°6, la dernière : sous 640 px le bandeau « VERSION DÉMONSTRATION » et la légende du hero ne forment plus deux barres serrées. Le bandeau est en marbre, étiquette or, phrase en Inter 16 px. La légende est un encart ivoire à filet or, Inter 15 px. Au-dessus de 640 px, la page ne change pas.
 - Textes, menus, liens, prix, marque ™, labels DÉMO et compteur « 114 PLACES LIBRES » restent. Seul le `?v=` de `entree-premium.css` passe à `20261205rythme`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `d175209`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Série v4 — design et rendu (5 décembre 2026)
+Ordre validé, chacune dans sa PR :
+1. Grille de cadres du configurateur.
+2. Fiche d’œuvre.
+3. Bandeau DÉMO au bureau.
+4. Plafond.
+5. Carte de portée.
+Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadres vides de la visite.
+
+## Grille de cadres du configurateur — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `d175209`. Série v4, point 1 : dans `commerce-configurator.html`, le plateau `.frame-stage` et les cadres `.slot` quittent le gros filet charbon. Le plateau est ivoire, le filet est or et fin. Le cadre choisi reste plus chaud et plus marqué. Un cadre réservé reste gris.
+- Libellés « CADRE N », dimensions, clics, clavier, formats 1, 2, 4, 8 et 16, modules 1 à 4 partenaires, prix et textes ne changent pas. Aucun `?v=` du moteur, aucun test.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
