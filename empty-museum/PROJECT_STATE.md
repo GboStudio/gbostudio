@@ -321,3 +321,9 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Chaque `li` de `ul.um-materials` garde son titre et son texte, et reçoit une vignette 4:5 recadrée du master 4K validé : un pan de mur de marbre veiné, le ciel avec les blocs flottants, un cadre doré de près. Fichiers AVIF et WebP en 480 et 960, chacun au plus 40 Ko, plus un JPEG de repli, dans `assets/direction/matiere-marbre|ciel|or.*`. Le JPEG 4K brut n’est pas dans le dépôt.
 - Balises `picture`, `loading="lazy"`, `decoding="async"`, largeur et hauteur explicites. Coins doux, fin filet or, ombre légère. Sur mobile, les trois entrées s’empilent. Le bandeau DÉMO, la marque ™, les prix du simulateur et le texte moteur « 114 PLACES LIBRES » ne changent pas. Aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `e8ba2e5`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Tarifs lisibles sur mobile — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `e8ba2e5` (matières déjà fusionnées). Sous 640 px, chaque ligne de `#wall-price-table` et de `#aisle-price-table` devient une carte : étiquette et montant. Mêmes lignes, mêmes textes, même ordre, mêmes prix du simulateur `commerce-model.mjs`. À partir de 640 px, le tableau ne change pas.
+- Le CSS est un bloc à part, après celui des matières, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205prix`. Aucun fichier du moteur 3D, aucun test, aucun paiement.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
