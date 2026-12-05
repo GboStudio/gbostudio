@@ -334,3 +334,11 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Corps de lecture à 16 px au minimum, interligne autour de 1,6, mesure plafonnée entre 60 et 72 caractères quand la colonne le permet. Chapeau mobile à 22 px. Titres sur une échelle fluide. Écarts réguliers entre surtitre, titre, texte et boutons. Espacement de section `clamp(72px, 8vw, 128px)`.
 - Le CSS est un bloc à part, après les matières et les cartes de tarifs, dans `entree-premium.css`. Les cartes sous 640 px restent des cartes. Seul le `?v=` de cette feuille passe à `20261205typo`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `7204102`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Boutons et apparitions — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `7204102` (typographie déjà fusionnée). Cette passe, la n°5, ne change que les boutons de l’accueil et une apparition douce des sections.
+- Primaire or (`#c6a35a`, texte encre), secondaire en filet. Survol, appui, anneau de focus clavier. Transitions 200 ms. Cible tactile déjà au moins 44 px. Le corps des boutons et les écarts du n°4 restent. Les cartes de tarifs sous 640 px ne sont pas reprises.
+- Les sections sous le hero fondent et montent de 12 px au défilement, seulement si JavaScript pose `html.um-reveal` et que le mouvement est accepté. Sans script, ou avec `prefers-reduced-motion: reduce`, le contenu reste visible, sans animation. Le hero n’est pas masqué. Pas de décalage de mise en page.
+- Le CSS est un bloc à part, après la typographie, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205boutons`. Un court script inline dans `index.html`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

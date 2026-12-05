@@ -177,3 +177,39 @@ Contrôle repris sur `main` `3d5a9e6` (`entree-premium.css?v=20261205prix`) puis
 | Mention de longueur du lieu | absente | absente |
 | Manquants | 0 | 0 |
 | Cassés | 0 | 0 |
+
+## Avant / après — boutons et apparitions, 5 décembre 2026
+
+Contrôle repris sur `main` `7204102` (`entree-premium.css?v=20261205typo`) puis sur la branche (`entree-premium.css?v=20261205boutons`). Les textes, les liens, les grilles et les montants lus dans `commerce-model.mjs` ne changent pas. Le primaire passe à l’or, le secondaire reste un filet, avec survol, appui et anneau de focus. Les sections sous le hero peuvent s’animer au défilement ; sans JavaScript, et avec `prefers-reduced-motion: reduce`, elles restent visibles. Sous 640 px, les lignes de tarifs restent des cartes. À 1280 et 1440 le tableau reste une grille. Le texte « 114 PLACES LIBRES » n’est pas dans l’accueil ; il reste construit dans le moteur 3D, non modifié. Les autres `?v=` de `index.html` sont ceux de `main`, y compris `engine-loader.js?v=20261205overlay`.
+
+| Fonction | Avant (`main` `7204102`) | Après (branche) |
+| --- | --- | --- |
+| Navigation Exposer / L’offre / Le parcours | présente | présente |
+| Mot-marque vers `#page-top` | présent | présent |
+| Bouton d’en-tête « Entrer dans le musée » (`./?visit=immersive`) | présent, encre | présent, or, même libellé |
+| Menu mobile (burger, dialogue `#um-menu`) | présent | présent |
+| Bandeau « VERSION DÉMONSTRATION · Œuvres d’exemple fictives · Ajouts visibles uniquement sur votre appareil · Aucun paiement » | présent, texte inchangé | présent, texte inchangé |
+| Image hero AVIF / WebP / JPEG | présente | présente, mêmes fichiers |
+| Légende « Image de direction artistique · la visite 3D évolue vers cet univers » | présente | présente |
+| Kicker, `h1`, chapeau | présents | présents, libellés inchangés |
+| Boutons « Entrer dans le musée » et « Exposer une création » | présents, encre et filet | présents, or et filet, mêmes libellés |
+| Lien « Comment exposer ? » | présent | présent |
+| Chiffres `006` / `2` / `116` / `4` | présents | présents |
+| Manifeste et `ul.um-materials` (3 `li`, vignettes marbre / ciel / or) | présents | présents, mêmes textes et mêmes images |
+| Exposer, quatre types d’œuvres | présents | présents |
+| Parcours, quatre étapes, boutons `data-open` et `data-plan="floor"` | présents | présents, or et filet |
+| Offre, trois piliers | présents | présents |
+| Tableau cadres `#wall-price-table`, 5 lignes, prix du simulateur | présent ; cartes sous 640 px | présent, mêmes 5 lignes et mêmes montants ; cartes sous 640 px |
+| Tableau allée `#aisle-price-table`, 6 lignes, 15–75 m, 1 / 7 / 30 jours | présent ; cartes sous 640 px | présent, mêmes 6 lignes et mêmes montants ; cartes sous 640 px |
+| Plafond C01–C03, sans prix | présent | présent |
+| Démonstration `#wall`, filtres, « Découvrir au hasard », « Revenir au début » | présente | présente, filtres or / filet |
+| Final et pied de page | présents | présents, mêmes boutons |
+| Dialogues sol, œuvre, exposition, partage, et leurs formulaires | présents | présents |
+| Ancres `#how` `#pricing` `#parcours` `#wall` `#visite` `#visit` `#tour` `#walk` `#visite-3d` | présentes | présentes |
+| Quatre liens `?visit=immersive` | présents | présents |
+| Marque ™ (`THE UNREAL MUSEUM` + `TM`) | présente | présente |
+| Compteur moteur « 6 CRÉATIONS · 114 PLACES LIBRES » | construit dans `engine3d.js` / `walk.js` | inchangé, fichiers non modifiés |
+| Mention de longueur du lieu | absente | absente |
+| Échelle typographique et écarts du n°4 | présents | présents, non repris par cette passe |
+| Manquants | 0 | 0 |
+| Cassés | 0 | 0 |
