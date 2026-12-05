@@ -385,7 +385,6 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 | Cassés | 0 | 0 |
 
 ### Améliorations proposées, non commencées
-5. Le mur d’exemples, une fois ouvert, garde la piste beige de l’ancienne galerie. L’habiller dans le même marbre.
 6. Sur mobile, le bandeau DÉMO et la légende du hero forment deux barres sur l’image. Aérer, phrases inchangées.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `9080184`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
@@ -418,4 +417,11 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 ## Dialogues d’exposition, marbre et or — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `054ba98`. Série v3, passe n°4 : les dialogues `#exhibit`, `#piece`, `#share` et `#floorStudio` sont du HTML de la page. Un bloc CSS en fin de `entree-premium.css` pose le marbre, le filet or, le titre Cormorant et le bouton or. Les scripts, l’ouverture, la fermeture, le focus, Échap et les formulaires ne changent pas.
 - Seul le `?v=` de cette feuille passe à `20261205dialogue`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent. Aucun fichier du moteur 3D, aucun test.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `99be5fd`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Piste du mur d’exemples, marbre — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `99be5fd`. Série v3, passe n°5 : une fois le mur d’exemples ouvert, la piste beige (dégradé, quadrillage, bords « Mur d’origine » et « Le mur continue ») reprend le marbre et un filet or. CSS seulement, en fin de `entree-premium.css`. Le veinage est celui déjà défini dans cette feuille.
+- Ouverture, défilement, glisser, filtres, focus et textes restent. Seul le `?v=` de cette feuille passe à `20261205nocturne`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent.
+- Commit à part : la carte « Nocturne » (seule carte texte parmi les six exemples affichés) gardait le poème en Georgia, centré sur le titre, l’auteur et le numéro. Le poème passe en Cormorant, dans le flux, au-dessus du cartouche. Les textes ne changent pas.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
