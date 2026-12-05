@@ -905,21 +905,61 @@ function paintFreePlate(ctx, x, y, w, h) {
   ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.014));
   const inset = Math.round(Math.min(w, h) * 0.07);
   ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
-  ctx.fillStyle = "#241e16";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  // The accent of « À » counts. Ink stays 8% in from each side, and inside the rule.
+  const padX = Math.max(w * 0.08, inset + ctx.lineWidth);
+  const padY = Math.max(h * 0.08, inset + ctx.lineWidth);
   const label = "À exposer";
-  let size = Math.round(h * 0.2);
-  ctx.font = "500 " + size + "px Georgia";
-  while (size > 32 && ctx.measureText(label).width > w * 0.8) {
-    size -= 4;
+  const sub = "ESPACE LIBRE";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  const measure = (text) => {
+    const m = ctx.measureText(text);
+    const left = Number.isFinite(m.actualBoundingBoxLeft) ? m.actualBoundingBoxLeft : 0;
+    const right = Number.isFinite(m.actualBoundingBoxRight) ? m.actualBoundingBoxRight : m.width;
+    const ascent = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : 0;
+    const descent = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : 0;
+    return {
+      width: Math.max(m.width, left + right),
+      ascent: ascent || m.width * 0.08,
+      descent: descent || m.width * 0.02
+    };
+  };
+  let size = Math.round(h * 0.16);
+  while (size > 28) {
     ctx.font = "500 " + size + "px Georgia";
+    if (measure(label).width <= w - padX * 2) break;
+    size -= 2;
   }
-  ctx.fillText(label, x + w / 2, y + h * 0.44);
-  const small = Math.max(22, Math.round(size * 0.38));
+  let small = Math.max(18, Math.round(size * 0.42));
+  while (small > 14) {
+    ctx.font = "600 " + small + "px Arial";
+    if (measure(sub).width <= w - padX * 2) break;
+    small -= 1;
+  }
+  ctx.font = "500 " + size + "px Georgia";
+  let title = measure(label);
   ctx.font = "600 " + small + "px Arial";
+  let note = measure(sub);
+  const gap = Math.round(size * 0.34);
+  let block = title.ascent + title.descent + gap + note.ascent + note.descent;
+  const room = h - padY * 2;
+  if (block > room && size > 28) {
+    const scale = room / block;
+    size = Math.max(28, Math.floor(size * scale));
+    small = Math.max(14, Math.round(size * 0.42));
+    ctx.font = "500 " + size + "px Georgia";
+    title = measure(label);
+    ctx.font = "600 " + small + "px Arial";
+    note = measure(sub);
+    block = title.ascent + title.descent + gap + note.ascent + note.descent;
+  }
+  const top = y + Math.max(padY, (h - block) / 2);
+  ctx.fillStyle = "#241e16";
+  ctx.font = "500 " + size + "px Georgia";
+  ctx.fillText(label, x + w / 2, top + title.ascent);
   ctx.fillStyle = "#3a342c";
-  ctx.fillText("ESPACE LIBRE", x + w / 2, y + h * 0.64);
+  ctx.font = "600 " + small + "px Arial";
+  ctx.fillText(sub, x + w / 2, top + title.ascent + title.descent + gap + note.ascent);
 }
 
 function placeDesktopWell(THREE, scene, length) {

@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205plaque2";
+} from "./origin-room-look.js?v=20261205plaque3";
 import {
   slideVisitor,
   separateVisitor,
@@ -640,13 +640,23 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     g.textAlign="center";
     g.textBaseline="middle";
     const label="À exposer";
-    let size=Math.round(h*0.28);
+    const padX=w*0.08;
+    let size=Math.round(h*0.22);
+    g.textBaseline="alphabetic";
+    const inkW=()=>{
+      const m=g.measureText(label);
+      const left=Number.isFinite(m.actualBoundingBoxLeft)?m.actualBoundingBoxLeft:0;
+      const right=Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width;
+      return Math.max(m.width,left+right);
+    };
     g.font="500 "+size+"px Georgia";
-    while(size>64 && g.measureText(label).width>w*0.84){
-      size-=6;
+    while(size>48 && inkW()>w-padX*2){
+      size-=4;
       g.font="500 "+size+"px Georgia";
     }
-    g.fillText(label,w/2,h*0.5);
+    const m=g.measureText(label);
+    const ascent=Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size;
+    g.fillText(label,w/2,h/2+ascent*0.15);
   },2048,1366);
   freeSheet.anisotropy=renderer.capabilities.getMaxAnisotropy();
   freeSheet.generateMipmaps=true;
