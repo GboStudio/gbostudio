@@ -198,6 +198,35 @@ body.tum-lab .slot.sold.selected{
   box-shadow:inset 0 0 0 1px #8a877f
 }
 </style>
+<style>
+/* Design v4 n°3 — carte de portée, ivoire et or fin (5 décembre 2026).
+   Bloc ajouté après les feuilles déjà en place, qui ne sont pas réécrites.
+   Le rectangle .aisle-map était beige. Ici : ivoire, filet or de 1 px,
+   comme le plateau de la grille de cadres.
+   « Zone incluse » reste le lavis or. « Au-delà du seuil » reste l’ivoire nu.
+   Seuils, distances, prix, stations et clics ne changent pas. */
+body.tum-lab .aisle-map{
+  background:#fbfaf7;
+  border:1px solid #c6a35a;
+  box-shadow:none
+}
+body.tum-lab .aisle-map:before,
+body.tum-lab .aisle-map:after{
+  background:rgba(198,163,90,.55)
+}
+body.tum-lab .aisle-segment{
+  border-right-color:rgba(154,116,54,.45)
+}
+body.tum-lab .aisle-segment.on{
+  background:rgba(198,163,90,.34)
+}
+body.tum-lab .aisle-segment:not(.on){
+  background:#fbfaf7
+}
+body.tum-lab .aisle-segment small{
+  color:#3f3c35
+}
+</style>
 </head>
 <body class="tum-lab">
 <header class="mast"><div><small>GBO STUDIO / EXPÉRIENCE IMMERSIVE</small><strong>THE UNREAL MUSEUM</strong></div><a href="./">← Retour au musée</a></header>
