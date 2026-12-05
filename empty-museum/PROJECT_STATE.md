@@ -412,6 +412,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - La corniche blanche d’origine et son profil restent, avec une ombre de contact douce. La plinthe est une extrusion continue de marbre plus sombre, décalée du mur, avec un seul chanfrein. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 et un piétement de marbre. Crédits : `assets/finishes/CREDITS.md`.
 - Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205finitions4`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `2af043c`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
 ## Dialogues d’exposition, marbre et or — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `054ba98`. Série v3, passe n°4 : les dialogues `#exhibit`, `#piece`, `#share` et `#floorStudio` sont du HTML de la page. Un bloc CSS en fin de `entree-premium.css` pose le marbre, le filet or, le titre Cormorant et le bouton or. Les scripts, l’ouverture, la fermeture, le focus, Échap et les formulaires ne changent pas.
@@ -430,3 +431,11 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `9e40e6e`. Série v3, passe n°6, la dernière : sous 640 px le bandeau « VERSION DÉMONSTRATION » et la légende du hero ne forment plus deux barres serrées. Le bandeau est en marbre, étiquette or, phrase en Inter 16 px. La légende est un encart ivoire à filet or, Inter 15 px. Au-dessus de 640 px, la page ne change pas.
 - Textes, menus, liens, prix, marque ™, labels DÉMO et compteur « 114 PLACES LIBRES » restent. Seul le `?v=` de `entree-premium.css` passe à `20261205rythme`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `d175209`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Transitions — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `2af043c`, repris ensuite sur `main` `99be5fd`, `9e40e6e` et `d175209` (`entree-premium.css?v=20261205rythme`). À l’entrée, le bandeau de visite est toujours là tout de suite. La première image part à 22 % de l’exposition réglée. Sur une machine rapide, l’exposition rejoint sa valeur en 0,78 s. Une image lente n’avale pas la rampe : elle n’avance que de 0,12 s. `prefers-reduced-motion: reduce` laisse l’exposition finale dès la première image. Si les images s’arrêtent, l’exposition finale revient, pour que la salle ne reste pas noire.
+- Les rochers, les deux bandeaux de plafond et le miroir du sol, qui arrivent après l’ouverture, montent en 0,5 s sur une machine rapide. Une image lente n’avance cette montée que de 0,08 s, pour qu’ils n’apparaissent pas d’un coup. Le miroir utilise le coefficient de son shader (`uAppear`, 1 au repos). Aucun appel de dessin n’est ajouté. Le téléphone ne construit pas ces pièces.
+- La visite guidée garde le rattrapage de 0,45 s. Son approche est déjà une courbe de 1,6 à 3,15 s ; elle n’est pas doublée.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205transitions`. `origin-room-look.js` prend le même numéro, parce que le shader du miroir change. Les autres `?v=` restent ceux de `main`, dont `entree-premium.css?v=20261205rythme`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
