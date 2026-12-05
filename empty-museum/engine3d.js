@@ -1317,6 +1317,12 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     overlay.hidden=false;document.body.classList.add("walk-is-open");
     resize();orient();
     overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    if(progress){
+      const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
+        window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
+        window.TEM.getFloorSlots().filter(s=>!s.piece).length;
+      progress.textContent=window.TEM.getPieces().length+" CRÉATIONS · "+frees+" PLACES LIBRES";
+    }
     window.__TUM_PREMIUM_READY=true;
     // The first software-GL frame can occupy the main thread for longer than
     // the architecture check waits. The flag is already set; yield once so a
