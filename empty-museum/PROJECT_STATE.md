@@ -310,6 +310,11 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Au bureau, le reflet du sol suit l’angle : faible sous les pieds, plus présent en regardant le long de la salle, un peu flou, et plus doux au loin. Le marbre du sol est un peu plus bas. Les veines ne changent pas. Le téléphone ne construit pas ce miroir.
 - État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt. Dépend de la PR #60.
 
+## Ambiance — 5 décembre 2026 (brouillon, non fusionné, non déployé)
+- Cette passe part du head du sol poli. Elle ne concerne que le bureau.
+- L’exposition ACES du bureau passe de 1,34 à 1,22 pour enfoncer les noirs des cadres. Le marbre des murs est un peu relevé et un peu plus chaud pour rester crème. Une brume légère s’ajoute au fond. Un halo doux est posé dans le puits, et l’or reçoit un reflet un peu plus chaud. Pas de passe de post-traitement.
+- État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt. Dépend de la PR #64.
+
 ## Visite publique — l’overlay avant le moteur — 5 décembre 2026 (fusionné dans main, non redéployé par cette note)
 - Le contrôle du site en ligne a échoué au bureau juste après la fusion de la j37 : `#walkOverlay` n’était pas vu en 12 s, sans erreur console, alors que le téléphone passait. L’historique des runs « site health » n’avait pas cet échec avant ce merge.
 - `engine-loader.js` affiche l’overlay et la coque de navigation, puis laisse le thread respirer, avant d’évaluer `engine3d.js`. Le rendu final, le téléphone et les tests ne changent pas.

@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205floor";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205ambiance";
 
 export const enabled = true;
 
@@ -332,15 +332,17 @@ export function createOriginMaterials({mobile}) {
     color: 0xe2b34a,
     metalness: 1,
     roughness: 0.16,
-    envMapIntensity: mobile ? 1.45 : 2.35
+    envMapIntensity: mobile ? 1.45 : 3.05,
+    emissive: mobile ? 0x000000 : 0xffd7a4,
+    emissiveIntensity: mobile ? 0 : 0.07
   });
   const wall = marbleMaterial(maps, {
     roughness: 0.46,
     metalness: 0,
-    lift: mobile ? 1.06 : 1.12,
+    lift: mobile ? 1.06 : 1.24,
     roughMix: 0.12,
     envMapIntensity: 0.16,
-    mobileWarm: mobile ? 2.45 : 4.15,
+    mobileWarm: mobile ? 2.45 : 5.05,
     desktopLook: 1,
     // One large slab on the desktop walls. Mobile keeps the previous scale.
     veinScale: mobile ? 0.28 : 0.09
@@ -919,6 +921,29 @@ function placeDesktopWell(THREE, scene, length) {
   // Thin cornices at the wall tops. The well between them is most of the ceiling.
   const soffitMat = new THREE.MeshStandardMaterial({color: 0xf3f0ea, roughness: 0.7, metalness: 0});
   const soffits = [];
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, Math.min(34, length * 0.4)), new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.AdditiveBlending,
+    toneMapped: true,
+    side: THREE.DoubleSide,
+    vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: `
+      varying vec2 vUv;
+      void main(){
+        float across = smoothstep(0.0, 0.28, vUv.x) * smoothstep(1.0, 0.72, vUv.x);
+        float along = smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.84, vUv.y);
+        gl_FragColor = vec4(1.0, 0.93, 0.78, across * along * 0.03);
+      }
+    `
+  }));
+  glow.rotation.x = Math.PI / 2;
+  glow.position.set(0, 5.72, Math.min(16, length * 0.1));
+  glow.renderOrder = 1;
+  glow.frustumCulled = false;
+  glow.name = "origin-well-glow";
+  scene.add(glow);
   for (const side of [-1, 1]) {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, Math.max(8, length - 1)), soffitMat);
     slab.position.set(side * 4.22, 6.34, length / 2);
@@ -1074,7 +1099,7 @@ export function installOriginRoomLook({
   scene.background = new THREE.Color(0xe4edf2);
   if (scene.fog) {
     scene.fog.color.set(mobile ? 0xf3f0ea : 0xf6f4f0);
-    scene.fog.density = mobile ? 0.0007 : 0.016;
+    scene.fog.density = mobile ? 0.0007 : 0.023;
   }
   scene.environmentIntensity = mobile ? 0.42 : 0.55;
 
