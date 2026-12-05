@@ -584,3 +584,109 @@ body.um .um-footer nav a{font-size:16px;line-height:1.6}
   body.um .um-kind-n{margin-bottom:24px}
   body.um .um-step-n{margin-bottom:20px}
 }
+
+/* ——— Design n°5 — boutons et apparitions (5 décembre 2026)
+   Bloc autonome, ajouté après la typographie (n°4).
+   Aucun sélecteur ne vise #wall-price-table ni #aisle-price-table :
+   les cartes sous 639 px et la grille au-dessus restent celles du n°3.
+   Les tailles, l’interligne et les écarts du n°4 (--um-*) ne sont pas repris.
+   Le corps des boutons reste celui déjà en place (libellé 13 px, en-tête
+   compact) pour ne pas déborder à 360 px.
+   Primaire : or, texte encre (contraste > 5:1). Secondaire : filet.
+   Cible tactile déjà ≥ 44 px. Transitions 200 ms.
+   Survol, appui, focus clavier (anneau encre, décalé).
+   Apparition des sections sous le hero : fondu + 12 px, seulement si le
+   script pose html.um-reveal et que le mouvement est accepté.
+   Sans JS, ou avec prefers-reduced-motion: reduce, tout reste visible,
+   sans animation et sans décalage de mise en page. ——— */
+body.um .um-btn{
+  transition:background-color 200ms ease,color 200ms ease,border-color 200ms ease,box-shadow 200ms ease
+}
+body.um .um-btn:hover,
+body.um .um-btn:active{transform:none}
+body.um .um-btn:focus-visible,
+body.um .um-demo-strip .filters button:focus-visible,
+body.um .um-gallery .bar button:focus-visible,
+body.um .um-burger:focus-visible{
+  outline:2px solid var(--ink);
+  outline-offset:3px
+}
+body.um .um-btn-dark{
+  background:#c6a35a;
+  color:var(--ink);
+  border-color:#9a7436
+}
+body.um .um-btn-dark:hover{
+  background:#b8924a;
+  color:var(--ink);
+  border-color:#8a6830;
+  box-shadow:inset 0 -2px 0 #6e5224
+}
+body.um .um-btn-dark:active{
+  background:#b08a48;
+  color:var(--ink);
+  border-color:#7a5c28;
+  box-shadow:none
+}
+body.um .um-btn-ghost{
+  background:transparent;
+  color:var(--ink);
+  border-color:var(--ink)
+}
+body.um .um-btn-ghost:hover{
+  background:rgba(198,163,90,.16);
+  color:var(--ink);
+  border-color:#79581c;
+  box-shadow:none
+}
+body.um .um-btn-ghost:active{
+  background:rgba(198,163,90,.32);
+  color:var(--ink);
+  border-color:#6e5224;
+  box-shadow:none
+}
+body.um .um-demo-strip .filters button{
+  transition:background-color 200ms ease,color 200ms ease,border-color 200ms ease,box-shadow 200ms ease
+}
+body.um .um-demo-strip .filters button:hover{
+  background:rgba(198,163,90,.16);
+  border-color:#79581c;
+  color:var(--ink)
+}
+body.um .um-demo-strip .filters button:active{
+  background:rgba(198,163,90,.32);
+  border-color:#6e5224;
+  color:var(--ink)
+}
+body.um .um-demo-strip .filters button.active,
+body.um .um-demo-strip .filters button.active:hover,
+body.um .um-demo-strip .filters button.active:active{
+  background:#c6a35a;
+  color:var(--ink);
+  border-color:#9a7436
+}
+body.um .um-gallery .bar button{
+  min-height:44px;
+  transition:color 200ms ease,background-color 200ms ease,border-color 200ms ease
+}
+body.um .um-gallery .bar button:hover{color:#79581c}
+body.um .um-gallery .bar button:active{color:#6e5224}
+@media (prefers-reduced-motion:no-preference){
+  html.um-reveal body.um main>section:not(.um-hero):not(.is-in){
+    opacity:0;
+    transform:translateY(12px)
+  }
+  html.um-reveal body.um main>section:not(.um-hero).is-in{
+    opacity:1;
+    transform:none;
+    transition:opacity 220ms ease,transform 220ms ease
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  html.um-reveal body.um main>section{
+    opacity:1;
+    transform:none;
+    animation:none;
+    transition:none
+  }
+}

@@ -5,7 +5,7 @@
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="assets/icons/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="assets/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width:700px)" imagesizes="100vw" imagesrcset="assets/direction/hero-640.avif 640w, assets/direction/hero-960.avif 960w, assets/direction/hero-1280.avif 1280w"><link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width:701px)" imagesizes="100vw" imagesrcset="assets/direction/hero-1280.avif 1280w, assets/direction/hero-1920.avif 1920w, assets/direction/hero-2560.avif 2560w, assets/direction/hero-3840.avif 3840w">
-<link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261205typo"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script></head><body class="um um-blanche">
+<link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261205boutons"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script></head><body class="um um-blanche">
 <span id="page-top"></span>
 <a class="um-skip" href="#top">Aller au contenu</a>
 <header class="um-header">
@@ -153,6 +153,32 @@
 
 <section class="um-final" aria-labelledby="final-title"><div class="um-wrap"><p class="um-eyebrow">The Unreal Museum</p><h2 id="final-title">Entrez <em>dans l’irréel.</em></h2><p>Parcourez la galerie, levez les yeux vers le ciel, puis imaginez l’œuvre que vous y accrocherez.</p><div class="um-final-actions"><a class="um-btn um-btn-dark" href="./?visit=immersive">Entrer dans le musée <span aria-hidden="true">→</span></a><button type="button" class="um-btn um-btn-ghost" data-open>Exposer ma création</button></div></div></section>
 </main>
+<script>
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var reduce=false;
+  try{reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){reduce=false;}
+  if(reduce) return;
+  var nodes=document.querySelectorAll('main>section:not(.um-hero)');
+  if(!nodes.length) return;
+  var vh=window.innerHeight||0;
+  nodes.forEach(function(el){
+    var r=el.getBoundingClientRect();
+    if(r.top<vh&&r.bottom>0) el.classList.add('is-in');
+  });
+  document.documentElement.classList.add('um-reveal');
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      io.unobserve(entry.target);
+    });
+  },{rootMargin:'0px 0px -8% 0px',threshold:0.01});
+  nodes.forEach(function(el){
+    if(!el.classList.contains('is-in')) io.observe(el);
+  });
+})();
+</script>
 <footer class="um-footer"><div class="um-wrap um-footer-inner"><a class="um-brand" href="#page-top" aria-label="The Unreal Museum — retour en haut de page"><span class="um-wordmark">The Unreal Museum</span></a><p>Un musée ouvert aux créations de tous · Version de démonstration, aucun paiement.</p><nav aria-label="Liens légaux"><a href="/legal-notice.html">Mentions légales</a><a href="/privacy.html">Confidentialité</a><a href="mailto:contact.gbostudio@gmail.com?subject=The%20Unreal%20Museum">Contact</a></nav></div></footer>
 <section id="walkOverlay" class="walk-overlay" role="dialog" aria-modal="true" aria-label="The Unreal Museum, visite libre" hidden>
   <canvas id="walkCanvas" aria-label="Galerie immersive. Touchez Œuvre suivante pour que la visite se déplace face à une vraie création, puis affiche sa fiche. Glissez pour regarder autour de vous. Bouton Quitter en haut à droite."></canvas>

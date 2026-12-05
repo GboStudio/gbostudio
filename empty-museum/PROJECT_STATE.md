@@ -304,6 +304,12 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - La première flaque ovale se lisait à peine depuis l’entrée. Le cône repris est plus chaud et visible ; son sommet est baissé pour ne pas brûler le mur.
 - 5 décembre 2026 : le cône seul ne se voyait pas, les murs étant déjà trop clairs. La branche reprend `4372e0d` (hero de l’accueil). Au bureau, le marbre loin des cadres descend d’environ 10 %, un peu plus vers le haut du mur, et le cône chaud reste au-dessus de chaque cadre. Le puits, les rochers et le téléphone ne changent pas. Les requêtes de cache du hero et du moteur sont toutes les deux gardées.
 - État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `8d5f417`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Sol poli — 5 décembre 2026 (brouillon, non fusionné, non déployé)
+- Guillaume accepte le hall plus sombre. Le sol du bureau était un miroir trop net. Cette passe part du head d’éclairage qui inclut `e8ba2e5`.
+- Au bureau, le reflet du sol suit l’angle : faible sous les pieds, plus présent en regardant le long de la salle, un peu flou, et plus doux au loin. Le marbre du sol est un peu plus bas. Les veines ne changent pas. Le téléphone ne construit pas ce miroir.
+- État : proposé, non fusionné, non déployé. Les captures ne sont pas dans le dépôt. Dépend de la PR #60.
 
 ## Visite publique — l’overlay avant le moteur — 5 décembre 2026 (fusionné dans main, non redéployé par cette note)
 - Le contrôle du site en ligne a échoué au bureau juste après la fusion de la j37 : `#walkOverlay` n’était pas vu en 12 s, sans erreur console, alors que le téléphone passait. L’historique des runs « site health » n’avait pas cet échec avant ce merge.
@@ -333,6 +339,14 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `3d5a9e6` (cartes de tarifs déjà fusionnées). Cette passe, la n°4, ne change que la typographie et le rythme vertical de l’accueil.
 - Corps de lecture à 16 px au minimum, interligne autour de 1,6, mesure plafonnée entre 60 et 72 caractères quand la colonne le permet. Chapeau mobile à 22 px. Titres sur une échelle fluide. Écarts réguliers entre surtitre, titre, texte et boutons. Espacement de section `clamp(72px, 8vw, 128px)`.
 - Le CSS est un bloc à part, après les matières et les cartes de tarifs, dans `entree-premium.css`. Les cartes sous 640 px restent des cartes. Seul le `?v=` de cette feuille passe à `20261205typo`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `7204102`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Boutons et apparitions — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `7204102` (typographie déjà fusionnée), puis rebasée sur `main` `8d5f417` (éclairage des œuvres). Les deux changements restent. Cette passe, la n°5, ne change que les boutons de l’accueil et une apparition douce des sections.
+- Primaire or (`#c6a35a`, texte encre), secondaire en filet. Survol, appui, anneau de focus clavier. Transitions 200 ms. Cible tactile déjà au moins 44 px. Le corps des boutons et les écarts du n°4 restent. Les cartes de tarifs sous 640 px ne sont pas reprises.
+- Les sections sous le hero fondent et montent de 12 px au défilement, seulement si JavaScript pose `html.um-reveal` et que le mouvement est accepté. Sans script, ou avec `prefers-reduced-motion: reduce`, le contenu reste visible, sans animation. Le hero n’est pas masqué. Pas de décalage de mise en page.
+- Le CSS est un bloc à part, après la typographie, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205boutons`. `engine-loader.js?v=20261205shade` reste celui de `main`. Un court script inline dans `index.html`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 
 ## Galerie physique robuste — 5 décembre 2026 (brouillon, non fusionné, non déployé)
