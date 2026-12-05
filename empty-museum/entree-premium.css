@@ -752,3 +752,79 @@ body.um .um-gallery .bar button:active{color:#6e5224}
     padding:0 10px
   }
 }
+
+/* ——— Design v3 n°3 — cadres des quatre types d’œuvres (5 décembre 2026)
+   Bloc ajouté après l’en-tête mobile (n°2).
+   Chaque article de .um-kinds reçoit un cadre au-dessus de son texte.
+   Filet or, marie-louise ivoire, motif en dégradés CSS.
+   Création maison : aucune image, aucune ressource tierce.
+   Chiffres, lieux, titres et phrases ne changent pas. */
+body.um .um-kinds .um-kind::before{
+  content:"";
+  display:block;
+  width:100%;
+  aspect-ratio:4/3;
+  margin:0 0 22px;
+  box-sizing:border-box;
+  border:1px solid #9a7436;
+  padding:11px;
+  background-repeat:no-repeat;
+  background-clip:content-box,border-box;
+  background-image:
+    linear-gradient(#efe6d4,#efe6d4),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  box-shadow:0 10px 22px rgba(28,27,24,.07)
+}
+body.um .um-kinds .um-kind:nth-child(1)::before{
+  background-image:
+    linear-gradient(165deg,#c9a56a 0%,#f0ddb4 48%,#8d6840 100%),
+    linear-gradient(#f7f4ee,#f7f4ee)
+}
+body.um .um-kinds .um-kind:nth-child(2)::before{
+  background-image:
+    linear-gradient(#1c1b18,#1c1b18),
+    linear-gradient(#1c1b18,#1c1b18),
+    linear-gradient(#1c1b18,#1c1b18),
+    linear-gradient(#f4efe4,#f4efe4),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  background-size:58% 2px,72% 2px,46% 2px,auto,auto;
+  background-position:center 30%,center 46%,center 62%,center,center;
+  background-repeat:no-repeat;
+  background-origin:content-box,content-box,content-box,content-box,border-box;
+  background-clip:content-box,content-box,content-box,content-box,border-box
+}
+body.um .um-kinds .um-kind:nth-child(3)::before{
+  background-image:
+    radial-gradient(circle at 50% 38%, #c6a35a 0 22px, transparent 23px),
+    linear-gradient(#e4d3b0,#e4d3b0),
+    linear-gradient(#b8956a,#b8956a),
+    linear-gradient(#f4efe4,#f4efe4),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  background-size:auto,22% 22%,48% 10%,auto,auto;
+  background-position:center,50% 62%,50% 82%,center,center;
+  background-repeat:no-repeat;
+  background-origin:content-box,content-box,content-box,content-box,border-box;
+  background-clip:content-box,content-box,content-box,content-box,border-box
+}
+body.um .um-kinds .um-kind:nth-child(4)::before{
+  background-image:
+    linear-gradient(90deg,transparent,#f6e7b0 16%,#fff8dc 50%,#f6e7b0 84%,transparent),
+    radial-gradient(ellipse at 50% 50%, rgba(246,231,176,.5), transparent 62%),
+    linear-gradient(#2c2a26,#2c2a26),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  background-size:78% 10px,auto,auto,auto;
+  background-position:center,center,center,center;
+  background-repeat:no-repeat;
+  background-origin:content-box,content-box,content-box,border-box;
+  background-clip:content-box,content-box,content-box,border-box
+}
+@media (min-width:1181px){
+  body.um .um-kinds .um-kind:first-child::before{width:calc(100% - 32px)}
+}
+@media (max-width:640px){
+  body.um .um-kinds .um-kind::before{
+    width:min(100%,420px);
+    margin-left:auto;
+    margin-right:auto
+  }
+}
