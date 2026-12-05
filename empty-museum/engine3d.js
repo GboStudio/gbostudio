@@ -5,7 +5,7 @@ import {makeWhiteLuxuryMaterials} from "./luxury-v8.js?v=20261109realism11";
 import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261109realism11";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
-import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261109realism11";
+import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261205finitions2";
 import {addBakedEntranceV4} from "./baked-architecture-v4.js?v=20261106a";
 import {createMuseumV5Navigation} from "./museum-v5.js?v=20261205overlay";
 import {museumCameraMotion} from "./movement3d.js?v=20261105motion1";
@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205finitions";
+} from "./origin-room-look.js?v=20261205finitions2";
 import {
   slideVisitor,
   separateVisitor,
@@ -155,11 +155,14 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // stationary indirect-occlusion atlas; never modify exhibition inventory.
   try{
     physicalGallery=addPhysicalGalleryV3({
-      architecture,half:HALF,height:HEIGHT,length:LENGTH,mobile,floorMaterial:floorMat
+      architecture,half:HALF,height:HEIGHT,length:LENGTH,mobile,floorMaterial:floorMat,renderer
     });
     overlay.dataset.museumArchitecture="physical-v3";
     console.info("[TEM] Gallery architecture",physicalGallery.stats);
-  }catch(error){console.warn("[TEM] Physical gallery enhancement disabled",error);}
+  }catch(error){
+    overlay.dataset.museumArchitecture="disabled";
+    console.error("[TEM] Physical gallery enhancement disabled",error);
+  }
 
   // WHITE CEILING: layered plaster vault, completely free from exhibits at launch.
   // All ceiling pieces are concealed until the wall gallery reaches capacity.
@@ -1320,8 +1323,18 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     clearTourSession();
     overlay.hidden=false;document.body.classList.add("walk-is-open");
     resize();orient();
-    frame=requestAnimationFrame(tick);
+    overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    if(progress){
+      const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
+        window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
+        window.TEM.getFloorSlots().filter(s=>!s.piece).length;
+      progress.textContent=window.TEM.getPieces().length+" CRÉATIONS · "+frees+" PLACES LIBRES";
+    }
     window.__TUM_PREMIUM_READY=true;
+    // The first software-GL frame can occupy the main thread for longer than
+    // the architecture check waits. The flag is already set; yield once so a
+    // check can read it before that frame starts.
+    setTimeout(()=>{ if(active) frame=requestAnimationFrame(tick); }, 250);
     overlay.querySelector(".walk-close")?.focus({preventScroll:true});
   }
   function close(){

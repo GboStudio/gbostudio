@@ -349,9 +349,15 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Le CSS est un bloc à part, après la typographie, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205boutons`. `engine-loader.js?v=20261205shade` reste celui de `main`. Un court script inline dans `index.html`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 
-## Finitions — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `ed488bd` (sol poli déjà fusionné). Cette passe, l’amélioration 4, ne change que les finitions du bureau.
-- Plinthes en pierre plus sombre, profil en ressauts. Corniches moulurées en haut des murs, faces du dessous assombries pour l’ombre de contact, sans joint peint et sans nouveau porteur d’ombre. Bancs d’environ 1,60 × 0,50 × 0,45 m, corps de pierre et assise en bois, aux emplacements déjà prévus plus deux bancs face aux œuvres du hall. Géométrie originale, créditée dans `assets/finishes/CREDITS.md`.
-- Mailles instanciées, avec le même repli que la galerie robuste : si l’instancing manque ou si un essai hors écran est rejeté, une seule maille fusionnée. Les collisions des bancs existants ne changent pas. Les deux bancs du hall n’existent qu’au bureau, collision comprise. La visite guidée reste dans l’axe.
-- Le téléphone ne construit pas ces pièces et garde le kit. La chaîne de cache du moteur passe à `20261205finitions`. `entree-premium.css?v=20261205boutons` reste celui de `main`.
+## Galerie physique robuste — 5 décembre 2026 (brouillon, non fusionné, non déployé)
+- Le contrôle d’architecture au bureau a expiré en attendant `museumArchitecture=physical-v3`. Ce drapeau n’est écrit qu’après `addPhysicalGalleryV3`. Si la fonction lève, l’ancien `catch` ne l’écrivait pas, alors que la visite démarre quand même.
+- Au bureau, si le GPU refuse le dessin instancié, les dalles et l’ombre des baies deviennent un seul maillage fusionné. Quand l’instancing fonctionne, les mailles restent les mêmes. Le téléphone ne passe pas par ce contrôle.
+- Le premier rendu logiciel bloque le fil assez longtemps pour que le contrôle ne lise pas le drapeau, déjà écrit. La visite laisse donc un court tour de boucle avant cette image.
+- État : proposé, non fusionné, non déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `426cc27`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Finitions — 5 décembre 2026 (PR brouillon #69, non fusionnée, non déployée)
+- Partant de `main` `ed488bd`, puis repris sur `main` `426cc27` (galerie robuste déjà fusionnée). Second essai, bureau seulement.
+- La corniche blanche d’origine et son profil restent. Une ombre de contact douce est ajoutée dessous, en dégradé, sans joint. La plinthe est une extrusion continue de marbre plus sombre, avec un léger chanfrein, et une petite ombre au sol. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 (Poly Haven, WebP 1K) chanfreinée et un piétement dans le marbre de la salle. Crédits : `assets/finishes/CREDITS.md`.
+- Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205finitions2` sur les fichiers modifiés. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
