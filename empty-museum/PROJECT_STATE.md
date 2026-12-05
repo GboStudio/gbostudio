@@ -493,9 +493,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - `entree-premium.css?v=20261205v5`. `app.js?v=20261205cadres`. `engine-loader.js?v=20261205fondu` reste celui de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : fusionné dans `main` (`8d7a0e3`, #84). Le déploiement public sert cette révision.
 
-## Série v6 — parcours, matières, piliers (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
+## Série v6 — parcours, matières, piliers (5 décembre 2026, fusionnée dans #85, `b06741f`)
 - Partant de `main` `8d7a0e3`. Une seule PR. Dans `#parcours`, les chiffres 01 à 04 passent en Cormorant or, les quatre colonnes ont le même retrait, et chaque geste a un cadre ivoire à filet or. Les mots, les deux boutons d’essai et le bloc « En toute transparence » ne changent pas.
 - Sous 640 px, les images des trois matières ont un rapport fixe (`11 / 12`) en `object-fit: cover`. L’or seul est un peu plus large (`5 / 6`), calé en bas, pour que le grand cadre montre ses quatre bords. Le cadrage garde les veines du marbre et plusieurs roches dans le ciel. Le 1440 de ces images ne change pas.
 - `text-wrap: balance` sur `.um-pillars span`, pour que « S04 » ne reste pas seul sur sa ligne. Mots et chiffres inchangés.
 - Seul `entree-premium.css?v=20261205v6` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
+- État : fusionné dans `main` (`b06741f`, #85). Le déploiement public sert cette révision.
+
+## Série v7 — dialogues, surtitres, bandeau, configurateur (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `b06741f`. Une seule PR. `#floorStudio` ne dépasse plus l’écran : les cinq types sont une grille à filet or, la croix est en haut à droite. Les règles restent sous `dialog#floorStudio` et tiennent aussi quand `walk.css` est chargé. `#exhibit` est borné à 720 px. Les surtitres I, III et IV redeviennent le sourcil or de 12 px. Le bandeau final reprend l’ivoire, avec la lumière qui vient du haut. Dans le configurateur, le plateau et les cases sont ivoire à filet or.
+- Les mots, les clics, les champs, les prix et la ligne « Dimensions estimées » ne changent pas. `walk.css` et son chargement ne sont pas touchés.
+- Seul `entree-premium.css?v=20261205v7` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
