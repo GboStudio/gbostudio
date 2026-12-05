@@ -422,5 +422,6 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 
 ## Piste du mur d’exemples, marbre — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `99be5fd`. Série v3, passe n°5 : une fois le mur d’exemples ouvert, la piste beige (dégradé, quadrillage, bords « Mur d’origine » et « Le mur continue ») reprend le marbre et un filet or. CSS seulement, en fin de `entree-premium.css`. Le veinage est celui déjà défini dans cette feuille.
-- Ouverture, défilement, glisser, filtres, focus et textes restent. Seul le `?v=` de cette feuille passe à `20261205piste`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent.
+- Ouverture, défilement, glisser, filtres, focus et textes restent. Seul le `?v=` de cette feuille passe à `20261205nocturne`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test. Prix, compteur « 114 PLACES LIBRES », marque ™ et labels DÉMO restent.
+- Commit à part : la carte « Nocturne » (seule carte texte parmi les six exemples affichés) gardait le poème en Georgia, centré sur le titre, l’auteur et le numéro. Le poème passe en Cormorant, dans le flux, au-dessus du cartouche. Les textes ne changent pas.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

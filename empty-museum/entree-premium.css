@@ -1051,3 +1051,74 @@ body.um .um-gallery .bar i{
   background:#c6a35a;
   box-shadow:0 0 0 4px rgba(198,163,90,.28)
 }
+
+/* ——— Carte texte du mur d’exemples (5 décembre 2026)
+   Le poème (.wordsArt) était en Georgia 19 px, centré sur toute
+   la carte, et passait sur le titre, l’auteur et le numéro (.lab).
+   Il reste dans le flux, au-dessus du cartouche. Textes inchangés. */
+body.um .um-gallery .tile.words{
+  display:flex;
+  flex-direction:column
+}
+body.um .um-gallery .tile.words .wordsArt{
+  flex:1 1 auto;
+  min-height:0;
+  height:auto;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:stretch;
+  margin:0;
+  padding:8px 8px 2px;
+  overflow:hidden;
+  text-align:center;
+  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  font-weight:400;
+  font-size:15px;
+  line-height:1.15;
+  color:#1c1b18
+}
+body.um .um-gallery .tile.words .lab{
+  position:relative;
+  top:auto;
+  right:auto;
+  bottom:auto;
+  left:auto;
+  flex:0 0 auto;
+  z-index:1;
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"title title" "author num";
+  align-items:baseline;
+  column-gap:6px;
+  row-gap:1px;
+  width:100%;
+  margin:0;
+  padding:4px 8px 8px;
+  color:#1c1b18;
+  background:#fbfaf7
+}
+body.um .um-gallery .tile.words .lab>div{
+  display:contents
+}
+body.um .um-gallery .tile.words .lab b{
+  grid-area:title;
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip
+}
+body.um .um-gallery .tile.words .lab>div span{
+  grid-area:author
+}
+body.um .um-gallery .tile.words .lab>span{
+  grid-area:num;
+  justify-self:end
+}
+body.um .um-gallery .tile.words .lab b,
+body.um .um-gallery .tile.words .lab span{
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:600;
+  color:#1c1b18
+}
