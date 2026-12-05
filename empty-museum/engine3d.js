@@ -5,7 +5,7 @@ import {makeWhiteLuxuryMaterials} from "./luxury-v8.js?v=20261109realism11";
 import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261109realism11";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
-import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261205finitions2";
+import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261205finitions3";
 import {addBakedEntranceV4} from "./baked-architecture-v4.js?v=20261106a";
 import {createMuseumV5Navigation} from "./museum-v5.js?v=20261205overlay";
 import {museumCameraMotion} from "./movement3d.js?v=20261105motion1";
@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205finitions2";
+} from "./origin-room-look.js?v=20261205finitions3";
 import {
   slideVisitor,
   separateVisitor,

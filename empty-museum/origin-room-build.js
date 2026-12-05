@@ -10,7 +10,7 @@ import {mergeGeometries, mergeVertices} from "three/addons/utils/BufferGeometryU
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
-import {instancingSupported, instancedDrawAccepted, mergedFrom} from "./physical-gallery-v3.js?v=20261205finitions2";
+import {instancingSupported, instancedDrawAccepted, mergedFrom} from "./physical-gallery-v3.js?v=20261205finitions3";
 import {
   FRAME,
   PILASTER,
@@ -233,18 +233,28 @@ function againstWall(dummy, side, face, y, z, scaleZ = 1) {
 
 // Desktop finishes. The phone keeps the kit. The cornice stays the original
 // white moulding; only a soft contact shadow is added under it.
+// One toe, one chamfer, one face, one top chamfer. The back stops short of
+// the wall so it is not coplanar with it.
 const PLINTH_POINTS = [
-  [0, 0], [0.14, 0], [0.14, 0.022], [0.1, 0.05], [0.1, 0.096],
-  [0.068, 0.12], [0.068, 0.152], [0.02, 0.172], [0, 0.172]
+  [0.02, 0], [0.10, 0], [0.10, 0.03], [0.058, 0.078], [0.058, 0.15], [0.02, 0.15]
 ];
+const PLINTH_GAP = 0.016;
 const WOOD_URL = "./assets/finishes/smoked-walnut-";
 
-function extrudeProfile(THREE, points, depth) {
+function extrudeProfile(THREE, points, depth, bevel) {
   const shape = new THREE.Shape();
   shape.moveTo(points[0][0], points[0][1]);
   for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
   shape.closePath();
-  const geom = new THREE.ExtrudeGeometry(shape, {depth, bevelEnabled: false, steps: 1, curveSegments: 1});
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: Boolean(bevel),
+    bevelThickness: bevel ? 0.006 : 0,
+    bevelSize: bevel ? 0.016 : 0,
+    bevelSegments: bevel ? 3 : 0,
+    steps: 1,
+    curveSegments: 1
+  });
   geom.translate(0, 0, -depth / 2);
   return geom;
 }
@@ -386,7 +396,7 @@ function writeWallUVs(geometry) {
   uv.needsUpdate = true;
 }
 
-function dressMarble(THREE, material) {
+function dressMarble(THREE, materials) {
   const load = (file, colorSpace) => new Promise(resolve => {
     new THREE.TextureLoader().load("./assets/marble/marble005-" + file + "-1k.jpg", tex => {
       tex.colorSpace = colorSpace;
@@ -402,11 +412,13 @@ function dressMarble(THREE, material) {
     load("rough", THREE.LinearSRGBColorSpace)
   ]).then(([color, normal, rough]) => {
     if (!color || !normal || !rough) return;
-    material.map = color;
-    material.normalMap = normal;
-    material.roughnessMap = rough;
-    material.color.set(0x8d877f);
-    material.needsUpdate = true;
+    for (const material of materials) {
+      material.map = color;
+      material.normalMap = material.userData.noNormal ? null : normal;
+      material.roughnessMap = rough;
+      material.color.set(0x8d877f);
+      material.needsUpdate = true;
+    }
   });
 }
 
@@ -448,7 +460,12 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
     metalness: 0,
     envMapIntensity: 0.16
   });
-  dressMarble(THREE, marble);
+  const plinthMarble = marble.clone();
+  plinthMarble.polygonOffset = true;
+  plinthMarble.polygonOffsetFactor = -2;
+  plinthMarble.polygonOffsetUnits = -2;
+  plinthMarble.userData.noNormal = true;
+  dressMarble(THREE, [marble, plinthMarble]);
   const wood = new THREE.MeshStandardMaterial({
     color: 0x5c4b3e,
     roughness: 0.62,
@@ -458,9 +475,10 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
   dressWood(THREE, wood);
   const plinthParts = [];
   for (const side of [-1, 1]) {
-    const piece = extrudeProfile(THREE, PLINTH_POINTS, length);
+    const piece = extrudeProfile(THREE, PLINTH_POINTS, length, false);
     const dummy = new THREE.Object3D();
-    againstWall(dummy, side, wallInnerFaceX(side, half), 0.145, length / 2, 1);
+    const face = wallInnerFaceX(side, half);
+    againstWall(dummy, side, face - side * PLINTH_GAP, 0.145, length / 2, 1);
     dummy.updateMatrix();
     piece.applyMatrix4(dummy.matrix);
     writeWallUVs(piece);
@@ -470,7 +488,7 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
   plinthParts.forEach(part => part.dispose());
   plinthGeom = mergeVertices(plinthGeom);
   plinthGeom.computeTangents();
-  const plinth = new THREE.Mesh(plinthGeom, marble);
+  const plinth = new THREE.Mesh(plinthGeom, plinthMarble);
   plinth.name = "origin-finish-plinth";
   plinth.frustumCulled = false;
   plinth.castShadow = false;
@@ -500,7 +518,7 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
   const corniceShadows = [];
   for (const side of [-1, 1]) {
     const face = wallInnerFaceX(side, half);
-    const toe = face - side * 0.155;
+    const toe = face - side * (PLINTH_GAP + 0.108);
     const outer = face - side * 0.34;
     floorShadows.push(quadGeometry(THREE, [
       [toe, 0.152, 0],

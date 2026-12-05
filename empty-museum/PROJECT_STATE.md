@@ -348,6 +348,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Les sections sous le hero fondent et montent de 12 px au défilement, seulement si JavaScript pose `html.um-reveal` et que le mouvement est accepté. Sans script, ou avec `prefers-reduced-motion: reduce`, le contenu reste visible, sans animation. Le hero n’est pas masqué. Pas de décalage de mise en page.
 - Le CSS est un bloc à part, après la typographie, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205boutons`. `engine-loader.js?v=20261205shade` reste celui de `main`. Un court script inline dans `index.html`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `4b23f55`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante. `main` est ensuite à `ed488bd` (sol poli), puis `426cc27` (galerie physique).
 
 ## Galerie physique robuste — 5 décembre 2026 (brouillon, non fusionné, non déployé)
 - Le contrôle d’architecture au bureau a expiré en attendant `museumArchitecture=physical-v3`. Ce drapeau n’est écrit qu’après `addPhysicalGalleryV3`. Si la fonction lève, l’ancien `catch` ne l’écrivait pas, alors que la visite démarre quand même.
@@ -356,8 +357,43 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé, non fusionné, non déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `426cc27`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Pages secondaires dans la direction de l’accueil — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Écrite sur `main` `ed488bd`, puis rebasée sur `main` `426cc27`. Série v3, passe n°1 seulement : `commerce-configurator.html` et `3d.html` reprennent le marbre, l’or `#c6a35a`, l’encre et les polices de l’accueil (Cormorant Garamond et Inter, déjà auto-hébergées, SIL OFL).
+- Le CSS est un second bloc commenté, après la feuille d’origine, qui n’est pas réécrite. Veinage : le même SVG généré que `entree-premium.css`. Le relais `3d.html` n’ajoute pas d’image, seulement un dégradé CSS. Aucune image tierce.
+- Textes, prix, champs, onglets, grilles et le lien `?visit=immersive` restent. Le script de redirection de `3d.html` reste. `commerce-model.mjs` n’est pas modifié. Compteur « 114 PLACES LIBRES », marque ™, labels DÉMO et moteur 3D : inchangés. Les requêtes `engine-loader.js?v=20261205robust` et `engine3d.js?v=20261205robust` restent celles de `main` `426cc27`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
+### Inventaire — avant `ed488bd` / après cette passe
+
+| Fonction | Avant | Après |
+| --- | --- | --- |
+| Accueil `index.html` (navigation, hero, matières, exposer, parcours, offre, tableaux, plafond C01–C03 sans prix, démonstration, final, pied, dialogues, visite, ™, DÉMO) | présent | présent ; cette passe ne le modifie pas. `engine-loader.js?v=20261205robust` reste celui de `main` |
+| Compteur moteur « 6 CRÉATIONS · 114 PLACES LIBRES » | dans `engine3d.js` / `walk.js` | inchangé, fichiers non modifiés |
+| `3d.html` : titre, phrase, lien `./?visit=immersive`, `location.replace`, canonical | présents | présents |
+| Laboratoire : bandeau DÉMONSTRATION LOCALE | présent | présent, même texte |
+| Onglets murs / installations 3D / catalogue | présents | présents |
+| Découpages 1, 2, 4, 8, 16, grille de cadres, module, mensuel / annuel | présents | présents |
+| Prix cadres 4,50 / 9,50 / 19,50 / 34,50 / 59,50 € par mois, annuels du simulateur | présents | présents, mêmes montants |
+| Réglages de galerie, enregistrement des tarifs muraux | présents | présents |
+| Stations S01–S04, portées 15–75 m, durées 1 jour / 1 semaine / 1 mois, carte, grille premium | présents | présents |
+| Export JSON, import JSON, réinitialiser, effacer la démo, réservations locales | présents | présents |
+| Modules 1 à 4 non commercialisés | présent | présent |
+| Offre mur entier | absente | absente |
+| Mention de longueur du lieu hors textes déjà dans le laboratoire et hors distances 15–75 m | absente de l’accueil | aucune mention ajoutée |
+| Manquants | 0 | 0 |
+| Cassés | 0 | 0 |
+
+### Améliorations proposées, non commencées
+2. En-tête mobile de l’accueil : le mot-marque est à 10 px et le bouton « Entrer » à 9 px sous 400 px. Remonter la lecture à 12 px au moins, sans retirer le bouton ni le menu.
+3. Les quatre types d’œuvres (section I) sont du texte seul, sous des vignettes déjà illustrées. Leur donner un cadre en CSS, textes inchangés.
+4. Les dialogues d’exposition (cadre, sol, fiche, partage) restent sur le papier et l’Arial. Les rapprocher du marbre et de l’or, sans toucher au moteur.
+5. Le mur d’exemples, une fois ouvert, garde la piste beige de l’ancienne galerie. L’habiller dans le même marbre.
+6. Sur mobile, le bandeau DÉMO et la légende du hero forment deux barres sur l’image. Aérer, phrases inchangées.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `9080184`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
 ## Finitions — 5 décembre 2026 (PR brouillon #69, non fusionnée, non déployée)
-- Partant de `main` `ed488bd`, puis repris sur `main` `426cc27` (galerie robuste déjà fusionnée). Second essai, bureau seulement.
-- La corniche blanche d’origine et son profil restent. Une ombre de contact douce est ajoutée dessous, en dégradé, sans joint. La plinthe est une extrusion continue de marbre plus sombre, avec un léger chanfrein, et une petite ombre au sol. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 (Poly Haven, WebP 1K) chanfreinée et un piétement dans le marbre de la salle. Crédits : `assets/finishes/CREDITS.md`.
-- Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205finitions2` sur les fichiers modifiés. Les autres `?v=` restent ceux de `main`.
+- Partant de `main` `ed488bd`, repris sur `main` `426cc27`, puis sur `main` `9080184`. Bureau seulement. Les bancs du second essai restent.
+- La corniche blanche d’origine et son profil restent, avec une ombre de contact douce. La plinthe est une extrusion continue de marbre plus sombre. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 et un piétement de marbre. Crédits : `assets/finishes/CREDITS.md`.
+- Le liseré pointillé venait de la face arrière de la plinthe, posée sur le même plan que le mur. Les rayures venaient des quatre ressauts de 2 à 5 cm, chacun une face plate. La plinthe est maintenant décalée du mur, avec un seul chanfrein et un chanfrein haut, et son matériau a un `polygonOffset`. Les bancs ne changent pas.
+- Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne du moteur passe à `20261205finitions3`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
