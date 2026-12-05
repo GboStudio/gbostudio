@@ -690,3 +690,141 @@ body.um .um-gallery .bar button:active{color:#6e5224}
     transition:none
   }
 }
+
+/* ——— Design v3 n°2 — en-tête mobile lisible (5 décembre 2026)
+   Bloc ajouté après les boutons (n°5). Sous 400 px le mot-marque
+   tombait à 10 px et « Entrer dans le musée » à 9 px.
+   Deux lignes : la marque et le bouton restent, le menu aussi.
+   Marque 15 px (14 px sous 400 px), bouton 12 px. Contraste inchangé
+   (or #c6a35a, texte encre). Au-dessus de 640 px, l’en-tête ne change pas.
+   Aucun texte retiré. */
+@media (max-width:640px){
+  body.um{--header:96px}
+  body.um header.um-header{
+    height:var(--header);
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:minmax(0,auto) minmax(44px,auto);
+    align-content:center;
+    row-gap:8px;
+    padding-top:8px;
+    padding-bottom:8px
+  }
+  body.um header.um-header .um-brand{
+    grid-column:1 / -1;
+    grid-row:1;
+    justify-self:start;
+    min-width:0;
+    max-width:100%
+  }
+  body.um header.um-header .um-wordmark{
+    font-size:15px;
+    letter-spacing:.08em;
+    line-height:1.2
+  }
+  body.um header.um-header .um-header-end{
+    grid-column:1 / -1;
+    grid-row:2;
+    width:100%;
+    min-width:0;
+    justify-self:stretch;
+    gap:8px
+  }
+  body.um header.um-header .um-header-visit{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:44px;
+    justify-content:center;
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:.06em;
+    padding:0 12px;
+    gap:8px
+  }
+}
+@media (max-width:400px){
+  body.um header.um-header .um-wordmark{
+    font-size:14px;
+    letter-spacing:.05em
+  }
+  body.um header.um-header .um-header-visit{
+    font-size:12px;
+    letter-spacing:.04em;
+    padding:0 10px
+  }
+}
+
+/* ——— Design v3 n°3 — cadres des quatre types d’œuvres (5 décembre 2026)
+   Bloc ajouté après l’en-tête mobile (n°2).
+   Chaque article de .um-kinds reçoit un cadre au-dessus de son texte.
+   Filet or, marie-louise ivoire, motif en dégradés CSS.
+   Création maison : aucune image, aucune ressource tierce.
+   Chiffres, lieux, titres et phrases ne changent pas. */
+body.um .um-kinds .um-kind::before{
+  content:"";
+  display:block;
+  width:100%;
+  aspect-ratio:4/3;
+  margin:0 0 22px;
+  box-sizing:border-box;
+  border:1px solid #9a7436;
+  padding:11px;
+  background-repeat:no-repeat;
+  background-clip:content-box,border-box;
+  background-image:
+    linear-gradient(#efe6d4,#efe6d4),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  box-shadow:0 10px 22px rgba(28,27,24,.07)
+}
+body.um .um-kinds .um-kind:nth-child(1)::before{
+  background-image:
+    linear-gradient(165deg,#c9a56a 0%,#f0ddb4 48%,#8d6840 100%),
+    linear-gradient(#f7f4ee,#f7f4ee)
+}
+body.um .um-kinds .um-kind:nth-child(2)::before{
+  background-image:
+    linear-gradient(#1c1b18,#1c1b18),
+    linear-gradient(#1c1b18,#1c1b18),
+    linear-gradient(#1c1b18,#1c1b18),
+    linear-gradient(#f4efe4,#f4efe4),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  background-size:58% 2px,72% 2px,46% 2px,auto,auto;
+  background-position:center 30%,center 46%,center 62%,center,center;
+  background-repeat:no-repeat;
+  background-origin:content-box,content-box,content-box,content-box,border-box;
+  background-clip:content-box,content-box,content-box,content-box,border-box
+}
+body.um .um-kinds .um-kind:nth-child(3)::before{
+  background-image:
+    radial-gradient(circle at 50% 38%, #c6a35a 0 22px, transparent 23px),
+    linear-gradient(#e4d3b0,#e4d3b0),
+    linear-gradient(#b8956a,#b8956a),
+    linear-gradient(#f4efe4,#f4efe4),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  background-size:auto,22% 22%,48% 10%,auto,auto;
+  background-position:center,50% 62%,50% 82%,center,center;
+  background-repeat:no-repeat;
+  background-origin:content-box,content-box,content-box,content-box,border-box;
+  background-clip:content-box,content-box,content-box,content-box,border-box
+}
+body.um .um-kinds .um-kind:nth-child(4)::before{
+  background-image:
+    linear-gradient(90deg,transparent,#f6e7b0 16%,#fff8dc 50%,#f6e7b0 84%,transparent),
+    radial-gradient(ellipse at 50% 50%, rgba(246,231,176,.5), transparent 62%),
+    linear-gradient(#2c2a26,#2c2a26),
+    linear-gradient(#f7f4ee,#f7f4ee);
+  background-size:78% 10px,auto,auto,auto;
+  background-position:center,center,center,center;
+  background-repeat:no-repeat;
+  background-origin:content-box,content-box,content-box,border-box;
+  background-clip:content-box,content-box,content-box,border-box
+}
+@media (min-width:1181px){
+  body.um .um-kinds .um-kind:first-child::before{width:calc(100% - 32px)}
+}
+@media (max-width:640px){
+  body.um .um-kinds .um-kind::before{
+    width:min(100%,420px);
+    margin-left:auto;
+    margin-right:auto
+  }
+}
