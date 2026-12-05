@@ -378,3 +378,17 @@ body.um #random,body.um #reset{min-height:44px;padding:0 14px}
   body.um .um-footer nav{gap:20px}
 }
 @media (prefers-reduced-motion:reduce){body.um *,body.um *::after,body.um *::before{transition:none!important;animation:none!important}}
+
+/* ——— Design n°2 — les trois matières en images (5 décembre 2026)
+   Bloc autonome, ajouté en fin de feuille pour rester à l’écart du hero.
+   Vignettes 4:5 recadrées du master 4K : coins doux, fin filet or, ombre légère.
+   Les titres et les textes des trois li ne changent pas. ——— */
+body.um .um-materials{align-items:start}
+body.um .um-materials li{min-width:0;gap:16px;padding:22px 18px 8px}
+body.um figure.um-matiere{margin:0;width:100%;max-width:100%;min-width:0;box-sizing:border-box;border-radius:14px;overflow:hidden;border:1px solid var(--gold);box-shadow:0 10px 28px rgba(28,27,24,.08);background:#f3f1ea;line-height:0}
+body.um figure.um-matiere picture{display:block;width:100%;min-width:0}
+body.um figure.um-matiere img{display:block;width:100%;max-width:100%;height:auto}
+@media (max-width:640px){
+  body.um .um-materials li{padding:28px 0 8px;gap:14px}
+  body.um figure.um-matiere{width:min(100%,440px);margin-inline:auto}
+}

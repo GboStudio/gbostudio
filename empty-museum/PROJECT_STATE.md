@@ -307,3 +307,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Guillaume a demandé d’améliorer le design de l’accueil et d’enchaîner les mises à jour. Cette passe ne change que le cadrage du hero.
 - L’image montre le ciel, les blocs de marbre et le sol miroir : `clamp(440px, 64svh, 620px)` au bureau et à la tablette, `min(46svh, 400px)` sur mobile. La légende est conservée, en texte clair sur un fond sombre. Le bandeau DÉMO, la marque ™ et les textes ne changent pas. Aucun prix, aucun fichier du moteur 3D, aucun test.
 - État : **Hero plein cadre, PR brouillon, rien de fusionné/déployé tant que non validé.**
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `4372e0d`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Les trois matières en images — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Guillaume a demandé d’enchaîner les mises à jour de design. Cette passe, la n°2, part de `main` `4372e0d` (hero plein cadre déjà fusionné). Elle ne change que le manifeste des trois matières.
+- Chaque `li` de `ul.um-materials` garde son titre et son texte, et reçoit une vignette 4:5 recadrée du master 4K validé : un pan de mur de marbre veiné, le ciel avec les blocs flottants, un cadre doré de près. Fichiers AVIF et WebP en 480 et 960, chacun au plus 40 Ko, plus un JPEG de repli, dans `assets/direction/matiere-marbre|ciel|or.*`. Le JPEG 4K brut n’est pas dans le dépôt.
+- Balises `picture`, `loading="lazy"`, `decoding="async"`, largeur et hauteur explicites. Coins doux, fin filet or, ombre légère. Sur mobile, les trois entrées s’empilent. Le bandeau DÉMO, la marque ™, les prix du simulateur et le texte moteur « 114 PLACES LIBRES » ne changent pas. Aucun fichier du moteur 3D, aucun test, aucun paiement.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
