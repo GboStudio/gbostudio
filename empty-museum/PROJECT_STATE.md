@@ -432,8 +432,23 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
 - 5 décembre 2026 : cette PR a été fusionnée dans `main` `d175209`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
+## Série v4 — design et rendu (5 décembre 2026)
+Ordre validé, chacune dans sa PR :
+1. Grille de cadres du configurateur.
+2. Fiche d’œuvre.
+3. Bandeau DÉMO au bureau.
+4. Plafond.
+5. Carte de portée.
+Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadres vides de la visite.
+
+## Grille de cadres du configurateur — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `d175209`. Série v4, point 1 : dans `commerce-configurator.html`, le plateau `.frame-stage` et les cadres `.slot` quittent le gros filet charbon. Le plateau est ivoire, le filet est or et fin. Le cadre choisi reste plus chaud et plus marqué. Un cadre réservé reste gris.
+- Libellés « CADRE N », dimensions, clics, clavier, formats 1, 2, 4, 8 et 16, modules 1 à 4 partenaires, prix et textes ne changent pas. Aucun `?v=` du moteur, aucun test.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `56cc2b8`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
 ## Compteur visible sur téléphone — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Sur `main` `d175209`, sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible. `museum-mobile-v13.css` ne rétablissait pas l’affichage.
-- Le correctif est une règle dans ce fichier mobile : le compteur redevient un bloc, sur une ou deux lignes, dans la boîte de 180 px, sans couper le texte. L’en-tête à deux lignes, les joysticks et les boutons du bas ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
+- Sur `main` `d175209`, repris ensuite sur `main` `56cc2b8`. Sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible.
+- Le compteur reprend le traitement de « GALERIE 01 / L’ENTRÉE » : `inline-block`, padding 5 px 9 px, coins de 4 px, fond `rgba(35,35,32,.45)`, texte clair et ombre. 9 px s’il tient sur une ligne dans 180 px. L’en-tête à deux lignes, les joysticks et la pastille de zoom ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
 - `museum-mobile-v13.css?v=20261205compteur`. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205compteur`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
