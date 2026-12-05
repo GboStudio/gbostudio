@@ -495,7 +495,7 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 
 ## Série v6 — parcours, matières, piliers (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `8d7a0e3`. Une seule PR. Dans `#parcours`, les chiffres 01 à 04 passent en Cormorant or, les quatre colonnes ont le même retrait, et chaque geste a un cadre ivoire à filet or. Les mots, les deux boutons d’essai et le bloc « En toute transparence » ne changent pas.
-- Sous 640 px, les images des trois matières ont un rapport fixe (`11 / 12`) en `object-fit: cover`. Le cadrage garde les veines du marbre, plusieurs roches dans le ciel, et le cadre doré entier. Le 1440 de ces images ne change pas.
+- Sous 640 px, les images des trois matières ont un rapport fixe (`11 / 12`) en `object-fit: cover`. L’or seul est un peu plus large (`5 / 6`), calé en bas, pour que le grand cadre montre ses quatre bords. Le cadrage garde les veines du marbre et plusieurs roches dans le ciel. Le 1440 de ces images ne change pas.
 - `text-wrap: balance` sur `.um-pillars span`, pour que « S04 » ne reste pas seul sur sa ligne. Mots et chiffres inchangés.
 - Seul `entree-premium.css?v=20261205v6` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

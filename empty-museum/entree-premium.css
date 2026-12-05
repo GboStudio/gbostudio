@@ -1426,5 +1426,10 @@ body.um .um-pillars span{text-wrap:balance}
     object-position:center 36%
   }
   body.um .um-materials li:nth-child(2) figure.um-matiere img{object-position:center 42%}
-  body.um .um-materials li:nth-child(3) figure.um-matiere img{object-position:center 100%}
+  /* L’or seul : un peu plus large que la photo 4/5, calé en bas,
+     pour garder les quatre bords du grand cadre. */
+  body.um .um-materials li:nth-child(3) figure.um-matiere img{
+    aspect-ratio:5/6;
+    object-position:center 100%
+  }
 }
