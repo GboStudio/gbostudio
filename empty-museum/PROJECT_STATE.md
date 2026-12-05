@@ -334,3 +334,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Corps de lecture à 16 px au minimum, interligne autour de 1,6, mesure plafonnée entre 60 et 72 caractères quand la colonne le permet. Chapeau mobile à 22 px. Titres sur une échelle fluide. Écarts réguliers entre surtitre, titre, texte et boutons. Espacement de section `clamp(72px, 8vw, 128px)`.
 - Le CSS est un bloc à part, après les matières et les cartes de tarifs, dans `entree-premium.css`. Les cartes sous 640 px restent des cartes. Seul le `?v=` de cette feuille passe à `20261205typo`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
+## Galerie physique robuste — 5 décembre 2026 (brouillon, non fusionné, non déployé)
+- Le contrôle d’architecture au bureau a expiré en attendant `museumArchitecture=physical-v3`. Ce drapeau n’est écrit qu’après `addPhysicalGalleryV3`. Si la fonction lève, l’ancien `catch` ne l’écrivait pas, alors que la visite démarre quand même.
+- Au bureau, si le GPU refuse le dessin instancié, les dalles et l’ombre des baies deviennent un seul maillage fusionné. Quand l’instancing fonctionne, les mailles restent les mêmes. Le téléphone ne passe pas par ce contrôle.
+- État : proposé, non fusionné, non déployé.
