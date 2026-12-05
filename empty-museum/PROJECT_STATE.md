@@ -384,7 +384,6 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 | Cassés | 0 | 0 |
 
 ### Améliorations proposées, non commencées
-3. Les quatre types d’œuvres (section I) sont du texte seul, sous des vignettes déjà illustrées. Leur donner un cadre en CSS, textes inchangés.
 4. Les dialogues d’exposition (cadre, sol, fiche, partage) restent sur le papier et l’Arial. Les rapprocher du marbre et de l’or, sans toucher au moteur.
 5. Le mur d’exemples, une fois ouvert, garde la piste beige de l’ancienne galerie. L’habiller dans le même marbre.
 6. Sur mobile, le bandeau DÉMO et la légende du hero forment deux barres sur l’image. Aérer, phrases inchangées.
@@ -393,4 +392,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `9080184` (passe n°1 déjà fusionnée). Série v3, passe n°2 : sous 640 px l’en-tête de l’accueil passe sur deux lignes. Le mot-marque est à 15 px (14 px sous 400 px), le bouton « Entrer dans le musée » à 12 px. Le menu reste. Au-dessus de 640 px, l’en-tête ne change pas.
 - Le CSS est un bloc à part, à la fin de `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205entete`. `engine-loader.js?v=20261205robust` reste celui de `main`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test.
 - Dans le même brouillon, commit à part : la ligne `#wallSelection` (« Normal · module 001 · emplacement 1 ») repasse en Inter 16 px, graisse 600, encre sur le panneau ivoire. Le texte et la logique ne changent pas.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `a9279a4`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Cadres des quatre types d’œuvres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `a9279a4`. Série v3, passe n°3 : chaque type d’œuvre de la section I reçoit un cadre dessiné en CSS (filet or, marie-louise, motif en dégradés). Création maison, aucune image tierce. Les textes restent : chiffres I à IV, « Sur un mur », « Dans l’allée », les quatre titres et les quatre phrases.
+- Le CSS est un bloc à part, à la fin de `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205cadres`. `engine-loader.js?v=20261205robust` reste celui de `main`. Aucun prix, aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
