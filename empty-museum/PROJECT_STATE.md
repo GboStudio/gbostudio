@@ -412,6 +412,7 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - La corniche blanche d’origine et son profil restent, avec une ombre de contact douce. La plinthe est une extrusion continue de marbre plus sombre, décalée du mur, avec un seul chanfrein. Les bancs, environ 1,60 × 0,50 × 0,45 m, ont une assise en noyer fumé CC0 et un piétement de marbre. Crédits : `assets/finishes/CREDITS.md`.
 - Les bancs sont instanciés avec le repli déjà exporté par `physical-gallery-v3.js`. Le téléphone ne construit pas ces pièces. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205finitions4`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `2af043c`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
 
 ## Dialogues d’exposition, marbre et or — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `054ba98`. Série v3, passe n°4 : les dialogues `#exhibit`, `#piece`, `#share` et `#floorStudio` sont du HTML de la page. Un bloc CSS en fin de `entree-premium.css` pose le marbre, le filet or, le titre Cormorant et le bouton or. Les scripts, l’ouverture, la fermeture, le focus, Échap et les formulaires ne changent pas.
@@ -463,4 +464,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Sur `main` `d175209`, repris ensuite jusqu'à `main` `8aec5a7` (`entree-premium.css?v=20261205bureau`). Sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible.
 - Le compteur reprend le traitement de « GALERIE 01 / L’ENTRÉE » : `inline-block`, padding 5 px 9 px, coins de 4 px, fond `rgba(35,35,32,.45)`, texte clair et ombre. 9 px, sur une ligne, dans 180 px. L’en-tête à deux lignes, les joysticks et la pastille de zoom ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
 - `museum-mobile-v13.css?v=20261205compteur`. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205compteur`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `f9605a0`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Fondu d'entrée — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `2af043c`, repris ensuite jusqu'à `main` `f9605a0`. À l’entrée, le bandeau de visite est toujours là tout de suite. La première image part à 22 % de l’exposition réglée. Sur une machine rapide, l’exposition rejoint sa valeur en 0,78 s. Une image lente n’avale pas la rampe : elle n’avance que de 0,12 s. `prefers-reduced-motion: reduce` laisse l’exposition finale dès la première image. Si les images s’arrêtent, l’exposition finale revient, pour que la salle ne reste pas noire.
+- Le fondu des rochers, des bandeaux et du miroir est retiré. Ces objets arrivent comme sur `main`. La pastille du compteur de `main` `f9605a0` reste.
+- La visite guidée garde le rattrapage de 0,45 s déjà sur `main`. Aucune seconde courbe n’est ajoutée.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205fondu`. `museum-mobile-v13.css?v=20261205compteur`, `origin-room-look.js?v=20261205finitions3` et `entree-premium.css?v=20261205bureau` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
