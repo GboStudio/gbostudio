@@ -141,6 +141,23 @@ body.tum-lab .hint,body.tum-lab .muted{color:var(--muted)}
   body.tum-lab *,body.tum-lab *::before,body.tum-lab *::after{transition:none!important}
 }
 </style>
+<style>
+/* Design v3 — lisibilité de l’emplacement sélectionné (5 décembre 2026).
+   Bloc ajouté après la feuille de la passe n°1, qui n’est pas réécrite.
+   #wallSelection (« Normal · module 001 · emplacement 1 ») était en
+   Cormorant graisse 400, trop fin. Inter 16 px, graisse 600, encre
+   #1c1b18 sur le panneau ivoire. Le texte et le script qui l’écrit
+   ne changent pas. Police déjà auto-hébergée (SIL OFL, Inter). */
+body.tum-lab #wallSelection{
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px;
+  font-weight:600;
+  letter-spacing:0;
+  line-height:1.4;
+  color:#1c1b18;
+  font-variant-numeric:lining-nums
+}
+</style>
 </head>
 <body class="tum-lab">
 <header class="mast"><div><small>GBO STUDIO / EXPÉRIENCE IMMERSIVE</small><strong>THE UNREAL MUSEUM</strong></div><a href="./">← Retour au musée</a></header>

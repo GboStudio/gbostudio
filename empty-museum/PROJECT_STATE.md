@@ -392,4 +392,5 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 ## En-tête mobile lisible — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `9080184` (passe n°1 déjà fusionnée). Série v3, passe n°2 : sous 640 px l’en-tête de l’accueil passe sur deux lignes. Le mot-marque est à 15 px (14 px sous 400 px), le bouton « Entrer dans le musée » à 12 px. Le menu reste. Au-dessus de 640 px, l’en-tête ne change pas.
 - Le CSS est un bloc à part, à la fin de `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205entete`. `engine-loader.js?v=20261205robust` reste celui de `main`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test.
+- Dans le même brouillon, commit à part : la ligne `#wallSelection` (« Normal · module 001 · emplacement 1 ») repasse en Inter 16 px, graisse 600, encre sur le panneau ivoire. Le texte et la logique ne changent pas.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
