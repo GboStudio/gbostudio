@@ -348,3 +348,9 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Les sections sous le hero fondent et montent de 12 px au défilement, seulement si JavaScript pose `html.um-reveal` et que le mouvement est accepté. Sans script, ou avec `prefers-reduced-motion: reduce`, le contenu reste visible, sans animation. Le hero n’est pas masqué. Pas de décalage de mise en page.
 - Le CSS est un bloc à part, après la typographie, dans `entree-premium.css`. Seul le `?v=` de cette feuille passe à `20261205boutons`. `engine-loader.js?v=20261205shade` reste celui de `main`. Un court script inline dans `index.html`. Aucun texte, aucun prix, aucun fichier du moteur 3D, aucun test, aucun paiement.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
+## Galerie physique robuste — 5 décembre 2026 (brouillon, non fusionné, non déployé)
+- Le contrôle d’architecture au bureau a expiré en attendant `museumArchitecture=physical-v3`. Ce drapeau n’est écrit qu’après `addPhysicalGalleryV3`. Si la fonction lève, l’ancien `catch` ne l’écrivait pas, alors que la visite démarre quand même.
+- Au bureau, si le GPU refuse le dessin instancié, les dalles et l’ombre des baies deviennent un seul maillage fusionné. Quand l’instancing fonctionne, les mailles restent les mêmes. Le téléphone ne passe pas par ce contrôle.
+- Le premier rendu logiciel bloque le fil assez longtemps pour que le contrôle ne lise pas le drapeau, déjà écrit. La visite laisse donc un court tour de boucle avant cette image.
+- État : proposé, non fusionné, non déployé.

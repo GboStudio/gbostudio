@@ -1,6 +1,76 @@
 import * as THREE from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {planLimestoneSlabs,wallIrradianceProfile,stoneSlabStats} from "./gallery-layout-v3.js?v=20261106a";
+
+function instancingSupported(){
+  try{
+    const canvas=document.createElement("canvas");
+    const gl2=canvas.getContext("webgl2");
+    if(gl2)return typeof gl2.drawElementsInstanced==="function";
+    const gl=canvas.getContext("webgl");
+    return Boolean(gl&&gl.getExtension("ANGLE_instanced_arrays"));
+  }catch{
+    return false;
+  }
+}
+
+function paintVertices(geometry,color){
+  const count=geometry.getAttribute("position").count;
+  const colors=new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    colors[i*3]=color.r;
+    colors[i*3+1]=color.g;
+    colors[i*3+2]=color.b;
+  }
+  geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+  return geometry;
+}
+
+function mergedFrom(geometry,material,placements){
+  const parts=placements.map(place=>{
+    const piece=geometry.clone();
+    const dummy=new THREE.Object3D();
+    dummy.position.copy(place.position);
+    dummy.rotation.copy(place.rotation);
+    dummy.updateMatrix();
+    piece.applyMatrix4(dummy.matrix);
+    if(place.color)paintVertices(piece,place.color);
+    return piece;
+  });
+  const merged=mergeGeometries(parts,false);
+  parts.forEach(part=>part.dispose());
+  if(placements.some(place=>place.color))material.vertexColors=true;
+  const mesh=new THREE.Mesh(merged,material);
+  mesh.userData.galleryMerged=true;
+  return mesh;
+}
+
+// One tiny offscreen draw. SwiftShader rejects some instanced programs at draw
+// time (GL_INVALID_OPERATION) without throwing while the mesh is built.
+function instancedDrawAccepted(renderer,mesh){
+  const gl=renderer.getContext?.();
+  if(!gl)return true;
+  const target=new THREE.WebGLRenderTarget(4,4);
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(45,1,.05,80);
+  camera.position.set(0,3,6);
+  camera.lookAt(0,0,2);
+  scene.add(mesh);
+  const previousTarget=renderer.getRenderTarget();
+  const shadows=renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled=false;
+  while(gl.getError()!==gl.NO_ERROR){}
+  renderer.setRenderTarget(target);
+  renderer.clear();
+  renderer.render(scene,camera);
+  const error=gl.getError();
+  renderer.setRenderTarget(previousTarget);
+  renderer.shadowMap.enabled=shadows;
+  scene.remove(mesh);
+  target.dispose();
+  return error===gl.NO_ERROR;
+}
 
 /**
  * Architectural realism upgrade for the existing museum. All lighting
@@ -10,7 +80,7 @@ import {planLimestoneSlabs,wallIrradianceProfile,stoneSlabStats} from "./gallery
  * This is an approximation of baked indirect lighting; it is NOT a Cycles
  * lightmap and should never be described as a path-traced render.
  */
-export function addPhysicalGalleryV3({architecture,half,height,length,mobile,floorMaterial}){
+export function addPhysicalGalleryV3({architecture,half,height,length,mobile,floorMaterial,renderer}){
   if(!architecture||!floorMaterial)throw Error("Physical gallery requires architecture and stone floor material");
 
   const slabs=planLimestoneSlabs({
@@ -53,23 +123,46 @@ export function addPhysicalGalleryV3({architecture,half,height,length,mobile,flo
   stone.needsUpdate=true;
 
   const geometry=new RoundedBoxGeometry(cellWidth-.013,.024,cellDepth-.013,2,.0035);
-  const tiles=new THREE.InstancedMesh(geometry,stone,slabs.length);
   const dummy=new THREE.Object3D();
   const tint=new THREE.Color();
-  for(let i=0;i<slabs.length;i++){
-    const slab=slabs[i];
-    dummy.position.set(slab.x,-.016,slab.z);
-    dummy.rotation.set(0,slab.rotation,0);
-    dummy.scale.set(1,1,1);
-    dummy.updateMatrix();
-    tiles.setMatrixAt(i,dummy.matrix);
-    // Very restrained per-slab chromatic differences:
-    // a tiled photograph with identical colors does not resemble natural stone.
+  const tilePlaces=slabs.map(slab=>{
     tint.setRGB(slab.tint,slab.tint*.996,slab.tint*.989);
-    tiles.setColorAt(i,tint);
-  }
-  tiles.instanceMatrix.needsUpdate=true;
-  if(tiles.instanceColor)tiles.instanceColor.needsUpdate=true;
+    return {
+      position:new THREE.Vector3(slab.x,-.016,slab.z),
+      rotation:new THREE.Euler(0,slab.rotation,0),
+      color:tint.clone()
+    };
+  });
+  let galleryMode="instanced";
+  let tiles;
+  const canInstance=instancingSupported();
+  if(canInstance){
+    try{
+      tiles=new THREE.InstancedMesh(geometry,stone,slabs.length);
+      tilePlaces.forEach((place,i)=>{
+        dummy.position.copy(place.position);
+        dummy.rotation.copy(place.rotation);
+        dummy.scale.set(1,1,1);
+        dummy.updateMatrix();
+        tiles.setMatrixAt(i,dummy.matrix);
+        // Very restrained per-slab chromatic differences:
+        // a tiled photograph with identical colors does not resemble natural stone.
+        tiles.setColorAt(i,place.color);
+      });
+      tiles.instanceMatrix.needsUpdate=true;
+      if(tiles.instanceColor)tiles.instanceColor.needsUpdate=true;
+      if(!mobile&&renderer&&!instancedDrawAccepted(renderer,tiles)){
+        tiles=null;
+        galleryMode="merged";
+        console.warn("[TEM] Instanced floor slabs were rejected by the GPU; using one merged mesh");
+      }
+    }catch(error){
+      tiles=null;
+      galleryMode="merged";
+      console.warn("[TEM] Instanced floor slabs could not be built; using one merged mesh",error);
+    }
+  }else galleryMode="merged";
+  if(!tiles)tiles=mergedFrom(geometry,stone,tilePlaces);
   tiles.receiveShadow=true;
   tiles.castShadow=false;
   tiles.frustumCulled=false; // The long gallery spans multiple rooms; one bounds estimate would cull visible slabs.
@@ -100,18 +193,43 @@ export function addPhysicalGalleryV3({architecture,half,height,length,mobile,flo
   });
   const bays=Math.min(38,Math.floor((length-5.7)/3.5)+1);
   const wallGeom=new THREE.PlaneGeometry(3.12,3.265);
-  const bayShade=new THREE.InstancedMesh(wallGeom,wallOcclusionMat,bays);
+  const shadePlaces=[];
   for(let i=0;i<bays;i++){
     const side=i%2===0?-1:1;
-    dummy.position.set(side*(half-.302),2.4,5.7+i*3.5);
-    dummy.rotation.set(0,side<0?Math.PI/2:-Math.PI/2,0);
-    dummy.scale.set(1,1,1);
-    dummy.updateMatrix();bayShade.setMatrixAt(i,dummy.matrix);
+    shadePlaces.push({
+      position:new THREE.Vector3(side*(half-.302),2.4,5.7+i*3.5),
+      rotation:new THREE.Euler(0,side<0?Math.PI/2:-Math.PI/2,0)
+    });
   }
-  bayShade.instanceMatrix.needsUpdate=true;
-  bayShade.frustumCulled=false;
-  bayShade.renderOrder=1;
-  architecture.add(bayShade);
+  let bayShade=null;
+  if(galleryMode==="instanced"&&bays>0){
+    try{
+      bayShade=new THREE.InstancedMesh(wallGeom,wallOcclusionMat,bays);
+      shadePlaces.forEach((place,i)=>{
+        dummy.position.copy(place.position);
+        dummy.rotation.copy(place.rotation);
+        dummy.scale.set(1,1,1);
+        dummy.updateMatrix();
+        bayShade.setMatrixAt(i,dummy.matrix);
+      });
+      bayShade.instanceMatrix.needsUpdate=true;
+      if(!mobile&&renderer&&!instancedDrawAccepted(renderer,bayShade)){
+        bayShade=null;
+        galleryMode="merged";
+        console.warn("[TEM] Instanced wall shade was rejected by the GPU; using one merged mesh");
+      }
+    }catch(error){
+      bayShade=null;
+      galleryMode="merged";
+      console.warn("[TEM] Instanced wall shade could not be built; using one merged mesh",error);
+    }
+  }
+  if(!bayShade&&bays>0)bayShade=mergedFrom(wallGeom,wallOcclusionMat,shadePlaces);
+  if(bayShade){
+    bayShade.frustumCulled=false;
+    bayShade.renderOrder=1;
+    architecture.add(bayShade);
+  }
 
   // Indirect light at the cornice. The ceiling needs a believable
   // shadow transition before the eye reads its 6.4m height correctly.
@@ -149,8 +267,10 @@ export function addPhysicalGalleryV3({architecture,half,height,length,mobile,flo
     stone.needsUpdate=true;
   }
   function dispose(){
-    architecture.remove(tiles,bayShade,mortar,...cove);
+    architecture.remove(tiles,mortar,...cove);
+    if(bayShade)architecture.remove(bayShade);
     tiles.geometry.dispose();
+    bayShade?.geometry.dispose();
     mortar.geometry.dispose();mortar.material.dispose();
     wallGeom.dispose();
     atlas.dispose();wallOcclusionMat.dispose();
@@ -159,5 +279,6 @@ export function addPhysicalGalleryV3({architecture,half,height,length,mobile,flo
     stone.dispose();
     cove.forEach(mesh=>mesh.geometry.dispose());
   }
+  stats.mode=galleryMode;
   return {stats,refreshFloor,dispose,tiles,bayShade,mortar};
 }
