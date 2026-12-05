@@ -99,16 +99,16 @@ body.um .um-note,body.um .um-footnote{font-size:13px;line-height:1.6;color:var(-
 /* ——— Hero : la salle blanche se fond dans la page ——— */
 body.um section.editorial-hero{position:relative;display:block;background:var(--paper)!important;padding:0!important;min-height:0;overflow:hidden}
 body.um .um-hero-visual{position:relative;margin:0;padding:0}
-body.um .um-hero-media.editorial-art-canvas{position:relative;display:block;width:100%;height:min(42svh,360px);aspect-ratio:16/7;max-height:min(42svh,360px);min-height:0;overflow:hidden;background:linear-gradient(180deg,#f1f3f3 0%,#e9e8e4 100%);border:0}
+body.um .um-hero-media.editorial-art-canvas{position:relative;display:block;width:100%;height:clamp(440px,64svh,620px);aspect-ratio:auto;max-height:clamp(440px,64svh,620px);min-height:0;overflow:hidden;background:linear-gradient(180deg,#f1f3f3 0%,#e9e8e4 100%);border:0}
 body.um .um-hero-media.editorial-art-canvas::before{content:none;display:none}
 body.um .um-hero-media picture,body.um .um-hero-media img{display:block;width:100%;height:100%}
-body.um .um-hero-media img{object-fit:cover;object-position:50% 72%}
+body.um .um-hero-media img{object-fit:cover;object-position:50% 58%}
 /* fondu vers le blanc, plus bas, pour laisser voir la pièce et le sol miroir */
 body.um .um-hero-media::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(251,250,247,0) 72%,rgba(251,250,247,.28) 86%,rgba(251,250,247,.82) 96%,var(--paper) 100%)}
-body.um .um-hero-caption{position:absolute;top:20px;right:var(--gutter);z-index:2;margin:0;padding:7px 12px;background:rgba(251,250,247,.93);border:1px solid rgba(184,148,90,.38);
-  font:500 12px/1.3 var(--sans);letter-spacing:.06em;color:var(--ink-2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-body.um .um-hero-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:clamp(-120px,-8vw,-48px);padding-top:0;padding-bottom:28px}
+  background:linear-gradient(180deg,rgba(251,250,247,0) 78%,rgba(251,250,247,.35) 90%,rgba(251,250,247,.88) 97%,var(--paper) 100%)}
+body.um .um-hero-caption{position:absolute;top:18px;left:var(--gutter);right:auto;z-index:2;margin:0;padding:6px 12px;background:rgba(28,27,24,.62);border:0;
+  font:500 12px/1.3 var(--sans);letter-spacing:.08em;color:#fbfaf7;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.um .um-hero-main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:clamp(-150px,-10svh,-90px);padding-top:0;padding-bottom:28px}
 /* halo de lumière derrière le texte : garantit le contraste AA au-dessus de l’image */
 body.um .um-hero-main::before{content:"";position:absolute;z-index:-1;left:50%;top:-56px;width:min(1180px,100%);height:calc(100% + 56px);transform:translateX(-50%);pointer-events:none;
   background:radial-gradient(closest-side,rgba(251,250,247,.94) 0%,rgba(251,250,247,.86) 58%,rgba(251,250,247,0) 100%)}
@@ -299,8 +299,6 @@ body.um #random,body.um #reset{min-height:44px;padding:0 14px}
   body.um .um-brand{justify-self:start}
   body.um .um-wordmark{font-size:17px;letter-spacing:.24em;padding-left:0}
   body.um .um-burger{display:inline-flex}
-  body.um .um-hero-media.editorial-art-canvas{aspect-ratio:16/11;max-height:none;min-height:0}
-  body.um .um-hero-main{margin-top:-140px}
   body.um .um-section-head,body.um .um-ceiling-head{grid-template-columns:minmax(0,1fr);grid-template-areas:"eye" "title" "text"}
   body.um .um-ceiling-head{grid-template-areas:"eye" "t" "p"}
   body.um .um-monument{grid-template-columns:minmax(0,1fr)}
@@ -325,12 +323,13 @@ body.um #random,body.um #reset{min-height:44px;padding:0 14px}
   body.um .um-burger-label{display:inline;position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
   body.um .um-btn{letter-spacing:.08em;gap:16px;padding:0 20px}
   body.um .um-demo{display:block;font-size:11px;padding:4px 16px;line-height:1.3}
-  body.um .um-demo strong{display:block;margin-bottom:1px;font-size:11px}
-  body.um .um-hero-media.editorial-art-canvas{aspect-ratio:auto;height:min(34svh,280px);max-height:min(34svh,280px)}
-  body.um .um-hero-media img{object-position:50% 50%}
+  body.um .um-demo strong{display:inline;margin:0 4px 0 0;font-size:11px}
+  body.um .um-demo strong::after{content:" "}
+  body.um .um-hero-media.editorial-art-canvas{aspect-ratio:auto;height:min(46svh,400px);max-height:min(46svh,400px)}
+  body.um .um-hero-media img{object-position:50% 60%}
   body.um .um-hero-media::after{background:linear-gradient(180deg,rgba(251,250,247,0) 50%,rgba(251,250,247,.6) 76%,rgba(251,250,247,.95) 92%,var(--paper) 100%)}
-  body.um .um-hero-caption{top:12px;right:auto;left:var(--gutter);padding:6px 10px;font-size:12px;letter-spacing:.02em}
-  body.um .um-hero-main{margin-top:-36px;padding-bottom:12px}
+  body.um .um-hero-caption{top:10px;left:12px;right:12px;padding:6px 10px;font-size:12px;letter-spacing:.03em}
+  body.um .um-hero-main{margin-top:-64px;padding-bottom:12px}
   body.um .um-kicker{margin-bottom:16px;gap:12px;letter-spacing:.2em}
   body.um .um-kicker::before,body.um .um-kicker::after{width:24px}
   body.um .um-hero h1{font-size:clamp(40px,11vw,52px);line-height:1.04}
