@@ -430,3 +430,10 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 - Partant de `main` `9e40e6e`. Série v3, passe n°6, la dernière : sous 640 px le bandeau « VERSION DÉMONSTRATION » et la légende du hero ne forment plus deux barres serrées. Le bandeau est en marbre, étiquette or, phrase en Inter 16 px. La légende est un encart ivoire à filet or, Inter 15 px. Au-dessus de 640 px, la page ne change pas.
 - Textes, menus, liens, prix, marque ™, labels DÉMO et compteur « 114 PLACES LIBRES » restent. Seul le `?v=` de `entree-premium.css` passe à `20261205rythme`. `engine-loader.js?v=20261205finitions4` reste celui de `main`. Aucun fichier du moteur 3D, aucun test.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 5 décembre 2026 : cette PR a été fusionnée dans `main` `d175209`. Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Compteur visible sur téléphone — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Sur `main` `d175209`, sous 760 px, `museum-v5.css` met `.walk-progress strong` en `display:none`. Le texte « 6 CRÉATIONS · 114 PLACES LIBRES » est dans `#walkProgress`, mais invisible. `museum-mobile-v13.css` ne rétablissait pas l’affichage.
+- Le correctif est une règle dans ce fichier mobile : le compteur redevient un bloc, sur une ou deux lignes, dans la boîte de 180 px, sans couper le texte. L’en-tête à deux lignes, les joysticks et les boutons du bas ne changent pas. Au-dessus de 760 px, la feuille ne s’applique pas.
+- `museum-mobile-v13.css?v=20261205compteur`. La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261205compteur`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.

@@ -133,10 +133,14 @@
   }
   #walkOverlay .walk-progress small {font-size:7px!important;letter-spacing:.08em!important}
   #walkOverlay .walk-progress strong {
-    font-size:9px!important;
-    max-height:30px!important;
+    display:block!important;
+    font-size:8px!important;
+    letter-spacing:.02em!important;
+    line-height:1.25!important;
+    max-height:2.6em!important;
+    margin:2px 0 3px!important;
+    white-space:normal!important;
     overflow:hidden!important;
-    line-height:1.35!important;
   }
   #walkOverlay .walk-progress-track {height:2px!important}
   #walkOverlay .tem-tour-story {
