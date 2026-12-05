@@ -748,8 +748,7 @@ const reflectorShader = {
   uniforms: {
     color: {value: null},
     tDiffuse: {value: null},
-    textureMatrix: {value: null},
-    uAppear: {value: 1}
+    textureMatrix: {value: null}
   },
   vertexShader: /* glsl */`
     uniform mat4 textureMatrix;
@@ -772,7 +771,6 @@ const reflectorShader = {
   fragmentShader: /* glsl */`
     uniform vec3 color;
     uniform sampler2D tDiffuse;
-    uniform float uAppear;
     varying vec4 vUv;
     varying float vDist;
     varying vec3 vWorld;
@@ -799,7 +797,7 @@ const reflectorShader = {
       float mirror = mix(0.10, 0.62, fresnel);
       mirror *= mix(1.0, 0.72, reach);
       vec3 refl = blur.rgb * vec3(0.72, 0.735, 0.75);
-      gl_FragColor = vec4(refl, mirror * uAppear);
+      gl_FragColor = vec4(refl, mirror);
     }`
 };
 
@@ -916,147 +914,6 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   });
 }
 
-function prefersReducedMotion() {
-  try { return matchMedia("(prefers-reduced-motion: reduce)").matches; }
-  catch (e) { return true; }
-}
-
-// A fast machine follows real time. A slow frame advances the ramp by at most
-// stepMs, so the object cannot pop in after one long image. If frames stop,
-// the ramp finishes and the object stays visible.
-function runCappedRamp(durationMs, stepMs, apply, done) {
-  let shown = 0;
-  let last = 0;
-  let beat = performance.now();
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    apply(1);
-    done();
-  };
-  const step = (now) => {
-    if (finished) return;
-    beat = now;
-    const gap = last ? Math.min(stepMs, Math.max(0, now - last)) : 0;
-    last = now;
-    shown = Math.min(durationMs, shown + gap);
-    const t = shown / durationMs;
-    const s = t * t * (3 - 2 * t);
-    apply(s);
-    if (t < 1) requestAnimationFrame(step);
-    else finish();
-  };
-  try {
-    requestAnimationFrame(step);
-    const guard = () => {
-      if (finished) return;
-      if (performance.now() - beat > 2500) { finish(); return; }
-      setTimeout(guard, 400);
-    };
-    setTimeout(guard, 400);
-  } catch (error) {
-    finish();
-  }
-}
-
-// Opacity ramp for a mesh that appears after the first image. The material
-// returns to its original flags, so a failed ramp cannot leave it invisible.
-function revealMesh(root, seconds) {
-  if (!root || prefersReducedMotion()) return;
-  const mats = [];
-  root.traverse(obj => {
-    const list = Array.isArray(obj.material) ? obj.material : [obj.material];
-    for (const mat of list) if (mat && !mats.includes(mat)) mats.push(mat);
-  });
-  if (!mats.length) return;
-  const saved = mats.map(mat => ({
-    mat,
-    transparent: mat.transparent,
-    opacity: mat.opacity,
-    depthWrite: mat.depthWrite
-  }));
-  const restore = () => {
-    for (const item of saved) {
-      item.mat.opacity = item.opacity;
-      item.mat.transparent = item.transparent;
-      item.mat.depthWrite = item.depthWrite;
-      item.mat.needsUpdate = true;
-    }
-  };
-  try {
-    for (const item of saved) {
-      item.mat.transparent = true;
-      item.mat.opacity = 0;
-      item.mat.depthWrite = false;
-      item.mat.needsUpdate = true;
-    }
-    const dur = Math.min(600, Math.max(400, seconds * 1000));
-    runCappedRamp(dur, 80, s => {
-      for (const item of saved) item.mat.opacity = s * (item.opacity ?? 1);
-    }, restore);
-  } catch (error) {
-    restore();
-  }
-}
-
-let rockFades = 0;
-let rockDone = 0;
-function revealRock(mesh) {
-  const overlay = document.getElementById("walkOverlay");
-  if (prefersReducedMotion()) {
-    if (overlay) overlay.dataset.rockFade = "1";
-    return;
-  }
-  rockFades += 1;
-  if (overlay) overlay.dataset.rockFade = "0.000";
-  const mats = [];
-  const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-  for (const mat of list) if (mat) mats.push(mat);
-  const saved = mats.map(mat => ({
-    mat,
-    transparent: mat.transparent,
-    opacity: mat.opacity,
-    depthWrite: mat.depthWrite
-  }));
-  const restore = () => {
-    for (const item of saved) {
-      item.mat.opacity = item.opacity;
-      item.mat.transparent = item.transparent;
-      item.mat.depthWrite = item.depthWrite;
-      item.mat.needsUpdate = true;
-    }
-  };
-  if (!mats.length) { restore(); return; }
-  try {
-    for (const item of saved) {
-      item.mat.transparent = true;
-      item.mat.opacity = 0;
-      item.mat.depthWrite = false;
-      item.mat.needsUpdate = true;
-    }
-    runCappedRamp(520, 80, s => {
-      for (const item of saved) item.mat.opacity = s * (item.opacity ?? 1);
-      if (overlay && rockDone + 1 >= rockFades) overlay.dataset.rockFade = s.toFixed(3);
-    }, () => {
-      restore();
-      rockDone += 1;
-      if (overlay && rockDone >= rockFades) overlay.dataset.rockFade = "1";
-    });
-  } catch (error) {
-    restore();
-    if (overlay) overlay.dataset.rockFade = "1";
-  }
-}
-
-function revealMirror(mirror) {
-  const uniform = mirror.material && mirror.material.uniforms && mirror.material.uniforms.uAppear;
-  if (!uniform) return;
-  if (prefersReducedMotion()) { uniform.value = 1; return; }
-  uniform.value = 0;
-  runCappedRamp(520, 80, s => { uniform.value = s; }, () => { uniform.value = 1; });
-}
-
 function placeDesktopWell(THREE, scene, length) {
   // A milky column either stayed invisible or burned to 255. It is not drawn.
   // Thin cornices at the wall tops. The well between them is most of the ceiling.
@@ -1071,7 +928,6 @@ function placeDesktopWell(THREE, scene, length) {
     scene.add(slab);
     soffits.push(slab);
   }
-  if (soffits[0]) revealMesh(soffits[0], 0.5);
   return {soffits};
 }
 
@@ -1151,7 +1007,6 @@ function placeDesktopRocks(THREE, scene) {
         mesh.setMatrixAt(index, dummy.matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;
-      revealRock(mesh);
       group.add(mesh);
     });
   }
@@ -1352,7 +1207,6 @@ export function installOriginRoomLook({
     };
     scene.add(mirror);
     reflector = mirror;
-    revealMirror(mirror);
   }
   };
   if (!mobile) setTimeout(addMirror, 800);
