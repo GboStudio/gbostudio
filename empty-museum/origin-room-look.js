@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205floor";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205finitions3";
 
 export const enabled = true;
 
@@ -1016,7 +1016,7 @@ function placeDesktopRocks(THREE, scene) {
 export function installOriginRoomLook({
   scene, architecture, floorMesh, physicalGallery, mobile,
   half, height, length, museumArtDirection, wallMaterial, floorMaterial,
-  interactive, gold, bare, trackMarble
+  interactive, gold, bare, trackMarble, renderer
 }) {
   if (physicalGallery?.tiles) physicalGallery.tiles.visible = false;
   if (physicalGallery?.mortar) physicalGallery.mortar.visible = false;
@@ -1050,7 +1050,7 @@ export function installOriginRoomLook({
   const roomMirror = mobile ? {refresh() {}} : null;
   mountArchitectureKit({
     THREE, architecture, wallMaterial, length, half, height, mobile,
-    trackMarble
+    trackMarble, renderer
   }).then(info => {
     if (overlay) overlay.dataset.originKit = info.ready ? "ready" : "fallback";
   }).catch(error => {

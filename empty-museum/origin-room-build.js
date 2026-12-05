@@ -6,15 +6,18 @@
  * When the modelled kit loads, its pieces replace the box stand-ins at the
  * same positions. Collider sizes stay in origin-room-geometry.mjs.
  */
-import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {mergeGeometries, mergeVertices} from "three/addons/utils/BufferGeometryUtils.js";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
+import {instancingSupported, instancedDrawAccepted, mergedFrom} from "./physical-gallery-v3.js?v=20261205finitions3";
 import {
   FRAME,
   PILASTER,
   wallInnerFaceX,
   originPilasters,
-  benchLayout
+  benchLayout,
+  flagshipBenches
 } from "./origin-room-geometry.mjs";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
@@ -226,6 +229,331 @@ function againstWall(dummy, side, face, y, z, scaleZ = 1) {
   dummy.position.set(face, y, z);
   dummy.rotation.set(0, side < 0 ? 0 : Math.PI, 0);
   dummy.scale.set(1, 1, scaleZ);
+}
+
+// Desktop finishes. The phone keeps the kit. The cornice stays the original
+// white moulding; only a soft contact shadow is added under it.
+// One toe, one chamfer, one face, one top chamfer. The back stops short of
+// the wall so it is not coplanar with it.
+const PLINTH_POINTS = [
+  [0.02, 0], [0.10, 0], [0.10, 0.03], [0.058, 0.078], [0.058, 0.15], [0.02, 0.15]
+];
+const PLINTH_GAP = 0.016;
+const WOOD_URL = "./assets/finishes/smoked-walnut-";
+
+function extrudeProfile(THREE, points, depth, bevel) {
+  const shape = new THREE.Shape();
+  shape.moveTo(points[0][0], points[0][1]);
+  for (let i = 1; i < points.length; i++) shape.lineTo(points[i][0], points[i][1]);
+  shape.closePath();
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: Boolean(bevel),
+    bevelThickness: bevel ? 0.006 : 0,
+    bevelSize: bevel ? 0.016 : 0,
+    bevelSegments: bevel ? 3 : 0,
+    steps: 1,
+    curveSegments: 1
+  });
+  geom.translate(0, 0, -depth / 2);
+  return geom;
+}
+
+function roundedPiece(w, h, d, x, y, z) {
+  const radius = Math.min(0.014, w * 0.28, h * 0.28, d * 0.28);
+  const geom = new RoundedBoxGeometry(w, h, d, 3, radius);
+  geom.translate(x, y, z);
+  return geom;
+}
+
+function fadeTexture(THREE, peak) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 4;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(64, 4);
+  for (let x = 0; x < 64; x++) {
+    const alpha = Math.round(peak * Math.pow(1 - x / 63, 1.7));
+    for (let y = 0; y < 4; y++) {
+      const i = (y * 64 + x) * 4;
+      img.data[i] = 36;
+      img.data[i + 1] = 34;
+      img.data[i + 2] = 32;
+      img.data[i + 3] = alpha;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function shadowMaterial(THREE, map) {
+  return new THREE.MeshBasicMaterial({
+    map,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: true,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    polygonOffsetUnits: -4
+  });
+}
+
+function quadGeometry(THREE, corners, darkFirst) {
+  const geom = new THREE.BufferGeometry();
+  const position = new Float32Array(12);
+  const uv = new Float32Array(8);
+  corners.forEach((corner, index) => {
+    position[index * 3] = corner[0];
+    position[index * 3 + 1] = corner[1];
+    position[index * 3 + 2] = corner[2];
+    const edge = darkFirst ? (index < 2 ? 0 : 1) : (index < 2 ? 1 : 0);
+    uv[index * 2] = edge;
+    uv[index * 2 + 1] = 0.5;
+  });
+  geom.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geom.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geom.setIndex([0, 1, 2, 0, 2, 3]);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function benchShadowGeometry(THREE) {
+  const hw = 0.46;
+  const hd = 1.02;
+  const y = 0.152;
+  const position = new Float32Array([
+    0, y, 0,
+    -hw, y, -hd,
+    hw, y, -hd,
+    hw, y, hd,
+    -hw, y, hd
+  ]);
+  const uv = new Float32Array([
+    0, 0.5,
+    1, 0.5,
+    1, 0.5,
+    1, 0.5,
+    1, 0.5
+  ]);
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geom.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geom.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function stampOrMerge(THREE, geometry, material, placements, renderer, mode) {
+  if (!placements.length) return null;
+  if (mode.kind !== "merged" && instancingSupported()) {
+    try {
+      const mesh = new THREE.InstancedMesh(geometry, material, placements.length);
+      const dummy = new THREE.Object3D();
+      placements.forEach((place, index) => {
+        dummy.position.copy(place.position);
+        dummy.rotation.copy(place.rotation);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(index, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.frustumCulled = false;
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      const accepted = mode.kind === "instanced" || !renderer || instancedDrawAccepted(renderer, mesh);
+      if (accepted) {
+        mode.kind = "instanced";
+        return mesh;
+      }
+      mode.kind = "merged";
+      console.warn("[TEM] Finish instancing was rejected by the GPU; using one merged mesh");
+    } catch (error) {
+      mode.kind = "merged";
+      console.warn("[TEM] Finish instancing failed; merging", error);
+    }
+  } else if (mode.kind !== "instanced") {
+    mode.kind = "merged";
+  }
+  const mesh = mergedFrom(geometry, material, placements);
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function writeWallUVs(geometry) {
+  const pos = geometry.getAttribute("position");
+  const uv = geometry.getAttribute("uv");
+  if (!uv) return;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, pos.getZ(i) * 0.45, pos.getY(i) * 1.6);
+  }
+  uv.needsUpdate = true;
+}
+
+function dressMarble(THREE, materials) {
+  const load = (file, colorSpace) => new Promise(resolve => {
+    new THREE.TextureLoader().load("./assets/marble/marble005-" + file + "-1k.jpg", tex => {
+      tex.colorSpace = colorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      resolve(tex);
+    }, undefined, () => resolve(null));
+  });
+  Promise.all([
+    load("color", THREE.SRGBColorSpace),
+    load("normal", THREE.LinearSRGBColorSpace),
+    load("rough", THREE.LinearSRGBColorSpace)
+  ]).then(([color, normal, rough]) => {
+    if (!color || !normal || !rough) return;
+    for (const material of materials) {
+      material.map = color;
+      material.normalMap = material.userData.noNormal ? null : normal;
+      material.roughnessMap = rough;
+      material.color.set(0x8d877f);
+      material.needsUpdate = true;
+    }
+  });
+}
+
+function dressWood(THREE, material) {
+  const overlay = document.getElementById("walkOverlay");
+  if (overlay) overlay.dataset.originWood = "loading";
+  const load = (file, colorSpace) => new Promise(resolve => {
+    new THREE.TextureLoader().load(WOOD_URL + file, tex => {
+      tex.colorSpace = colorSpace;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      resolve(tex);
+    }, undefined, () => resolve(null));
+  });
+  Promise.all([
+    load("diff.webp", THREE.SRGBColorSpace),
+    load("normal.webp", THREE.LinearSRGBColorSpace),
+    load("rough.webp", THREE.LinearSRGBColorSpace)
+  ]).then(([color, normal, rough]) => {
+    if (!color || !normal || !rough) {
+      if (overlay) overlay.dataset.originWood = "fallback";
+      return;
+    }
+    material.map = color;
+    material.normalMap = normal;
+    material.roughnessMap = rough;
+    material.color.set(0x74685e);
+    material.needsUpdate = true;
+    if (overlay) overlay.dataset.originWood = "ready";
+  });
+}
+
+export function placeDesktopFinishes({THREE, length, half, renderer}) {
+  const mode = {kind: "pending"};
+  const marble = new THREE.MeshStandardMaterial({
+    color: 0x6a6560,
+    roughness: 0.74,
+    metalness: 0,
+    envMapIntensity: 0.16
+  });
+  const plinthMarble = marble.clone();
+  plinthMarble.polygonOffset = true;
+  plinthMarble.polygonOffsetFactor = -2;
+  plinthMarble.polygonOffsetUnits = -2;
+  plinthMarble.userData.noNormal = true;
+  dressMarble(THREE, [marble, plinthMarble]);
+  const wood = new THREE.MeshStandardMaterial({
+    color: 0x5c4b3e,
+    roughness: 0.62,
+    metalness: 0,
+    envMapIntensity: 0.18
+  });
+  dressWood(THREE, wood);
+  const plinthParts = [];
+  for (const side of [-1, 1]) {
+    const piece = extrudeProfile(THREE, PLINTH_POINTS, length, false);
+    const dummy = new THREE.Object3D();
+    const face = wallInnerFaceX(side, half);
+    againstWall(dummy, side, face - side * PLINTH_GAP, 0.145, length / 2, 1);
+    dummy.updateMatrix();
+    piece.applyMatrix4(dummy.matrix);
+    writeWallUVs(piece);
+    plinthParts.push(piece);
+  }
+  let plinthGeom = mergeGeometries(plinthParts, false);
+  plinthParts.forEach(part => part.dispose());
+  plinthGeom = mergeVertices(plinthGeom);
+  plinthGeom.computeTangents();
+  const plinth = new THREE.Mesh(plinthGeom, plinthMarble);
+  plinth.name = "origin-finish-plinth";
+  plinth.frustumCulled = false;
+  plinth.castShadow = false;
+  plinth.receiveShadow = true;
+
+  let stone = mergeGeometries([
+    roundedPiece(0.42, 0.11, 1.40, 0, 0.20, 0),
+    roundedPiece(0.36, 0.22, 0.20, 0, 0.365, -0.50),
+    roundedPiece(0.36, 0.22, 0.20, 0, 0.365, 0.50)
+  ], false);
+  let seat = roundedPiece(0.50, 0.08, 1.60, 0, 0.555, 0);
+  stone = mergeVertices(stone);
+  seat = mergeVertices(seat);
+  stone.computeTangents();
+  seat.computeTangents();
+  const benches = benchLayout(length).concat(flagshipBenches());
+  const placements = benches.map(bench => ({
+    position: new THREE.Vector3(bench.x, 0, bench.z),
+    rotation: new THREE.Euler()
+  }));
+  const stoneMesh = stampOrMerge(THREE, stone, marble, placements, renderer, mode);
+  const woodMesh = stampOrMerge(THREE, seat, wood, placements, renderer, mode);
+  stoneMesh.name = "origin-finish-bench-stone";
+  woodMesh.name = "origin-finish-bench-wood";
+
+  const floorShadows = [];
+  const corniceShadows = [];
+  for (const side of [-1, 1]) {
+    const face = wallInnerFaceX(side, half);
+    const toe = face - side * (PLINTH_GAP + 0.108);
+    const outer = face - side * 0.34;
+    floorShadows.push(quadGeometry(THREE, [
+      [toe, 0.152, 0],
+      [toe, 0.152, length],
+      [outer, 0.152, length],
+      [outer, 0.152, 0]
+    ], true));
+    const x = face - side * 0.016;
+    corniceShadows.push(quadGeometry(THREE, [
+      [x, CORNICE_Y - 0.002, 0],
+      [x, CORNICE_Y - 0.002, length],
+      [x, CORNICE_Y - 0.22, length],
+      [x, CORNICE_Y - 0.22, 0]
+    ], true));
+  }
+  const shadowTemplate = benchShadowGeometry(THREE);
+  for (const bench of benches) {
+    const piece = shadowTemplate.clone();
+    piece.translate(bench.x, 0, bench.z);
+    floorShadows.push(piece);
+  }
+  shadowTemplate.dispose();
+  const floorShadow = new THREE.Mesh(mergeGeometries(floorShadows, false), shadowMaterial(THREE, fadeTexture(THREE, 190)));
+  const corniceShadow = new THREE.Mesh(mergeGeometries(corniceShadows, false), shadowMaterial(THREE, fadeTexture(THREE, 120)));
+  floorShadows.forEach(part => part.dispose());
+  corniceShadows.forEach(part => part.dispose());
+  for (const mesh of [floorShadow, corniceShadow]) {
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.renderOrder = 3;
+  }
+  floorShadow.name = "origin-finish-floor-shadow";
+  corniceShadow.name = "origin-finish-cornice-shadow";
+  return {meshes: [plinth, stoneMesh, woodMesh, floorShadow, corniceShadow], mode: mode.kind};
 }
 
 const LIGHT_CELLS = {
@@ -440,7 +768,7 @@ export function placeFrameReflections({THREE, interactive}) {
 }
 
 export function mountArchitectureKit({
-  THREE, architecture, wallMaterial, length, half, height, mobile, trackMarble
+  THREE, architecture, wallMaterial, length, half, height, mobile, trackMarble, renderer
 }) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -481,8 +809,19 @@ export function mountArchitectureKit({
           mesh.name = "origin-kit-" + name;
           meshes.push(mesh);
         };
-        run(geom("plinth"), "plinth");
+        let finishMode = null;
+        if (!mobile) {
+          try {
+            const finishes = placeDesktopFinishes({THREE, length, half, renderer});
+            finishMode = finishes.mode;
+            for (const mesh of finishes.meshes) meshes.push(mesh);
+          } catch (error) {
+            finishMode = null;
+            console.warn("[TEM] Desktop finishes failed; keeping the kit mouldings", error);
+          }
+        }
         run(geom("cornice"), "cornice");
+        if (finishMode == null) run(geom("plinth"), "plinth");
         if (posts.length) {
           const mesh = stampKit(THREE, geom("pilaster"), materialFor("pilaster"), posts.length, (dummy, index) => {
             const post = posts[index];
@@ -502,7 +841,7 @@ export function mountArchitectureKit({
         };
         placePanels(wide, geom("panel-wide"), "panel-wide");
         placePanels(narrow, geom("panel-narrow"), "panel-narrow");
-        if (benches.length) {
+        if (finishMode == null && benches.length) {
           const mesh = stampKit(THREE, geom("bench"), materialFor("bench"), benches.length, (dummy, index) => {
             const bench = benches[index];
             dummy.position.set(bench.x, 0, bench.z);
@@ -512,7 +851,7 @@ export function mountArchitectureKit({
         }
         removeStandIns(architecture);
         for (const mesh of meshes) architecture.add(mesh);
-        resolve({ready: true, pieces: meshes.length, lightmap: Boolean(baked)});
+        resolve({ready: true, pieces: meshes.length, lightmap: Boolean(baked), finishes: finishMode});
         } catch (error) {
           reject(error);
         }

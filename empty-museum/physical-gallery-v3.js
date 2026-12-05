@@ -3,7 +3,7 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {planLimestoneSlabs,wallIrradianceProfile,stoneSlabStats} from "./gallery-layout-v3.js?v=20261106a";
 
-function instancingSupported(){
+export function instancingSupported(){
   try{
     const canvas=document.createElement("canvas");
     const gl2=canvas.getContext("webgl2");
@@ -27,7 +27,7 @@ function paintVertices(geometry,color){
   return geometry;
 }
 
-function mergedFrom(geometry,material,placements){
+export function mergedFrom(geometry,material,placements){
   const parts=placements.map(place=>{
     const piece=geometry.clone();
     const dummy=new THREE.Object3D();
@@ -48,7 +48,7 @@ function mergedFrom(geometry,material,placements){
 
 // One tiny offscreen draw. SwiftShader rejects some instanced programs at draw
 // time (GL_INVALID_OPERATION) without throwing while the mesh is built.
-function instancedDrawAccepted(renderer,mesh){
+export function instancedDrawAccepted(renderer,mesh){
   const gl=renderer.getContext?.();
   if(!gl)return true;
   const target=new THREE.WebGLRenderTarget(4,4);
