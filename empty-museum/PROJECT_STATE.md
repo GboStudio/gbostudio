@@ -506,8 +506,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Seul `entree-premium.css?v=20261205v7` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : fusionné dans `main` (`b452164`, #86). Le déploiement public sert cette révision.
 
+## Série v8 — le dialogue de cadre remplit sa largeur (11 décembre 2026, fusionnée dans #87, `0120180`)
+- Au-dessus de 640 px, `#exhibit` place l’aperçu à gauche et le texte à droite. Le rapport du format reste celui de `--frame-ratio`. En 390, la pile ne change pas. `entree-premium.css?v=20261205v8`.
+- État : fusionné dans `main` (`0120180`, #87).
+
 ## Cadres hors des murs de séparation (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `b452164`. Chaque cadre commercial est recalé dans un intervalle libre entre piliers et murs de séparation, centré dans sa baie. Le centre du groupe est à 1,60 m. Les identifiants, formats, prix, `reservedForAds` et œuvres ne changent pas.
+- Partant de `main` `0120180`. Chaque cadre commercial est recalé dans un intervalle libre entre piliers et murs de séparation, centré dans sa baie. Le centre du groupe est à 1,60 m. Les identifiants, formats, prix, `reservedForAds` et œuvres ne changent pas.
 - La marge de 0,25 m est impossible : une baie de 2,904 m dans un intervalle de 3,20 m laisse 0,148 m de chaque côté. C’est le minimum obtenu. `window.__museumFrameOverlapCheck()` renvoie 0 chevauchement.
-- Chaîne `index.html` → `engine-loader.js` → `engine3d.js` en `?v=20261211cadresmurs`. Les autres `?v=` restent ceux de `main`.
+- Chaîne `index.html` → `engine-loader.js` → `engine3d.js` en `?v=20261211cadresmurs`. `entree-premium.css?v=20261205v8` reste celui de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
