@@ -10,15 +10,22 @@ import * as THREE from "three";
  * Source: https://polyhaven.com/a/marble_01
  * License: https://polyhaven.com/license
  */
-const CDN="https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/";
+const MAPS={
+  "white_plaster_02:nor_gl":"./assets/pbr/white-plaster-02-normal.webp?v=20261211pbrwebp",
+  "white_plaster_02:rough":"./assets/pbr/white-plaster-02-rough.webp?v=20261211pbrwebp",
+  "marble_01:nor_gl":"./assets/pbr/marble-01-normal.webp?v=20261211pbrwebp",
+  "marble_01:rough":"./assets/pbr/marble-01-rough.webp?v=20261211pbrwebp"
+};
 function fetchMap(loader,id,channel,x,y,isColor=false) {
   return new Promise(resolve=>{
-    const url=`${CDN}${id}/${id}_${channel}_1k.jpg`;
+    const url=MAPS[id+":"+channel];
+    if(!url){resolve(null);return;}
     loader.load(url,t=>{
       t.wrapS=t.wrapT=THREE.RepeatWrapping;
       t.repeat.set(x,y);
       t.anisotropy=4;
-      if(isColor)t.colorSpace=THREE.SRGBColorSpace;
+      // Normal and roughness stay linear. Only a color map would be sRGB.
+      t.colorSpace=isColor?THREE.SRGBColorSpace:THREE.NoColorSpace;
       t.needsUpdate=true;
       resolve(t);
     },undefined,()=>resolve(null));
