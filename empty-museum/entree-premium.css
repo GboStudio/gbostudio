@@ -1614,8 +1614,13 @@ body.um .um-menu-studio{
 }
 
 /* Le site racine active les transitions de page. Sans cet opt-in,
-   Chromium abandonne le passage vers le musée. Aucune animation ajoutée. */
+   Chromium abandonne le passage vers le musée. Le navigateur joue
+   son fondu par défaut, coupé si l'utilisateur réduit les animations. */
 @view-transition{navigation:auto}
+@media (prefers-reduced-motion: reduce){
+  ::view-transition-old(root),
+  ::view-transition-new(root){animation:none}
+}
 
 /* ——— Design v8 — le dialogue de cadre remplit sa largeur (11 décembre 2026)
    Au-dessus de 640 px seulement. L’aperçu reste à gauche, avec le rapport

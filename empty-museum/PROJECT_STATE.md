@@ -561,4 +561,8 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 ## Retour au studio et image de partage (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `63d8157`. Lien discret « GBO Studio » dans l’en-tête et le pied de page, plus Conditions, Support et Confiance. La légende du héros garde son texte et ajoute une ligne sur la salle réelle. L’image de partage devient une capture de la visite. `entree-premium.css?v=20261211d`. Les `?v=` du moteur ne changent pas.
 - Le site racine active `@view-transition { navigation: auto }` dans `style.css` et `v6.css`. Le musée souscrit sans animation, pour que le passage vers `/empty-museum/` ne soit plus abandonné. Les transitions entre pages racine ne sont pas modifiées.
+- État : fusionné dans `main` (`9b38230`, #97).
+
+## Poids et fondu réduit (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- `entree-premium.css?v=20261211e`. Le fondu de page du navigateur s’arrête quand les animations sont réduites. Les `?v=` du moteur ne changent pas.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
