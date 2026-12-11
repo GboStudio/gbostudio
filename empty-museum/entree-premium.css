@@ -1433,3 +1433,150 @@ body.um .um-pillars span{text-wrap:balance}
     object-position:center 100%
   }
 }
+
+/* ——— Design v7 — dialogues, surtitres, bandeau final (5 décembre 2026)
+   Bloc autonome en fin de feuille.
+   1. #floorStudio : largeur d’écran, filet or, croix en haut à droite.
+      En 390, deux listes côte à côte et types en 3 colonnes, comme walk.css.
+      Au-dessus, cinq colonnes. L’accueil et la visite partagent cette mise en page.
+   2. #exhibit tient dans 720 px, sans passer sous la largeur utile du formulaire.
+   3. Les surtitres I, III et IV redeviennent le sourcil or de 12 px.
+   4. Le bandeau final reprend l’ivoire et le marbre, lumière venant du haut.
+   Textes, clics et champs ne changent pas. ——— */
+body.um dialog#floorStudio{
+  width:min(980px,calc(100vw - 22px));
+  max-width:calc(100vw - 22px);
+  max-height:min(92dvh,calc(100vh - 24px));
+  box-sizing:border-box;
+  padding:0;
+  overflow-x:hidden;
+  overflow-y:auto
+}
+body.um dialog#floorStudio .floor-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px
+}
+body.um dialog#floorStudio .floor-close{
+  flex:0 0 44px;
+  margin-left:auto;
+  width:44px;
+  height:44px;
+  border:1px solid #9a7436;
+  border-radius:0;
+  background:#fbfaf7;
+  color:#1c1b18
+}
+body.um dialog#floorStudio .floor-layout,
+body.um dialog#floorStudio .floor-editor,
+body.um dialog#floorStudio .floor-preview-side,
+body.um dialog#floorStudio .floor-types{
+  min-width:0;
+  max-width:100%
+}
+body.um dialog#floorStudio .floor-pricing-choices{
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:flex-start;
+  gap:12px
+}
+body.um dialog#floorStudio .floor-pricing-choices>label{
+  flex:1 1 0;
+  min-width:0
+}
+body.um dialog#floorStudio .floor-pricing-choices select{
+  width:100%;
+  min-width:0 !important;
+  max-width:100%;
+  box-sizing:border-box
+}
+body.um dialog#floorStudio .floor-types{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:8px;
+  width:100%
+}
+body.um dialog#floorStudio .floor-types button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  min-width:0;
+  min-height:84px;
+  box-sizing:border-box;
+  padding:10px 6px;
+  background:#fbfaf7;
+  color:#1c1b18;
+  border:1px solid #9a7436;
+  border-radius:0;
+  text-align:center
+}
+body.um dialog#floorStudio .floor-types button span{
+  font-size:20px;
+  line-height:1;
+  color:#79581c
+}
+body.um dialog#floorStudio .floor-types button strong{
+  display:block;
+  font:600 12px/1.2 var(--sans);
+  letter-spacing:.04em;
+  color:#1c1b18
+}
+body.um dialog#floorStudio .floor-types button small{
+  display:block;
+  font:400 11px/1.3 var(--sans);
+  color:#5b564c;
+  white-space:normal
+}
+body.um dialog#floorStudio .floor-types button.active{
+  background:#f3ead6;
+  border-color:#79581c;
+  box-shadow:inset 0 0 0 1px #c6a35a
+}
+body.um dialog#floorStudio .model-preview-shell{
+  width:100%;
+  max-width:100%;
+  aspect-ratio:720/500;
+  overflow:hidden
+}
+body.um dialog#floorStudio #floorPreviewCanvas,
+body.um dialog#floorStudio #floorModelCanvas{
+  width:100%;
+  max-width:100%;
+  height:100%;
+  display:block
+}
+@media (max-width:760px){
+  body.um dialog#floorStudio{
+    width:calc(100vw - 18px);
+    max-width:calc(100vw - 18px)
+  }
+}
+@media (max-width:450px){
+  body.um dialog#floorStudio .floor-types{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:4px
+  }
+}
+body.um dialog#exhibit{
+  width:min(720px,calc(100vw - 24px));
+  max-width:min(720px,calc(100vw - 24px));
+  box-sizing:border-box
+}
+body.um .um-section-head>.um-eyebrow{
+  grid-area:eye;
+  max-width:none;
+  margin:0;
+  font:500 12px/1.4 var(--sans);
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:#79581c
+}
+body.um .um-final{
+  background:
+    radial-gradient(55% 75% at 50% 0%,#ffffff 0%,rgba(255,255,255,0) 72%),
+    linear-gradient(180deg,#f6f1e8 0%,#f7f4ee 46%,#fbfaf7 100%)
+}
