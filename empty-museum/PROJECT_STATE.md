@@ -557,6 +557,7 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - La vue de départ à z 0,85 n’est pas modifiée. Dans ce rendu elle est déjà à 169, comme z 1,6. Ouvrir davantage le sol éclaircit les deux poses ensemble et fait sortir z 1,6 de 155–170. Le 111,5 mesuré en ligne n’est pas reproduit ici.
 - Chaîne moteur `?v=20261211cartels`. `origin-room-look.js?v=20261211finition`, `tour-journey.js?v=20261211lumiere` et les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`ae0daf7`, #94).
 
 ## Retour au studio et image de partage (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `63d8157`. Lien discret « GBO Studio » dans l’en-tête et le pied de page, plus Conditions, Support et Confiance. La légende du héros garde son texte et ajoute une ligne sur la salle réelle. L’image de partage devient une capture de la visite. `entree-premium.css?v=20261211d`. Les `?v=` du moteur ne changent pas.
@@ -565,4 +566,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 
 ## Poids et fondu réduit (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
 - `entree-premium.css?v=20261211e`. Le fondu de page du navigateur s’arrête quand les animations sont réduites. Les `?v=` du moteur ne changent pas.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+
+## Déduplication des tableaux pd-11 et pd-12 (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `4331dc2`. `pd-01.jpg`, `pd-11.jpg` et `pd-12.jpg` ont le même md5 (`6b04d0fca6e897717ef2d2bdd92b32f5`, 691 779 octets). Les versions mobiles aussi (`91820154fa69f37e6836568306a25e7d`). Les deux derniers cadres de l’enfilade chargent l’URL de `pd-01`. Les fichiers restent sur le disque.
+- Chaîne moteur `?v=20261211dedup`. Les autres `?v=`, dont `?v=20261128j14` des peintures, restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

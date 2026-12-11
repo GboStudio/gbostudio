@@ -552,7 +552,7 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
   const lips = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), gold, frames.length);
   const paintings = [
     "pd-01.jpg", "pd-02.jpg", "pd-03.jpg", "pd-04.jpg", "pd-05.jpg", "pd-06.jpg",
-    "pd-07.jpg", "pd-08.jpg", "pd-09.jpg", "pd-10.jpg", "pd-11.jpg", "pd-12.jpg"
+    "pd-07.jpg", "pd-08.jpg", "pd-09.jpg", "pd-10.jpg", "pd-01.jpg", "pd-01.jpg"
   ];
   const paintingLoader = new THREE.TextureLoader();
   frames.forEach((frame, frameIndex) => {
