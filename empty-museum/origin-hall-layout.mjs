@@ -2,7 +2,7 @@
  * Entrance hall of three bays, then the remaining slots in the rooms behind.
  * Slot ids do not change. Only the world position of the origin-room look changes.
  */
-import { commercialFrameZ, FRAME, ENFILADE, originPilasters, PILASTER, LEGACY_PLAQUE, LEGACY_FRAME_SIZE_M } from "./origin-room-geometry.mjs";
+import { commercialFrameZ, ENFILADE, originPilasters, PILASTER, LEGACY_PLAQUE, LEGACY_FRAME_SIZE_M, MOULD_OVERHANG, GROUP_GAP, PILASTER_MARGIN_MIN } from "./origin-room-geometry.mjs?v=20261211murs";
 
 export const HALL_END_Z = 16.55;
 
@@ -97,8 +97,11 @@ function rearMap() {
 }
 
 const HANG_Y = 1.6;
-const MOULD = FRAME.lip + FRAME.bevelSize;
-const PACK_MARGIN = 0.148;
+const MOULD = MOULD_OVERHANG;
+// A 4-column group with a 3 cm moulding and a 3 cm gap fills a 3,20 m bay
+// with 12,25 cm left against each layout pilaster. The kit mesh sits 2 cm
+// further in, so the visible margin stays about 10 cm, above the 6 cm floor.
+const PACK_MARGIN = 0.1225;
 const PARTITION_HALF = ENFILADE.thickness / 2;
 const PILASTER_MESH_HALF = 0.17;
 const PIER_HALF = 0.32;
@@ -186,6 +189,22 @@ function legacyPose(slot) {
   };
 }
 
+function trackLayout(slots, key) {
+  const tracks = [];
+  for (const slot of slots) {
+    const at = slot[key];
+    if (tracks.some(track => Math.abs(track.at - at) < 1e-4)) continue;
+    tracks.push({at, size: key === "xM" ? slot.widthM : slot.heightM});
+  }
+  tracks.sort((a, b) => a.at - b.at);
+  let cursor = 0;
+  for (const track of tracks) {
+    track.center = cursor + MOULD + track.size / 2;
+    cursor += track.size + MOULD * 2 + GROUP_GAP;
+  }
+  return {tracks, span: cursor - GROUP_GAP};
+}
+
 function buildFit() {
   const groups = new Map();
   for (const slot of commercialSlots) {
@@ -198,13 +217,9 @@ function buildFit() {
     group.zs.push(pose.z);
   }
   for (const group of groups.values()) {
-    const minX = Math.min(...group.slots.map(slot => slot.xM));
-    const maxX = Math.max(...group.slots.map(slot => slot.xM + slot.widthM));
-    group.minX = minX;
-    group.span = maxX - minX + 2 * MOULD;
-    const bottom = Math.min(...group.slots.map(slot => slot.yM));
-    const top = Math.max(...group.slots.map(slot => slot.yM + slot.heightM));
-    group.midY = (bottom + top) / 2;
+    group.along = trackLayout(group.slots, "xM");
+    group.rise = trackLayout(group.slots, "yM");
+    group.span = group.along.span;
     const zs = group.zs.slice().sort((a, b) => a - b);
     group.median = zs[Math.floor((zs.length - 1) / 2)];
   }
@@ -225,8 +240,10 @@ function buildFit() {
       let cursor = gap[0] + PACK_MARGIN;
       for (const group of bucket) {
         for (const slot of group.slots) {
-          const z = cursor + MOULD + (slot.xM - group.minX) + slot.widthM / 2;
-          const y = HANG_Y + (slot.yM + slot.heightM / 2) - group.midY;
+          const column = group.along.tracks.find(track => Math.abs(track.at - slot.xM) < 1e-4);
+          const row = group.rise.tracks.find(track => Math.abs(track.at - slot.yM) < 1e-4);
+          const z = cursor + column.center;
+          const y = HANG_Y + row.center - group.rise.span / 2;
           fitted.set(slot.id, {side, z, y, margin: PACK_MARGIN, groupY: HANG_Y});
         }
         cursor += group.span + PACK_MARGIN;
@@ -252,6 +269,21 @@ function overlapSpan(z0, z1, a, b) {
   return Math.min(z1, b) - Math.max(z0, a);
 }
 
+function separation(z0, z1, a, b) {
+  if (z1 <= a) return a - z1;
+  if (z0 >= b) return z0 - b;
+  return -overlapSpan(z0, z1, a, b);
+}
+
+function boxGap(a, b) {
+  const along = Math.max(a.z0, b.z0) - Math.min(a.z1, b.z1);
+  const rise = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
+  if (along < 0 && rise < 0) return Math.max(along, rise);
+  if (along < 0) return rise;
+  if (rise < 0) return along;
+  return Math.hypot(along, rise);
+}
+
 export function frameClearanceReport(slots) {
   const list = slots && slots.length ? slots : commercialSlots;
   if (slots && slots.length) bindOriginPoses(slots);
@@ -266,9 +298,12 @@ export function frameClearanceReport(slots) {
     "plinthe",
     "corniche",
     "bande lumineuse (largeur du cadre)",
-    "cartel partenaire"
+    "cartel partenaire",
+    "écart de 3 cm entre moulures d'un même groupe",
+    "marge de 6 cm contre le pilastre"
   ];
   const frames = [];
+  const pilasterMargins = [];
   for (const slot of list) {
     if (!Number.isInteger(slot.parentBayId)) continue;
     const pose = originPose(slot);
@@ -277,14 +312,28 @@ export function frameClearanceReport(slots) {
     const art = slot.widthM / 2;
     const z0 = pose.z - half;
     const z1 = pose.z + half;
-    const y0 = pose.y - slot.heightM / 2;
-    const y1 = pose.y + slot.heightM / 2;
+    const y0 = pose.y - slot.heightM / 2 - MOULD;
+    const y1 = pose.y + slot.heightM / 2 + MOULD;
     const saved = fitCache && fitCache.get(slot.id);
     if (saved) margins.push({
       id: slot.id, marginM: saved.margin, y: +pose.y.toFixed(3), groupY: saved.groupY,
       z: +pose.z.toFixed(3), side: pose.side, bottomM: +y0.toFixed(3), topM: +y1.toFixed(3)
     });
-    frames.push({id: slot.id, side: pose.side, z0, z1, art0: pose.z - art, art1: pose.z + art, y0, y1});
+    let nearestPilaster = Infinity;
+    for (const post of posts) {
+      if (post.side !== pose.side) continue;
+      nearestPilaster = Math.min(nearestPilaster, separation(z0, z1, post.z - PILASTER_MESH_HALF, post.z + PILASTER_MESH_HALF));
+    }
+    if (Number.isFinite(nearestPilaster)) {
+      pilasterMargins.push(nearestPilaster);
+      if (nearestPilaster < PILASTER_MARGIN_MIN - 1e-4) {
+        overlaps.push({id: slot.id, kind: "marge-pilastre", overlapM: +(PILASTER_MARGIN_MIN - nearestPilaster).toFixed(3), marginM: +nearestPilaster.toFixed(3)});
+      }
+    }
+    frames.push({
+      id: slot.id, side: pose.side, bay: slot.parentBayId,
+      z0, z1, art0: pose.z - art, art1: pose.z + art, y0, y1
+    });
     for (const z of ENFILADE.zs) {
       const overlap = overlapSpan(z0, z1, z - PARTITION_HALF, z + PARTITION_HALF);
       if (overlap > 0.001) overlaps.push({id: slot.id, kind: "cloison", at: z, overlapM: +overlap.toFixed(3)});
@@ -305,9 +354,17 @@ export function frameClearanceReport(slots) {
     if (y0 < PLINTH_TOP + 0.001) overlaps.push({id: slot.id, kind: "plinthe", overlapM: +(PLINTH_TOP - y0).toFixed(3)});
     if (y1 > CORNICE_BOTTOM - 0.001) overlaps.push({id: slot.id, kind: "corniche", overlapM: +(y1 - CORNICE_BOTTOM).toFixed(3)});
   }
+  const groupGaps = [];
   for (let i = 0; i < frames.length; i++) {
     for (let j = i + 1; j < frames.length; j++) {
       if (frames[i].side !== frames[j].side) continue;
+      if (frames[i].bay === frames[j].bay) {
+        const gap = boxGap(frames[i], frames[j]);
+        groupGaps.push(gap);
+        if (gap < GROUP_GAP - 1e-4) {
+          overlaps.push({id: frames[i].id, kind: "ecart", other: frames[j].id, gapM: +gap.toFixed(3), overlapM: +(GROUP_GAP - gap).toFixed(3)});
+        }
+      }
       const sameRow = overlapSpan(frames[i].y0, frames[i].y1, frames[j].y0, frames[j].y1) > 0.05;
       if (!sameRow) continue;
       const light = overlapSpan(frames[i].art0, frames[i].art1, frames[j].art0, frames[j].art1);
@@ -331,6 +388,11 @@ export function frameClearanceReport(slots) {
     regularMarginM: PACK_MARGIN,
     minMarginM: marginValues.length ? Math.min(...marginValues) : null,
     maxMarginM: marginValues.length ? Math.max(...marginValues) : null,
+    mouldOverhangM: MOULD,
+    groupGapFloorM: GROUP_GAP,
+    pilasterMarginFloorM: PILASTER_MARGIN_MIN,
+    minGroupGapM: groupGaps.length ? Math.min(...groupGaps) : null,
+    minPilasterMarginM: pilasterMargins.length ? Math.min(...pilasterMargins) : null,
     frames: margins.length,
     margins
   };

@@ -21,7 +21,7 @@ import {
   FRAME,
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX
-} from "./origin-room-look.js?v=20261211cloisons";
+} from "./origin-room-look.js?v=20261211murs";
 import {
   slideVisitor,
   separateVisitor,
@@ -32,8 +32,8 @@ import {
   flagshipBenches,
   aabbAt,
   VISITOR
-} from "./origin-room-geometry.mjs";
-import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211cloisons";
+} from "./origin-room-geometry.mjs?v=20261211murs";
+import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
 
 (() => {
   "use strict";

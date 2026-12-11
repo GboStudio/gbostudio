@@ -21,9 +21,9 @@ import {
   frameRotationY,
   commercialFrameZ,
   wallInnerFaceX
-} from "./origin-room-geometry.mjs?v=20261211cloisons";
-import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211cloisons";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211cloisons";
+} from "./origin-room-geometry.mjs?v=20261211murs";
+import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211murs";
 
 export const enabled = true;
 
@@ -33,7 +33,7 @@ export {
   frameRotationY,
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-geometry.mjs?v=20261211cloisons";
+} from "./origin-room-geometry.mjs?v=20261211murs";
 
 const geometryCache = new Map();
 
@@ -331,9 +331,17 @@ export function createOriginMaterials({mobile}) {
   const gold = new THREE.MeshStandardMaterial({
     color: 0xe2b34a,
     metalness: 1,
-    roughness: 0.16,
-    envMapIntensity: mobile ? 1.45 : 2.35
+    roughness: 0.24,
+    envMapIntensity: mobile ? 0.85 : 1.05
   });
+  // The arris used to clip to pure white. Cap the linear highlight so the
+  // gold reflection stays, and no channel reaches 255 after tone mapping.
+  gold.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <tonemapping_fragment>",
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.62));\n#include <tonemapping_fragment>"
+    );
+  };
   const wall = marbleMaterial(maps, {
     roughness: 0.46,
     metalness: 0,

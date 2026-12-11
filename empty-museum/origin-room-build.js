@@ -13,12 +13,13 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {instancingSupported, instancedDrawAccepted, mergedFrom} from "./physical-gallery-v3.js?v=20261205finitions3";
 import {
   FRAME,
+  MOULD_OVERHANG,
   PILASTER,
   wallInnerFaceX,
   originPilasters,
   benchLayout,
   flagshipBenches
-} from "./origin-room-geometry.mjs";
+} from "./origin-room-geometry.mjs?v=20261211murs";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
 const PLINTH_MODULE = 2;
@@ -33,7 +34,7 @@ function placedBox(THREE, w, h, d, x, y, z) {
   return geom;
 }
 
-function frameRing(THREE, outerW, outerH, innerW, innerH, depth) {
+function frameRing(THREE, outerW, outerH, innerW, innerH, depth, bevel) {
   const shape = new THREE.Shape();
   shape.moveTo(-outerW / 2, -outerH / 2);
   shape.lineTo(outerW / 2, -outerH / 2);
@@ -51,7 +52,7 @@ function frameRing(THREE, outerW, outerH, innerW, innerH, depth) {
     depth,
     bevelEnabled: true,
     bevelThickness: Math.min(0.012, depth * 0.45),
-    bevelSize: 0.007,
+    bevelSize: bevel,
     bevelSegments: 2,
     curveSegments: 1,
     steps: 1
@@ -66,11 +67,16 @@ function ringsFor(THREE, w, h) {
   const key = w.toFixed(3) + "x" + h.toFixed(3);
   let rings = ringCache.get(key);
   if (rings) return rings;
-  const lip = FRAME.lip;
+  // The old lip stepped at 1.1 / 0.675 / 0.35 of itself. Those ratios stay.
+  // The bevel sits inside the step, so the outer gold stops at 3 cm.
+  const bevel = 0.002;
+  const band = extra => extra - bevel;
+  const hole = extra => extra + bevel;
+  const o = MOULD_OVERHANG;
   rings = [
-    frameRing(THREE, w + lip * 2.2, h + lip * 2.2, w + lip * 0.55, h + lip * 0.55, 0.012),
-    frameRing(THREE, w + lip * 1.35, h + lip * 1.35, w + lip * 0.15, h + lip * 0.15, 0.026),
-    frameRing(THREE, w + lip * 0.7, h + lip * 0.7, w - 0.02, h - 0.02, 0.04)
+    frameRing(THREE, w + 2 * band(o), h + 2 * band(o), w + 2 * hole(o * 0.25), h + 2 * hole(o * 0.25), 0.012, bevel),
+    frameRing(THREE, w + 2 * band(o * 0.6136), h + 2 * band(o * 0.6136), w + 2 * hole(o * 0.0682), h + 2 * hole(o * 0.0682), 0.026, bevel),
+    frameRing(THREE, w + 2 * band(o * 0.3182), h + 2 * band(o * 0.3182), w + 2 * hole(-0.0047), h + 2 * hole(-0.0047), 0.04, bevel)
   ];
   ringCache.set(key, rings);
   return rings;
@@ -937,11 +943,11 @@ function frameNodes(interactive) {
   return nodes;
 }
 
-function putFramePiece(THREE, mesh, node, index, lx, ly, lz, rz, sx) {
+function putFramePiece(THREE, mesh, node, index, lx, ly, lz, rz, sx, sy = 1) {
   const local = new THREE.Object3D();
   local.position.set(lx, ly, lz);
   local.rotation.set(0, 0, rz);
-  local.scale.set(sx, 1, 1);
+  local.scale.set(sx, sy, 1);
   local.updateMatrix();
   node.updateWorldMatrix(true, false);
   const world = new THREE.Matrix4().multiplyMatrices(node.matrixWorld, local.matrix);
@@ -978,14 +984,17 @@ export function mountOrnateFrames({THREE, interactive, gold}) {
       const h = node.userData.h;
       const z = FRAME.backLocalZ;
       const base = index * 4;
-      putFramePiece(THREE, bars, node, base, 0, h / 2, z, 0, w + 0.1);
-      putFramePiece(THREE, bars, node, base + 1, 0, -h / 2, z, Math.PI, w + 0.1);
-      putFramePiece(THREE, bars, node, base + 2, -w / 2, 0, z, Math.PI / 2, h + 0.1);
-      putFramePiece(THREE, bars, node, base + 3, w / 2, 0, z, -Math.PI / 2, h + 0.1);
-      putFramePiece(THREE, corners, node, base, w / 2, h / 2, z, 0, 1);
-      putFramePiece(THREE, corners, node, base + 1, -w / 2, h / 2, z, Math.PI / 2, 1);
-      putFramePiece(THREE, corners, node, base + 2, w / 2, -h / 2, z, -Math.PI / 2, 1);
-      putFramePiece(THREE, corners, node, base + 3, -w / 2, -h / 2, z, Math.PI, 1);
+      // The kit section is 6,6 cm across. Scale only that axis; depth stays.
+      const across = MOULD_OVERHANG / 0.066;
+      const reach = 0.07 * across;
+      putFramePiece(THREE, bars, node, base, 0, h / 2, z, 0, w + reach * 2, across);
+      putFramePiece(THREE, bars, node, base + 1, 0, -h / 2, z, Math.PI, w + reach * 2, across);
+      putFramePiece(THREE, bars, node, base + 2, -w / 2, 0, z, Math.PI / 2, h + reach * 2, across);
+      putFramePiece(THREE, bars, node, base + 3, w / 2, 0, z, -Math.PI / 2, h + reach * 2, across);
+      putFramePiece(THREE, corners, node, base, w / 2, h / 2, z, 0, across, across);
+      putFramePiece(THREE, corners, node, base + 1, -w / 2, h / 2, z, Math.PI / 2, across, across);
+      putFramePiece(THREE, corners, node, base + 2, w / 2, -h / 2, z, -Math.PI / 2, across, across);
+      putFramePiece(THREE, corners, node, base + 3, -w / 2, -h / 2, z, Math.PI, across, across);
     });
     bars.instanceMatrix.needsUpdate = true;
     corners.instanceMatrix.needsUpdate = true;
