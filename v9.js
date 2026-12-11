@@ -53,6 +53,8 @@
     action.setAttribute("aria-pressed",String(done));
     result.textContent=done?copy.result:"";
     image.src="/assets/store/"+data[active].img;
+    const webpSource=image.closest("picture")?.querySelector("source[type='image/webp']");
+    if(webpSource) webpSource.srcset="/assets/store/"+data[active].img.replace(/\.jpe?g$/i,".webp");
     image.alt=copy.alt;
     link.href="/"+active+".html";
     link.textContent=lang==="en"?"Explore the app ↗":"Découvrir l’application ↗";
