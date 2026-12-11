@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205plaque3";
+} from "./origin-room-look.js?v=20261211plaque4";
 import {
   slideVisitor,
   separateVisitor,
@@ -488,54 +488,48 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   }
   function museumLabel(slot){
     const piece=slot?.piece,number=String((slot?.id??0)+1).padStart(3,"0");
-    // Drawn here, no third-party image. Satin brass, dark serif, title large
-    // enough to read from a normal visiting distance. Same words as before.
-    const tex=canvasTexture((g,w,h)=>{
-      const bg=g.createLinearGradient(0,0,0,h);
-      bg.addColorStop(0,"#e6d3a4");bg.addColorStop(.5,"#d2b67c");bg.addColorStop(1,"#c4a56c");
+    return canvasTexture((g,w,h)=>{
+      // Lightly brushed gold instead of a cheap neon or flat UI button.
+      const bg=g.createLinearGradient(0,0,w,h);
+      bg.addColorStop(0,"#f8edcd");bg.addColorStop(.40,"#d5bb7f");
+      bg.addColorStop(.56,"#efddb1");bg.addColorStop(1,"#b59a62");
       g.fillStyle=bg;g.fillRect(0,0,w,h);
-      g.fillStyle="rgba(80,60,30,.06)";
-      for(let i=0;i<h;i+=4) g.fillRect(0,i,w,1);
-      g.strokeStyle="#4e3d24";g.lineWidth=Math.round(w*0.018);g.strokeRect(28,28,w-56,h-56);
-      g.textAlign="center";g.textBaseline="middle";
-      g.fillStyle="#2a2318";
-      g.font="600 40px Arial";
-      g.fillText("THE UNREAL MUSEUM",w/2,118,w-160);
-      g.font="500 36px Arial";
-      g.fillText("EXHIBITION "+number,w/2,178,w-160);
+      for(let i=0;i<55;i++){
+        g.fillStyle="rgba(255,255,255,.035)";
+        g.fillRect(0,(i*63.7)%h,w,1);
+      }
+      g.strokeStyle="rgba(76,56,25,.6)";g.lineWidth=8;g.strokeRect(19,19,w-38,h-38);
+      g.strokeStyle="rgba(255,253,233,.48)";g.lineWidth=3;g.strokeRect(30,30,w-60,h-60);
+      g.textAlign="left";g.textBaseline="alphabetic";
+      g.fillStyle="#625437";g.font="700 20px Arial";g.letterSpacing="3px";
+      g.fillText("THE UNREAL MUSEUM",59,92,w-120);
+      g.fillStyle="#847452";g.font="600 20px Arial";
+      g.fillText("EXHIBITION "+number,59,150,w-120);
+      g.fillStyle="#342c20";
+      g.font="500 42px Georgia";
       const title=piece?.title|| (slot?.reservedForAds?"EXPOSITION":"ESPACE LIBRE");
-      g.font="600 108px Georgia";
-      const titleLines=wrappedText(g,title,w-140,2);
-      const titleSize=titleLines.length>1?78:108;
-      g.font="600 "+titleSize+"px Georgia";
-      const titleTop=h*0.30;
-      titleLines.forEach((ln,i)=>g.fillText(ln,w/2,titleTop+i*(titleSize+16),w-120));
-      g.font="700 40px Arial";
+      wrappedText(g,title,w-118,3).forEach((ln,i)=>g.fillText(ln,59,252+i*55,w-115));
+      g.fillStyle="#59482e";g.font="700 24px Arial";
       const author=piece?.author|| (slot?.reservedForAds?"PARTENAIRE":"À VOTRE NOM");
-      g.fillText("PAR  "+author.toUpperCase().slice(0,33),w/2,h*0.52,w-140);
-      g.strokeStyle="#5a4630";g.lineWidth=3;
-      g.beginPath();g.moveTo(90,h*0.56);g.lineTo(w-90,h*0.56);g.stroke();
+      g.fillText("PAR  "+author.toUpperCase().slice(0,33),59,468,w-118);
+      g.strokeStyle="rgba(65,47,25,.4)";g.lineWidth=2;
+      g.beginPath();g.moveTo(58,496);g.lineTo(w-58,496);g.stroke();
       const desc=piece?.description || (slot?.reservedForAds?
         "Espace réservé aux expositions partenaires.":
         "Cet emplacement attend votre création. Choisissez une œuvre pour la présenter au musée.");
-      g.fillStyle="#2a2318";g.font="400 36px Georgia";
-      wrappedText(g,desc,w-150,6).forEach((ln,i)=>g.fillText(ln,w/2,h*0.62+i*52,w-140));
-      g.font="600 34px Arial";
+      g.fillStyle="#4c402e";g.font="400 25px Georgia";g.letterSpacing="0px";
+      wrappedText(g,desc,w-116,6).forEach((ln,i)=>g.fillText(ln,59,569+i*43,w-116));
+      g.fillStyle="#7a6746";g.font="600 20px Arial";
       g.fillText(piece?((piece.tools||"CRÉATION").toUpperCase().slice(0,37)):
          (slot?.reservedForAds?"NON DISPONIBLE":slot?.format?.name?.toUpperCase()||"CADRE LIBRE"),
-         w/2,h-210,w-140);
-      g.beginPath();g.moveTo(90,h-160);g.lineTo(w-90,h-160);g.stroke();
-      g.font="700 36px Arial";
+         59,h-143,w-118);
+      g.strokeStyle="rgba(72,55,31,.37)";
+      g.beginPath();g.moveTo(58,h-113);g.lineTo(w-58,h-113);g.stroke();
+      g.font="700 22px Arial";g.fillStyle="#3f3325";
       g.fillText(piece?"COLLECTION PERMANENTE · DÉMO":
         slot?.reservedForAds?"ESPACE PARTENAIRE":
-        (window.TEM.priceLabel?.(slot)||"TARIF À DÉFINIR"),w/2,h-100,w-140);
-    },1024,1536);
-    tex.anisotropy=8;
-    tex.generateMipmaps=true;
-    tex.minFilter=THREE.LinearMipmapLinearFilter;
-    tex.magFilter=THREE.LinearFilter;
-    tex.needsUpdate=true;
-    return tex;
+        (window.TEM.priceLabel?.(slot)||"TARIF À DÉFINIR"),59,h-65,w-118);
+    },640,950);
   }
   function sculptureScrew(group,x,y,z){
     const screw=mesh(group,new THREE.SphereGeometry(.014,10,8),agedGold,x,y,z);
@@ -593,9 +587,8 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     const px=w/2+.14+plaqueW/2,py=-.21;
     box(unit,plaqueW+.012,plaqueH+.014,.037,darkBronze,px,py,.020,true);
     box(unit,plaqueW+.005,plaqueH+.005,.039,champagneGold,px,py,.044,true);
-    const plaqueMap=museumLabel(slot);
     const plaqueMat=new THREE.MeshStandardMaterial({
-      map:plaqueMap,color:0xf2e6c8,metalness:.06,roughness:.72,side:THREE.DoubleSide
+      map:museumLabel(slot),color:0xffffff,metalness:.17,roughness:.49,side:THREE.DoubleSide
     });
     const label=surface(unit,plaqueW,plaqueH,plaqueMat,px,py,.068);
     if(slot&&!slot.reservedForAds)markInteractive(label,slot);
