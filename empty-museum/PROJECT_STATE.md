@@ -535,3 +535,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Rejoindre une visite « en cours » par une horloge parallèle n’est pas ajouté : le bouton de visite rejoint déjà l’œuvre la plus proche depuis le mode libre, et une seconde horloge entrerait en conflit avec la priorité des commandes manuelles.
 - Chaîne moteur `?v=20261211nav`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`1e14d6e`, #91).
+
+## Éclairage et matériaux (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `1e14d6e`. La cloison `partition-center` devant After the Rain était un voile : matériau du marbre partagé, couleurs de sommet, une seule face. Elle reste en place, en pierre opaque, double face, qui écrit la profondeur.
+- La lumière des cadres est un accent chaud (`#d8c4a4`), passé par le tone mapping, pour éviter le point blanc.
+- Au téléphone seulement, le sol redevient plus ouvert (opacité 0,38) et le ciel et les lumières d’ambiance baissent. Le bureau ne change pas sur ce point. Le marbre des murs et la roche ne sont pas réécrits.
+- Chaîne moteur `?v=20261211lumiere`, y compris `origin-room-look.js` et `origin-room-build.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

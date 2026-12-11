@@ -21,7 +21,7 @@ import {
   FRAME,
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX
-} from "./origin-room-look.js?v=20261211murs";
+} from "./origin-room-look.js?v=20261211lumiere";
 import {
   slideVisitor,
   separateVisitor,
@@ -903,6 +903,23 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
       report.overlaps=(report.overlaps||0)+blockers.length;
       report.items=[...(report.items||[]), ...blockers];
       return report;
+    };
+    window.__museumViewRay=()=>{
+      scene.updateMatrixWorld(true);
+      const ray=new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(0,0), camera);
+      return ray.intersectObjects(scene.children, true).slice(0, 6).map(hit=>{
+        const mat=Array.isArray(hit.object.material)?hit.object.material[0]:hit.object.material;
+        return {
+          name:hit.object.name||hit.object.type,
+          distanceM:+hit.distance.toFixed(3),
+          transparent:Boolean(mat&&mat.transparent),
+          opacity:mat&&mat.opacity!=null?+Number(mat.opacity).toFixed(3):1,
+          depthWrite:!(mat&&mat.depthWrite===false),
+          renderOrder:hit.object.renderOrder||0,
+          type:mat&&mat.type||""
+        };
+      });
     };
     // Four partner bays retain their historical reserved plaques.
     window.TEM.getSlots().filter(slot=>slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4)).forEach(drawWallSlot);

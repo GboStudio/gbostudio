@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211murs";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211lumiere";
 
 export const enabled = true;
 
@@ -489,10 +489,20 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
     gltf.scene.traverse(obj => {
       if (obj.isMesh) named[obj.name] = obj;
     });
-    const mat = wallMaterial.clone();
-    mat.vertexColors = true;
-    mat.customProgramCacheKey = () => wallMaterial.customProgramCacheKey() + "-modelled";
-    adoptMarble(mat, wallMaterial, trackMarble);
+    // Own solid stone. The shared marble shader, with vertex colours, drew the
+    // doorway jamb as a pale veil in front of the frames. The wall itself stays
+    // on the marble shader. This slab stays, opaque, and writes depth.
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xe4dfd6,
+      roughness: 0.72,
+      metalness: 0,
+      envMapIntensity: 0.08,
+      side: THREE.DoubleSide,
+      transparent: false,
+      opacity: 1,
+      depthWrite: true,
+      depthTest: true
+    });
     const dummy = new THREE.Object3D();
     const place = (mesh, spots) => {
       if (!mesh || !spots.length) return;
@@ -674,7 +684,7 @@ function placeMobileRoomMirror({
   const nearMat = floorMaterial.clone();
   adoptMarble(nearMat, floorMaterial, trackMarble);
   nearMat.transparent = true;
-  nearMat.opacity = 0.62;
+  nearMat.opacity = 0.38;
   nearMat.depthWrite = false;
   const near = new THREE.Mesh(new THREE.BoxGeometry(half * 2 - 0.2, 0.08, hall), nearMat);
   near.position.set(0, 0.04, hall / 2);
@@ -712,9 +722,9 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.84);
-        col = mix(col, vec3(max(l, 0.92)), 0.08);
-        col = min(col, vec3(0.94));
+        vec3 col = mix(src, vec3(0.96, 0.97, 0.98), 0.48);
+        col = mix(col, vec3(max(l, 0.82)), 0.04);
+        col = min(col, vec3(0.86));
         gl_FragColor = vec4(col, 1.0);
       }
     ` : `
@@ -1133,16 +1143,16 @@ export function installOriginRoomLook({
     scene.fog.color.set(mobile ? 0xf3f0ea : 0xf6f4f0);
     scene.fog.density = mobile ? 0.0007 : 0.016;
   }
-  scene.environmentIntensity = mobile ? 0.42 : 0.55;
+  scene.environmentIntensity = mobile ? 0.28 : 0.55;
 
   scene.traverse(obj => {
     if (obj.isHemisphereLight) {
       obj.color.set(0xfff4e6);
       obj.groundColor.set(0xe4d4c0);
-      obj.intensity = mobile ? 0.64 : 0.82;
+      obj.intensity = mobile ? 0.4 : 0.82;
     } else if (obj.isDirectionalLight) {
       obj.color.set(0xfff6ea);
-      obj.intensity = mobile ? 0.34 : 0.48;
+      obj.intensity = mobile ? 0.22 : 0.48;
       if (mobile) obj.castShadow = false;
     } else if (obj.isAmbientLight) {
       obj.intensity = 0.06;

@@ -667,7 +667,8 @@ export function placePictureLights({THREE, interactive}) {
   if (!nodes.length) return null;
   const loader = new THREE.TextureLoader();
   const material = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+    // Warm, below white, so a bright cookie cannot land on 255.
+    color: 0xd8c4a4,
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -675,9 +676,7 @@ export function placePictureLights({THREE, interactive}) {
     blendSrc: THREE.SrcAlphaFactor,
     blendDst: THREE.OneFactor,
     blendEquation: THREE.AddEquation,
-    // The cookie is already the warm colour we want. Tone mapping would
-    // push that orange through to white, which is what burned the wall.
-    toneMapped: false
+    toneMapped: true
   });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, nodes.length);
   mesh.name = "origin-picture-lights";
