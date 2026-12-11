@@ -34,7 +34,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261211objets";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
 
 (() => {
   "use strict";
@@ -57,6 +57,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211objets";
   const canvas = document.getElementById("walkCanvas");
   if (!overlay || !canvas || !window.TEM) return;
   if (!window.WebGLRenderingContext) throw new Error("WebGL unavailable");
+  // Declared before any scene work. refreshVisitorObstacles is hoisted, and
+  // drawInventory calls it, so the binding has to exist from the first line
+  // that can reach a call. Nothing above this guard calls it.
+  let museumObjectObstacles=[];
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -947,7 +951,6 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211objets";
     if(originCompact)originCompact();
     if(ORIGIN_ROOM_LOOK_ENABLED)refreshVisitorObstacles();
   }
-  let museumObjectObstacles=[];
   function refreshVisitorObstacles(){
     originBounds=visitorBounds(LENGTH,VISITOR.radius);
     originObstacles=staticObstacles(LENGTH);
@@ -992,7 +995,12 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211objets";
       overlay.dataset.originRoomLook="error";
     }
   }else overlay.dataset.originRoomLook="classic";
-  museumObjectObstacles=mountMuseumObjects({THREE,scene,mobile}).obstacles;
+  try{
+    museumObjectObstacles=mountMuseumObjects({THREE,scene,mobile}).obstacles;
+  }catch(error){
+    console.warn("[TEM] Museum objects failed; the visit continues without them",error);
+    museumObjectObstacles=[];
+  }
   refreshVisitorObstacles();
 
   let active=false,frame=0,last=0,lastRenderMs=0,yaw=0,pitch=0,yawTarget=0,pitchTarget=0,walkTo=null,down=null,focusBefore=null;
