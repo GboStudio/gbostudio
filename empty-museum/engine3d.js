@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import {getModel,loadModel,disposeModel} from "./models3d.js";
-import {buildMuseumScenography} from "./scenography.js?v=20261105wallwash2";
+import {buildMuseumScenography} from "./scenography.js?v=20261211cloisons";
 import {makeWhiteLuxuryMaterials} from "./luxury-v8.js?v=20261109realism11";
 import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261109realism11";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
-import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261205finitions3";
+import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261211cloisons";
 import {addBakedEntranceV4} from "./baked-architecture-v4.js?v=20261106a";
 import {createMuseumV5Navigation} from "./museum-v5.js?v=20261205overlay";
 import {museumCameraMotion} from "./movement3d.js?v=20261105motion1";
@@ -19,7 +19,8 @@ import {
   frameRotationY,
   commercialFrameZ,
   FRAME,
-  LEGACY_FRAME_SIZE_M
+  LEGACY_FRAME_SIZE_M,
+  wallInnerFaceX
 } from "./origin-room-look.js?v=20261211cloisons";
 import {
   slideVisitor,
@@ -862,7 +863,47 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
     }
     clickable.length=0;
     if(ORIGIN_ROOM_LOOK_ENABLED)bindOriginPoses(window.TEM.getWallDisplaySlots?.()||[]);
-    window.__museumFrameOverlapCheck=()=>frameClearanceReport(window.TEM.getWallDisplaySlots?.()||[]);
+    window.__museumFrameOverlapCheck=()=>{
+      const report=frameClearanceReport(window.TEM.getWallDisplaySlots?.()||[]);
+      const blockers=[];
+      const ray=new THREE.Raycaster();
+      const from=new THREE.Vector3();
+      const to=new THREE.Vector3();
+      scene.updateMatrixWorld(true);
+      for(const slot of window.TEM.getWallDisplaySlots?.()||[]){
+        const pose=originPose(slot);
+        if(!pose)continue;
+        const face=wallInnerFaceX(pose.side);
+        from.set(face-pose.side*1.5, pose.y, pose.z);
+        to.set(face-pose.side*0.01, pose.y, pose.z);
+        const dir=to.clone().sub(from);
+        const far=dir.length();
+        ray.set(from, dir.normalize());
+        ray.far=far;
+        const hits=ray.intersectObjects(scene.children, true);
+        let frameDist=far;
+        for(const hit of hits){
+          let own=false;
+          for(let node=hit.object;node;node=node.parent){
+            const marked=node.userData&&(node.userData.slot||node.userData.target);
+            if(marked&&(marked.id===slot.id||marked===slot))own=true;
+          }
+          if(own){frameDist=hit.distance;break;}
+        }
+        for(const hit of hits){
+          if(hit.distance>=frameDist-0.015)break;
+          const name=hit.object.name||"";
+          if(name==="origin-picture-lights"||name==="origin-warm-halos"||name==="origin-floor-mirror")continue;
+          blockers.push({id:slot.id, kind:"devant", name:name||hit.object.type, distanceM:+hit.distance.toFixed(3), x:+hit.point.x.toFixed(3), z:+hit.point.z.toFixed(3)});
+          break;
+        }
+      }
+      report.tested=[...(report.tested||[]), "mesh devant le cadre, transparent compris"];
+      report.blockers=blockers;
+      report.overlaps=(report.overlaps||0)+blockers.length;
+      report.items=[...(report.items||[]), ...blockers];
+      return report;
+    };
     // Four partner bays retain their historical reserved plaques.
     window.TEM.getSlots().filter(slot=>slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4)).forEach(drawWallSlot);
     // The commercial distribution is now 116 independent frames.

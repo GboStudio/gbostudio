@@ -197,7 +197,7 @@ export function addPhysicalGalleryV3({architecture,half,height,length,mobile,flo
   for(let i=0;i<bays;i++){
     const side=i%2===0?-1:1;
     shadePlaces.push({
-      position:new THREE.Vector3(side*(half-.302),2.4,5.7+i*3.5),
+      position:new THREE.Vector3(side*(half-.085),2.4,5.7+i*3.5),
       rotation:new THREE.Euler(0,side<0?Math.PI/2:-Math.PI/2,0)
     });
   }
@@ -226,6 +226,7 @@ export function addPhysicalGalleryV3({architecture,half,height,length,mobile,flo
   }
   if(!bayShade&&bays>0)bayShade=mergedFrom(wallGeom,wallOcclusionMat,shadePlaces);
   if(bayShade){
+    bayShade.name="origin-bay-shade";
     bayShade.frustumCulled=false;
     bayShade.renderOrder=1;
     architecture.add(bayShade);

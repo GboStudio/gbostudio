@@ -31,7 +31,7 @@ export function buildMuseumScenography({scene,architecture,half,height,length,mo
   // Architectural white-cube thresholds rather than decorative stone arches.
   // Continuous straight reveals, a shadow line and natural human-scale opening.
   function arch(p,z){
-    const wall=half-.23;
+    const wall=half+.2;
     const returnMat=new THREE.MeshStandardMaterial({color:0xf5f4f0,roughness:.91});
     const reveal=new THREE.MeshStandardMaterial({color:0xdad8d2,roughness:.94});
     for(const side of [-1,1]){
@@ -107,7 +107,7 @@ export function buildMuseumScenography({scene,architecture,half,height,length,mo
   }
   function flutedBay(side,z,number){
     // Quiet, dimensional museum wall, with an almost invisible plaster reveal.
-    const x=side*(half-.27);
+    const x=side*(half-.06);
     box(architecture,.052,3.28,3.16,number%5===0?porcelain:plaster,x,2.40,z);
     for(const s of [-1,1]){
       const border=new THREE.MeshStandardMaterial({color:0xe0dfda,roughness:.96});
@@ -124,8 +124,8 @@ export function buildMuseumScenography({scene,architecture,half,height,length,mo
   for(const z of [18.8,58.5,99.5,135]){
     const g=new THREE.Group();g.position.set(0,0,z);architecture.add(g);
     for(const side of [-1,1]){
-      box(g,.23,4.7,.18,plaster,side*(half-.40),2.35,0);
-      box(g,.33,.12,.22,limestone,side*(half-.39),4.72,0);
+      box(g,.23,4.7,.18,plaster,side*(half+.16),2.35,0);
+      box(g,.33,.12,.22,limestone,side*(half+.16),4.72,0);
     }
     box(g,half*2-.72,.11,.20,porcelain,0,height-.34,0);
     box(g,half*2-.76,.015,.15,whiteLight,0,height-.49,0);
