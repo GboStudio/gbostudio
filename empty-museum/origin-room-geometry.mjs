@@ -252,8 +252,8 @@ function doorwayBoxes(z, x0, x1, half) {
   const leftW = x0 + face;
   const rightW = face - x1;
   return [
-    aabbAt((-face + x0) / 2, z, leftW, ENFILADE.thickness + 0.36),
-    aabbAt((x1 + face) / 2, z, rightW, ENFILADE.thickness + 0.36)
+    aabbAt((-face + x0) / 2, z, leftW, ENFILADE.thickness),
+    aabbAt((x1 + face) / 2, z, rightW, ENFILADE.thickness)
   ];
 }
 

@@ -21,9 +21,9 @@ import {
   frameRotationY,
   commercialFrameZ,
   wallInnerFaceX
-} from "./origin-room-geometry.mjs";
-import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261205finitions3";
+} from "./origin-room-geometry.mjs?v=20261211cloisons";
+import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211cloisons";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211cloisons";
 
 export const enabled = true;
 
@@ -33,7 +33,7 @@ export {
   frameRotationY,
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-geometry.mjs";
+} from "./origin-room-geometry.mjs?v=20261211cloisons";
 
 const geometryCache = new Map();
 
@@ -492,7 +492,8 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
       spots.forEach((spot, index) => {
         dummy.position.set(spot[0], spot[1], spot[2]);
         dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
+        // The modelled slab is ±0.45 m. The plan wall is ±0.25 m.
+        dummy.scale.set(1, 1, ENFILADE.thickness / 0.9);
         dummy.updateMatrix();
         inst.setMatrixAt(index, dummy.matrix);
       });
@@ -620,7 +621,7 @@ function placeMobileRoomMirror({
   [
     [-(half + 0.03), yMid, hall / 2, 0.22, height, hall],
     [half + 0.03, yMid, hall / 2, 0.22, height, hall],
-    [0, yMid, 16.55, half * 2, height, 0.28]
+    [0, yMid, 16.55, half * 2, height, ENFILADE.thickness]
   ].forEach((spot, index) => {
     dummy.position.set(spot[0], spot[1], spot[2]);
     dummy.scale.set(spot[3], spot[4], spot[5]);

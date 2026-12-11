@@ -169,6 +169,7 @@ function panelSpans(posts) {
       spans.push({
         side,
         z: (start + end) / 2,
+        width,
         wide: Math.abs(width - PANEL_WIDE) <= Math.abs(width - PANEL_NARROW)
       });
     }
@@ -692,7 +693,7 @@ export function placePictureLights({THREE, interactive}) {
     const centerLocal = peakLocal - (0.5 - 0.30) * planeH;
     local.position.set(0, centerLocal, 0.034);
     local.rotation.set(0, 0, 0);
-    local.scale.set(Math.max(0.72, w * 1.38), planeH, 1);
+    local.scale.set(w, planeH, 1);
     local.updateMatrix();
     dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
     dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
@@ -834,7 +835,8 @@ export function mountArchitectureKit({
           if (!list.length) return;
           const mesh = stampKit(THREE, geometry, materialFor(name), list.length, (dummy, index) => {
             const span = list[index];
-            againstWall(dummy, span.side, wallInnerFaceX(span.side, half), PANEL_Y, span.z);
+            const nominal = span.wide ? PANEL_WIDE : PANEL_NARROW;
+            againstWall(dummy, span.side, wallInnerFaceX(span.side, half), PANEL_Y, span.z, span.width / nominal);
           });
           mesh.name = "origin-kit-" + name;
           meshes.push(mesh);

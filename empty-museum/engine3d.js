@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261211plaque4";
+} from "./origin-room-look.js?v=20261211cloisons";
 import {
   slideVisitor,
   separateVisitor,
@@ -32,7 +32,7 @@ import {
   aabbAt,
   VISITOR
 } from "./origin-room-geometry.mjs";
-import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
+import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211cloisons";
 
 (() => {
   "use strict";
@@ -862,6 +862,7 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
     }
     clickable.length=0;
     if(ORIGIN_ROOM_LOOK_ENABLED)bindOriginPoses(window.TEM.getWallDisplaySlots?.()||[]);
+    window.__museumFrameOverlapCheck=()=>frameClearanceReport(window.TEM.getWallDisplaySlots?.()||[]);
     // Four partner bays retain their historical reserved plaques.
     window.TEM.getSlots().filter(slot=>slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4)).forEach(drawWallSlot);
     // The commercial distribution is now 116 independent frames.

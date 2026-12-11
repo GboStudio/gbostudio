@@ -510,7 +510,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Au-dessus de 640 px, `#exhibit` place l’aperçu à gauche et le texte à droite. Le rapport du format reste celui de `--frame-ratio`. En 390, la pile ne change pas. `entree-premium.css?v=20261205v8`.
 - État : fusionné dans `main` (`0120180`, #87).
 
-## Plaques des emplacements libres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `f3ad076`, repris ensuite sur `main` `0120180` (`entree-premium.css?v=20261205v8`, `app.js?v=20261205cadres`). Seules les toiles de décor des cadres libres (sans pièce, non réservés partenaire) sont remplacées par la feuille ivoire « À exposer » / « ESPACE LIBRE ». L’encre, accent du « À » compris, reste à au moins 8 % de la largeur de chaque côté. Le cartel or des œuvres occupées (`museumLabel`, matériau, vis, texte THE UNREAL MUSEUM / EXHIBITION / titre / PAR auteur / prix) est celui de `main`, non modifié.
-- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261211plaque4`. `origin-room-look.js?v=20261211plaque4`. Les autres `?v=` restent ceux de `main`.
-- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.
+## Plaques des emplacements libres — 5 décembre 2026 (fusionnée dans #83, `41b2eee`)
+- Seules les toiles de décor des cadres libres deviennent la feuille ivoire. Le cartel or des œuvres occupées reste celui d’avant cette passe. Chaîne `20261211plaque4`.
+- État : fusionné dans `main` (`41b2eee`, #83).
+
+## Cloisons au plan et cadres dégagés (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `41b2eee`, branche neuve. Le maillage `origin-partitions.glb` est gardé et mis à l’échelle en Z pour mesurer ±0,25 m, comme le plan. Les montants de panneau sont ramenés à la largeur réelle de chaque baie, sur les bords. Les cadres commerciaux sont recalés avec une marge régulière de 0,148 m entre pilastres. Le centre de chaque groupe est à 1,60 m.
+- Les collisions des cloisons suivent cette épaisseur. `window.__museumFrameOverlapCheck()` couvre cloison, pilastre, piédroit, montant, plinthe, corniche, bande lumineuse et cartel.
+- Chaîne moteur `?v=20261211cloisons`. `entree-premium.css?v=20261205v8` et les autres `?v=` hors chaîne moteur restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
