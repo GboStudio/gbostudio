@@ -9,7 +9,7 @@ import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261211cloisons"
 import {addBakedEntranceV4} from "./baked-architecture-v4.js?v=20261106a";
 import {createMuseumV5Navigation} from "./museum-v5.js?v=20261205overlay";
 import {museumCameraMotion} from "./movement3d.js?v=20261105motion1";
-import {planExhibitionStops,routeNextIndex,routeResumeIndex,approachDuration,smoothstep} from "./tour-journey.js?v=20261105nearest1";
+import {planExhibitionStops,routeNextIndex,routeResumeIndex,approachDuration,smoothstep} from "./tour-journey.js?v=20261211lumiere";
 import {
   enabled as ORIGIN_ROOM_LOOK_ENABLED,
   createOriginMaterials,

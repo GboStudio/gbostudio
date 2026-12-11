@@ -8,9 +8,14 @@ export function planExhibitionStops(slots,{step=3.5,half=4.6,start=5.7,floorSlot
     .map(slot=>{
       const side=slot.isCommercial?slot.side:slot.id%2?1:-1;
       const z=slot.originPlaced?slot.z:slot.isCommercial?(slot.z+side*(slot.xM+slot.widthM/2-1.5)):start+slot.id*step;
+      // Phone portrait only sees about half a metre of wall per metre of
+      // standoff. Wide frames step back so the left-aligned title stays on screen.
+      const span=(Number(slot.widthM)||1.4)+0.55;
+      const distance=Math.max(3.2, span/0.49);
+      const cameraX=side<0?Math.min(2.1,-4.4+distance):Math.max(-2.1,4.4-distance);
       return {
         id:"wall-"+slot.id,kind:"wall",slot,piece:slot.piece,z,
-        cameraX:side*1.15,cameraZ:z-.17,
+        cameraX,cameraZ:z-.05,
         focusX:side*(half-.37),focusY:slot.isCommercial?slot.y:2.10,focusZ:z,
         label:"ŒUVRE SUR LE MUR",side:side<0?"GAUCHE":"DROITE"
       };
