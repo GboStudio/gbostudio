@@ -500,11 +500,17 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Seul `entree-premium.css?v=20261205v6` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : fusionné dans `main` (`b06741f`, #85). Le déploiement public sert cette révision.
 
-## Série v7 — dialogues, surtitres, bandeau, configurateur (5 décembre 2026, PR brouillon, non fusionnée, non déployée)
+## Série v7 — dialogues, surtitres, bandeau, configurateur (5 décembre 2026)
 - Partant de `main` `b06741f`. Une seule PR. `#floorStudio` ne dépasse plus l’écran : filet or, croix en haut à droite. En 390, les deux listes restent côte à côte et les types en 3 colonnes, comme `walk.css` ; au-dessus, cinq colonnes. L’accueil et la visite ont la même mise en page. `#exhibit` est borné à 720 px. Les surtitres I, III et IV redeviennent le sourcil or de 12 px. Le bandeau final reprend l’ivoire, avec la lumière qui vient du haut. Dans le configurateur, le plateau et les cases sont ivoire à filet or.
 - Les mots, les clics, les champs, les prix et la ligne « Dimensions estimées » ne changent pas. `walk.css` et son chargement ne sont pas touchés.
 - Seul `entree-premium.css?v=20261205v7` change. `engine-loader.js?v=20261205fondu` et `app.js?v=20261205cadres` restent ceux de `main`. `museum-v5.css` et `museum-mobile-v13.css` ne sont pas touchés.
 - État : fusionné dans `main` (`b452164`, #86).
 
-## Série v8 — le dialogue de cadre remplit sa largeur (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
-- Au-dessus de 640 px, `#exhibit` place l’aperçu à gauche et le texte à droite. Le rapport du format reste celui de `--frame-ratio`. En 390, la pile ne change pas. `entree-premium.css?v=20261205v8`. Proposé dans une PR brouillon.
+## Série v8 — le dialogue de cadre remplit sa largeur (11 décembre 2026, fusionnée dans #87, `0120180`)
+- Au-dessus de 640 px, `#exhibit` place l’aperçu à gauche et le texte à droite. Le rapport du format reste celui de `--frame-ratio`. En 390, la pile ne change pas. `entree-premium.css?v=20261205v8`.
+- État : fusionné dans `main` (`0120180`, #87).
+
+## Plaques des emplacements libres — 5 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `f3ad076`, repris ensuite sur `main` `0120180` (`entree-premium.css?v=20261205v8`, `app.js?v=20261205cadres`). Seules les toiles de décor des cadres libres (sans pièce, non réservés partenaire) sont remplacées par la feuille ivoire « À exposer » / « ESPACE LIBRE ». L’encre, accent du « À » compris, reste à au moins 8 % de la largeur de chaque côté. Le cartel or des œuvres occupées (`museumLabel`, matériau, vis, texte THE UNREAL MUSEUM / EXHIBITION / titre / PAR auteur / prix) est celui de `main`, non modifié.
+- La chaîne `index.html` → `engine-loader.js` → `engine3d.js` passe à `20261211plaque4`. `origin-room-look.js?v=20261211plaque4`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. Les captures ne sont pas dans le dépôt.

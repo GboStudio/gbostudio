@@ -20,7 +20,7 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-look.js?v=20261205finitions3";
+} from "./origin-room-look.js?v=20261211plaque4";
 import {
   slideVisitor,
   separateVisitor,
@@ -407,15 +407,21 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // Availability and the rate belong on the small gold cartel beside it.
   // Reserved, still blank: no large lettering inside empty picture frames.
   function futureExhibitionTexture(slot){
-    return canvasTexture((g,w,h)=>{
+    const tex=canvasTexture((g,w,h)=>{
       const gr=g.createLinearGradient(0,0,w,h);
       gr.addColorStop(0,"#fdfdfa");gr.addColorStop(.56,"#f5f5f2");gr.addColorStop(1,"#eeeeea");
       g.fillStyle=gr;g.fillRect(0,0,w,h);
-      g.strokeStyle="rgba(192,189,180,.23)";g.lineWidth=1.5;
-      g.strokeRect(34,34,w-68,h-68);
-      g.textAlign="center";g.fillStyle="#b7b3aa";
-      g.font="400 25px Georgia";g.fillText("À exposer",w/2,h*.52);
+      g.strokeStyle="#8a8174";g.lineWidth=4;
+      g.strokeRect(48,48,w-96,h-96);
+      g.textAlign="center";g.textBaseline="middle";g.fillStyle="#3a342c";
+      g.font="500 92px Georgia";g.fillText("À exposer",w/2,h*.52);
     },1024,690);
+    tex.anisotropy=8;
+    tex.generateMipmaps=true;
+    tex.minFilter=THREE.LinearMipmapLinearFilter;
+    tex.magFilter=THREE.LinearFilter;
+    tex.needsUpdate=true;
+    return tex;
   }
   function reservedExhibitionTexture(slot){
     return canvasTexture((g,w,h)=>{
@@ -613,8 +619,45 @@ import {originPose, bindOriginPoses} from "./origin-hall-layout.mjs";
   // The 34 commercial bays use independent, geometrically correct frames.
   // Unlike the historical oversized plaque on every bay, these share museum
   // materials and avoid rendering 116 giant 640x950 textures on mobile.
+  // One shared sheet for every empty commercial frame. No extra mesh, so
+  // the phone keeps the same draw. « À exposer » fills most of the width.
+  // Drawn here; no third-party image.
+  const freeSheet=canvasTexture((g,w,h)=>{
+    g.fillStyle="#f3eee4";
+    g.fillRect(0,0,w,h);
+    g.strokeStyle="#5c554c";
+    g.lineWidth=Math.round(Math.min(w,h)*0.012);
+    const inset=Math.round(Math.min(w,h)*0.07);
+    g.strokeRect(inset,inset,w-inset*2,h-inset*2);
+    g.fillStyle="#241e16";
+    g.textAlign="center";
+    g.textBaseline="middle";
+    const label="À exposer";
+    const padX=w*0.08;
+    let size=Math.round(h*0.22);
+    g.textBaseline="alphabetic";
+    const inkW=()=>{
+      const m=g.measureText(label);
+      const left=Number.isFinite(m.actualBoundingBoxLeft)?m.actualBoundingBoxLeft:0;
+      const right=Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width;
+      return Math.max(m.width,left+right);
+    };
+    g.font="500 "+size+"px Georgia";
+    while(size>48 && inkW()>w-padX*2){
+      size-=4;
+      g.font="500 "+size+"px Georgia";
+    }
+    const m=g.measureText(label);
+    const ascent=Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size;
+    g.fillText(label,w/2,h/2+ascent*0.15);
+  },2048,1366);
+  freeSheet.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  freeSheet.generateMipmaps=true;
+  freeSheet.minFilter=THREE.LinearMipmapLinearFilter;
+  freeSheet.magFilter=THREE.LinearFilter;
+  freeSheet.needsUpdate=true;
   const modularBareMat=new THREE.MeshStandardMaterial({
-    color:0xf1ede7,roughness:.93,metalness:0,side:THREE.DoubleSide
+    map:freeSheet,color:0xf7f2ea,roughness:.96,metalness:0,side:THREE.DoubleSide
   });
   const modularMountMat=new THREE.MeshStandardMaterial({
     color:0xe3dfd5,roughness:.82,metalness:0
