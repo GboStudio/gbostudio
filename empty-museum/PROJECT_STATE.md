@@ -584,3 +584,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `edc87ee`. `objects-catalog.mjs` décrit huit objets faits maison (référence, titre, GBO Studio, matière, dimensions, « Prix sur demande », crédit procédural, position, salle). Ils ne passent pas par `getPieces()`. `museum-objects.js` les pose sur huit bancs, en bout de siège, en trois `InstancedMesh` (céramique, grès, bronze). Au bureau le dessus est à 0,595 m ; au téléphone le banc du kit s’arrête à 0,45 m, et l’objet suit. Hauteur sous 0,25 m. Pas d’ombre portée. `userData.catalogId` est prêt pour un clic ultérieur. Les boîtes d’obstacle sont ajoutées dans `refreshVisitorObstacles`, sans changer `origin-room-geometry.mjs`.
 - Chaîne moteur `?v=20261211objets`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`94aac72`, #102).
+
+## Socles, sculptures et vitrines (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `94aac72`. Huit socles de pierre claire, 0,5 × 0,5 m, en x = ±2,6. Quatre portent une sculpture faite maison (nœud torique, monolithe, anneaux, sphère). Les quatre autres restent vides, sans plaque. Deux vitrines, verre peu opaque et arêtes de laiton en un seul mesh, avec une petite coupe en grès. Le catalogue OBJ-009 à OBJ-014 reste hors de `getPieces()`. Les obstacles des socles et des vitrines sont ajoutés dans `refreshVisitorObstacles`.
+- Quelques z demandés passaient devant un cadre ou un cartel. Ils sont décalés dans la même salle : 10,2 → 11,7 ; 20,75 → 22,2 (le cadre partenaire large) ; 30,2 → 29,75 ; 40,65 → 40,25 ; 51,1 → 50,75 ; 61,7 → 61,25 ; 72,2 → 71,75 ; 82,7 → 82,25 ; vitrines 93,2 → 96,35 et 103,7 → 106,8.
+- `museumObjectObstacles` est déclaré juste après les gardes du module. L'appel à `mountMuseumObjects` est dans un try/catch : un échec laisse la visite se charger. Le verre n'utilise pas la transmission : elle relançait le rendu de la salle et passait le bureau à 209 draw calls. Les deux appareils gardent une faible opacité.
+- Chaîne moteur `?v=20261211socles`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
