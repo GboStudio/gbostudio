@@ -1019,10 +1019,40 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
       floorSlots:window.TEM.getFloorSlots(),ceilingSlots:window.TEM.getCeilingSlots()
     });
   }
+  function phoneWallShot(stop){
+    // Portrait visit: the story card covers about y 506–720, and the top
+    // controls sit near y 90. Stand in the aisle, head-on, and aim low enough
+    // that the canvas, including the title band, sits in the open band.
+    const side=stop.focusX<0?-1:1;
+    const h=Number(stop.slot&&stop.slot.heightM)||1.4;
+    const w=Number(stop.slot&&stop.slot.widthM)||1.4;
+    const y=Number(stop.focusY)||1.6;
+    const wallX=side*4.35;
+    const tanV=Math.tan(56*Math.PI/360);
+    const tanH=tanV*(390/844);
+    const distance=Math.max(
+      (h+0.16)/(2*tanV*(388/844)),
+      (w+0.34)/(2*tanH*(348/390)),
+      3.5
+    );
+    const rawX=side<0?wallX+distance:wallX-distance;
+    const cameraX=Math.max(-2.55,Math.min(2.55,rawX));
+    const d=Math.max(2.4,Math.abs(cameraX-wallX));
+    const bottomY=y-h/2-0.04;
+    const point=Math.atan2(bottomY-1.72,d);
+    const look=point+Math.atan(0.078);
+    return {x:cameraX,z:stop.z-0.05,fx:stop.focusX,fy:1.72+d*Math.tan(look),fz:stop.z,fov:56};
+  }
   function framingFor(stop,mode){
     const wide=mode==="room";
-    if(!wide)return {x:stop.cameraX,z:stop.cameraZ,
-      fx:stop.focusX,fy:stop.focusY,fz:stop.focusZ,fov:mobile?56:51};
+    if(!wide){
+      if(mobile&&stop.kind==="wall"){
+        const shot=phoneWallShot(stop);
+        if(shot)return shot;
+      }
+      return {x:stop.cameraX,z:stop.cameraZ,
+        fx:stop.focusX,fy:stop.focusY,fz:stop.focusZ,fov:mobile?56:51};
+    }
     if(stop.kind==="floor"){
       return {x:clamp(stop.slot.x*.22,-1.2,1.2),z:stop.z-4.1,
         fx:stop.focusX,fy:stop.focusY,fz:stop.focusZ,fov:mobile?67:63};
