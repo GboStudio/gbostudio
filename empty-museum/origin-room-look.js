@@ -21,9 +21,9 @@ import {
   frameRotationY,
   commercialFrameZ,
   wallInnerFaceX
-} from "./origin-room-geometry.mjs?v=20261211cloisons";
-import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211cloisons";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211cloisons";
+} from "./origin-room-geometry.mjs?v=20261211murs";
+import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211murs";
 
 export const enabled = true;
 
@@ -33,7 +33,7 @@ export {
   frameRotationY,
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-geometry.mjs?v=20261211cloisons";
+} from "./origin-room-geometry.mjs?v=20261211murs";
 
 const geometryCache = new Map();
 

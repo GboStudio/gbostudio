@@ -6,12 +6,21 @@
  * No Three.js dependency, so the flush test can run in plain Node.
  */
 
+/** Gold past the canvas edge. The 6,6 cm kit section is narrowed to 3 cm;
+ *  the depth of the profile stays, so the relief does not flatten. */
+export const MOULD_OVERHANG = 0.03;
+/** Clear space between the outer gold of two frames in the same group. */
+export const GROUP_GAP = 0.03;
+/** Floor for the distance from that gold to a pilaster mesh. */
+export const PILASTER_MARGIN_MIN = 0.06;
+
 export const FRAME = Object.freeze({
   clearanceM: 0.015,
   backLocalZ: -0.010,
   artLocalZ: 0.008,
-  lip: 0.058,
-  bevelSize: 0.014,
+  // Same share of the overhang as the previous 5,8 cm lip and 1,4 cm bevel.
+  lip: MOULD_OVERHANG * (0.058 / 0.072),
+  bevelSize: MOULD_OVERHANG * (0.014 / 0.072),
   bevelThickness: 0.012,
   depth: 0.034
 });
@@ -92,7 +101,7 @@ export function commercialFrameZ(slot) {
 }
 
 export function frameOuterHalfWidth(width, {plaque = false} = {}) {
-  const moulding = width / 2 + FRAME.lip + FRAME.bevelSize;
+  const moulding = width / 2 + MOULD_OVERHANG;
   if (!plaque) return moulding;
   const plaqueOuter = width / 2 + LEGACY_PLAQUE.gap + LEGACY_PLAQUE.width;
   return Math.max(moulding, plaqueOuter);
