@@ -550,3 +550,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `6e3a78a`. Au téléphone seulement. Aux arrêts arrière, le halo chaud (`origin-warm-halos`) passait devant la toile et dépassait le haut de la moulure : voile laiteux et zone claire au-dessus du cadre. Il reste sur le mur, dans la toile, couvert par la peinture. Le cône cuit du hall s’éteint au-dessus de y 2,02–2,42, pour le format moyen du hall. Le bureau ne change pas.
 - Chaîne moteur `?v=20261211finition`. `tour-journey.js?v=20261211lumiere` et les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`e84c98d`, #93).
+
+## Cartels des arrêts au téléphone (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `e84c98d`. Au téléphone seulement, pendant la visite qui tourne, le bas de la toile passait sous la carte de récit (y ≈ 506). Le cadrage des arrêts muraux vise plus bas et se place dans l’allée, de face, pour que le cadre et le cartel tiennent entre y 90 et le haut de la carte. Les six arrêts mesurés passent. Le rattrapage de 0,45 s, la carte de récit et le CSS de la pilule ne changent pas.
+- La vue de départ à z 0,85 n’est pas modifiée. Dans ce rendu elle est déjà à 169, comme z 1,6. Ouvrir davantage le sol éclaircit les deux poses ensemble et fait sortir z 1,6 de 155–170. Le 111,5 mesuré en ligne n’est pas reproduit ici.
+- Chaîne moteur `?v=20261211cartels`. `origin-room-look.js?v=20261211finition`, `tour-journey.js?v=20261211lumiere` et les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
