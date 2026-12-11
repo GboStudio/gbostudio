@@ -1663,3 +1663,44 @@ body.um .um-menu-studio{
   body.um dialog#exhibit .reserve-disclaimer{grid-column:2;grid-row:5}
   body.um dialog#exhibit .reserve-stage[data-stage="2"]{grid-column:1 / -1}
 }
+
+/* Fiche des objets du musée. Même or, même papier et même typographie que #piece.
+   La grille de #piece n'est pas réutilisée : elle déborde en 390 px. */
+body.um dialog#object{
+  width:min(440px, calc(100vw - 24px));
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  background:#fbfaf7;
+  color:#1c1b18;
+  border:1px solid #9a7436;
+  border-radius:0;
+  box-shadow:inset 0 3px 0 #c6a35a, 0 24px 70px rgba(28,27,24,.28);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif
+}
+body.um dialog#object::backdrop{background:rgba(28,27,24,.52)}
+body.um dialog#object .objectSheet{padding:56px 22px 22px}
+body.um dialog#object .eyebrow{color:#79581c;letter-spacing:.14em}
+body.um dialog#object h2{
+  font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif;
+  font-weight:400;
+  font-size:clamp(34px, 9vw, 48px);
+  line-height:.95;
+  letter-spacing:-.02em;
+  margin:12px 0 8px;
+  color:#1c1b18
+}
+body.um dialog#object .x{
+  width:44px;height:44px;border-radius:0;
+  border:1px solid #9a7436;background:#fbfaf7;color:#1c1b18
+}
+body.um dialog#object .meta{margin:18px 0;border-top:1px solid rgba(28,27,24,.16)}
+body.um dialog#object .meta div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid rgba(28,27,24,.08)}
+body.um dialog#object .meta span{font-size:8px;letter-spacing:.12em;color:#6f6d67}
+body.um dialog#object .meta b{font-size:12px;font-weight:600;text-align:right}
+body.um dialog#object .objectDemo{margin:0 0 16px;font-size:12px;letter-spacing:.04em;color:#79581c}
+body.um dialog#object .btn.dark{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;box-sizing:border-box;text-align:center;
+  background:#c6a35a;color:#1c1b18;border:1px solid #9a7436;border-radius:0
+}
+body.um dialog#object #objectPrepared{margin:14px 0 0;font-size:13px;color:#1c1b18}
