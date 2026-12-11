@@ -1613,6 +1613,10 @@ body.um .um-menu-studio{
   text-decoration:none
 }
 
+/* Le site racine active les transitions de page. Sans cet opt-in,
+   Chromium abandonne le passage vers le musée. Aucune animation ajoutée. */
+@view-transition{navigation:auto}
+
 /* ——— Design v8 — le dialogue de cadre remplit sa largeur (11 décembre 2026)
    Au-dessus de 640 px seulement. L’aperçu reste à gauche, avec le rapport
    déjà posé sur --frame-ratio. Le titre, l’emplacement, le prix, la phrase,
