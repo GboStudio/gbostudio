@@ -2,7 +2,7 @@
  * Entrance hall of three bays, then the remaining slots in the rooms behind.
  * Slot ids do not change. Only the world position of the origin-room look changes.
  */
-import { commercialFrameZ } from "./origin-room-geometry.mjs";
+import { commercialFrameZ, FRAME, ENFILADE, originPilasters } from "./origin-room-geometry.mjs";
 
 export const HALL_END_Z = 16.55;
 
@@ -19,6 +19,7 @@ export function bindOriginPoses(slots) {
   commercialSlots = (slots || []).filter(slot => Number.isInteger(slot.parentBayId));
   hallCache = null;
   rearCache = null;
+  fitCache = null;
 }
 
 function commercialByBay() {
@@ -95,7 +96,34 @@ function rearMap() {
   return rearCache;
 }
 
-export function originPose(slot) {
+const HANG_Y = 1.6;
+const MOULD = FRAME.lip + FRAME.bevelSize;
+const PACK_MARGIN = 0.12;
+let fitCache = null;
+
+function wallGaps(side) {
+  const cuts = [];
+  for (const z of ENFILADE.zs) cuts.push([z - ENFILADE.thickness / 2, z + ENFILADE.thickness / 2]);
+  for (const post of originPilasters({length: 142})) {
+    if (post.side === side) cuts.push([post.z - post.along / 2, post.z + post.along / 2]);
+  }
+  cuts.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const cut of cuts) {
+    if (!merged.length || cut[0] > merged[merged.length - 1][1] + 1e-4) merged.push([cut[0], cut[1]]);
+    else merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], cut[1]);
+  }
+  const free = [];
+  let cursor = 1.2;
+  for (const [start, end] of merged) {
+    if (start > cursor + 1e-3) free.push([cursor, start]);
+    cursor = Math.max(cursor, end);
+  }
+  if (cursor < 139.2) free.push([cursor, 139.2]);
+  return free;
+}
+
+function legacyPose(slot) {
   if (slot == null) return null;
   if (Number.isInteger(slot.id) && slot.id < 4 && !slot.isCommercial) {
     const hall = hallPoses().find(item => item.partner && item.id === slot.id);
@@ -113,6 +141,101 @@ export function originPose(slot) {
     side,
     z: commercialFrameZ({ ...slot, side, z: center }),
     y: 0.9 + slot.yM + slot.heightM / 2
+  };
+}
+
+function buildFit() {
+  const groups = new Map();
+  for (const slot of commercialSlots) {
+    const pose = legacyPose(slot);
+    if (!pose || !Number.isInteger(slot.parentBayId)) continue;
+    const key = slot.parentBayId + ":" + pose.side;
+    if (!groups.has(key)) groups.set(key, {side: pose.side, slots: [], zs: []});
+    const group = groups.get(key);
+    group.slots.push(slot);
+    group.zs.push(pose.z);
+  }
+  for (const group of groups.values()) {
+    const minX = Math.min(...group.slots.map(slot => slot.xM));
+    const maxX = Math.max(...group.slots.map(slot => slot.xM + slot.widthM));
+    group.minX = minX;
+    group.span = maxX - minX + 2 * MOULD;
+    const zs = group.zs.slice().sort((a, b) => a - b);
+    group.median = zs[Math.floor((zs.length - 1) / 2)];
+  }
+  const fitted = new Map();
+  for (const side of [-1, 1]) {
+    const list = [...groups.values()].filter(group => group.side === side).sort((a, b) => a.median - b.median);
+    let index = 0;
+    for (const gap of wallGaps(side)) {
+      const bucket = [];
+      while (index < list.length) {
+        const trial = bucket.concat([list[index]]);
+        const span = trial.reduce((sum, group) => sum + group.span, 0);
+        const margin = (gap[1] - gap[0] - span) / (trial.length + 1);
+        if (margin < PACK_MARGIN) break;
+        bucket.push(list[index]);
+        index += 1;
+      }
+      if (!bucket.length) continue;
+      const span = bucket.reduce((sum, group) => sum + group.span, 0);
+      const margin = (gap[1] - gap[0] - span) / (bucket.length + 1);
+      let cursor = gap[0] + margin;
+      for (const group of bucket) {
+        for (const slot of group.slots) {
+          const z = cursor + MOULD + (slot.xM - group.minX) + slot.widthM / 2;
+          const y = HANG_Y + (slot.yM + slot.heightM / 2) - 1.2;
+          fitted.set(slot.id, {side, z, y, margin});
+        }
+        cursor += group.span + margin;
+      }
+    }
+  }
+  return fitted;
+}
+
+function fittedPose(slot) {
+  if (!fitCache) fitCache = buildFit();
+  const pose = slot && fitCache.get(slot.id);
+  return pose ? {side: pose.side, z: pose.z, y: pose.y} : null;
+}
+
+export function originPose(slot) {
+  const fitted = fittedPose(slot);
+  if (fitted) return fitted;
+  return legacyPose(slot);
+}
+
+export function frameClearanceReport(slots) {
+  const list = slots && slots.length ? slots : commercialSlots;
+  if (slots && slots.length) bindOriginPoses(slots);
+  const posts = originPilasters({length: 142});
+  const overlaps = [];
+  const margins = [];
+  for (const slot of list) {
+    if (!Number.isInteger(slot.parentBayId)) continue;
+    const pose = originPose(slot);
+    if (!pose) continue;
+    const half = slot.widthM / 2 + MOULD;
+    const z0 = pose.z - half;
+    const z1 = pose.z + half;
+    const saved = fitCache && fitCache.get(slot.id);
+    if (saved) margins.push({id: slot.id, marginM: +saved.margin.toFixed(3), y: +pose.y.toFixed(3), z: +pose.z.toFixed(3), side: pose.side});
+    for (const z of ENFILADE.zs) {
+      const overlap = Math.min(z1, z + ENFILADE.thickness / 2) - Math.max(z0, z - ENFILADE.thickness / 2);
+      if (overlap > 0.001) overlaps.push({id: slot.id, kind: "separation", at: z, overlapM: +overlap.toFixed(3)});
+    }
+    for (const post of posts) {
+      if (post.side !== pose.side) continue;
+      const overlap = Math.min(z1, post.z + post.along / 2) - Math.max(z0, post.z - post.along / 2);
+      if (overlap > 0.001) overlaps.push({id: slot.id, kind: "pilaster", at: +post.z.toFixed(2), overlapM: +overlap.toFixed(3)});
+    }
+  }
+  return {
+    overlaps: overlaps.length,
+    items: overlaps,
+    minMarginM: margins.length ? Math.min(...margins.map(item => item.marginM)) : null,
+    margins
   };
 }
 
