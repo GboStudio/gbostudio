@@ -1056,6 +1056,7 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
     story.querySelector("#temTourNext").textContent=tourState.index===total-1?"RECOMMENCER LA VISITE ↺":"ŒUVRE SUIVANTE →";
     story.hidden=false;
     overlay.dataset.tourStop=String(tourState.index+1);
+    overlay.dataset.tourStopId=stop.id||"";
     arrival.textContent=(tourState.index+1)+" / "+total+"  ·  "+stop.piece.title;
     arrival.hidden=false;clearTimeout(arrivalTimer);arrivalTimer=setTimeout(()=>arrival.hidden=true,2400);
     tourState.dwell=0;
@@ -1065,6 +1066,7 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
     const stop=stops[index];if(!stop)return false;
     tourState.stops=stops;tourState.index=index;tourState.dwell=0;
     tourState.userMoved=false;tourState.restored=false;
+    overlay.dataset.tourStopId=stop.id||"";
     hideTourStory();
     const shot=framingFor(stop,v5.getViewMode());
     const dx=shot.fx-shot.x,dz=shot.fz-shot.z;
@@ -1304,8 +1306,16 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
         else walkTo=null;
       }
     }
-    yaw+=(yawTarget-yaw)*Math.min(1,dt*(input.auto?4.2:6.2));
-    pitch+=(pitchTarget-pitch)*Math.min(1,dt*(input.auto?4.2:6));
+    // Frame-rate independent ease. A long frame does not snap the head,
+    // and releasing the stick slows down more gently than it speeds up.
+    const ease=(current,target,tau)=>current+(target-current)*(1-Math.exp(-dt/tau));
+    if(!input.auto){
+      yaw=ease(yaw,yawTarget,.14);
+      pitch=ease(pitch,pitchTarget,.14);
+    }else{
+      yaw+=(yawTarget-yaw)*Math.min(1,dt*4.2);
+      pitch+=(pitchTarget-pitch)*Math.min(1,dt*4.2);
+    }
     if(blocked){fwd=0;strafe=0;walkTo=null;velX=0;velZ=0;}
     // One-tap advance is independent of where the visitor is looking:
     // keep the visitor in the central aisle, not against a side wall.
@@ -1318,9 +1328,11 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
     const motion=museumCameraMotion(yaw,fwd,strafe);
     const wantX=input.auto?0:(input.simple && Math.abs(fwd)>.01?-view.x*1.25:motion.x*moveSpeed/magnitude);
     const wantZ=assisted?fwd*moveSpeed:motion.z*moveSpeed/magnitude;
-    const damping=Math.min(1,dt*(input.auto?5.7:8));
-    velX+=(wantX-velX)*damping;
-    velZ+=(wantZ-velZ)*damping;
+    const speeding=Math.hypot(wantX,wantZ)>=Math.hypot(velX,velZ);
+    const tau=input.auto?0.16:(speeding?0.18:0.32);
+    const gain=1-Math.exp(-dt/tau);
+    velX+=(wantX-velX)*gain;
+    velZ+=(wantZ-velZ)*gain;
     if(!input.auto && tourState.wasAuto){
       tourState.motion=null;
       walkTo=null;
@@ -1330,9 +1342,17 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
     if(!input.auto && tourState.motion)tourState.motion=null;
     const touring=Boolean(input.auto && tourState.motion && !tourState.motion.pausedAt);
     if(ORIGIN_ROOM_LOOK_ENABLED && originBounds && !touring){
-      const stepped=slideVisitor(view.x,view.z,view.x+velX*dt,view.z+velZ*dt,VISITOR.radius,originObstacles,originBounds);
-      const free=separateVisitor(stepped.x,stepped.z,VISITOR.radius,originObstacles,originBounds);
-      view.x=free.x;view.z=free.z;
+      // Several short slides per frame, so a slow image still glides along
+      // a wall instead of stopping dead against it.
+      let remain=dt,guard=0;
+      while(remain>1e-4 && guard<4){
+        const slice=Math.min(0.016,remain);
+        const stepped=slideVisitor(view.x,view.z,view.x+velX*slice,view.z+velZ*slice,VISITOR.radius,originObstacles,originBounds);
+        const free=separateVisitor(stepped.x,stepped.z,VISITOR.radius,originObstacles,originBounds);
+        view.x=free.x;view.z=free.z;
+        remain-=slice;
+        guard++;
+      }
     }else if(!touring){
       view.x=clamp(view.x+velX*dt,-HALF+1.4,HALF-1.4);
       if(assisted && (Math.abs(fwd)>.01||Math.abs(strafe)>.01))view.x+=(0-view.x)*Math.min(1,dt*3.6);

@@ -528,3 +528,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Les six œuvres gardent leur identifiant : After the Rain `M005-very_large-1`, Chair 04 `M006-large-1`, Nocturne `M009-very_large-1`, Ocean Interface `M012-medium-1`, Fold Lamp `M015-normal-1`, Wrong Fruit `M018-normal-1`. Identiques sur `41b2eee` et sur `1980b3b`.
 - Chaîne moteur `?v=20261211murs`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`a69dfef`, #90).
+
+## Navigation — fluidité et collisions (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `a69dfef`. Le pas libre accélère et freine avec un temps propre (plus doux au relâchement), et le delta de l’image reste borné à 0,045 s. La glisse contre un mur se fait en pas courts. La visite guidée garde le rattrapage de 0,45 s et reprend à l’œuvre la plus proche, aux positions recalées (M005 et M007 compris).
+- Rejoindre une visite « en cours » par une horloge parallèle n’est pas ajouté : le bouton de visite rejoint déjà l’œuvre la plus proche depuis le mode libre, et une seconde horloge entrerait en conflit avec la priorité des commandes manuelles.
+- Chaîne moteur `?v=20261211nav`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
