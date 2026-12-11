@@ -578,3 +578,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `16338f3`. Les quatre cartes 1K que `pbr-scanned.js` lisait sur `dl.polyhaven.org` (normale et rugosité de white_plaster_02 et marble_01) sont copiées dans `empty-museum/assets/pbr/` en WebP. La résolution reste 1024×1024 sur les deux appareils. Les normales et la rugosité restent linéaires. Le téléphone ne charge toujours pas la rugosité. Les JPEG d’origine ne sont pas dans le dépôt : rien n’est supprimé.
 - Chaîne moteur `?v=20261211pbrwebp`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`edc87ee`, #101).
+
+## Objets du musée sur les bancs (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `edc87ee`. `objects-catalog.mjs` décrit huit objets faits maison (référence, titre, GBO Studio, matière, dimensions, « Prix sur demande », crédit procédural, position, salle). Ils ne passent pas par `getPieces()`. `museum-objects.js` les pose sur huit bancs, en bout de siège, en trois `InstancedMesh` (céramique, grès, bronze). Au bureau le dessus est à 0,595 m ; au téléphone le banc du kit s’arrête à 0,45 m, et l’objet suit. Hauteur sous 0,25 m. Pas d’ombre portée. `userData.catalogId` est prêt pour un clic ultérieur. Les boîtes d’obstacle sont ajoutées dans `refreshVisitorObstacles`, sans changer `origin-room-geometry.mjs`.
+- Chaîne moteur `?v=20261211objets`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
