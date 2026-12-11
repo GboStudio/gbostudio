@@ -22,6 +22,10 @@
       btn.classList.toggle('active', btn.dataset.langBtn === next);
       btn.setAttribute('aria-pressed', String(btn.dataset.langBtn === next));
     });
+    document.querySelectorAll('[data-alt-en]').forEach(el => {
+      if(!el.dataset.altFr) el.dataset.altFr = el.getAttribute('alt') || '';
+      el.alt = next === 'en' ? el.dataset.altEn : el.dataset.altFr;
+    });
     enhanceTables();
   }
 
