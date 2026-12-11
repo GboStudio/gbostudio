@@ -21,7 +21,7 @@ import {
   FRAME,
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX
-} from "./origin-room-look.js?v=20261211lumiere";
+} from "./origin-room-look.js?v=20261211finition";
 import {
   slideVisitor,
   separateVisitor,

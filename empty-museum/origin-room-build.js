@@ -610,11 +610,11 @@ export function placeWarmHalos({THREE, interactive, minZ = 0}) {
     for (let x = 0; x < 64; x++) {
       const side = Math.abs(x / 63 - 0.5) * 2;
       const cone = Math.max(0, 1 - side * (0.55 + down * 0.9));
-      const alpha = Math.round(vertical * cone * 78);
+      const alpha = Math.round(vertical * cone * 28);
       const i = (y * 64 + x) * 4;
-      img.data[i] = 255;
-      img.data[i + 1] = 232;
-      img.data[i + 2] = 204;
+      img.data[i] = 214;
+      img.data[i + 1] = 196;
+      img.data[i + 2] = 174;
       img.data[i + 3] = alpha;
     }
   }
@@ -638,9 +638,14 @@ export function placeWarmHalos({THREE, interactive, minZ = 0}) {
     node.updateWorldMatrix(true, false);
     const w = node.userData.w;
     const h = node.userData.h;
-    local.position.set(0, h * 0.02, 0.045);
+    // The card used to sit in front of the paint and past the top of the
+    // moulding. On a phone that was a milky veil and a bright lip above the
+    // frame. It stays on the wall, inside the canvas, so the paint covers it.
+    const coverW = Math.max(0.12, (w - 0.03) * 0.9);
+    const coverH = Math.max(0.12, (h - 0.03) * 0.9);
+    local.position.set(0, 0, FRAME.backLocalZ - 0.004);
     local.rotation.set(0, 0, 0);
-    local.scale.set(Math.max(0.5, w * 0.86), Math.max(0.9, h * 1.05), 1);
+    local.scale.set(coverW, coverH, 1);
     local.updateMatrix();
     dummy.matrix.copy(node.matrixWorld).multiply(local.matrix);
     dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
