@@ -572,3 +572,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `4331dc2`. `pd-01.jpg`, `pd-11.jpg` et `pd-12.jpg` ont le même md5 (`6b04d0fca6e897717ef2d2bdd92b32f5`, 691 779 octets). Les versions mobiles aussi (`91820154fa69f37e6836568306a25e7d`). Les deux derniers cadres de l’enfilade chargent l’URL de `pd-01`. Les fichiers restent sur le disque.
 - Chaîne moteur `?v=20261211dedup`. Les autres `?v=`, dont `?v=20261128j14` des peintures, restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`16338f3`, #100).
+
+## Textures PBR hébergées en WebP (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `16338f3`. Les quatre cartes 1K que `pbr-scanned.js` lisait sur `dl.polyhaven.org` (normale et rugosité de white_plaster_02 et marble_01) sont copiées dans `empty-museum/assets/pbr/` en WebP. La résolution reste 1024×1024 sur les deux appareils. Les normales et la rugosité restent linéaires. Le téléphone ne charge toujours pas la rugosité. Les JPEG d’origine ne sont pas dans le dépôt : rien n’est supprimé.
+- Chaîne moteur `?v=20261211pbrwebp`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

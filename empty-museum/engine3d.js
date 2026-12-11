@@ -2,7 +2,7 @@ import * as THREE from "three";
 import {getModel,loadModel,disposeModel} from "./models3d.js";
 import {buildMuseumScenography} from "./scenography.js?v=20261211cloisons";
 import {makeWhiteLuxuryMaterials} from "./luxury-v8.js?v=20261109realism11";
-import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261109realism11";
+import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261211pbrwebp";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
 import {addPhysicalGalleryV3} from "./physical-gallery-v3.js?v=20261211cloisons";
