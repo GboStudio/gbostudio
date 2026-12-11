@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211lumiere";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211finition";
 
 export const enabled = true;
 
@@ -241,6 +241,10 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		float along = step(abs(vMarbleN.x), abs(vMarbleN.z)) * step(16.15, vMarbleWp.z);
 		along = max(along, 1.0 - smoothstep(15.4, 17.6, vMarbleWp.z));
 		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(0.76), vec3(1.62));
+		if (uMobileWarm < 3.5) {
+			float spill = smoothstep(2.02, 2.42, vMarbleWp.y);
+			rel = mix(rel, min(rel, vec3(1.0)), spill);
+		}
 		diffuseColor.rgb *= mix(vec3(1.0), rel, coverage * along);
 	}
 	// Desktop walls away from the frames step down 11–15 %, a little more toward

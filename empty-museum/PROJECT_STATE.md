@@ -544,3 +544,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Au téléphone seulement, le sol redevient plus ouvert (opacité 0,38) et le ciel et les lumières d’ambiance baissent. Le bureau ne change pas sur ce point. Le marbre des murs et la roche ne sont pas réécrits.
 - Chaîne moteur `?v=20261211lumiere`, y compris `origin-room-look.js` et `origin-room-build.js`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 11 décembre 2026 : cette PR a été fusionnée dans `main` (`6e3a78a`, #92).
+
+## Finition du téléphone — halo et contraste (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `6e3a78a`. Au téléphone seulement. Aux arrêts arrière, le halo chaud (`origin-warm-halos`) passait devant la toile et dépassait le haut de la moulure : voile laiteux et zone claire au-dessus du cadre. Il reste sur le mur, dans la toile, couvert par la peinture. Le cône cuit du hall s’éteint au-dessus de y 2,02–2,42, pour le format moyen du hall. Le bureau ne change pas.
+- Chaîne moteur `?v=20261211finition`. `tour-journey.js?v=20261211lumiere` et les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
