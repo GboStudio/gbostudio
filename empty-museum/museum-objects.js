@@ -1,4 +1,4 @@
-import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261211fiche";
+import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261211verre";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
 
 const END_ALONG = 0.46;
@@ -225,7 +225,7 @@ function caseParts(THREE, item) {
   glass.push(boxAt(THREE, innerX, rise, wallT, item.x, glassY, item.z - innerZ / 2));
   glass.push(boxAt(THREE, innerX, rise, wallT, item.x, glassY, item.z + innerZ / 2));
   glass.push(boxAt(THREE, innerX, wallT, innerZ, item.x, baseH + rise, item.z));
-  const post = 0.016;
+  const post = 0.028;
   const postY = baseH + rise / 2;
   const hx = 0.2;
   const hz = 0.26;
@@ -272,7 +272,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }));
 
   const plinths = [
-    {x: 2.6, z: 11.7},
+    {x: 2.3, z: 11.7},
     {x: 2.6, z: 22.2},
     {x: 2.6, z: 29.75},
     {x: 2.6, z: 40.25},
@@ -309,13 +309,13 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   // Transmission re-renders the whole room and pushed the desktop past 200
   // draw calls. Both devices use a faint alpha, which is what the phone needs.
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0xd8d3cb,
-    roughness: 0.3,
-    metalness: 0,
+    color: 0xb7c4c8,
+    roughness: 0.18,
+    metalness: 0.02,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.32,
     depthWrite: false,
-    envMapIntensity: 0.04,
+    envMapIntensity: 0.4,
     emissive: 0x000000,
     emissiveIntensity: 0
   });

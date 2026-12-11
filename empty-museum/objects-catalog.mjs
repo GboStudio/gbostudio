@@ -125,7 +125,7 @@ export const MUSEUM_OBJECTS = Object.freeze([
     dimensionsCm: {largeur: 26, hauteur: 22, profondeur: 26},
     price: "Prix sur demande",
     credit: "fait maison, procédural",
-    x: 2.6,
+    x: 2.3,
     z: 11.7,
     room: "Hall d'entrée"
   },

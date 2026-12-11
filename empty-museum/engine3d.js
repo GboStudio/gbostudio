@@ -34,7 +34,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261211fiche";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261211verre";
 
 (() => {
   "use strict";

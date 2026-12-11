@@ -597,4 +597,5 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 ## Fiche objet et réservation (11 décembre 2026, PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `8b91f59`. `#object` reprend l'or, le papier et la typographie de `#piece`, sans modifier `openPiece` ni `#piece`. `TEM.openObject` lit `objects-catalog.mjs`. Le bouton est un `mailto:contact.gbostudio@gmail.com`. La demande est notée dans `localStorage` sous `tem-object-requests`. Le clic des maillages instanciés passe par `instanceId`. Un glisser ne l'ouvre pas. Un cartel par objet tient dans un seul atlas.
 - Chaîne `?v=20261211fiche` pour `object-sheet.mjs`, `museum-objects.js`, `engine3d.js`, `engine-loader.js` et `entree-premium.css`. Les autres `?v=` restent ceux de `main`.
+- Le verre des vitrines passe à une opacité de 0,32, teinte claire, sans transmission et sans draw call de plus. Le premier socle (z = 11,7) est ramené en x = 2,3 pour laisser 1,27 m entre sa boîte et le banc. Chaîne `?v=20261211verre`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
