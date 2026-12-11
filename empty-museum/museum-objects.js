@@ -1,4 +1,4 @@
-import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261211socles";
+import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261211fiche";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
 
 const END_ALONG = 0.46;
@@ -89,6 +89,101 @@ function concat(THREE, geometries) {
   geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
   geometry.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
   return {geometry, count};
+}
+
+function mergeTagged(THREE, chunks) {
+  const parts = chunks.map(chunk => chunk.geometry.index ? chunk.geometry.toNonIndexed() : chunk.geometry);
+  const spans = [];
+  let triangles = 0;
+  for (let index = 0; index < parts.length; index++) {
+    const count = parts[index].getAttribute("position").count / 3;
+    spans.push({id: chunks[index].id, start: triangles, count});
+    triangles += count;
+  }
+  return {geometry: concat(THREE, parts).geometry, spans};
+}
+
+function cartelQuads(THREE, entries) {
+  const cols = 4;
+  const rows = Math.ceil(entries.length / cols);
+  const cellW = 256;
+  const cellH = 96;
+  const canvas = document.createElement("canvas");
+  canvas.width = cols * cellW;
+  canvas.height = rows * cellH;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#cbbfae";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  entries.forEach((entry, index) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const x = col * cellW;
+    const y = row * cellH;
+    context.fillStyle = "#d9d0c2";
+    context.fillRect(x + 3, y + 3, cellW - 6, cellH - 6);
+    context.fillStyle = "#3a322b";
+    context.font = "600 28px Arial, sans-serif";
+    context.fillText(entry.id, x + 16, y + 38);
+    context.font = "400 22px Arial, sans-serif";
+    context.fillText(String(entry.title || "").slice(0, 18), x + 16, y + 70);
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 0.94,
+    metalness: 0,
+    envMapIntensity: 0.02,
+    emissive: 0x000000,
+    emissiveIntensity: 0
+  });
+  const quads = entries.map((entry, index) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const geometry = new THREE.PlaneGeometry(0.13, 0.046);
+    const uv = geometry.getAttribute("uv");
+    const u0 = col / cols;
+    const u1 = (col + 1) / cols;
+    const vTop = 1 - row / rows;
+    const vBottom = 1 - (row + 1) / rows;
+    for (let vertex = 0; vertex < uv.count; vertex++) {
+      const u = uv.getX(vertex);
+      const v = uv.getY(vertex);
+      uv.setXY(vertex, u0 + u * (u1 - u0), vBottom + v * (vTop - vBottom));
+    }
+    const side = Math.sign(entry.x) || 1;
+    geometry.rotateY(side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    geometry.translate(entry.x, entry.y, entry.z);
+    return geometry;
+  });
+  const mesh = new THREE.Mesh(concatWithUV(THREE, quads), material);
+  mesh.name = "museum-object-cartels";
+  mesh.castShadow = false;
+  mesh.frustumCulled = false;
+  mesh.userData.catalogSpans = entries.map((entry, index) => ({id: entry.id, start: index * 2, count: 2}));
+  return mesh;
+}
+
+function concatWithUV(THREE, geometries) {
+  const parts = geometries.map(geometry => geometry.index ? geometry.toNonIndexed() : geometry);
+  let count = 0;
+  for (const geometry of parts) count += geometry.getAttribute("position").count;
+  const position = new Float32Array(count * 3);
+  const normal = new Float32Array(count * 3);
+  const uv = new Float32Array(count * 2);
+  let offset = 0;
+  for (const geometry of parts) {
+    position.set(geometry.getAttribute("position").array, offset * 3);
+    normal.set(geometry.getAttribute("normal").array, offset * 3);
+    uv.set(geometry.getAttribute("uv").array, offset * 2);
+    offset += geometry.getAttribute("position").count;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return geometry;
 }
 
 function obstacle(x, z, sizeX, sizeZ) {
@@ -236,6 +331,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   const plinthGeo = new THREE.BoxGeometry(0.5, PLINTH_TOP, 0.5);
   const plinthMesh = stamp(THREE, plinthGeo, stone, plinths.map((item, index) => ({
     ...item,
+    id: MUSEUM_OBJECTS.find(entry => entry.placement === "sculpture" && entry.x === item.x && entry.z === item.z)?.id || "",
     position: {x: item.x, y: PLINTH_TOP / 2, z: item.z},
     tint: ["#e4ded6", "#d8d2c8", "#cfc8bd"][index % 3]
   })), mobile);
@@ -247,39 +343,48 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture")) {
     const geometry = sculptureGeometry(THREE, item.kind);
     geometry.translate(item.x, PLINTH_TOP, item.z);
-    if (item.kind === "monolith") monolithParts.push(geometry);
-    else bronzeParts.push(geometry);
+    if (item.kind === "monolith") monolithParts.push({geometry, id: item.id});
+    else bronzeParts.push({geometry, id: item.id});
   }
+  let bronzeMesh = null;
+  let monolithMesh = null;
   if (bronzeParts.length) {
-    const bronzeMesh = new THREE.Mesh(concat(THREE, bronzeParts).geometry, material(THREE, 0x6a5344, 0.56, 0.58, 0.14));
+    const bronze = mergeTagged(THREE, bronzeParts);
+    bronzeMesh = new THREE.Mesh(bronze.geometry, material(THREE, 0x6a5344, 0.56, 0.58, 0.14));
     bronzeMesh.name = "museum-sculptures-bronze";
     bronzeMesh.castShadow = false;
     bronzeMesh.receiveShadow = !mobile;
     bronzeMesh.frustumCulled = false;
+    bronzeMesh.userData.catalogSpans = bronze.spans;
     group.add(bronzeMesh);
   }
   if (monolithParts.length) {
-    const monolithMesh = new THREE.Mesh(concat(THREE, monolithParts).geometry, monolithMat);
+    const monolith = mergeTagged(THREE, monolithParts);
+    monolithMesh = new THREE.Mesh(monolith.geometry, monolithMat);
     monolithMesh.name = "museum-sculptures-monolith";
     monolithMesh.castShadow = false;
     monolithMesh.receiveShadow = !mobile;
     monolithMesh.frustumCulled = false;
+    monolithMesh.userData.catalogId = monolithParts[0].id;
     group.add(monolithMesh);
   }
 
-  const glassParts = [];
-  const brassParts = [];
+  const caseChunks = [];
   for (const item of cases) {
     const parts = caseParts(THREE, item);
-    glassParts.push(...parts.glass);
-    brassParts.push(...parts.brass);
+    caseChunks.push({geometry: concat(THREE, parts.glass).geometry, id: item.id, glass: true});
+    caseChunks.push({geometry: concat(THREE, parts.brass).geometry, id: item.id, glass: false});
   }
-  const glassJoined = concat(THREE, glassParts);
-  const brassJoined = concat(THREE, brassParts);
+  const glassChunks = caseChunks.filter(chunk => chunk.glass);
+  const brassChunks = caseChunks.filter(chunk => !chunk.glass);
+  const glassJoined = concat(THREE, glassChunks.map(chunk => chunk.geometry));
+  const brassJoined = concat(THREE, brassChunks.map(chunk => chunk.geometry));
   const caseJoined = concat(THREE, [glassJoined.geometry, brassJoined.geometry]);
   caseJoined.geometry.addGroup(0, glassJoined.count, 0);
   caseJoined.geometry.addGroup(glassJoined.count, brassJoined.count, 1);
+  const caseTagged = mergeTagged(THREE, [...glassChunks, ...brassChunks]);
   const caseMesh = new THREE.Mesh(caseJoined.geometry, [glassMat, brassMat]);
+  caseMesh.userData.catalogSpans = caseTagged.spans;
   caseMesh.name = "museum-vitrines";
   caseMesh.castShadow = false;
   caseMesh.receiveShadow = !mobile;
@@ -301,11 +406,40 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
     group.add(marker);
   }
 
+  const cartelEntries = [];
+  for (const item of placed) {
+    const side = Math.sign(item.position.x) || 1;
+    cartelEntries.push({
+      id: item.id,
+      title: item.title,
+      x: item.position.x - side * 0.16,
+      y: seatTop(mobile) + 0.03,
+      z: item.position.z
+    });
+  }
+  for (const item of MUSEUM_OBJECTS) {
+    if (item.placement !== "sculpture" && item.placement !== "case") continue;
+    const side = Math.sign(item.x) || 1;
+    cartelEntries.push({
+      id: item.id,
+      title: item.title,
+      x: item.x - side * (item.placement === "sculpture" ? 0.3 : 0.34),
+      y: item.placement === "sculpture" ? 0.62 : 0.24,
+      z: item.z
+    });
+  }
+  const cartelMesh = cartelQuads(THREE, cartelEntries);
+  cartelMesh.receiveShadow = !mobile;
+  group.add(cartelMesh);
+
   const obstacles = placed.map(item => {
     const radius = item.kind === "bowl" ? 0.09 : item.kind === "sphere" ? 0.07 : 0.08;
     return obstacle(item.position.x, item.position.z, radius * 2, radius * 2);
   });
   for (const item of plinths) obstacles.push(obstacle(item.x, item.z, 0.5, 0.5));
   for (const item of cases) obstacles.push(obstacle(item.x, item.z, 0.5, 0.64));
-  return {group, obstacles, placed};
+  const clickable = [vaseMesh, bowlMesh, sphereMesh, plinthMesh, caseMesh, cartelMesh];
+  if (bronzeMesh) clickable.push(bronzeMesh);
+  if (monolithMesh) clickable.push(monolithMesh);
+  return {group, obstacles, placed, clickable};
 }

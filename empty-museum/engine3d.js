@@ -34,7 +34,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261211fiche";
 
 (() => {
   "use strict";
@@ -61,6 +61,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
   // drawInventory calls it, so the binding has to exist from the first line
   // that can reach a call. Nothing above this guard calls it.
   let museumObjectObstacles=[];
+  let museumClickables=[];
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -867,6 +868,9 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
       child.traverse(o=>{if(o.geometry)o.geometry.dispose();});
     }
     clickable.length=0;
+    for(const mesh of museumClickables){
+      if(mesh&&!clickable.includes(mesh))clickable.push(mesh);
+    }
     if(ORIGIN_ROOM_LOOK_ENABLED)bindOriginPoses(window.TEM.getWallDisplaySlots?.()||[]);
     window.__museumFrameOverlapCheck=()=>{
       const report=frameClearanceReport(window.TEM.getWallDisplaySlots?.()||[]);
@@ -996,7 +1000,12 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
     }
   }else overlay.dataset.originRoomLook="classic";
   try{
-    museumObjectObstacles=mountMuseumObjects({THREE,scene,mobile}).obstacles;
+    const mounted=mountMuseumObjects({THREE,scene,mobile});
+    museumObjectObstacles=mounted.obstacles;
+    museumClickables=mounted.clickable||[];
+    for(const mesh of museumClickables){
+      if(mesh&&!clickable.includes(mesh))clickable.push(mesh);
+    }
   }catch(error){
     console.warn("[TEM] Museum objects failed; the visit continues without them",error);
     museumObjectObstacles=[];
@@ -1299,11 +1308,30 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
         if(slot)return slot;
       }
       if(hit.object.userData.target)return hit.object.userData.target;
+      const catalogId=catalogIdFromHit(hit);
+      if(catalogId)return {catalogId};
     }
     return null;
   }
+  function catalogIdFromHit(hit){
+    const data=hit.object.userData||{};
+    if(hit.instanceId!=null && Array.isArray(data.catalogIds)){
+      const id=data.catalogIds[hit.instanceId];
+      if(id)return id;
+    }
+    if(data.catalogId)return data.catalogId;
+    if(hit.faceIndex!=null && Array.isArray(data.catalogSpans)){
+      const span=data.catalogSpans.find(item=>hit.faceIndex>=item.start && hit.faceIndex<item.start+item.count);
+      if(span&&span.id)return span.id;
+    }
+    return "";
+  }
   function selected(slot){
     if(!slot)return;
+    if(slot.catalogId){
+      window.TEM.openObject?.(slot.catalogId);
+      return;
+    }
     if(slot.reservedForAds)return;
     if(slot.piece)window.TEM.openPiece(slot.piece);
     else window.TEM.openExhibit(slot.size,slot.price,slot.id);
@@ -1631,15 +1659,17 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
   canvas.addEventListener("pointerdown",e=>{
     if(!active)return;
     down={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,drag:false};
-    if(v5.isTour())v5.manual();
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove",e=>{
     if(!active)return;
     const rect=canvas.getBoundingClientRect();
     if(!down){
-      const target=interactions((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height*2-1));
-      canvas.style.cursor=target?"pointer":"grab";return;
+      if(!mobile){
+        const target=interactions((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height*2-1));
+        canvas.style.cursor=target?"pointer":"grab";
+      }
+      return;
     }
     if(down.id!==e.pointerId)return;
     const dx=e.clientX-down.x,dy=e.clientY-down.y;
@@ -1662,11 +1692,15 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211socles";
       const nx=(e.clientX-rect.left)/rect.width*2-1;
       const ny=-((e.clientY-rect.top)/rect.height*2-1);
       const hit=interactions(nx,ny);
-      if(hit){walkTo=null;selected(hit);}
-      else if(!mobile && ny<-.12&&Math.cos(yaw)>.25){
-        // Prevent accidental one-tap auto-walking on touchscreens: the
-        // joystick should be the only free-roam movement control on phones.
-        v5.takeControl();movedByVisitor();walkTo=Math.min(LENGTH-3,view.z+12);
+      if(hit?.catalogId){walkTo=null;selected(hit);}
+      else{
+        if(v5.isTour())v5.manual();
+        if(hit){walkTo=null;selected(hit);}
+        else if(!mobile && ny<-.12&&Math.cos(yaw)>.25){
+          // Prevent accidental one-tap auto-walking on touchscreens: the
+          // joystick should be the only free-roam movement control on phones.
+          v5.takeControl();movedByVisitor();walkTo=Math.min(LENGTH-3,view.z+12);
+        }
       }
     }
     down=null;
