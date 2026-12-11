@@ -34,6 +34,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261211objets";
 
 (() => {
   "use strict";
@@ -946,6 +947,7 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
     if(originCompact)originCompact();
     if(ORIGIN_ROOM_LOOK_ENABLED)refreshVisitorObstacles();
   }
+  let museumObjectObstacles=[];
   function refreshVisitorObstacles(){
     originBounds=visitorBounds(LENGTH,VISITOR.radius);
     originObstacles=staticObstacles(LENGTH);
@@ -962,6 +964,7 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
         originObstacles.push(aabbAt(bench.x,bench.z,bench.into,bench.along));
       }
     }
+    for(const box of museumObjectObstacles) originObstacles.push(box);
   }
   drawInventory();
   if(ORIGIN_ROOM_LOOK_ENABLED&&originMats){
@@ -989,6 +992,8 @@ import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-l
       overlay.dataset.originRoomLook="error";
     }
   }else overlay.dataset.originRoomLook="classic";
+  museumObjectObstacles=mountMuseumObjects({THREE,scene,mobile}).obstacles;
+  refreshVisitorObstacles();
 
   let active=false,frame=0,last=0,lastRenderMs=0,yaw=0,pitch=0,yawTarget=0,pitchTarget=0,walkTo=null,down=null,focusBefore=null;
   let velX=0,velZ=0,rayTime=0;
