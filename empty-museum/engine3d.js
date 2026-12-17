@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218murs";
+} from "./origin-room-look.js?v=20261218tableaux";
 import {
   slideVisitor,
   separateVisitor,
@@ -425,7 +425,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
       g.textAlign="center";g.textBaseline="middle";g.fillStyle="#3a342c";
       g.font="500 92px Georgia";g.fillText("À exposer",w/2,h*.52);
     },1024,690);
-    tex.anisotropy=8;
+    tex.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
     tex.generateMipmaps=true;
     tex.minFilter=THREE.LinearMipmapLinearFilter;
     tex.magFilter=THREE.LinearFilter;
@@ -452,7 +452,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
     if(piece.image && piece.image.startsWith("data:image/")){
       new THREE.TextureLoader().load(piece.image, t=>{
         t.colorSpace=THREE.SRGBColorSpace;
-        t.anisotropy=4;
+        t.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
         mat.map=t;mat.needsUpdate=true;
       },undefined,()=>{});
     }
@@ -660,7 +660,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
     const ascent=Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size;
     g.fillText(label,w/2,h/2+ascent*0.15);
   },2048,1366);
-  freeSheet.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  freeSheet.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
   freeSheet.generateMipmaps=true;
   freeSheet.minFilter=THREE.LinearMipmapLinearFilter;
   freeSheet.magFilter=THREE.LinearFilter;
