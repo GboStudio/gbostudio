@@ -544,6 +544,9 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
   });
 }
 
+const pendingPaintings = [];
+const PAINTING_APPROACH = 12;
+
 function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackMarble, length}) {
   mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length});
   const dummy = new THREE.Object3D();
@@ -567,10 +570,10 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
     art.rotation.y = Math.PI;
     art.name = "origin-enfilade-art";
     scene.add(art);
-    paintingLoader.load(paintingUrl(paintings[frameIndex], mobile), tex => {
-      preparePainting(tex, mobile);
-      mat.map = tex;
-      mat.needsUpdate = true;
+    pendingPaintings.push({
+      x: frame.x, z: frame.z, mat, mobile,
+      url: paintingUrl(paintings[frameIndex], mobile),
+      loaded: false, loader: paintingLoader
     });
   });
   lips.instanceMatrix.needsUpdate = true;
@@ -832,8 +835,23 @@ function isFlutedBay(mesh) {
 }
 
 function paintingUrl(name, mobile) {
-  const file = mobile ? name.replace(/\.jpg$/, "-m.jpg") : name;
-  return "./assets/paintings/" + file + "?v=20261128j14";
+  const file = mobile ? name.replace(/\.jpg$/, "-m.jpg") : name.replace(/\.jpg$/, ".webp");
+  return "./assets/paintings/" + file + "?v=20261217webp";
+}
+
+export function approachPaintings(x, z) {
+  for (const item of pendingPaintings) {
+    if (item.loaded) continue;
+    const dx = x - item.x;
+    const dz = z - item.z;
+    if (dx * dx + dz * dz > PAINTING_APPROACH * PAINTING_APPROACH) continue;
+    item.loaded = true;
+    item.loader.load(item.url, tex => {
+      preparePainting(tex, item.mobile);
+      item.mat.map = tex;
+      item.mat.needsUpdate = true;
+    });
+  }
 }
 
 function preparePainting(tex, mobile) {

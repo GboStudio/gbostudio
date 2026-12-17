@@ -611,3 +611,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `c393028`. Les maillages importés sont fusionnés par matériau. Sur téléphone, au-delà de 8 Mo, 40 000 triangles ou 512 pixels de texture, le modèle est simplifié et un message en français l’explique. Le meshopt est accepté. Un fichier cassé affiche une erreur française sans arrêter le musée. Un import personnel n’ouvre pas la fiche de réservation. Les tailles « Source 1K » des crédits suivent l’API Poly Haven.
 - Chaîne `?v=20261217import` pour `models3d.js`, `engine3d.js`, `engine-loader.js`, `floor.js` et `app.js`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 17 décembre 2026 : cette PR a été fusionnée dans `main` (`4e8ee9e`, #106).
+
+## Tableaux WebP et import 3D (17 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `4e8ee9e`. Au bureau, les dix tableaux uniques de l’enfilade sont des WebP 1280 px (`pd-01.webp` … `pd-10.webp`) chargés à l’approche (12 m), plus à l’entrée. Les JPEG d’origine restent sur le disque. Le mobile garde les `-m.jpg`. `pd-01.jpg` reste cité dans `origin-room-look.js`.
+- Dans `models3d.js`, une fusion de géométries qui échoue ne supprime plus la géométrie conservée, et chaque partie reste un mesh. Le plafond de 40 000 triangles du téléphone s’applique au total du modèle. Au-delà de 8 Mo, le message dit que le fichier est affiché tel quel quand rien n’a été simplifié.
+- Un GLB à plusieurs objets (sphère, cube, cône) est recentré après la mise à l’échelle, et le socle ajoute 0,25 m à la pose au lieu de l’écraser. Les trois objets restent au-dessus du socle. L’aperçu et la fiche ne changent pas de chemin.
+- Chaîne `?v=20261217webp` pour `origin-room-look.js`, `models3d.js`, `engine3d.js`, `engine-loader.js` et `floor.js`. `app.js?v=20261217import` et les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

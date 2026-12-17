@@ -191,9 +191,17 @@ function mergeByMaterial(root) {
   for(const bucket of buckets.values()){
     let geometry=bucket.geometries[0];
     if(bucket.geometries.length>1){
-      geometry=mergeGeometries(bucket.geometries, false) || geometry;
-      for(const part of bucket.geometries)part.dispose?.();
+      const merged=mergeGeometries(bucket.geometries, false);
+      if(merged){
+        for(const part of bucket.geometries)part.dispose?.();
+        geometry=merged;
+      }else{
+        for(const part of bucket.geometries)group.add(new THREE.Mesh(part, bucket.material));
+        continue;
+      }
     }
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
     group.add(new THREE.Mesh(geometry, bucket.material));
   }
   for(const mesh of keep){
@@ -210,21 +218,26 @@ function phonePrepare(model, fileSize) {
   const notes=[];
   const phone=onPhone();
   if(!phone)return "";
-  if(fileSize>PHONE_FILE_BYTES){
-    notes.push("ce fichier dépasse 8 Mo : le musée le simplifie automatiquement");
-  }
   let triangles=0;
   model.traverse(obj=>{
     if(!obj.isMesh)return;
     triangles+=triangleCount(obj.geometry);
   });
-  if(triangles>PHONE_TRIANGLES || fileSize>PHONE_FILE_BYTES){
-    if(triangles>PHONE_TRIANGLES)notes.push("il dépasse 40 000 triangles et est simplifié");
+  let simplified=false;
+  if(triangles>PHONE_TRIANGLES){
     model.traverse(obj=>{
       if(!obj.isMesh)return;
-      obj.geometry=limitTriangles(obj.geometry, PHONE_TRIANGLES);
+      const count=triangleCount(obj.geometry);
+      const share=Math.max(1, Math.floor(count*PHONE_TRIANGLES/triangles));
+      const next=limitTriangles(obj.geometry, share);
+      if(next!==obj.geometry){
+        obj.geometry.dispose?.();
+        obj.geometry=next;
+        simplified=true;
+      }
     });
   }
+  if(simplified)notes.push("il dépasse 40 000 triangles au total et est simplifié");
   let resized=false;
   model.traverse(obj=>{
     if(!obj.isMesh)return;
@@ -236,7 +249,15 @@ function phonePrepare(model, fileSize) {
       }
     }
   });
-  if(resized)notes.push("les textures sont réduites à 512 pixels");
+  if(resized){
+    notes.push("les textures sont réduites à 512 pixels");
+    simplified=true;
+  }
+  if(fileSize>PHONE_FILE_BYTES && !simplified){
+    notes.push("ce fichier dépasse 8 Mo : il est affiché tel quel");
+  }else if(fileSize>PHONE_FILE_BYTES){
+    notes.push("ce fichier dépasse 8 Mo");
+  }
   if(!notes.length)return "";
   return "Sur téléphone, "+notes.join(", ")+".";
 }
@@ -279,11 +300,12 @@ export async function loadModel(file,knownFormat=null){
   const center=bounds.getCenter(new THREE.Vector3());
   const normalized=new THREE.Group();
   // Use a child group so transforms remain independent of the world's pedestal.
-  model.position.sub(center);
+  // Scale around the centre: translation is applied after scale, so the shift is centre × factor.
   normalized.add(model);
   const footprint=Math.max(dimensions.x,dimensions.z,1e-6);
   const factor=Math.min(.98/footprint,1.16/Math.max(dimensions.y,1e-6));
   model.scale.multiplyScalar(factor);
+  model.position.copy(center).multiplyScalar(-factor);
   normalized.position.y=dimensions.y*factor/2;
   normalized.userData.importedModel=true;
   normalized.userData.visitorImport=true;

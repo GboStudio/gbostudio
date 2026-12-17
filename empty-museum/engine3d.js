@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {getModel,loadModel,disposeModel} from "./models3d.js?v=20261217import";
+import {getModel,loadModel,disposeModel} from "./models3d.js?v=20261217webp";
 import {buildMuseumScenography} from "./scenography.js?v=20261211cloisons";
 import {makeWhiteLuxuryMaterials} from "./luxury-v8.js?v=20261109realism11";
 import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261211pbrwebp";
@@ -20,8 +20,9 @@ import {
   commercialFrameZ,
   FRAME,
   LEGACY_FRAME_SIZE_M,
-  wallInnerFaceX
-} from "./origin-room-look.js?v=20261211dedup";
+  wallInnerFaceX,
+  approachPaintings
+} from "./origin-room-look.js?v=20261217webp";
 import {
   slideVisitor,
   separateVisitor,
@@ -759,7 +760,11 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
       if(revision!==galleryRevision){
         disposeModel(model);return;
       }
-      model.position.set(0,.25,0);
+      // Keep the normalised lift (bottom at y 0). Setting y to 0.25 alone
+      // buried every part but the tallest inside the plinth.
+      model.position.x=0;
+      model.position.z=0;
+      model.position.y+=.25;
       root.add(model);
       activeImported.add(model);
       model.traverse(obj=>{
@@ -1341,6 +1346,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
   }
   function tick(time){
     if(!active)return;
+    approachPaintings(view.x,view.z);
     if(museumApproach){
       museumApproach(view.x,view.z,mesh=>{
         museumClickables.push(mesh);

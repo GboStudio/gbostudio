@@ -2,7 +2,7 @@ import {DEFAULT_COMMERCE_CONFIG,COMMERCE_STORAGE_KEY,normalizeCommerceConfig,ais
 // Lazy-load 3D addons: the original photo/sculpture floor studio still works
 // when Three.js/CDN/WebGL is unavailable and the gallery uses its 2D fallback.
 let modelToolsPromise=null;
-const modelTools=()=>modelToolsPromise || (modelToolsPromise=import("./models3d.js?v=20261217import"));
+const modelTools=()=>modelToolsPromise || (modelToolsPromise=import("./models3d.js?v=20261217webp"));
 const stopModelPreview=()=>{if(modelToolsPromise)modelToolsPromise.then(m=>m.stopModelPreview()).catch(()=>{});};
 (() => {
   'use strict';
