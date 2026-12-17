@@ -1147,7 +1147,8 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
     hideTourStory();
     const shot=framingFor(stop,v5.getViewMode());
     const dx=shot.fx-shot.x,dz=shot.fz-shot.z;
-    let destYaw=Math.atan2(dx,dz);
+    // Heading is clockwise: positive yaw looks to screen right.
+    let destYaw=Math.atan2(-dx,dz);
     while(destYaw-yaw>Math.PI)destYaw-=Math.PI*2;
     while(destYaw-yaw< -Math.PI)destYaw+=Math.PI*2;
     const targetPitch=Math.atan2(shot.fy-1.72,Math.hypot(dx,dz));
@@ -1286,7 +1287,8 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
   function orient(){
     camera.position.set(view.x,view.y,view.z);
     camera.rotation.order="YXZ";
-    camera.rotation.set(pitch,Math.PI+yaw,0);
+    // Positive yaw is a clockwise heading: screen right, not screen left.
+    camera.rotation.set(pitch,Math.PI-yaw,0);
   }
   window.addEventListener("tem-capture-pose",event=>{
     const pose=event.detail||{};
@@ -1413,8 +1415,8 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
     // and releasing the stick slows down more gently than it speeds up.
     const ease=(current,target,tau)=>current+(target-current)*(1-Math.exp(-dt/tau));
     if(!input.auto){
-      yaw=ease(yaw,yawTarget,.14);
-      pitch=ease(pitch,pitchTarget,.14);
+      yaw=ease(yaw,yawTarget,.2);
+      pitch=ease(pitch,pitchTarget,.2);
     }else{
       yaw+=(yawTarget-yaw)*Math.min(1,dt*4.2);
       pitch+=(pitchTarget-pitch)*Math.min(1,dt*4.2);
@@ -1426,13 +1428,14 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
     const assisted=Boolean(input.auto || input.simple || input.cruise);
     const moveSpeed=pressed("ShiftLeft","ShiftRight")?4.6:(input.auto?3.4:input.cruise?2.4:2.25);
     const magnitude=Math.max(1,Math.hypot(fwd,strafe));
-    // Camera is rotated by PI + yaw: its on-screen right is -X at the entrance.
-    // Both keyboard (D/Q) and touch joystick use the same camera-relative basis.
-    const motion=museumCameraMotion(yaw,fwd,strafe);
+    // museumCameraMotion still uses the old heading (PI + yaw). Negate the
+    // clockwise yaw so D and the right stick stay on screen right.
+    const motion=museumCameraMotion(-yaw,fwd,strafe);
     const wantX=input.auto?0:(input.simple && Math.abs(fwd)>.01?-view.x*1.25:motion.x*moveSpeed/magnitude);
     const wantZ=assisted?fwd*moveSpeed:motion.z*moveSpeed/magnitude;
     const speeding=Math.hypot(wantX,wantZ)>=Math.hypot(velX,velZ);
-    const tau=input.auto?0.16:(speeding?0.18:0.32);
+    // A slightly slower start, and a shorter release, so the floor does not feel like ice.
+    const tau=input.auto?0.16:(speeding?0.22:0.16);
     const gain=1-Math.exp(-dt/tau);
     velX+=(wantX-velX)*gain;
     velZ+=(wantZ-velZ)*gain;
@@ -1447,6 +1450,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
     if(ORIGIN_ROOM_LOOK_ENABLED && originBounds && !touring){
       // Several short slides per frame, so a slow image still glides along
       // a wall instead of stopping dead against it.
+      const fromX=view.x,fromZ=view.z;
       let remain=dt,guard=0;
       while(remain>1e-4 && guard<4){
         const slice=Math.min(0.016,remain);
@@ -1456,6 +1460,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
         remain-=slice;
         guard++;
       }
+      // Drop speed into a wall that refused the step, and keep the free axis.
+      const movedX=view.x-fromX,movedZ=view.z-fromZ;
+      if(Math.abs(velX*dt)>1e-4 && Math.abs(movedX)<Math.abs(velX*dt)*0.35)velX*=0.25;
+      if(Math.abs(velZ*dt)>1e-4 && Math.abs(movedZ)<Math.abs(velZ*dt)*0.35)velZ*=0.25;
     }else if(!touring){
       view.x=clamp(view.x+velX*dt,-HALF+1.4,HALF-1.4);
       if(assisted && (Math.abs(fwd)>.01||Math.abs(strafe)>.01))view.x+=(0-view.x)*Math.min(1,dt*3.6);
@@ -1694,6 +1702,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
       // even during a guided tour or camera transition.
       v5.takeControl();
       movedByVisitor();
+      // Drag toward the right looks right, the same way as ArrowRight.
       yawTarget+=dx*(mobile?.0052:.0039);
       pitchTarget=clamp(pitchTarget-dy*.0037,-.98,.98);
       walkTo=null;

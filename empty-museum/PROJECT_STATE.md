@@ -633,3 +633,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - L’or des cadres est un peu plus brossé (rugosité 0,38, metalness 0,92) et le reflet reste plafonné. Au bureau les toiles d’enfilade sont un `MeshStandardMaterial` avec une trame très fine. Sur téléphone elles restent un `MeshBasicMaterial`, comme sur `main`, pour ne pas s’assombrir. L’anisotropie est plafonnée à 8, y compris pour une image importée par le visiteur.
 - Chaîne `?v=20261218tableaux` pour `origin-room-look.js`, `origin-room-build.js`, `engine3d.js` et `engine-loader.js`. `pbr-scanned.js?v=20261218murs` et les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 17 décembre 2026 : cette PR a été fusionnée dans `main` (`734e8ba`, #109).
+
+## Cap de navigation (18 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `734e8ba`. Le cap positif regardait à gauche parce que la caméra utilisait `Math.PI + yaw`. Il passe à `Math.PI - yaw` : flèche droite, glisser vers la droite et stick regard droit augmentent `yaw` et regardent à droite. `museumCameraMotion` garde son contrat ; l’appel lui passe `-yaw`. La visite guidée vise `atan2(-dx, dz)`. `walk.js` n’est pas modifié : son propre cap tournait déjà du bon côté.
+- Le départ est un peu plus souple et le lâcher plus court. Une vitesse qui bute sur un mur est réduite sur cet axe, l’autre axe continue de glisser.
+- Chaîne `?v=20261218nav` pour `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
