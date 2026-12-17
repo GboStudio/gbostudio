@@ -605,3 +605,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `416ae39`. Quatre GLB Poly Haven (meshopt, WebP), plus petits que la source 1K, se chargent seulement à l’approche. Ils sont au catalogue (OBJ-015 à OBJ-018), prix « Prix sur demande », hors de `getPieces()`. Le clic d’un objet pendant la visite guidée rappelle `v5.manual()`. OBJ-013 s’appelle « Coupe basse », OBJ-014 « Coupe évasée ». Les cartels restent un seul atlas, plus grands et inclinés vers le visiteur.
 - Chaîne `?v=20261217cc0`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 17 décembre 2026 : cette PR a été fusionnée dans `main` (`c393028`, #105).
+
+## Import 3D visiteur (17 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `c393028`. Les maillages importés sont fusionnés par matériau. Sur téléphone, au-delà de 8 Mo, 40 000 triangles ou 512 pixels de texture, le modèle est simplifié et un message en français l’explique. Le meshopt est accepté. Un fichier cassé affiche une erreur française sans arrêter le musée. Un import personnel n’ouvre pas la fiche de réservation. Les tailles « Source 1K » des crédits suivent l’API Poly Haven.
+- Chaîne `?v=20261217import` pour `models3d.js`, `engine3d.js`, `engine-loader.js`, `floor.js` et `app.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

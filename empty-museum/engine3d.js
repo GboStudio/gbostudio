@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {getModel,loadModel,disposeModel} from "./models3d.js";
+import {getModel,loadModel,disposeModel} from "./models3d.js?v=20261217import";
 import {buildMuseumScenography} from "./scenography.js?v=20261211cloisons";
 import {makeWhiteLuxuryMaterials} from "./luxury-v8.js?v=20261109realism11";
 import {enhanceScannedPBR} from "./pbr-scanned.js?v=20261211pbrwebp";
@@ -777,8 +777,8 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
         }
       }
     }catch(error){
-      console.warn("[The Unreal Museum] Unable to display locally stored model",slot.id,error);
-      // The placeholder stays visible; the exhibit remains selectable.
+      const message=error?.message || "Ce modèle ne peut pas être affiché. Le musée reste ouvert.";
+      try{ v5?.toast?.(message); }catch(e){}
     }
   }
 

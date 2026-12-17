@@ -2,7 +2,7 @@ import {DEFAULT_COMMERCE_CONFIG,COMMERCE_STORAGE_KEY,normalizeCommerceConfig,ais
 // Lazy-load 3D addons: the original photo/sculpture floor studio still works
 // when Three.js/CDN/WebGL is unavailable and the gallery uses its 2D fallback.
 let modelToolsPromise=null;
-const modelTools=()=>modelToolsPromise || (modelToolsPromise=import("./models3d.js"));
+const modelTools=()=>modelToolsPromise || (modelToolsPromise=import("./models3d.js?v=20261217import"));
 const stopModelPreview=()=>{if(modelToolsPromise)modelToolsPromise.then(m=>m.stopModelPreview()).catch(()=>{});};
 (() => {
   'use strict';
@@ -126,7 +126,8 @@ const stopModelPreview=()=>{if(modelToolsPromise)modelToolsPromise.then(m=>m.sto
       $('#floorPreviewCanvas').hidden=true;
       $('#floorModelCanvas').hidden=false;
       $('#floorPreviewCaption').textContent='APERÇU 3D · GLISSEZ POUR TOURNER';
-      $('#floorError').textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' Mo · prêt à exposer';
+      const note=tools.lastImportNotice ? ' · '+tools.lastImportNotice : ' · prêt à exposer';
+      $('#floorError').textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' Mo'+note;
     }catch(error){
       if(requestId!==modelRequest)return;
       modelFile=null;modelValidated=false;
