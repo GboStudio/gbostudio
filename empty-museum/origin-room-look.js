@@ -701,7 +701,12 @@ function brushedGold(mobile) {
   return gold;
 }
 
-function canvasMaterial() {
+function canvasMaterial(mobile) {
+  // Phone lighting is lower. A standard material made the enfilade canvases
+  // about 30 % darker than the unlit planes on main. The phone keeps that plane.
+  if (mobile) {
+    return new THREE.MeshBasicMaterial({color: 0xf4f0ea, toneMapped: true});
+  }
   const blank = canvasPixel(244, 240, 234);
   blank.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshStandardMaterial({
@@ -750,7 +755,7 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
     dummy.scale.set(frame.w * 1.15, frame.h * 0.72, 1);
     dummy.updateMatrix();
     lights.setMatrixAt(frameIndex, dummy.matrix);
-    const mat = canvasMaterial();
+    const mat = canvasMaterial(mobile);
     const art = new THREE.Mesh(new THREE.PlaneGeometry(frame.w, frame.h), mat);
     art.position.set(frame.x, frame.y, frame.z + 0.012);
     art.rotation.y = Math.PI;
