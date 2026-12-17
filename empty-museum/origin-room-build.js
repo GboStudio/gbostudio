@@ -472,6 +472,9 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
   plinthMarble.polygonOffsetFactor = -2;
   plinthMarble.polygonOffsetUnits = -2;
   plinthMarble.userData.noNormal = true;
+  // Satin stone against the matte plaster, so the bevel catches the light.
+  plinthMarble.roughness = 0.52;
+  plinthMarble.envMapIntensity = 0.3;
   dressMarble(THREE, [marble, plinthMarble]);
   const wood = new THREE.MeshStandardMaterial({
     color: 0x5c4b3e,
@@ -805,9 +808,17 @@ export function mountArchitectureKit({
         const narrow = spans.filter(span => !span.wide);
         const modules = Math.max(1, Math.ceil(length / PLINTH_MODULE));
         const geom = name => kitGeometry(THREE, gltf.scene, name);
-        const materialFor = name => baked && LIGHT_CELLS[name]
-          ? litMaterial(THREE, wallMaterial, baked, LIGHT_CELLS[name], trackMarble)
-          : wallMaterial;
+        const materialFor = name => {
+          const material = baked && LIGHT_CELLS[name]
+            ? litMaterial(THREE, wallMaterial, baked, LIGHT_CELLS[name], trackMarble)
+            : wallMaterial;
+          if (name !== "plinth" && name !== "cornice") return material;
+          const trim = material === wallMaterial ? wallMaterial.clone() : material;
+          if (trim !== material && trackMarble) trackMarble(trim);
+          trim.roughness = name === "plinth" ? 0.52 : 0.34;
+          trim.envMapIntensity = 0.3;
+          return trim;
+        };
         const meshes = [];
         const run = (geometry, name) => {
           const mesh = stampKit(THREE, geometry, materialFor(name), modules * 2, (dummy, index) => {

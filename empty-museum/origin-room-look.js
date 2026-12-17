@@ -23,7 +23,8 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261211finition";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261218murs";
+import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
 
@@ -73,6 +74,19 @@ export function mouldedFrameGeometry(w, h) {
   return template.clone();
 }
 
+const plasterState = {nor: null, rough: null, on: 0, roughOn: 0, shaders: []};
+function applyPlasterShader(shader) {
+  if (!shader?.uniforms?.uPlasterNor) return;
+  if (plasterState.nor) shader.uniforms.uPlasterNor.value = plasterState.nor;
+  if (plasterState.rough) shader.uniforms.uPlasterRough.value = plasterState.rough;
+  shader.uniforms.uPlaster.value = plasterState.on;
+  shader.uniforms.uPlasterRoughOn.value = plasterState.roughOn;
+}
+function notePlasterShader(shader) {
+  plasterState.shaders.push(shader);
+  applyPlasterShader(shader);
+}
+
 function canvasPixel(r, g, b) {
   const canvas = document.createElement("canvas");
   canvas.width = 2;
@@ -120,6 +134,36 @@ float mNoise(vec3 p){
   return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
              mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
 }
+`;
+
+const PLASTER_GLSL = `
+vec3 plasterDetail(vec3 p, vec3 n){
+  vec3 b = pow(abs(normalize(n)), vec3(4.0));
+  b /= max(b.x + b.y + b.z, 0.0001);
+  vec3 tx = texture2D(uPlasterNor, p.zy * 0.42).xyz * 2.0 - 1.0;
+  vec3 ty = texture2D(uPlasterNor, p.xz * 0.42).xyz * 2.0 - 1.0;
+  vec3 tz = texture2D(uPlasterNor, p.xy * 0.42).xyz * 2.0 - 1.0;
+  return tx * b.x + ty * b.y + tz * b.z;
+}
+float plasterRough(vec3 p, vec3 n){
+  vec3 b = pow(abs(normalize(n)), vec3(4.0));
+  b /= max(b.x + b.y + b.z, 0.0001);
+  return texture2D(uPlasterRough, p.zy * 0.42).r * b.x
+       + texture2D(uPlasterRough, p.xz * 0.42).r * b.y
+       + texture2D(uPlasterRough, p.xy * 0.42).r * b.z;
+}
+float cellFeather(vec2 uv){
+  float y0 = uv.y < 0.50 ? 0.02 : 0.52;
+  float y1 = uv.y < 0.50 ? 0.48 : 0.98;
+  float x0 = uv.y < 0.50 ? (uv.x < 0.50 ? 0.02 : 0.52) : 0.15;
+  float x1 = uv.y < 0.50 ? x0 + 0.46 : 0.85;
+  float m = 0.045;
+  return smoothstep(x0, x0 + m, uv.x) * (1.0 - smoothstep(x1 - m, x1, uv.x))
+       * smoothstep(y0, y0 + m, uv.y) * (1.0 - smoothstep(y1 - m, y1, uv.y));
+}
+`;
+
+const MARBLE_SAMPLE_GLSL = `
 vec2 marbleRot(vec2 uv, float a){
   float c = cos(a), s = sin(a);
   return vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
@@ -148,6 +192,10 @@ function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, deskt
   shader.uniforms.uFloorEdge = {value: floorEdge};
   shader.uniforms.uWallLight = {value: maps.wallLight};
   shader.uniforms.uWallNeutral = {value: maps.wallNeutral};
+  shader.uniforms.uPlasterNor = {value: maps.plasterNor};
+  shader.uniforms.uPlasterRough = {value: maps.plasterRough};
+  shader.uniforms.uPlaster = {value: maps.plasterOn || 0};
+  shader.uniforms.uPlasterRoughOn = {value: maps.plasterRoughOn || 0};
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\nvarying vec3 vMarbleWp;\nvarying vec3 vMarbleN;\nvarying vec3 vRelief;")
     .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -179,7 +227,13 @@ uniform sampler2D uMarbleNor;
 uniform sampler2D uMarbleRough;
 uniform sampler2D uWallLight;
 uniform float uWallNeutral;
+uniform sampler2D uPlasterNor;
+uniform sampler2D uPlasterRough;
+uniform float uPlaster;
+uniform float uPlasterRoughOn;
 ${MARBLE_GLSL}
+${PLASTER_GLSL}
+${MARBLE_SAMPLE_GLSL}
 float pictureNear(vec3 p){
   float dz = abs(p.z - 6.05);
   dz = min(dz, abs(p.z - 9.22));
@@ -193,8 +247,8 @@ float pictureNear(vec3 p){
   }
   // Only the cone footprint stays at the old luminance. The marble between
   // frames, and the wall above that footprint, steps down.
-  float nearZ = 1.0 - smoothstep(0.62, 1.25, dz);
-  float yBand = 1.0 - smoothstep(0.95, 1.55, abs(p.y - 2.9));
+  float nearZ = 1.0 - smoothstep(0.45, 2.7, dz);
+  float yBand = 1.0 - smoothstep(0.40, 2.5, abs(p.y - 2.35));
   return nearZ * yBand;
 }
 vec2 wallLightUv(vec3 p, vec3 n){
@@ -234,10 +288,11 @@ vec2 wallLightUv(vec3 p, vec3 n){
 	float hallWall = step(wallUp, 0.65) * step(0.18, vMarbleWp.y) * step(vMarbleWp.y, 6.15)
 		* max(step(3.35, abs(vMarbleWp.x)), step(16.15, vMarbleWp.z) * step(abs(vMarbleWp.x), 4.55));
 	if (hallWall > 0.5 && vMarbleWp.z > -0.2 && vMarbleWp.z < 18.2) {
-		vec3 cone = texture2D(uWallLight, wallLightUv(vMarbleWp, vMarbleN)).rgb;
+		vec2 lightUv = wallLightUv(vMarbleWp, vMarbleN);
+		vec3 cone = texture2D(uWallLight, lightUv).rgb;
 		float coneLum = dot(cone, vec3(0.333));
 		cone = mix(vec3(coneLum), cone, 0.42);
-		float coverage = smoothstep(0.05, 0.16, coneLum);
+		float coverage = smoothstep(0.02, 0.40, coneLum) * cellFeather(lightUv);
 		float along = step(abs(vMarbleN.x), abs(vMarbleN.z)) * step(16.15, vMarbleWp.z);
 		along = max(along, 1.0 - smoothstep(15.4, 17.6, vMarbleWp.z));
 		vec3 rel = clamp(cone / max(uWallNeutral, 0.05), vec3(0.76), vec3(1.62));
@@ -255,7 +310,7 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		float far = 1.0 - nearFrame;
 		float up = smoothstep(2.3, 5.4, vMarbleWp.y);
 		float crown = smoothstep(4.15, 5.5, vMarbleWp.y);
-		float drop = far * mix(0.46, 0.56, up) + nearFrame * crown * 0.22;
+		float drop = far * mix(0.22, 0.30, up) + nearFrame * crown * 0.12;
 		vec3 shaded = diffuseColor.rgb * (1.0 - drop);
 		float gap = drop * 0.024;
 		shaded.r += gap;
@@ -264,7 +319,12 @@ vec2 wallLightUv(vec3 p, vec3 n){
 	}
 	if (vMarbleN.y < -0.4) {
 		diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.97, 0.95), 0.72);
-	}`
+	}
+	float vertical = step(abs(vMarbleN.y), 0.72);
+	float toe = (1.0 - smoothstep(0.02, 0.22, vMarbleWp.y)) * vertical;
+	diffuseColor.rgb *= mix(1.0, 0.88, toe);
+	float pocket = smoothstep(0.28, 0.82, -vMarbleN.y) * smoothstep(4.5, 5.2, vMarbleWp.y);
+	diffuseColor.rgb *= mix(1.0, 0.91, pocket);`
     )
     .replace(
       "#include <emissivemap_fragment>",
@@ -286,7 +346,15 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		}
 		totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * wash;
 	}`
-    );
+    )
+    .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+	if (uPlaster > 0.5 && abs(vMarbleN.y) < 0.72) {
+		normal = normalize(normal + plasterDetail(vMarbleWp, vMarbleN) * 0.42);
+	}`)
+    .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+	if (uPlasterRoughOn > 0.5 && abs(vMarbleN.y) < 0.72) {
+		roughnessFactor = clamp(mix(roughnessFactor, plasterRough(vMarbleWp, vMarbleN), 0.34), 0.46, 0.94);
+	}`);
   return shader;
 }
 
@@ -300,7 +368,7 @@ function marbleMaterial(maps, {roughness, metalness, lift, roughMix, envMapInten
   material.onBeforeCompile = shader => {
     material.userData.shader = marbleShader(shader, maps, lift, roughMix, floorEdge ? 1 : 0, mobileWarm, desktopLook, veinScale);
   };
-  material.customProgramCacheKey = () => "origin-marble-shade1-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
+  material.customProgramCacheKey = () => "origin-marble-murs-" + lift + "-" + roughMix + "-" + (floorEdge ? 1 : 0) + "-" + mobileWarm + "-" + desktopLook;
   return material;
 }
 
@@ -313,6 +381,10 @@ function pushMarble(materials, maps) {
       if (maps[key]) shader.uniforms[names[key]].value = maps[key];
     }
     if (maps.wallNeutral) shader.uniforms.uWallNeutral.value = maps.wallNeutral;
+    if (shader.uniforms.uPlasterNor && maps.plasterNor) shader.uniforms.uPlasterNor.value = maps.plasterNor;
+    if (shader.uniforms.uPlasterRough && maps.plasterRough) shader.uniforms.uPlasterRough.value = maps.plasterRough;
+    if (shader.uniforms.uPlaster) shader.uniforms.uPlaster.value = maps.plasterOn || 0;
+    if (shader.uniforms.uPlasterRoughOn) shader.uniforms.uPlasterRoughOn.value = maps.plasterRoughOn || 0;
   }
 }
 
@@ -330,7 +402,11 @@ export function createOriginMaterials({mobile}) {
     normal: canvasPixel(128, 128, 255),
     rough: canvasPixel(40, 40, 40),
     wallLight: wallLightPlaceholder(),
-    wallNeutral: 122 / 255
+    wallNeutral: 122 / 255,
+    plasterNor: canvasPixel(128, 128, 255),
+    plasterRough: canvasPixel(180, 180, 180),
+    plasterOn: 0,
+    plasterRoughOn: 0
   };
   const gold = new THREE.MeshStandardMaterial({
     color: 0xe2b34a,
@@ -351,7 +427,7 @@ export function createOriginMaterials({mobile}) {
     metalness: 0,
     lift: mobile ? 1.06 : 1.12,
     roughMix: 0.12,
-    envMapIntensity: 0.16,
+    envMapIntensity: 0.22,
     mobileWarm: mobile ? 2.45 : 4.15,
     desktopLook: 1,
     // One large slab on the desktop walls. Mobile keeps the previous scale.
@@ -395,6 +471,24 @@ export function createOriginMaterials({mobile}) {
     pushMarble(tracked, maps);
     const overlay = document.getElementById("walkOverlay");
     if (overlay) overlay.dataset.originMarble = color && normal && rough ? "ready" : "fallback";
+  });
+  galleryPlaster(mobile).then(({normal, rough}) => {
+    if (normal) {
+      maps.plasterNor = normal;
+      maps.plasterOn = 1;
+      plasterState.nor = normal;
+      plasterState.on = 1;
+    }
+    if (rough) {
+      maps.plasterRough = rough;
+      maps.plasterRoughOn = 1;
+      plasterState.rough = rough;
+      plasterState.roughOn = 1;
+    }
+    pushMarble(tracked, maps);
+    for (const shader of plasterState.shaders) applyPlasterShader(shader);
+    const plasterOverlay = document.getElementById("walkOverlay");
+    if (plasterOverlay) plasterOverlay.dataset.originPlaster = normal ? "ready" : "fallback";
   });
   return {
     gold,
@@ -497,16 +591,58 @@ function mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobil
     // doorway jamb as a pale veil in front of the frames. The wall itself stays
     // on the marble shader. This slab stays, opaque, and writes depth.
     const mat = new THREE.MeshStandardMaterial({
-      color: 0xe4dfd6,
-      roughness: 0.72,
+      color: 0xe6e1d8,
+      roughness: 0.8,
       metalness: 0,
-      envMapIntensity: 0.08,
+      envMapIntensity: 0.2,
       side: THREE.DoubleSide,
       transparent: false,
       opacity: 1,
       depthWrite: true,
       depthTest: true
     });
+    // Plaster grain in world space. The modelled slab has no usable tile of UVs.
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uPlasterNor = {value: plasterState.nor || canvasPixel(128, 128, 255)};
+      shader.uniforms.uPlasterRough = {value: plasterState.rough || canvasPixel(180, 180, 180)};
+      shader.uniforms.uPlaster = {value: plasterState.on};
+      shader.uniforms.uPlasterRoughOn = {value: plasterState.roughOn};
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vPlasterWp;\nvarying vec3 vPlasterN;")
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+	vec4 plasterWp = vec4(transformed, 1.0);
+	mat3 plasterN = mat3(1.0);
+	#ifdef USE_INSTANCING
+		plasterWp = instanceMatrix * plasterWp;
+		plasterN = mat3(instanceMatrix);
+	#endif
+	vPlasterWp = (modelMatrix * plasterWp).xyz;
+	vPlasterN = normalize(mat3(modelMatrix) * plasterN * objectNormal);`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>
+varying vec3 vPlasterWp;
+varying vec3 vPlasterN;
+uniform sampler2D uPlasterNor;
+uniform sampler2D uPlasterRough;
+uniform float uPlaster;
+uniform float uPlasterRoughOn;
+${PLASTER_GLSL}`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+	if (uPlaster > 0.5) {
+		normal = normalize(normal + plasterDetail(vPlasterWp, vPlasterN) * 0.72);
+	}`)
+        .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+	if (uPlasterRoughOn > 0.5) {
+		roughnessFactor = clamp(mix(roughnessFactor, plasterRough(vPlasterWp, vPlasterN), 0.55), 0.55, 0.94);
+	}`)
+        .replace("#include <color_fragment>", `#include <color_fragment>
+	float toe = 1.0 - smoothstep(0.02, 0.22, vPlasterWp.y);
+	diffuseColor.rgb *= mix(1.0, 0.86, toe);
+	float pocket = smoothstep(0.28, 0.82, -vPlasterN.y) * smoothstep(2.4, 3.15, vPlasterWp.y);
+	diffuseColor.rgb *= mix(1.0, 0.90, pocket);`);
+      notePlasterShader(shader);
+    };
+    mat.customProgramCacheKey = () => "origin-partition-plaster";
     const dummy = new THREE.Object3D();
     const place = (mesh, spots) => {
       if (!mesh || !spots.length) return;

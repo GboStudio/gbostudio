@@ -16,6 +16,19 @@ const MAPS={
   "marble_01:nor_gl":"./assets/pbr/marble-01-normal.webp?v=20261211pbrwebp",
   "marble_01:rough":"./assets/pbr/marble-01-rough.webp?v=20261211pbrwebp"
 };
+let plasterPromise=null;
+// One fetch for the gallery plaster. Callers share the textures.
+export function galleryPlaster(mobile=false) {
+  if(!plasterPromise){
+    const loader=new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    plasterPromise=Promise.all([
+      fetchMap(loader,"white_plaster_02","nor_gl",1,1),
+      mobile?Promise.resolve(null):fetchMap(loader,"white_plaster_02","rough",1,1)
+    ]).then(([normal,rough])=>({normal,rough}));
+  }
+  return plasterPromise;
+}
 function fetchMap(loader,id,channel,x,y,isColor=false) {
   return new Promise(resolve=>{
     const url=MAPS[id+":"+channel];
@@ -39,10 +52,11 @@ export async function enhanceScannedPBR(luxury,{mobile=false,length=28}={}) {
   // The scanned white_plaster_02 diffuse map reads dark brown under ACES and
   // turned the room into a concrete tunnel. Retain the bright procedural
   // painted plaster albedo; add only real micro-relief and roughness variation.
-  const [wallNormal,wallRough]=await Promise.all([
-    fetchMap(loader,"white_plaster_02","nor_gl",wallRepeatX,2),
-    mobile?Promise.resolve(null):fetchMap(loader,"white_plaster_02","rough",wallRepeatX,2)
-  ]);
+  const plaster=await galleryPlaster(mobile);
+  const wallNormal=plaster.normal;
+  const wallRough=plaster.rough;
+  if(wallNormal)wallNormal.repeat.set(wallRepeatX,2);
+  if(wallRough)wallRough.repeat.set(wallRepeatX,2);
   const wallUpgraded=Boolean(wallNormal||wallRough);
   if(wallUpgraded)for(const mat of [luxury.wall,luxury.wallAlt]){
     if(wallNormal){

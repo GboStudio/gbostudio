@@ -1,6 +1,6 @@
 # Textures PBR scannées
 
-Quatre cartes 1024×1024, les mêmes que le moteur chargeait en JPEG 1K depuis `dl.polyhaven.org`. Les normales et la rugosité restent des données linéaires (pas de conversion sRGB). Le WebP est en perte, qualité 95 pour les normales et 90 pour la rugosité, pour limiter les bandes sur le grain du plâtre. Le téléphone et le bureau gardent cette résolution. Le téléphone ne charge toujours pas les cartes de rugosité.
+Quatre cartes 1024×1024, les mêmes que le moteur chargeait en JPEG 1K depuis `dl.polyhaven.org`. Les normales et la rugosité restent des données linéaires (pas de conversion sRGB). Le WebP est en perte, qualité 95 pour les normales et 90 pour la rugosité, pour limiter les bandes sur le grain du plâtre. Le téléphone et le bureau gardent cette résolution. Le téléphone ne charge toujours pas les cartes de rugosité. Les mêmes cartes de plâtre habillent aussi les cloisons d’enfilade et le micro-relief des murs, sans second téléchargement.
 
 ## white_plaster_02
 
