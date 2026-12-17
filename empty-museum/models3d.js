@@ -2,13 +2,27 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 // All uploaded models remain on the visitor's device: no public upload, payment or publication.
 const DB_NAME = "tem-exhibitions-models-v1";
 const STORE = "modelFiles";
 const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_VERTICES = 950000;
+const PHONE_FILE_BYTES = 8 * 1024 * 1024;
+const PHONE_TRIANGLES = 40000;
+const PHONE_TEXTURE = 512;
 const SUPPORTED = new Set(["glb","gltf","stl"]);
+export let lastImportNotice = "";
+
+function onPhone() {
+  try {
+    return matchMedia("(pointer:coarse)").matches || matchMedia("(max-width:800px)").matches;
+  } catch (e) {
+    return false;
+  }
+}
 
 export function modelFormat(name="") {
   const ext=String(name).split(".").pop().toLowerCase();
@@ -28,8 +42,8 @@ function inspectGLTF(json) {
       throw Error("Ce modèle référence des ressources externes : exportez un GLB avec textures intégrées.");
     }
   }
-  const unsupported=(json.extensionsRequired||[]).filter(x=>/draco|meshopt|basisu|ktx2/i.test(x));
-  if(unsupported.length)throw Error("Ce modèle utilise une compression non prise en charge. Exportez un GLB standard sans Draco/Meshopt/KTX2.");
+  const unsupported=(json.extensionsRequired||[]).filter(x=>/draco|basisu|ktx2/i.test(x));
+  if(unsupported.length)throw Error("Ce modèle utilise une compression non prise en charge (Draco, Basis ou KTX2). Un GLB standard ou compressé en meshopt convient.");
   if((json.nodes||[]).length>10000 || (json.meshes||[]).length>2000 || (json.images||[]).length>200){
     throw Error("Ce modèle comporte trop d’éléments pour être affiché dans le musée.");
   }
@@ -108,7 +122,127 @@ export async function deleteModel(key){
   if(typeof key==="string" && key.startsWith("model-"))return withStore("readwrite",store=>store.delete(key));
 }
 
+function triangleCount(geometry) {
+  const position=geometry?.attributes?.position;
+  if(!position)return 0;
+  return geometry.index ? geometry.index.count/3 : position.count/3;
+}
+function limitTriangles(geometry, maxTri) {
+  const source=geometry.index ? geometry.toNonIndexed() : geometry;
+  const position=source.getAttribute("position");
+  if(!position)return geometry;
+  const triangles=position.count/3;
+  if(triangles<=maxTri)return geometry;
+  const step=Math.ceil(triangles/maxTri);
+  const kept=Math.floor(triangles/step);
+  const positions=new Float32Array(kept*9);
+  const normal=source.getAttribute("normal");
+  const normals=normal ? new Float32Array(kept*9) : null;
+  const uv=source.getAttribute("uv");
+  const uvs=uv ? new Float32Array(kept*6) : null;
+  let write=0;
+  for(let tri=0; tri<triangles && write<kept; tri+=step){
+    for(let corner=0; corner<3; corner++){
+      const index=tri*3+corner;
+      positions.set([position.getX(index), position.getY(index), position.getZ(index)], write*9+corner*3);
+      if(normals)normals.set([normal.getX(index), normal.getY(index), normal.getZ(index)], write*9+corner*3);
+      if(uvs)uvs.set([uv.getX(index), uv.getY(index)], write*6+corner*2);
+    }
+    write++;
+  }
+  const next=new THREE.BufferGeometry();
+  next.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  if(normals)next.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  if(uvs)next.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  return next;
+}
+function downscaleMap(texture, maxSize) {
+  const image=texture?.image;
+  const width=image?.width || image?.videoWidth;
+  const height=image?.height || image?.videoHeight;
+  if(!width || !height || (width<=maxSize && height<=maxSize))return false;
+  const scale=maxSize/Math.max(width, height);
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1, Math.round(width*scale));
+  canvas.height=Math.max(1, Math.round(height*scale));
+  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  texture.image=canvas;
+  texture.needsUpdate=true;
+  return true;
+}
+function mergeByMaterial(root) {
+  root.updateMatrixWorld(true);
+  const buckets=new Map();
+  const keep=[];
+  root.traverse(obj=>{
+    if(!obj.isMesh || !obj.geometry)return;
+    const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+    if(materials.length!==1){
+      keep.push(obj);
+      return;
+    }
+    const material=materials[0] || new THREE.MeshStandardMaterial({color:0xc5c7c3,roughness:.6});
+    const geometry=obj.geometry.clone();
+    geometry.applyMatrix4(obj.matrixWorld);
+    if(!buckets.has(material.uuid))buckets.set(material.uuid, {material, geometries:[]});
+    buckets.get(material.uuid).geometries.push(geometry);
+  });
+  const group=new THREE.Group();
+  for(const bucket of buckets.values()){
+    let geometry=bucket.geometries[0];
+    if(bucket.geometries.length>1){
+      geometry=mergeGeometries(bucket.geometries, false) || geometry;
+      for(const part of bucket.geometries)part.dispose?.();
+    }
+    group.add(new THREE.Mesh(geometry, bucket.material));
+  }
+  for(const mesh of keep){
+    const clone=mesh.clone();
+    clone.position.set(0,0,0);
+    clone.rotation.set(0,0,0);
+    clone.scale.set(1,1,1);
+    clone.applyMatrix4(mesh.matrixWorld);
+    group.add(clone);
+  }
+  return group;
+}
+function phonePrepare(model, fileSize) {
+  const notes=[];
+  const phone=onPhone();
+  if(!phone)return "";
+  if(fileSize>PHONE_FILE_BYTES){
+    notes.push("ce fichier dépasse 8 Mo : le musée le simplifie automatiquement");
+  }
+  let triangles=0;
+  model.traverse(obj=>{
+    if(!obj.isMesh)return;
+    triangles+=triangleCount(obj.geometry);
+  });
+  if(triangles>PHONE_TRIANGLES || fileSize>PHONE_FILE_BYTES){
+    if(triangles>PHONE_TRIANGLES)notes.push("il dépasse 40 000 triangles et est simplifié");
+    model.traverse(obj=>{
+      if(!obj.isMesh)return;
+      obj.geometry=limitTriangles(obj.geometry, PHONE_TRIANGLES);
+    });
+  }
+  let resized=false;
+  model.traverse(obj=>{
+    if(!obj.isMesh)return;
+    const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+    for(const mat of materials){
+      if(!mat)continue;
+      for(const key of ["map","normalMap","roughnessMap","metalnessMap","aoMap","emissiveMap"]){
+        if(downscaleMap(mat[key], PHONE_TEXTURE))resized=true;
+      }
+    }
+  });
+  if(resized)notes.push("les textures sont réduites à 512 pixels");
+  if(!notes.length)return "";
+  return "Sur téléphone, "+notes.join(", ")+".";
+}
 export async function loadModel(file,knownFormat=null){
+  lastImportNotice="";
+  try{
   const format=knownFormat || await validateFile(file);
   let model;
   if(format==="stl"){
@@ -118,8 +252,10 @@ export async function loadModel(file,knownFormat=null){
     model=new THREE.Group();
     model.add(new THREE.Mesh(geometry,material));
   }else{
+    const loader=new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
     const data=format==="gltf"?await file.text():await file.arrayBuffer();
-    const gltf=await new GLTFLoader().parseAsync(data,"");
+    const gltf=await loader.parseAsync(data,"");
     model=gltf.scene;
   }
   let vertices=0;
@@ -132,6 +268,9 @@ export async function loadModel(file,knownFormat=null){
     o.castShadow=true;
     o.receiveShadow=true;
   });
+  model=mergeByMaterial(model);
+  const notice=phonePrepare(model, file?.size||0);
+  lastImportNotice=notice;
   const bounds=new THREE.Box3().setFromObject(model);
   const dimensions=bounds.getSize(new THREE.Vector3());
   if(!Number.isFinite(dimensions.x+dimensions.y+dimensions.z)||dimensions.length()<1e-8){
@@ -147,7 +286,14 @@ export async function loadModel(file,knownFormat=null){
   model.scale.multiplyScalar(factor);
   normalized.position.y=dimensions.y*factor/2;
   normalized.userData.importedModel=true;
+  normalized.userData.visitorImport=true;
+  normalized.userData.importNotice=lastImportNotice;
   return normalized;
+  }catch(error){
+    const message=error?.message || "";
+    if(/[àâäéèêëïîôùûüç]/i.test(message))throw error;
+    throw Error("Ce fichier 3D est illisible. Le musée reste ouvert : essayez un autre GLB, glTF ou STL.");
+  }
 }
 export function disposeModel(group){
   if(!group)return;
