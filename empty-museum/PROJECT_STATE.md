@@ -619,3 +619,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Un GLB à plusieurs objets (sphère, cube, cône) est recentré après la mise à l’échelle, et le socle ajoute 0,25 m à la pose au lieu de l’écraser. Les trois objets restent au-dessus du socle. L’aperçu et la fiche ne changent pas de chemin.
 - Chaîne `?v=20261217webp` pour `origin-room-look.js`, `models3d.js`, `engine3d.js`, `engine-loader.js` et `floor.js`. `app.js?v=20261217import` et les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 17 décembre 2026 : cette PR a été fusionnée dans `main` (`5cc6823`, #107).
+
+## Murs, plâtre et halos (18 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `5cc6823`. Les cloisons d’enfilade, qui étaient un enduit plat, prennent le normal et la rugosité CC0 déjà hébergés (`white_plaster_02`), en coordonnées monde. Le shader des murs lit enfin ce grain, sans changer les fichiers de marbre ni de roche. Les plinthes et les corniches sont un peu plus satinées que l’enduit. Un assombrissement léger marque le pied du mur et le creux de corniche.
+- Le halo autour des cadres n’est plus une découpe courte : la transition s’étale, et le bord de l’atlas lumineux est estompé. Le téléphone ne télécharge toujours pas la rugosité.
+- Chaîne `?v=20261218murs` pour `origin-room-look.js`, `origin-room-build.js`, `pbr-scanned.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
