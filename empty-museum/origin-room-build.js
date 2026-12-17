@@ -715,10 +715,8 @@ export function placePictureLights({THREE, interactive}) {
   });
   mesh.instanceMatrix.needsUpdate = true;
   mesh.count = nodes.length;
-  loader.load("./assets/lights/frame-pool.png?v=20261205shade", tex => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.generateMipmaps = true;
-    tex.anisotropy = 4;
+  framePoolTexture(THREE).then(tex => {
+    if (!tex) return;
     material.map = tex;
     material.needsUpdate = true;
   });
@@ -931,6 +929,55 @@ export function buildStoneShell({
   return {shell};
 }
 
+let poolPromise = null;
+export function framePoolTexture(THREE) {
+  if (!poolPromise) {
+    poolPromise = new Promise(resolve => {
+      new THREE.TextureLoader().load("./assets/lights/frame-pool.png?v=20261205shade", tex => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.generateMipmaps = true;
+        tex.anisotropy = 4;
+        tex.needsUpdate = true;
+        resolve(tex);
+      }, undefined, () => resolve(null));
+    });
+  }
+  return poolPromise;
+}
+
+function hangShadowMaterial(THREE) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(64, 64);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 64; x++) {
+      const u = Math.abs(x / 63 - 0.5) * 2;
+      const v = Math.abs(y / 63 - 0.5) * 2;
+      const edge = Math.max(u, v);
+      const alpha = Math.round(Math.pow(Math.max(0, 1 - edge), 1.6) * 70);
+      const i = (y * 64 + x) * 4;
+      img.data[i] = 42;
+      img.data[i + 1] = 36;
+      img.data[i + 2] = 30;
+      img.data[i + 3] = alpha;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: true,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1
+  });
+}
+
 const FRAME_KIT_URL = "./assets/kit/origin-frames.glb";
 let frameKitPromise = null;
 
@@ -988,6 +1035,13 @@ export function mountOrnateFrames({THREE, interactive, gold}) {
     root.name = "origin-ornate-frames";
     const bars = new THREE.InstancedMesh(kit.moulding, gold, nodes.length * 4);
     const corners = new THREE.InstancedMesh(kit.corner, gold, nodes.length * 4);
+    const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), hangShadowMaterial(THREE), nodes.length);
+    shadows.name = "origin-frame-shadow";
+    shadows.frustumCulled = false;
+    shadows.renderOrder = 1;
+    shadows.castShadow = false;
+    shadows.receiveShadow = false;
+    root.add(shadows);
     for (const mesh of [bars, corners]) {
       mesh.frustumCulled = false;
       mesh.castShadow = false;
@@ -1010,7 +1064,9 @@ export function mountOrnateFrames({THREE, interactive, gold}) {
       putFramePiece(THREE, corners, node, base + 1, -w / 2, h / 2, z, Math.PI / 2, across, across);
       putFramePiece(THREE, corners, node, base + 2, w / 2, -h / 2, z, -Math.PI / 2, across, across);
       putFramePiece(THREE, corners, node, base + 3, -w / 2, -h / 2, z, Math.PI, across, across);
+      putFramePiece(THREE, shadows, node, index, 0, -0.03, FRAME.backLocalZ - 0.018, 0, w + 0.34, h + 0.42);
     });
+    shadows.instanceMatrix.needsUpdate = true;
     bars.instanceMatrix.needsUpdate = true;
     corners.instanceMatrix.needsUpdate = true;
     interactive.add(root);

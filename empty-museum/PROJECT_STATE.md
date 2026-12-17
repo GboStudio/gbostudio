@@ -626,3 +626,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Le halo autour des cadres n’est plus une découpe courte : la transition s’étale, et le bord de l’atlas lumineux est estompé. Le téléphone ne télécharge toujours pas la rugosité.
 - Chaîne `?v=20261218murs` pour `origin-room-look.js`, `origin-room-build.js`, `pbr-scanned.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 17 décembre 2026 : cette PR a été fusionnée dans `main` (`09bc421`, #108).
+
+## Tableaux et cadres (18 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `09bc421`. Le cadre plat de l’enfilade devient la moulure extrudée déjà utilisée par la galerie, en un seul `InstancedMesh`. La toile recule dans la feuillure. Une ombre d’accrochage douce, instanciée, est posée sur le mur derrière l’enfilade et derrière les cadres de galerie. Un halo `frame-pool.png` déjà présent éclaire l’enfilade, partagé avec les cadres du bureau pour ne pas télécharger deux fois.
+- L’or des cadres est un peu plus brossé (rugosité 0,38, metalness 0,92) et le reflet reste plafonné. Au bureau les toiles d’enfilade sont un `MeshStandardMaterial` avec une trame très fine. Sur téléphone elles restent un `MeshBasicMaterial`, comme sur `main`, pour ne pas s’assombrir. L’anisotropie est plafonnée à 8, y compris pour une image importée par le visiteur.
+- Chaîne `?v=20261218tableaux` pour `origin-room-look.js`, `origin-room-build.js`, `engine3d.js` et `engine-loader.js`. `pbr-scanned.js?v=20261218murs` et les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

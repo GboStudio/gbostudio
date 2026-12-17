@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections} from "./origin-room-build.js?v=20261218murs";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture} from "./origin-room-build.js?v=20261218tableaux";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
@@ -410,9 +410,9 @@ export function createOriginMaterials({mobile}) {
   };
   const gold = new THREE.MeshStandardMaterial({
     color: 0xe2b34a,
-    metalness: 1,
-    roughness: 0.24,
-    envMapIntensity: mobile ? 0.85 : 1.05
+    metalness: 0.92,
+    roughness: 0.38,
+    envMapIntensity: mobile ? 0.62 : 0.78
   });
   // The arris used to clip to pure white. Cap the linear highlight so the
   // gold reflection stays, and no channel reaches 255 after tone mapping.
@@ -682,27 +682,82 @@ ${PLASTER_GLSL}`)
 
 const pendingPaintings = [];
 const PAINTING_APPROACH = 12;
+let paintingAnisotropy = 8;
+
+function brushedGold(mobile) {
+  const gold = new THREE.MeshStandardMaterial({
+    color: 0xc9a45a,
+    metalness: 0.9,
+    roughness: 0.42,
+    envMapIntensity: mobile ? 0.4 : 0.55
+  });
+  gold.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <tonemapping_fragment>",
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.62));\n#include <tonemapping_fragment>"
+    );
+  };
+  gold.customProgramCacheKey = () => "origin-enfilade-brass";
+  return gold;
+}
+
+function canvasMaterial(mobile) {
+  // Phone lighting is lower. A standard material made the enfilade canvases
+  // about 30 % darker than the unlit planes on main. The phone keeps that plane.
+  if (mobile) {
+    return new THREE.MeshBasicMaterial({color: 0xf4f0ea, toneMapped: true});
+  }
+  const blank = canvasPixel(244, 240, 234);
+  blank.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshStandardMaterial({
+    map: blank,
+    color: 0xffffff,
+    roughness: 0.58,
+    metalness: 0,
+    envMapIntensity: 0.14
+  });
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+	float weave = sin(vMapUv.x * 680.0) * sin(vMapUv.y * 680.0);
+	normal = normalize(normal + vec3(weave * 0.04, weave * 0.025, 0.0));`)
+      .replace("#include <tonemapping_fragment>",
+        "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.93));\n#include <tonemapping_fragment>");
+  };
+  mat.customProgramCacheKey = () => "origin-canvas-weave";
+  return mat;
+}
 
 function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackMarble, length}) {
   mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length});
   const dummy = new THREE.Object3D();
   const frames = (mobile ? enfiladeFrameLayout().slice(0, 1) : enfiladeFrameLayout());
-  const gold = new THREE.MeshStandardMaterial({color: 0xe2b34a, metalness: 1, roughness: 0.28});
-  const lips = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), gold, frames.length);
+  const sample = frames[0];
+  const lips = new THREE.InstancedMesh(mouldedFrameGeometry(sample.w, sample.h), brushedGold(mobile), frames.length);
+  const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), hangShadowMaterialLocal(THREE), frames.length);
+  const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), enfiladeLightMaterial(), frames.length);
   const paintings = [
     "pd-01.jpg", "pd-02.jpg", "pd-03.jpg", "pd-04.jpg", "pd-05.jpg", "pd-06.jpg",
     "pd-07.jpg", "pd-08.jpg", "pd-09.jpg", "pd-10.jpg", "pd-01.jpg", "pd-01.jpg"
   ];
   const paintingLoader = new THREE.TextureLoader();
   frames.forEach((frame, frameIndex) => {
-    dummy.position.set(frame.x, frame.y, frame.z + 0.004);
-    dummy.scale.set(frame.w + 0.12, frame.h + 0.12, 1);
+    dummy.position.set(frame.x, frame.y, frame.z);
     dummy.rotation.set(0, Math.PI, 0);
+    dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     lips.setMatrixAt(frameIndex, dummy.matrix);
-    const mat = new THREE.MeshBasicMaterial({color: 0xf4f0ea, toneMapped: true});
+    dummy.position.set(frame.x, frame.y - 0.02, frame.z + 0.03);
+    dummy.scale.set(frame.w + 0.36, frame.h + 0.44, 1);
+    dummy.updateMatrix();
+    shadows.setMatrixAt(frameIndex, dummy.matrix);
+    dummy.position.set(frame.x, frame.y + frame.h * 0.22, frame.z - 0.02);
+    dummy.scale.set(frame.w * 1.15, frame.h * 0.72, 1);
+    dummy.updateMatrix();
+    lights.setMatrixAt(frameIndex, dummy.matrix);
+    const mat = canvasMaterial(mobile);
     const art = new THREE.Mesh(new THREE.PlaneGeometry(frame.w, frame.h), mat);
-    art.position.set(frame.x, frame.y, frame.z);
+    art.position.set(frame.x, frame.y, frame.z + 0.012);
     art.rotation.y = Math.PI;
     art.name = "origin-enfilade-art";
     scene.add(art);
@@ -713,8 +768,63 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
     });
   });
   lips.instanceMatrix.needsUpdate = true;
+  shadows.instanceMatrix.needsUpdate = true;
+  lights.instanceMatrix.needsUpdate = true;
   lips.name = "origin-enfilade-frame";
-  scene.add(lips);
+  shadows.name = "origin-enfilade-shadow";
+  lights.name = "origin-enfilade-light";
+  for (const mesh of [lips, shadows, lights]) {
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    scene.add(mesh);
+  }
+  framePoolTexture(THREE).then(tex => {
+    if (!tex) return;
+    lights.material.map = tex;
+    lights.material.needsUpdate = true;
+  });
+}
+
+function hangShadowMaterialLocal(THREE) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(64, 64);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 64; x++) {
+      const u = Math.abs(x / 63 - 0.5) * 2;
+      const v = Math.abs(y / 63 - 0.5) * 2;
+      const alpha = Math.round(Math.pow(Math.max(0, 1 - Math.max(u, v)), 1.6) * 64);
+      const i = (y * 64 + x) * 4;
+      img.data[i] = 42;
+      img.data[i + 1] = 36;
+      img.data[i + 2] = 30;
+      img.data[i + 3] = alpha;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthWrite: false, toneMapped: true,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+  });
+}
+
+function enfiladeLightMaterial() {
+  return new THREE.MeshBasicMaterial({
+    color: 0xd8c4a4,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendEquation: THREE.AddEquation,
+    toneMapped: true
+  });
 }
 
 function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length}) {
@@ -983,19 +1093,19 @@ export function approachPaintings(x, z) {
     if (dx * dx + dz * dz > PAINTING_APPROACH * PAINTING_APPROACH) continue;
     item.loaded = true;
     item.loader.load(item.url, tex => {
-      preparePainting(tex, item.mobile);
+      preparePainting(tex);
       item.mat.map = tex;
       item.mat.needsUpdate = true;
     });
   }
 }
 
-function preparePainting(tex, mobile) {
+function preparePainting(tex) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = mobile ? 4 : 8;
+  tex.anisotropy = Math.min(8, paintingAnisotropy);
   tex.needsUpdate = true;
 }
 
@@ -1243,6 +1353,8 @@ export function installOriginRoomLook({
   half, height, length, museumArtDirection, wallMaterial, floorMaterial,
   interactive, gold, bare, trackMarble, renderer
 }) {
+  const maxAnisotropy = renderer?.capabilities?.getMaxAnisotropy?.() || 8;
+  paintingAnisotropy = Math.max(1, Math.min(8, maxAnisotropy));
   if (physicalGallery?.tiles) physicalGallery.tiles.visible = false;
   if (physicalGallery?.mortar) physicalGallery.mortar.visible = false;
   if (physicalGallery?.bayShade) physicalGallery.bayShade.visible = false;
