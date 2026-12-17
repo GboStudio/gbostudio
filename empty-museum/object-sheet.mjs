@@ -1,4 +1,4 @@
-import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261211verre";
+import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 
 const REQUESTS_KEY = "tem-object-requests";
 

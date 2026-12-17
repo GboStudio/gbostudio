@@ -34,7 +34,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261211verre";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
 
 (() => {
   "use strict";
@@ -62,6 +62,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211verre";
   // that can reach a call. Nothing above this guard calls it.
   let museumObjectObstacles=[];
   let museumClickables=[];
+  let museumApproach=null;
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -1003,12 +1004,14 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211verre";
     const mounted=mountMuseumObjects({THREE,scene,mobile});
     museumObjectObstacles=mounted.obstacles;
     museumClickables=mounted.clickable||[];
+    museumApproach=mounted.approach||null;
     for(const mesh of museumClickables){
       if(mesh&&!clickable.includes(mesh))clickable.push(mesh);
     }
   }catch(error){
     console.warn("[TEM] Museum objects failed; the visit continues without them",error);
     museumObjectObstacles=[];
+    museumApproach=null;
   }
   refreshVisitorObstacles();
 
@@ -1338,6 +1341,12 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211verre";
   }
   function tick(time){
     if(!active)return;
+    if(museumApproach){
+      museumApproach(view.x,view.z,mesh=>{
+        museumClickables.push(mesh);
+        if(!clickable.includes(mesh))clickable.push(mesh);
+      });
+    }
     const rawDt=(time-last)/1000 || .016;
     const dt=clamp(rawDt,0,.045);
     last=time;
@@ -1692,7 +1701,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261211verre";
       const nx=(e.clientX-rect.left)/rect.width*2-1;
       const ny=-((e.clientY-rect.top)/rect.height*2-1);
       const hit=interactions(nx,ny);
-      if(hit?.catalogId){walkTo=null;selected(hit);}
+      if(hit?.catalogId){
+        if(v5.isTour())v5.manual();
+        walkTo=null;selected(hit);
+      }
       else{
         if(v5.isTour())v5.manual();
         if(hit){walkTo=null;selected(hit);}

@@ -599,3 +599,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Chaîne `?v=20261211fiche` pour `object-sheet.mjs`, `museum-objects.js`, `engine3d.js`, `engine-loader.js` et `entree-premium.css`. Les autres `?v=` restent ceux de `main`.
 - Le verre des vitrines passe à une opacité de 0,32, teinte claire, sans transmission et sans draw call de plus. Le premier socle (z = 11,7) est ramené en x = 2,3 pour laisser 1,27 m entre sa boîte et le banc. Chaîne `?v=20261211verre`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 17 décembre 2026 : cette PR a été fusionnée dans `main` (`416ae39`, #104).
+
+## Modèles CC0 sur les socles vides (17 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `416ae39`. Quatre GLB Poly Haven (meshopt, WebP), plus petits que la source 1K, se chargent seulement à l’approche. Ils sont au catalogue (OBJ-015 à OBJ-018), prix « Prix sur demande », hors de `getPieces()`. Le clic d’un objet pendant la visite guidée rappelle `v5.manual()`. OBJ-013 s’appelle « Coupe basse », OBJ-014 « Coupe évasée ». Les cartels restent un seul atlas, plus grands et inclinés vers le visiteur.
+- Chaîne `?v=20261217cc0`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

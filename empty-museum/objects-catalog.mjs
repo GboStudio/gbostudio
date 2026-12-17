@@ -173,7 +173,7 @@ export const MUSEUM_OBJECTS = Object.freeze([
   },
   {
     id: "OBJ-013",
-    title: "Petite coupe",
+    title: "Coupe basse",
     creator: "GBO Studio",
     material: "grès",
     kind: "bowl",
@@ -187,7 +187,7 @@ export const MUSEUM_OBJECTS = Object.freeze([
   },
   {
     id: "OBJ-014",
-    title: "Petite coupe",
+    title: "Coupe évasée",
     creator: "GBO Studio",
     material: "grès",
     kind: "bowl",
@@ -198,5 +198,61 @@ export const MUSEUM_OBJECTS = Object.freeze([
     x: -2.6,
     z: 106.8,
     room: "Salle 9"
+  },
+  {
+    id: "OBJ-015",
+    title: "Buste de marbre",
+    creator: "Rico Cilliers",
+    material: "marbre",
+    kind: "hosted",
+    placement: "hosted",
+    dimensionsCm: {largeur: 22, hauteur: 40, profondeur: 24},
+    price: "Prix sur demande",
+    credit: "Poly Haven, CC0, Rico Cilliers",
+    x: 2.6,
+    z: 22.2,
+    room: "Salle 2"
+  },
+  {
+    id: "OBJ-016",
+    title: "Statue de cheval",
+    creator: "Rico Cilliers",
+    material: "pierre",
+    kind: "hosted",
+    placement: "hosted",
+    dimensionsCm: {largeur: 27, hauteur: 36, profondeur: 18},
+    price: "Prix sur demande",
+    credit: "Poly Haven, CC0, Rico Cilliers",
+    x: 2.6,
+    z: 40.25,
+    room: "Salle 3"
+  },
+  {
+    id: "OBJ-017",
+    title: "Vase de laiton",
+    creator: "Rico Cilliers",
+    material: "laiton",
+    kind: "hosted",
+    placement: "hosted",
+    dimensionsCm: {largeur: 13, hauteur: 40, profondeur: 13},
+    price: "Prix sur demande",
+    credit: "Poly Haven, CC0, Rico Cilliers",
+    x: 2.6,
+    z: 50.75,
+    room: "Salle 4"
+  },
+  {
+    id: "OBJ-018",
+    title: "Vase de céramique",
+    creator: "James Ray Cock",
+    material: "céramique",
+    kind: "hosted",
+    placement: "hosted",
+    dimensionsCm: {largeur: 18, hauteur: 36, profondeur: 18},
+    price: "Prix sur demande",
+    credit: "Poly Haven, CC0, James Ray Cock",
+    x: -2.6,
+    z: 71.75,
+    room: "Salle 6"
   }
 ]);

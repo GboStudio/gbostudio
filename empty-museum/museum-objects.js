@@ -1,8 +1,16 @@
-import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261211verre";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
 
 const END_ALONG = 0.46;
 const PLINTH_TOP = 0.84;
+const HOSTED_MODELS = [
+  {id: "OBJ-015", file: "./assets/models/marble-bust-01.glb", x: 2.6, z: 22.2, height: 0.4},
+  {id: "OBJ-016", file: "./assets/models/horse-statue-01.glb", x: 2.6, z: 40.25, height: 0.36},
+  {id: "OBJ-017", file: "./assets/models/brass-vase-01.glb", x: 2.6, z: 50.75, height: 0.4},
+  {id: "OBJ-018", file: "./assets/models/ceramic-vase-01.glb", x: -2.6, z: 71.75, height: 0.36}
+];
 
 function seatTop(mobile) {
   // Desktop walnut seat tops out at 0.595. The phone keeps the kit bench,
@@ -106,8 +114,8 @@ function mergeTagged(THREE, chunks) {
 function cartelQuads(THREE, entries) {
   const cols = 4;
   const rows = Math.ceil(entries.length / cols);
-  const cellW = 256;
-  const cellH = 96;
+  const cellW = 512;
+  const cellH = 192;
   const canvas = document.createElement("canvas");
   canvas.width = cols * cellW;
   canvas.height = rows * cellH;
@@ -119,13 +127,13 @@ function cartelQuads(THREE, entries) {
     const row = Math.floor(index / cols);
     const x = col * cellW;
     const y = row * cellH;
-    context.fillStyle = "#d9d0c2";
-    context.fillRect(x + 3, y + 3, cellW - 6, cellH - 6);
-    context.fillStyle = "#3a322b";
-    context.font = "600 28px Arial, sans-serif";
-    context.fillText(entry.id, x + 16, y + 38);
-    context.font = "400 22px Arial, sans-serif";
-    context.fillText(String(entry.title || "").slice(0, 18), x + 16, y + 70);
+    context.fillStyle = "#f4efe6";
+    context.fillRect(x + 4, y + 4, cellW - 8, cellH - 8);
+    context.fillStyle = "#1a1612";
+    context.font = "700 64px Arial, sans-serif";
+    context.fillText(entry.id, x + 28, y + 74);
+    context.font = "600 46px Arial, sans-serif";
+    context.fillText(String(entry.title || "").slice(0, 22), x + 28, y + 140);
   });
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -141,7 +149,7 @@ function cartelQuads(THREE, entries) {
   const quads = entries.map((entry, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
-    const geometry = new THREE.PlaneGeometry(0.13, 0.046);
+    const geometry = new THREE.PlaneGeometry(0.28, 0.1);
     const uv = geometry.getAttribute("uv");
     const u0 = col / cols;
     const u1 = (col + 1) / cols;
@@ -153,6 +161,7 @@ function cartelQuads(THREE, entries) {
       uv.setXY(vertex, u0 + u * (u1 - u0), vBottom + v * (vTop - vBottom));
     }
     const side = Math.sign(entry.x) || 1;
+    geometry.rotateX(-0.5);
     geometry.rotateY(side > 0 ? -Math.PI / 2 : Math.PI / 2);
     geometry.translate(entry.x, entry.y, entry.z);
     return geometry;
@@ -413,18 +422,19 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
       id: item.id,
       title: item.title,
       x: item.position.x - side * 0.16,
-      y: seatTop(mobile) + 0.03,
+      y: seatTop(mobile) + 0.08,
       z: item.position.z
     });
   }
   for (const item of MUSEUM_OBJECTS) {
-    if (item.placement !== "sculpture" && item.placement !== "case") continue;
+    if (item.placement !== "sculpture" && item.placement !== "case" && item.placement !== "hosted") continue;
     const side = Math.sign(item.x) || 1;
+    const onPlinth = item.placement === "sculpture" || item.placement === "hosted";
     cartelEntries.push({
       id: item.id,
       title: item.title,
-      x: item.x - side * (item.placement === "sculpture" ? 0.3 : 0.34),
-      y: item.placement === "sculpture" ? 0.62 : 0.24,
+      x: item.x - side * (onPlinth ? 0.38 : 0.36),
+      y: onPlinth ? 0.72 : 0.28,
       z: item.z
     });
   }
@@ -441,5 +451,49 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   const clickable = [vaseMesh, bowlMesh, sphereMesh, plinthMesh, caseMesh, cartelMesh];
   if (bronzeMesh) clickable.push(bronzeMesh);
   if (monolithMesh) clickable.push(monolithMesh);
-  return {group, obstacles, placed, clickable};
+
+  const started = new Set();
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  function approach(x, z, addMesh) {
+    for (const item of HOSTED_MODELS) {
+      if (started.has(item.id)) continue;
+      const dx = x - item.x;
+      const dz = z - item.z;
+      if (dx * dx + dz * dz > 64) continue;
+      started.add(item.id);
+      loader.load(item.file, gltf => {
+        const root = gltf.scene;
+        root.traverse(obj => {
+          if (!obj.isMesh) return;
+          obj.castShadow = false;
+          obj.frustumCulled = true;
+          obj.userData.catalogId = item.id;
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const mat of materials) {
+            if (!mat) continue;
+            if (mat.emissive) mat.emissive.setHex(0);
+            mat.emissiveIntensity = 0;
+            if (mat.roughness < 0.35) mat.roughness = 0.4;
+            if (mat.metalness > 0.55) mat.metalness = 0.45;
+            mat.envMapIntensity = Math.min(mat.envMapIntensity || 0.2, 0.28);
+          }
+        });
+        const probe = new THREE.Box3().setFromObject(root);
+        const height = probe.getSize(new THREE.Vector3()).y || 1;
+        root.scale.setScalar(item.height / height);
+        root.updateMatrixWorld(true);
+        const fitted = new THREE.Box3().setFromObject(root);
+        const center = fitted.getCenter(new THREE.Vector3());
+        root.position.x += item.x - center.x;
+        root.position.z += item.z - center.z;
+        root.position.y += PLINTH_TOP - fitted.min.y;
+        group.add(root);
+        root.traverse(obj => {
+          if (obj.isMesh) addMesh(obj);
+        });
+      });
+    }
+  }
+  return {group, obstacles, placed, clickable, approach};
 }
