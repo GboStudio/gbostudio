@@ -324,7 +324,9 @@ vec2 wallLightUv(vec3 p, vec3 n){
 	float toe = (1.0 - smoothstep(0.02, 0.22, vMarbleWp.y)) * vertical;
 	diffuseColor.rgb *= mix(1.0, 0.88, toe);
 	float pocket = smoothstep(0.28, 0.82, -vMarbleN.y) * smoothstep(4.5, 5.2, vMarbleWp.y);
-	diffuseColor.rgb *= mix(1.0, 0.91, pocket);`
+	diffuseColor.rgb *= mix(1.0, 0.91, pocket);
+	float rise = smoothstep(0.5, 5.7, vMarbleWp.y);
+	diffuseColor.rgb *= mix(vec3(1.0, 0.985, 0.955), vec3(0.97, 0.988, 1.0), rise);`
     )
     .replace(
       "#include <emissivemap_fragment>",
@@ -333,18 +335,20 @@ vec2 wallLightUv(vec3 p, vec3 n){
 		float opening = uDesktopLook > 0.5
 			? 1.0 - smoothstep(3.05, 4.4, abs(vMarbleWp.x))
 			: 1.0 - smoothstep(2.05, 4.5, abs(vMarbleWp.x));
-		vec3 bounce = uDesktopLook > 0.5 ? vec3(1.0, 0.96, 0.90) : vec3(0.94, 0.97, 1.0);
-		float gain = uDesktopLook > 0.5 ? (0.22 + 0.18 * opening) : (0.55 + 1.25 * opening);
+		vec3 bounce = vec3(0.92, 0.96, 1.0);
+		float gain = uDesktopLook > 0.5 ? (0.16 + 0.12 * opening) : (0.42 + 0.7 * opening);
 		totalEmissiveRadiance += bounce * gain * 1.8;
 	}
 	if (vMarbleWp.y > 4.2 && abs(vMarbleN.y) < 0.55) {
-		float wash = 0.28;
+		float wash = 0.2;
 		if (uMobileWarm > 3.5) {
 			float far = 1.0 - pictureNear(vMarbleWp);
 			float crown = smoothstep(4.2, 5.6, vMarbleWp.y);
 			wash *= mix(1.0, 0.34, max(far, crown * 0.85));
 		}
-		totalEmissiveRadiance += vec3(1.0, 0.985, 0.96) * wash;
+		float skyRise = smoothstep(3.2, 5.8, vMarbleWp.y);
+		vec3 skyTint = mix(vec3(1.0, 0.97, 0.93), vec3(0.90, 0.95, 1.0), skyRise);
+		totalEmissiveRadiance += skyTint * wash;
 	}`
     )
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -1417,12 +1421,12 @@ export function installOriginRoomLook({
 
   scene.traverse(obj => {
     if (obj.isHemisphereLight) {
-      obj.color.set(0xfff4e6);
-      obj.groundColor.set(0xe4d4c0);
-      obj.intensity = mobile ? 0.4 : 0.82;
+      obj.color.set(0xe7eef3);
+      obj.groundColor.set(0xe8d7c4);
+      obj.intensity = mobile ? 0.38 : 0.74;
     } else if (obj.isDirectionalLight) {
-      obj.color.set(0xfff6ea);
-      obj.intensity = mobile ? 0.22 : 0.48;
+      obj.color.set(0xf4f7fa);
+      obj.intensity = mobile ? 0.2 : 0.4;
       if (mobile) obj.castShadow = false;
     } else if (obj.isAmbientLight) {
       obj.intensity = 0.06;

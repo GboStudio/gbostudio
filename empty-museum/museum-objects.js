@@ -314,7 +314,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   const bronzeMat = material(THREE, 0xffffff, 0.58, 0.55, 0.16);
   const stone = material(THREE, 0xd5cfc6, 0.9, 0.02, 0.05);
   const monolithMat = material(THREE, 0xb7aea4, 0.86, 0.03, 0.05);
-  const brassMat = material(THREE, 0x8a7348, 0.5, 0.58, 0.12);
+  const brassMat = material(THREE, 0x8a7348, 0.46, 0.62, 0.22);
   // Transmission re-renders the whole room and pushed the desktop past 200
   // draw calls. Both devices use a faint alpha, which is what the phone needs.
   const glassMat = new THREE.MeshStandardMaterial({
@@ -324,7 +324,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
     transparent: true,
     opacity: 0.32,
     depthWrite: false,
-    envMapIntensity: 0.4,
+    envMapIntensity: 0.48,
     emissive: 0x000000,
     emissiveIntensity: 0
   });
@@ -472,11 +472,11 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
           const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const mat of materials) {
             if (!mat) continue;
-            if (mat.emissive) mat.emissive.setHex(0);
-            mat.emissiveIntensity = 0;
+            if (mat.emissive) mat.emissive.setHex(0x1c1610);
+            mat.emissiveIntensity = 0.035;
             if (mat.roughness < 0.35) mat.roughness = 0.4;
             if (mat.metalness > 0.55) mat.metalness = 0.45;
-            mat.envMapIntensity = Math.min(mat.envMapIntensity || 0.2, 0.28);
+            mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity || 0.2, 0.24), 0.36);
           }
         });
         const probe = new THREE.Box3().setFromObject(root);

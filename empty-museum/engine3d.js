@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218tableaux";
+} from "./origin-room-look.js?v=20261218lumiere";
 import {
   slideVisitor,
   separateVisitor,
@@ -35,7 +35,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261217cc0";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
 
 (() => {
   "use strict";

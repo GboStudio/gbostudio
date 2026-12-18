@@ -640,3 +640,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Le départ est un peu plus souple et le lâcher plus court. Une vitesse qui bute sur un mur est réduite sur cet axe, l’autre axe continue de glisser.
 - Chaîne `?v=20261218nav` pour `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 18 décembre 2026 : cette PR a été fusionnée dans `main` (`4a19cc6`, #110).
+
+## Éclairage de la salle (18 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `4a19cc6`. La verrière tire vers un ciel un peu plus froid, le sol renvoie un lavis chaud, et les murs passent du chaud en bas au neutre en haut. Les sculptures hébergées et le laiton des vitrines accrochent un peu plus l’environnement, sans lumière dynamique nouvelle et sans transmission.
+- `renderer.toneMappingExposure = .91` reste en place. Le téléphone garde la toile d’enfilade en `MeshBasicMaterial`.
+- Chaîne `?v=20261218lumiere` pour `origin-room-look.js`, `museum-objects.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
