@@ -647,3 +647,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - `renderer.toneMappingExposure = .91` reste en place. Le téléphone garde la toile d’enfilade en `MeshBasicMaterial`.
 - Chaîne `?v=20261218lumiere` pour `origin-room-look.js`, `museum-objects.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- 18 décembre 2026 : cette PR a été fusionnée dans `main` (`68087b8`, #111).
+
+## Roche et marbre (18 décembre 2026, PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `68087b8`. La normale et la rugosité de Marble005, déjà chargées, entrent enfin dans le shader : veines en relief, sol plus poli, murs encore mats. Les rochers du puits, bureau seulement, prennent une échelle de normale plus forte, une rugosité de pierre et une teinte gris clair, pour ne plus lire comme des nuages. Le téléphone ne les charge toujours pas.
+- Chaîne `?v=20261218marbre` pour `origin-room-look.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

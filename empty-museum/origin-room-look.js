@@ -178,6 +178,31 @@ vec3 marbleTri(sampler2D tex, vec3 p, vec3 n){
   vec2 uZ = marbleRot(vec2(p.x, p.y) * uMarbleScale * stretch.yx, ang);
   return texture2D(tex, uX).rgb * b.x + texture2D(tex, uY).rgb * b.y + texture2D(tex, uZ).rgb * b.z;
 }
+vec3 marbleStone(vec3 p, vec3 n){
+  vec3 b = pow(abs(normalize(n)), vec3(4.0));
+  b /= max(b.x + b.y + b.z, 0.0001);
+  float ang = 0.52;
+  vec2 stretch = vec2(0.42, 1.15);
+  vec2 uX = marbleRot(vec2(p.z, p.y) * uMarbleScale * stretch, ang);
+  vec2 uY = marbleRot(vec2(p.x, p.z) * uMarbleScale * stretch, ang);
+  vec2 uZ = marbleRot(vec2(p.x, p.y) * uMarbleScale * stretch.yx, ang);
+  vec3 tx = texture2D(uMarbleNor, uX).xyz * 2.0 - 1.0;
+  vec3 ty = texture2D(uMarbleNor, uY).xyz * 2.0 - 1.0;
+  vec3 tz = texture2D(uMarbleNor, uZ).xyz * 2.0 - 1.0;
+  return tx * b.x + ty * b.y + tz * b.z;
+}
+float marbleGrit(vec3 p, vec3 n){
+  vec3 b = pow(abs(normalize(n)), vec3(4.0));
+  b /= max(b.x + b.y + b.z, 0.0001);
+  float ang = 0.52;
+  vec2 stretch = vec2(0.42, 1.15);
+  vec2 uX = marbleRot(vec2(p.z, p.y) * uMarbleScale * stretch, ang);
+  vec2 uY = marbleRot(vec2(p.x, p.z) * uMarbleScale * stretch, ang);
+  vec2 uZ = marbleRot(vec2(p.x, p.y) * uMarbleScale * stretch.yx, ang);
+  return texture2D(uMarbleRough, uX).r * b.x
+       + texture2D(uMarbleRough, uY).r * b.y
+       + texture2D(uMarbleRough, uZ).r * b.z;
+}
 `;
 
 function marbleShader(shader, maps, lift, roughMix, floorEdge, mobileWarm, desktopLook, veinScale) {
@@ -268,9 +293,9 @@ vec2 wallLightUv(vec3 p, vec3 n){
       `#include <color_fragment>
 	vec3 alb = marbleTri(uMarbleMap, vMarbleWp, vMarbleN);
 	float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722));
-	alb = mix(alb, vec3(0.955, 0.962, 0.972), 0.22);
+	alb = mix(alb, vec3(0.955, 0.962, 0.972), 0.10);
 	float vein = smoothstep(0.78, 0.42, lum);
-	alb = mix(alb, alb * vec3(0.72, 0.745, 0.77), vein * 0.42);
+	alb = mix(alb, alb * vec3(0.70, 0.73, 0.76), vein * 0.5);
 	alb.r = min(1.0, alb.r + uMobileWarm * 0.030);
 	alb.b = max(0.0, alb.b - uMobileWarm * 0.020);
 	if (uFloorEdge > 0.5) {
@@ -352,12 +377,17 @@ vec2 wallLightUv(vec3 p, vec3 n){
 	}`
     )
     .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+	float stone = uFloorEdge > 0.5 ? 0.62 : 0.48;
+	normal = normalize(normal + marbleStone(vMarbleWp, vMarbleN) * stone);
 	if (uPlaster > 0.5 && abs(vMarbleN.y) < 0.72) {
-		normal = normalize(normal + plasterDetail(vMarbleWp, vMarbleN) * 0.42);
+		normal = normalize(normal + plasterDetail(vMarbleWp, vMarbleN) * 0.16);
 	}`)
     .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
-	if (uPlasterRoughOn > 0.5 && abs(vMarbleN.y) < 0.72) {
-		roughnessFactor = clamp(mix(roughnessFactor, plasterRough(vMarbleWp, vMarbleN), 0.34), 0.46, 0.94);
+	float grit = marbleGrit(vMarbleWp, vMarbleN);
+	if (uFloorEdge > 0.5) {
+		roughnessFactor = clamp(mix(roughnessFactor, grit, 0.32), 0.14, 0.4);
+	} else {
+		roughnessFactor = clamp(mix(roughnessFactor, grit, 0.5), 0.34, 0.8);
 	}`);
   return shader;
 }
@@ -1325,8 +1355,10 @@ function placeDesktopRocks(THREE, scene) {
       const material = source.material;
       if (material) {
         material.metalness = 0.02;
-        material.roughness = Math.min(0.92, material.roughness ?? 0.8);
-        if (material.normalScale) material.normalScale.set(0.4, 0.4);
+        material.roughness = 0.68;
+        material.envMapIntensity = 0.28;
+        material.color.set(0xd2cdc6);
+        if (material.normalScale) material.normalScale.set(1.05, 1.05);
       }
       const mesh = new THREE.InstancedMesh(geometry, material, set.spots.length);
       mesh.name = "origin-float-rocks-mesh";
