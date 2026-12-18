@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218lumiere";
+} from "./origin-room-look.js?v=20261218marbre";
 import {
   slideVisitor,
   separateVisitor,
