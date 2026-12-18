@@ -1,5 +1,13 @@
 # Lettres en relief
 
-Les enseignes devant les statues sont une romaine faite maison, tracée dans `empty-museum/museum-glyphs.js`. Ce ne sont pas les fichiers Cormorant Garamond ni Inter de ce dossier : ceux-là sont sous licence SIL Open Font License, qui n’est pas du CC0, et ils ne sont pas utilisés pour ces lettres.
+Les enseignes devant les statues utilisent **Dream Orphans Regular**, une police de Ray Larabie (Typodermic Fonts).
 
-Aucun fichier de police tiers n’est ajouté. Les contours, les accents et la ponctuation sont dessinés dans le module.
+- Fichier : `DreamOrphans-Regular.otf`
+- Contours utilisés à l’écran : `dream-orphans.js` (extraits de ce fichier, millième d’em)
+- Source : [Typodermic public-domain fonts](https://typodermicfonts.com/public-domain/)
+- Archive de la police : https://typodermicfonts.com/assets/downloads/cc0-fonts/dream-orphans.zip
+- Licence : CC0 1.0 Universal. La page de l’auteur et le fichier `read-this.html` de l’archive indiquent : « This Typodermic font has been released under CC0 1.0 Universal ». https://creativecommons.org/publicdomain/zero/1.0/
+
+Le texte se change dans `MUSEUM_MESSAGES`, au début de `empty-museum/museum-objects.js`. Un saut de ligne `\n` passe à la ligne suivante. `museum-glyphs.js` construit le relief à partir de cette police.
+
+Cormorant Garamond et Inter, dans ce même dossier, sont sous SIL Open Font License. Ils ne servent pas aux lettres en relief.

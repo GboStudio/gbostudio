@@ -20,6 +20,7 @@ import {
   flagshipBenches
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z } from "./origin-hall-layout.mjs?v=20261211murs";
+import {CC0_FRAME} from "./assets/models/cc0-frame-parts.js?v=20261218cc0";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
 const PLINTH_MODULE = 2;
@@ -83,44 +84,79 @@ function leafGeometry(THREE) {
 }
 
 const sculptCache = new Map();
+let cc0Corner = null;
+let cc0Rail = null;
+
+function cc0Part(THREE, packed) {
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(packed.position, 3));
+  geom.setIndex(packed.index);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function stampPart(source, matrix) {
+  const geom = source.clone();
+  geom.applyMatrix4(matrix);
+  if (matrix.determinant() < 0 && geom.index) {
+    const arr = geom.index.array;
+    for (let i = 0; i < arr.length; i += 3) {
+      const swap = arr[i];
+      arr[i] = arr[i + 1];
+      arr[i + 1] = swap;
+    }
+  }
+  return geom;
+}
+
 export function sculptedFrameGeometry(THREE, w, h) {
   const key = w.toFixed(3) + "x" + h.toFixed(3);
   const cached = sculptCache.get(key);
   if (cached) return cached;
-  // One continuous outer band, then the steps of a wide gilt moulding.
-  // The outer edge is a single bevel, not a row of separate facets.
-  const bands = [
-    [0.118, 0.078, 0.018, 0.005],
-    [0.082, 0.05, 0.036, 0.005],
-    [0.056, 0.03, 0.024, 0.004],
-    [0.036, 0.008, 0.044, 0.004],
-    [0.016, -0.006, 0.02, 0.003]
-  ];
-  const parts = bands.map(([outer, inner, depth, bevel]) =>
-    frameRing(THREE, w + outer * 2, h + outer * 2, w + inner * 2, h + inner * 2, depth, bevel)
-  );
-  const leaf = leafGeometry(THREE);
-  const spots = [
-    [w / 2, h / 2, 0.2, 2.2],
-    [-w / 2, h / 2, -0.2, 2.2],
-    [w / 2, -h / 2, 0.2, 2.2],
-    [-w / 2, -h / 2, -0.2, 2.2],
-    [0, h / 2, 0, 1.05],
-    [0, -h / 2, Math.PI, 1.05],
-    [-w / 2, 0, Math.PI / 2, 1.05],
-    [w / 2, 0, -Math.PI / 2, 1.05]
-  ];
-  for (const [x, y, rot, scale] of spots) {
-    const piece = leaf.clone();
-    piece.scale(scale, scale, 1);
-    piece.rotateZ(rot);
-    piece.translate(x, y, 0.028);
-    parts.push(piece);
+  if (!cc0Corner) {
+    cc0Corner = cc0Part(THREE, CC0_FRAME.corner);
+    cc0Rail = cc0Part(THREE, CC0_FRAME.rail);
   }
-  leaf.dispose();
+  const [cw, ch] = CC0_FRAME.corner.size;
+  const railLen = CC0_FRAME.rail.size[0];
+  const scale = Math.min(1.35, (Math.min(w, h) * 0.46) / Math.max(cw, ch, 0.05));
+  const zScale = Math.min(0.62, scale);
+  const parts = [];
+  const local = new THREE.Object3D();
+  const corners = [
+    [w / 2, h / 2, 1, 1],
+    [-w / 2, h / 2, -1, 1],
+    [w / 2, -h / 2, 1, -1],
+    [-w / 2, -h / 2, -1, -1]
+  ];
+  for (const [x, y, sx, sy] of corners) {
+    local.position.set(x, y, 0);
+    local.rotation.set(0, 0, 0);
+    local.scale.set(scale * sx, scale * sy, zScale);
+    local.updateMatrix();
+    parts.push(stampPart(cc0Corner, local.matrix));
+  }
+  const tile = (length, upright, origin, outward) => {
+    const module = Math.max(0.05, railLen * scale);
+    const count = Math.max(1, Math.round(length / module));
+    const step = length / count;
+    const fit = step / module;
+    for (let i = 0; i < count; i++) {
+      const center = -length / 2 + step * (i + 0.5);
+      local.rotation.set(0, 0, upright ? 0 : (outward > 0 ? -Math.PI / 2 : Math.PI / 2));
+      local.scale.set(scale * fit, scale * (upright ? outward : 1), zScale);
+      local.position.set(upright ? center : origin, upright ? origin : center, 0);
+      local.updateMatrix();
+      parts.push(stampPart(cc0Rail, local.matrix));
+    }
+  };
+  tile(w, true, h / 2, 1);
+  tile(w, true, -h / 2, -1);
+  tile(h, false, w / 2, 1);
+  tile(h, false, -w / 2, -1);
   const merged = mergeGeometries(parts, false);
   parts.forEach(part => part.dispose());
-  merged.computeVertexNormals();
+  if (merged) merged.computeVertexNormals();
   sculptCache.set(key, merged);
   return merged;
 }
@@ -1108,6 +1144,10 @@ function scrollGeometry(THREE) {
 }
 
 function mountBorderOrnaments(THREE, interactive, gold) {
+  // The gilt frame is the CC0 moulding in sculptedFrameGeometry.
+  // Homemade spikes and corner beads are not added.
+  void THREE; void interactive; void gold;
+  return;
   const nodes = [];
   for (const child of interactive.children) {
     if (!child.userData?.wallFrame || !child.userData.w) continue;

@@ -31,3 +31,14 @@ Quatre modèles 1K de Poly Haven, recompressés en GLB (meshopt, textures WebP 5
 - Source 1K : 418 457 octets (fichier glTF et ressources, API Poly Haven). Fichier hébergé : plus petit.
 
 Aucun fichier payant.
+
+## Cadres dorés
+
+La moulure des cadres est découpée dans **Fancy Picture Frame 02** (Poly Haven), sans le tableau peint qui est dans le scan.
+
+- Fichier : `cc0-frame-parts.js` (un angle et un tronçon de moulure, répétées le long du cadre)
+- Asset : [Fancy Picture Frame 02](https://polyhaven.com/a/fancy_picture_frame_02)
+- Auteurs : Rico Cilliers (modeling), Rob Tuytel (scan et peinture), Poly Haven
+- Licence : CC0, indiquée sur la fiche de l’asset. https://polyhaven.com/license
+- Source du maillage : https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fancy_picture_frame_02/fancy_picture_frame_02_1k.gltf et le fichier `.bin` associé. Les textures 8K ne sont pas embarquées : l’or du musée habille la géométrie sculptée.
+

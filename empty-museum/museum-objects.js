@@ -3,7 +3,7 @@ import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
-import {buildRaisedText} from "./museum-glyphs.js?v=20261218salleb";
+import {buildRaisedText} from "./museum-glyphs.js?v=20261218cc0";
 
 const END_ALONG = 0.46;
 const PLINTH_TOP = 0.84;
