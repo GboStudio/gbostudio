@@ -13,13 +13,13 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {instancingSupported, instancedDrawAccepted, mergedFrom} from "./physical-gallery-v3.js?v=20261205finitions3";
 import {
   FRAME,
-  MOULD_OVERHANG,
   PILASTER,
   wallInnerFaceX,
   originPilasters,
   benchLayout,
   flagshipBenches
 } from "./origin-room-geometry.mjs?v=20261211murs";
+import { HALL_END_Z } from "./origin-hall-layout.mjs?v=20261211murs";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
 const PLINTH_MODULE = 2;
@@ -62,24 +62,71 @@ function frameRing(THREE, outerW, outerH, innerW, innerH, depth, bevel) {
   return geom;
 }
 
-const ringCache = new Map();
-function ringsFor(THREE, w, h) {
+function leafGeometry(THREE) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.006);
+  shape.bezierCurveTo(0.018, -0.004, 0.034, 0.012, 0.012, 0.046);
+  shape.bezierCurveTo(0.006, 0.028, 0.002, 0.012, 0, -0.006);
+  shape.bezierCurveTo(-0.002, 0.012, -0.006, 0.028, -0.012, 0.046);
+  shape.bezierCurveTo(-0.034, 0.012, -0.018, -0.004, 0, -0.006);
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.012,
+    bevelEnabled: true,
+    bevelThickness: 0.003,
+    bevelSize: 0.002,
+    bevelSegments: 2,
+    curveSegments: 8,
+    steps: 1
+  });
+  geom.translate(0, 0, 0.02);
+  return geom;
+}
+
+const sculptCache = new Map();
+export function sculptedFrameGeometry(THREE, w, h) {
   const key = w.toFixed(3) + "x" + h.toFixed(3);
-  let rings = ringCache.get(key);
-  if (rings) return rings;
-  // The old lip stepped at 1.1 / 0.675 / 0.35 of itself. Those ratios stay.
-  // The bevel sits inside the step, so the outer gold stops at 3 cm.
-  const bevel = 0.002;
-  const band = extra => extra - bevel;
-  const hole = extra => extra + bevel;
-  const o = MOULD_OVERHANG;
-  rings = [
-    frameRing(THREE, w + 2 * band(o), h + 2 * band(o), w + 2 * hole(o * 0.25), h + 2 * hole(o * 0.25), 0.012, bevel),
-    frameRing(THREE, w + 2 * band(o * 0.6136), h + 2 * band(o * 0.6136), w + 2 * hole(o * 0.0682), h + 2 * hole(o * 0.0682), 0.026, bevel),
-    frameRing(THREE, w + 2 * band(o * 0.3182), h + 2 * band(o * 0.3182), w + 2 * hole(-0.0047), h + 2 * hole(-0.0047), 0.04, bevel)
+  const cached = sculptCache.get(key);
+  if (cached) return cached;
+  // One continuous outer band, then the steps of a wide gilt moulding.
+  // The outer edge is a single bevel, not a row of separate facets.
+  const bands = [
+    [0.092, 0.062, 0.016, 0.004],
+    [0.066, 0.042, 0.032, 0.005],
+    [0.048, 0.028, 0.022, 0.004],
+    [0.032, 0.008, 0.040, 0.004],
+    [0.014, -0.006, 0.018, 0.003]
   ];
-  ringCache.set(key, rings);
-  return rings;
+  const parts = bands.map(([outer, inner, depth, bevel]) =>
+    frameRing(THREE, w + outer * 2, h + outer * 2, w + inner * 2, h + inner * 2, depth, bevel)
+  );
+  const leaf = leafGeometry(THREE);
+  const spots = [
+    [w / 2, h / 2, 0.2, 1.45],
+    [-w / 2, h / 2, -0.2, 1.45],
+    [w / 2, -h / 2, 0.2, 1.45],
+    [-w / 2, -h / 2, -0.2, 1.45],
+    [0, h / 2, 0, 1.05],
+    [0, -h / 2, Math.PI, 1.05],
+    [-w / 2, 0, Math.PI / 2, 1.05],
+    [w / 2, 0, -Math.PI / 2, 1.05]
+  ];
+  for (const [x, y, rot, scale] of spots) {
+    const piece = leaf.clone();
+    piece.scale(scale, scale, 1);
+    piece.rotateZ(rot);
+    piece.translate(x, y, 0.028);
+    parts.push(piece);
+  }
+  leaf.dispose();
+  const merged = mergeGeometries(parts, false);
+  parts.forEach(part => part.dispose());
+  merged.computeVertexNormals();
+  sculptCache.set(key, merged);
+  return merged;
+}
+
+function ringsFor(THREE, w, h) {
+  return [sculptedFrameGeometry(THREE, w, h)];
 }
 
 function stampInstances(THREE, mesh, nodes, localZ) {
@@ -109,14 +156,16 @@ function tagStandIn(mesh) {
   return mesh;
 }
 
-function addBoxStandIns({THREE, architecture, wallMaterial, posts, length, half, height}) {
+function addBoxStandIns({THREE, architecture, wallMaterial, posts, length, half, height, startZ = 0}) {
   for (const side of [-1, 1]) {
     const face = wallInnerFaceX(side, half);
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, length), wallMaterial);
-    plinth.position.set(face - side * 0.04, 0.09, length / 2);
+    const run = Math.max(1, length - startZ);
+    const mid = startZ + run / 2;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, run), wallMaterial);
+    plinth.position.set(face - side * 0.04, 0.09, mid);
     architecture.add(tagStandIn(plinth));
-    const cornice = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, length), wallMaterial);
-    cornice.position.set(face - side * 0.08, height - 0.2, length / 2);
+    const cornice = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, run), wallMaterial);
+    cornice.position.set(face - side * 0.08, height - 0.2, mid);
     architecture.add(tagStandIn(cornice));
   }
   if (posts.length) {
@@ -138,7 +187,7 @@ function addBoxStandIns({THREE, architecture, wallMaterial, posts, length, half,
       architecture.add(tagStandIn(mesh));
     }
   }
-  const benches = benchLayout(length);
+  const benches = benchLayout(length).filter(bench => bench.z >= startZ);
   if (benches.length) {
     const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.42, 1.4), wallMaterial, benches.length);
     const dummy = new THREE.Object3D();
@@ -484,11 +533,13 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
   });
   dressWood(THREE, wood);
   const plinthParts = [];
+  const plinthRun = Math.max(1, length - HALL_END_Z);
+  const plinthMid = HALL_END_Z + plinthRun / 2;
   for (const side of [-1, 1]) {
-    const piece = extrudeProfile(THREE, PLINTH_POINTS, length, false);
+    const piece = extrudeProfile(THREE, PLINTH_POINTS, plinthRun, false);
     const dummy = new THREE.Object3D();
     const face = wallInnerFaceX(side, half);
-    againstWall(dummy, side, face - side * PLINTH_GAP, 0.145, length / 2, 1);
+    againstWall(dummy, side, face - side * PLINTH_GAP, 0.145, plinthMid, 1);
     dummy.updateMatrix();
     piece.applyMatrix4(dummy.matrix);
     writeWallUVs(piece);
@@ -514,7 +565,7 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
   seat = mergeVertices(seat);
   stone.computeTangents();
   seat.computeTangents();
-  const benches = benchLayout(length).concat(flagshipBenches());
+  const benches = benchLayout(length).concat(flagshipBenches()).filter(bench => bench.z >= HALL_END_Z);
   const placements = benches.map(bench => ({
     position: new THREE.Vector3(bench.x, 0, bench.z),
     rotation: new THREE.Euler()
@@ -531,17 +582,17 @@ export function placeDesktopFinishes({THREE, length, half, renderer}) {
     const toe = face - side * (PLINTH_GAP + 0.108);
     const outer = face - side * 0.34;
     floorShadows.push(quadGeometry(THREE, [
-      [toe, 0.152, 0],
+      [toe, 0.152, HALL_END_Z],
       [toe, 0.152, length],
       [outer, 0.152, length],
-      [outer, 0.152, 0]
+      [outer, 0.152, HALL_END_Z]
     ], true));
     const x = face - side * 0.016;
     corniceShadows.push(quadGeometry(THREE, [
-      [x, CORNICE_Y - 0.002, 0],
+      [x, CORNICE_Y - 0.002, HALL_END_Z],
       [x, CORNICE_Y - 0.002, length],
       [x, CORNICE_Y - 0.22, length],
-      [x, CORNICE_Y - 0.22, 0]
+      [x, CORNICE_Y - 0.22, HALL_END_Z]
     ], true));
   }
   const shadowTemplate = benchShadowGeometry(THREE);
@@ -780,7 +831,7 @@ export function placeFrameReflections({THREE, interactive}) {
 }
 
 export function mountArchitectureKit({
-  THREE, architecture, wallMaterial, length, half, height, mobile, trackMarble, renderer
+  THREE, architecture, wallMaterial, length, half, height, mobile, trackMarble, renderer, startZ = 0
 }) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -799,8 +850,8 @@ export function mountArchitectureKit({
     loader.load(KIT_URL, gltf => {
       lightMap.then(baked => {
         try {
-        const posts = originPilasters({half, length});
-        const benches = benchLayout(length);
+        const posts = originPilasters({half, length}).filter(post => post.z >= startZ);
+        const benches = benchLayout(length).filter(bench => bench.z >= startZ);
         const spans = panelSpans(posts);
         const wide = spans.filter(span => span.wide);
         const narrow = spans.filter(span => !span.wide);
@@ -824,6 +875,11 @@ export function mountArchitectureKit({
             const slot = index % modules;
             const remain = slot === modules - 1 ? length - (modules - 1) * PLINTH_MODULE : PLINTH_MODULE;
             const z = slot * PLINTH_MODULE + remain / 2;
+            if (z + remain / 2 <= startZ) {
+              dummy.position.set(0, -20, 0);
+              dummy.scale.set(0.0001, 0.0001, 0.0001);
+              return;
+            }
             againstWall(dummy, side, wallInnerFaceX(side, half), name === "cornice" ? CORNICE_Y : 0, z, remain / PLINTH_MODULE);
           });
           mesh.name = "origin-kit-" + name;
@@ -882,14 +938,19 @@ export function mountArchitectureKit({
 }
 
 export function buildStoneShell({
-  THREE, architecture, wallMaterial, length, half, height, mobile
+  THREE, architecture, wallMaterial, length, half, height, mobile, startZ = 0
 }) {
   const geos = [];
   const yMid = height * 0.5;
+  const span = Math.max(1, length - startZ);
+  const mid = startZ + span / 2;
   for (const side of [-1, 1]) {
-    geos.push(placedBox(THREE, 0.22, height, length, side * (half + 0.03), yMid, length / 2));
+    geos.push(placedBox(THREE, 0.22, height, span + 0.2, side * (half + 0.03), yMid, mid));
   }
-  geos.push(placedBox(THREE, half * 2 + 0.4, height, 0.28, 0, yMid, -0.2));
+  // Solid end. The first room used to open here; the doorway is gone.
+  const capZ = startZ > 0 ? startZ : -0.2;
+  const capD = startZ > 0 ? 0.5 : 0.28;
+  geos.push(placedBox(THREE, half * 2 + 0.4, height, capD, 0, yMid, capZ));
   geos.push(placedBox(THREE, half * 2 + 0.4, height, 0.28, 0, yMid, length + 0.1));
   const shell = new THREE.Mesh(mergeGeometries(geos, false), wallMaterial);
   geos.forEach(geom => geom.dispose());
@@ -898,20 +959,20 @@ export function buildStoneShell({
   shell.receiveShadow = true;
   architecture.add(shell);
   const floor = new THREE.Mesh(
-    placedBox(THREE, half * 2 - 0.2, 0.08, length - 0.2, 0, 0.04, length / 2),
+    placedBox(THREE, half * 2 - 0.2, 0.08, span - 0.2, 0, 0.04, startZ + span / 2),
     wallMaterial
   );
   floor.name = "origin-shell-floor";
   floor.receiveShadow = true;
   architecture.add(floor);
 
-  const posts = originPilasters({half, length});
+  const posts = originPilasters({half, length}).filter(post => post.z >= startZ);
   const black = new THREE.MeshStandardMaterial({color: 0x1c1b19, roughness: 0.45, metalness: 0.65});
-  addBoxStandIns({THREE, architecture, wallMaterial, posts, length, half, height});
+  addBoxStandIns({THREE, architecture, wallMaterial, posts, length, half, height, startZ});
 
   const heads = [];
   for (const side of [-1, 1]) {
-    for (let z = 6; z < length - 3; z += 3.5) heads.push({side, z});
+    for (let z = Math.max(6, startZ); z < length - 3; z += 3.5) heads.push({side, z});
   }
   if (heads.length) {
     const mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.06, 0.12, 8), black, heads.length);
@@ -978,110 +1039,18 @@ function hangShadowMaterial(THREE) {
   });
 }
 
-const FRAME_KIT_URL = "./assets/kit/origin-frames.glb";
-let frameKitPromise = null;
-
-function loadFrameKit(THREE) {
-  if (frameKitPromise) return frameKitPromise;
-  frameKitPromise = new Promise((resolve, reject) => {
-    const loader = new GLTFLoader();
-    loader.setMeshoptDecoder(MeshoptDecoder);
-    loader.load(FRAME_KIT_URL, gltf => {
-      resolve({
-        moulding: kitGeometry(THREE, gltf.scene, "moulding"),
-        corner: kitGeometry(THREE, gltf.scene, "corner")
-      });
-    }, undefined, reject);
-  });
-  return frameKitPromise;
-}
-
-function frameNodes(interactive) {
-  const nodes = [];
-  for (const child of interactive.children) {
-    if (!child.userData?.wallFrame || !child.userData.w) continue;
-    nodes.push(child);
-  }
-  return nodes;
-}
-
-function putFramePiece(THREE, mesh, node, index, lx, ly, lz, rz, sx, sy = 1) {
-  const local = new THREE.Object3D();
-  local.position.set(lx, ly, lz);
-  local.rotation.set(0, 0, rz);
-  local.scale.set(sx, sy, 1);
-  local.updateMatrix();
-  node.updateWorldMatrix(true, false);
-  const world = new THREE.Matrix4().multiplyMatrices(node.matrixWorld, local.matrix);
-  mesh.setMatrixAt(index, world);
-}
-
 export function mountOrnateFrames({THREE, interactive, gold}) {
-  const nodes = frameNodes(interactive);
-  if (!nodes.length || !gold) return Promise.resolve(null);
-  return loadFrameKit(THREE).then(kit => {
-    const previous = interactive.getObjectByName("origin-ornate-frames");
-    if (previous) interactive.remove(previous);
-    interactive.traverse(obj => {
+  // Empty commercial frames already carry the sculpted instanced moulding.
+  // Hide only their thin stand-in lip. Frames that hold a work keep the
+  // sculpted lip built with them. The faceted kit is not used.
+  for (const child of interactive.children) {
+    if (child.userData?.wallFrame !== "commercial" || child.userData.hasPiece) continue;
+    child.traverse(obj => {
       if (obj.userData?.ornateStandIn) obj.visible = false;
     });
-    const plain = interactive.getObjectByName("origin-frame-instances");
-    if (plain) {
-      for (const child of [...plain.children]) {
-        if (!child.userData?.slotAt) plain.remove(child);
-      }
-    }
-    const root = new THREE.Group();
-    root.name = "origin-ornate-frames";
-    const bars = new THREE.InstancedMesh(kit.moulding, gold, nodes.length * 4);
-    const corners = new THREE.InstancedMesh(kit.corner, gold, nodes.length * 8);
-    const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), hangShadowMaterial(THREE), nodes.length);
-    shadows.name = "origin-frame-shadow";
-    shadows.frustumCulled = false;
-    shadows.renderOrder = 1;
-    shadows.castShadow = false;
-    shadows.receiveShadow = false;
-    root.add(shadows);
-    for (const mesh of [bars, corners]) {
-      mesh.frustumCulled = false;
-      mesh.castShadow = false;
-      mesh.receiveShadow = true;
-      root.add(mesh);
-    }
-    nodes.forEach((node, index) => {
-      const w = node.userData.w;
-      const h = node.userData.h;
-      const z = FRAME.backLocalZ;
-      const base = index * 4;
-      const jewelBase = index * 8;
-      // The kit section is 6.6 cm. Show it near full width so the gilt reads
-      // as a sculpted frame, not a hairline. Corners repeat, smaller, at mid-sides.
-      const across = 0.92;
-      const reach = 0.07 * across;
-      const jewel = across * 0.62;
-      putFramePiece(THREE, bars, node, base, 0, h / 2, z, 0, w + reach * 2, across);
-      putFramePiece(THREE, bars, node, base + 1, 0, -h / 2, z, Math.PI, w + reach * 2, across);
-      putFramePiece(THREE, bars, node, base + 2, -w / 2, 0, z, Math.PI / 2, h + reach * 2, across);
-      putFramePiece(THREE, bars, node, base + 3, w / 2, 0, z, -Math.PI / 2, h + reach * 2, across);
-      putFramePiece(THREE, corners, node, jewelBase, w / 2, h / 2, z, 0, across, across);
-      putFramePiece(THREE, corners, node, jewelBase + 1, -w / 2, h / 2, z, Math.PI / 2, across, across);
-      putFramePiece(THREE, corners, node, jewelBase + 2, w / 2, -h / 2, z, -Math.PI / 2, across, across);
-      putFramePiece(THREE, corners, node, jewelBase + 3, -w / 2, -h / 2, z, Math.PI, across, across);
-      putFramePiece(THREE, corners, node, jewelBase + 4, 0, h / 2, z, 0, jewel, jewel);
-      putFramePiece(THREE, corners, node, jewelBase + 5, 0, -h / 2, z, Math.PI, jewel, jewel);
-      putFramePiece(THREE, corners, node, jewelBase + 6, -w / 2, 0, z, Math.PI / 2, jewel, jewel);
-      putFramePiece(THREE, corners, node, jewelBase + 7, w / 2, 0, z, -Math.PI / 2, jewel, jewel);
-      putFramePiece(THREE, shadows, node, index, 0, -0.03, FRAME.backLocalZ - 0.018, 0, w + 0.42, h + 0.5);
-    });
-    shadows.instanceMatrix.needsUpdate = true;
-    bars.instanceMatrix.needsUpdate = true;
-    corners.instanceMatrix.needsUpdate = true;
-    interactive.add(root);
-    return root;
-  }).catch(error => {
-    console.warn("[TEM] Ornate frames stayed on the simple moulding", error);
-    return null;
-  });
+  }
+  if (!gold) return Promise.resolve(null);
+  return Promise.resolve(null);
 }
 
 export function compactWallFrames({THREE, interactive, gold, bare}) {

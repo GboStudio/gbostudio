@@ -1,15 +1,18 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
+import {buildRaisedText} from "./museum-glyphs.js?v=20261218salleb";
 
 const END_ALONG = 0.46;
 const PLINTH_TOP = 0.84;
-// Raised letters in front of a statue. Change `text` here. Keep it short.
-// x and z match the statue plinth. The letters face the aisle.
+// Raised letters beside a statue, on the aisle side. Change `text` here.
+// The first name in the proposal is the part after the comma.
+// x and z match the statue plinth. The sign stands in front of it, toward the aisle.
 export const MUSEUM_MESSAGES = [
-  {id: "promo-gbo", text: "GBO STUDIO", x: 2.6, z: 22.2, y: 1.02},
-  {id: "proposal", text: "VEUX-TU M'EPOUSER", x: 2.6, z: 40.25, y: 1.02}
+  {id: "promo-gbo", text: "GBO STUDIO", x: 2.6, z: 22.2},
+  {id: "proposal", text: "VEUX-TU M’ÉPOUSER, LÉA", x: 2.6, z: 40.25}
 ];
 
 const HOSTED_MODELS = [
@@ -288,7 +291,6 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }));
 
   const plinths = [
-    {x: 2.3, z: 11.7},
     {x: 2.6, z: 22.2},
     {x: 2.6, z: 29.75},
     {x: 2.6, z: 40.25},
@@ -356,7 +358,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
 
   const bronzeParts = [];
   const monolithParts = [];
-  for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture")) {
+  for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture" && entry.z >= 16.55)) {
     const geometry = sculptureGeometry(THREE, item.kind);
     geometry.translate(item.x, PLINTH_TOP, item.z);
     if (item.kind === "monolith") monolithParts.push({geometry, id: item.id});
@@ -435,6 +437,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }
   for (const item of MUSEUM_OBJECTS) {
     if (item.placement !== "sculpture" && item.placement !== "case" && item.placement !== "hosted") continue;
+    if (Number(item.z) < 16.55) continue;
     const side = Math.sign(item.x) || 1;
     const onPlinth = item.placement === "sculpture" || item.placement === "hosted";
     cartelEntries.push({
@@ -506,78 +509,43 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   return {group, obstacles, placed, clickable, approach};
 }
 
-const GLYPHS = {
-  " ": [],
-  "'": ["00100","00100","00000","00000","00000","00000","00000"],
-  "-": ["00000","00000","00000","11111","00000","00000","00000"],
-  A: ["01110","10001","10001","11111","10001","10001","10001"],
-  B: ["11110","10001","10001","11110","10001","10001","11110"],
-  C: ["01111","10000","10000","10000","10000","10000","01111"],
-  D: ["11110","10001","10001","10001","10001","10001","11110"],
-  E: ["11111","10000","10000","11110","10000","10000","11111"],
-  G: ["01111","10000","10000","10111","10001","10001","01111"],
-  I: ["11111","00100","00100","00100","00100","00100","11111"],
-  M: ["10001","11011","10101","10101","10001","10001","10001"],
-  O: ["01110","10001","10001","10001","10001","10001","01110"],
-  P: ["11110","10001","10001","11110","10000","10000","10000"],
-  R: ["11110","10001","10001","11110","10100","10010","10001"],
-  S: ["01111","10000","10000","01110","00001","00001","11110"],
-  T: ["11111","00100","00100","00100","00100","00100","00100"],
-  U: ["10001","10001","10001","10001","10001","10001","01110"],
-  V: ["10001","10001","10001","10001","10001","01010","00100"],
-  X: ["10001","10001","01010","00100","01010","10001","10001"],
-  Y: ["10001","10001","01010","00100","00100","00100","00100"]
-};
-
 function mountRaisedMessages(THREE, group) {
-  const cell = 0.012;
-  const depth = 0.014;
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xb8924a, roughness: 0.42, metalness: 0.55, envMapIntensity: 0.35
+    color: 0x9a7840, roughness: 0.42, metalness: 0.62, envMapIntensity: 0.32
   });
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <tonemapping_fragment>",
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.62));\n#include <tonemapping_fragment>"
+    );
+  };
+  mat.customProgramCacheKey = () => "museum-raised-text";
   for (const message of MUSEUM_MESSAGES) {
-    const letters = message.text.toUpperCase().split("");
-    const boxes = [];
-    let cursor = 0;
-    for (const letter of letters) {
-      const rows = GLYPHS[letter] || GLYPHS[" "];
-      if (!rows.length) { cursor += cell * 3; continue; }
-      rows.forEach((row, rowIndex) => {
-        for (let col = 0; col < row.length; col++) {
-          if (row[col] !== "1") continue;
-          const box = new THREE.BoxGeometry(cell * 0.92, cell * 0.92, depth);
-          box.translate(cursor + col * cell, (6 - rowIndex) * cell, 0);
-          boxes.push(box);
-        }
-      });
-      cursor += cell * 6;
-    }
-    if (!boxes.length) continue;
-    let vertices = 0;
-    for (const box of boxes) vertices += box.attributes.position.count;
-    const positions = new Float32Array(vertices * 3);
-    const normals = new Float32Array(vertices * 3);
-    let write = 0;
-    for (const box of boxes) {
-      const p = box.attributes.position;
-      const n = box.attributes.normal;
-      for (let i = 0; i < p.count; i++) {
-        positions.set([p.getX(i), p.getY(i), p.getZ(i)], write * 3);
-        normals.set([n.getX(i), n.getY(i), n.getZ(i)], write * 3);
-        write++;
-      }
-      box.dispose();
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-    geometry.translate(-cursor / 2, 0, 0);
+    const built = buildRaisedText(THREE, message.text, 0.064, 0.98);
+    if (!built.parts.length) continue;
+    const plate = new THREE.BoxGeometry(Math.max(0.36, built.width + 0.1), 0.2, 0.012);
+    plate.translate(built.width / 2, 1.02, -0.012);
+    const post = new THREE.BoxGeometry(0.045, 0.9, 0.045);
+    post.translate(built.width / 2, 0.45, -0.02);
+    const parts = [...built.parts, plate, post].map(geom => {
+      const src = geom.index ? geom.toNonIndexed() : geom;
+      const plain = new THREE.BufferGeometry();
+      plain.setAttribute("position", src.getAttribute("position"));
+      if (!src.getAttribute("normal")) src.computeVertexNormals();
+      plain.setAttribute("normal", src.getAttribute("normal"));
+      return plain;
+    });
+    const geometry = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+    if (!geometry) continue;
+    geometry.translate(-built.width / 2, 0, 0);
     const mesh = new THREE.Mesh(geometry, mat);
     mesh.name = "museum-message-" + message.id;
-    mesh.position.set(message.x - 0.38, message.y, message.z);
+    mesh.position.set(message.x - 0.82, 0, message.z);
     mesh.rotation.y = -Math.PI / 2;
     mesh.castShadow = false;
     mesh.receiveShadow = false;
+    mesh.frustumCulled = false;
     group.add(mesh);
   }
 }

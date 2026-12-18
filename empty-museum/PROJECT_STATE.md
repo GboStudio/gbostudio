@@ -656,8 +656,8 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - 18 décembre 2026 : cette PR a été fusionnée dans `main` (`1ffc073`, #112).
 
 ## Grande salle, cadres et messages (18 décembre 2026, PR brouillon, non fusionnée, non déployée)
-- Partant de `main` `1ffc073`. Les cadres de galerie montrent la moulure du kit presque à pleine largeur, avec un ornement au milieu de chaque côté. Les anneaux minces qui faisaient un bord en tirets sur téléphone sont retirés dès que cette moulure est prête.
-- Le visiteur arrive à z = 18,4, dans la grande salle, après la cloison de l’entrée. Les douze poses du hall et les quatre cadres partenaires de l’entrée ne sont plus dessinés. Leurs identifiants restent dans l’inventaire : 116 emplacements, 120 cadres au calcul, compteur inchangé. Les six créations n’étaient pas posées dans cette pièce. S01–S04 restent libres.
-- Deux textes en relief sont devant des statues, sans les retirer. Le texte se change dans `MUSEUM_MESSAGES` de `museum-objects.js`.
-- Chaîne `?v=20261218grande` pour `origin-room-build.js`, `origin-room-look.js`, `museum-objects.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
-- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- Partant de `main` `1ffc073`. La première pièce (z < 16,55) n’est plus construite : murs, cloison, bancs, socle du nœud torique, cadres. Un mur plein ferme la grande salle à cet endroit. Le visiteur et la visite guidée ne peuvent plus y retourner (plancher à z = 17,2). Les identifiants restent dans l’inventaire pour les tests (116 emplacements, 12 poses, 120 cadres). Le compteur affiché ne compte plus les places disparues. S01 reste libre dans les données, mais n’est plus une place affichée. Deux créations qui y étaient accrochées (baies 5 et 11) sont dessinées dans la grande salle.
+- Les cadres vides portent une moulure large en plusieurs ressauts, avec une feuille aux angles et au milieu des côtés. Le kit facetté n’est plus posé.
+- Les enseignes sont une romaine faite maison (`museum-glyphs.js`), pas Cormorant ni Inter (OFL). Le texte se change dans `MUSEUM_MESSAGES` de `museum-objects.js`. Les statues restent.
+- Chaîne `?v=20261218salleb` pour `origin-room-build.js`, `origin-room-look.js`, `museum-objects.js`, `museum-glyphs.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
+- État : proposé dans la PR brouillon #113. Ni fusionné, ni déployé.
