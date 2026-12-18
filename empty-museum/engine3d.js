@@ -612,8 +612,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218salleb";
     if(!pose)return null;
     if(pose.z>=16.55)return pose;
     if(!slot.piece)return null;
-    // A creation that hung in the removed room moves onto the large-room wall.
-    return {...pose, z:pose.side<0?18.9:19.7};
+    // A creation that hung in the removed room moves onto the large-room wall,
+    // past the first work already there, so the guided tour still walks forward.
+    const along=String(slot.id).includes("M012")?2.2:0;
+    return {...pose, z:(pose.side<0?26.4:28.2)+along};
   }
   function placeStillThere(slot){
     if(!ORIGIN_ROOM_LOOK_ENABLED)return true;
