@@ -291,6 +291,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }));
 
   const plinths = [
+    {x: 2.6, z: 34.6, id: "OBJ-009"},
     {x: 2.6, z: 22.2},
     {x: 2.6, z: 29.75},
     {x: 2.6, z: 40.25},
@@ -349,7 +350,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   const plinthGeo = new THREE.BoxGeometry(0.5, PLINTH_TOP, 0.5);
   const plinthMesh = stamp(THREE, plinthGeo, stone, plinths.map((item, index) => ({
     ...item,
-    id: MUSEUM_OBJECTS.find(entry => entry.placement === "sculpture" && entry.x === item.x && entry.z === item.z)?.id || "",
+    id: item.id || MUSEUM_OBJECTS.find(entry => entry.placement === "sculpture" && entry.x === item.x && entry.z === item.z)?.id || "",
     position: {x: item.x, y: PLINTH_TOP / 2, z: item.z},
     tint: ["#e4ded6", "#d8d2c8", "#cfc8bd"][index % 3]
   })), mobile);
@@ -358,7 +359,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
 
   const bronzeParts = [];
   const monolithParts = [];
-  for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture" && entry.z >= 16.55)) {
+  for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture").map(entry => entry.id === "OBJ-009" ? {...entry, x: 2.6, z: 34.6} : entry).filter(entry => entry.z >= 16.55)) {
     const geometry = sculptureGeometry(THREE, item.kind);
     geometry.translate(item.x, PLINTH_TOP, item.z);
     if (item.kind === "monolith") monolithParts.push({geometry, id: item.id});
@@ -437,15 +438,16 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }
   for (const item of MUSEUM_OBJECTS) {
     if (item.placement !== "sculpture" && item.placement !== "case" && item.placement !== "hosted") continue;
-    if (Number(item.z) < 16.55) continue;
-    const side = Math.sign(item.x) || 1;
+    const at = item.id === "OBJ-009" ? {x: 2.6, z: 34.6} : {x: item.x, z: item.z};
+    if (Number(at.z) < 16.55) continue;
+    const side = Math.sign(at.x) || 1;
     const onPlinth = item.placement === "sculpture" || item.placement === "hosted";
     cartelEntries.push({
       id: item.id,
       title: item.title,
-      x: item.x - side * (onPlinth ? 0.38 : 0.36),
+      x: at.x - side * (onPlinth ? 0.38 : 0.36),
       y: onPlinth ? 0.72 : 0.28,
-      z: item.z
+      z: at.z
     });
   }
   const cartelMesh = cartelQuads(THREE, cartelEntries);
@@ -509,43 +511,52 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   return {group, obstacles, placed, clickable, approach};
 }
 
+function plainGeometry(THREE, geom) {
+  const src = geom.index ? geom.toNonIndexed() : geom;
+  const plain = new THREE.BufferGeometry();
+  plain.setAttribute("position", src.getAttribute("position"));
+  if (!src.getAttribute("normal")) src.computeVertexNormals();
+  plain.setAttribute("normal", src.getAttribute("normal"));
+  return plain;
+}
+
 function mountRaisedMessages(THREE, group) {
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x9a7840, roughness: 0.42, metalness: 0.62, envMapIntensity: 0.32
+  const ink = new THREE.MeshStandardMaterial({
+    color: 0x1c1612, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.12
   });
-  mat.onBeforeCompile = shader => {
+  const gilt = new THREE.MeshStandardMaterial({
+    color: 0xf2d48a, roughness: 0.32, metalness: 0.72, emissive: 0x4a3514, emissiveIntensity: 0.35, envMapIntensity: 0.4
+  });
+  gilt.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <tonemapping_fragment>",
-      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.62));\n#include <tonemapping_fragment>"
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.78));\n#include <tonemapping_fragment>"
     );
   };
-  mat.customProgramCacheKey = () => "museum-raised-text";
+  gilt.customProgramCacheKey = () => "museum-raised-gilt";
   for (const message of MUSEUM_MESSAGES) {
-    const built = buildRaisedText(THREE, message.text, 0.064, 0.98);
+    const built = buildRaisedText(THREE, message.text, 0.034, 0);
     if (!built.parts.length) continue;
-    const plate = new THREE.BoxGeometry(Math.max(0.36, built.width + 0.1), 0.2, 0.012);
-    plate.translate(built.width / 2, 1.02, -0.012);
-    const post = new THREE.BoxGeometry(0.045, 0.9, 0.045);
-    post.translate(built.width / 2, 0.45, -0.02);
-    const parts = [...built.parts, plate, post].map(geom => {
-      const src = geom.index ? geom.toNonIndexed() : geom;
-      const plain = new THREE.BufferGeometry();
-      plain.setAttribute("position", src.getAttribute("position"));
-      if (!src.getAttribute("normal")) src.computeVertexNormals();
-      plain.setAttribute("normal", src.getAttribute("normal"));
-      return plain;
+    const fit = Math.min(1, 0.42 / Math.max(0.1, built.width));
+    const letters = built.parts.map(geom => {
+      geom.scale(fit, fit, fit);
+      geom.translate(-built.width * fit / 2, 0.46, 0.012);
+      return plainGeometry(THREE, geom);
     });
-    const geometry = mergeGeometries(parts, false);
-    parts.forEach(part => part.dispose());
-    if (!geometry) continue;
-    geometry.translate(-built.width / 2, 0, 0);
-    const mesh = new THREE.Mesh(geometry, mat);
-    mesh.name = "museum-message-" + message.id;
-    mesh.position.set(message.x - 0.82, 0, message.z);
-    mesh.rotation.y = -Math.PI / 2;
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.frustumCulled = false;
-    group.add(mesh);
+    const letterGeom = mergeGeometries(letters, false);
+    letters.forEach(part => part.dispose());
+    built.parts.forEach(part => part.dispose());
+    if (!letterGeom) continue;
+    const plate = new THREE.BoxGeometry(Math.min(0.48, built.width * fit + 0.06), 0.16, 0.012);
+    plate.translate(0, 0.50, 0);
+    const plaque = new THREE.Mesh(plate, ink);
+    const text = new THREE.Mesh(letterGeom, gilt);
+    const root = new THREE.Group();
+    root.name = "museum-message-" + message.id;
+    root.add(plaque, text);
+    root.position.set(message.x - 0.27, 0, message.z);
+    root.rotation.y = -Math.PI / 2;
+    root.frustumCulled = false;
+    group.add(root);
   }
 }

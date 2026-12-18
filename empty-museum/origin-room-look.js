@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry} from "./origin-room-build.js?v=20261218salleb";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry} from "./origin-room-build.js?v=20261218sallec";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
@@ -418,7 +418,7 @@ export function createOriginMaterials({mobile}) {
     plasterRoughOn: 0
   };
   const gold = new THREE.MeshStandardMaterial({
-    color: 0xe2b34a,
+    color: 0xc9983f,
     metalness: 0.92,
     roughness: 0.38,
     envMapIntensity: mobile ? 0.62 : 0.78
@@ -1340,14 +1340,16 @@ function placeDesktopRocks(THREE, scene) {
         material.color.set(0xd2cdc6);
         if (material.normalScale) material.normalScale.set(1.05, 1.05);
       }
-      const mesh = new THREE.InstancedMesh(geometry, material, set.spots.length);
+      const kept = set.spots.filter(spot => spot[1] >= 19);
+      if (!kept.length) return;
+      const mesh = new THREE.InstancedMesh(geometry, material, kept.length);
       mesh.name = "origin-float-rocks-mesh";
       mesh.raycast = () => {};
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       mesh.frustumCulled = false;
       const dummy = new THREE.Object3D();
-      set.spots.forEach((spot, index) => {
+      kept.forEach((spot, index) => {
         const meters = spot[2];
         const scale = meters / maxDim;
         const height = size.y * scale;

@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218salleb";
+} from "./origin-room-look.js?v=20261218sallec";
 import {
   slideVisitor,
   separateVisitor,
@@ -35,7 +35,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261218salleb";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261218sallec";
 
 (() => {
   "use strict";
@@ -619,6 +619,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218salleb";
   }
   function placeStillThere(slot){
     if(!ORIGIN_ROOM_LOOK_ENABLED)return true;
+    if(slot.id==="S01")return true;
     const pose=originPose(slot);
     if(pose&&pose.z<16.55)return false;
     if(!pose&&Number(slot.z)<16.55)return false;
@@ -827,6 +828,15 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218salleb";
         hit.rotation.x=-Math.PI/2;
         interactive.add(hit);
         markInteractive(hit,slot);
+        if(slot.id==="S01"){
+          const rim=new THREE.Mesh(
+            new THREE.BoxGeometry(1.5,.035,1.8),
+            new THREE.MeshStandardMaterial({color:0xe4dfd6,roughness:.72,metalness:0})
+          );
+          rim.position.set(x,.02,z);
+          rim.name="s01-relocated";
+          interactive.add(rim);
+        }
         return;
       }
       // Empty floor lots are flush inlaid squares, never floating slabs.
@@ -979,9 +989,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218salleb";
     // exhibitions are occupied. Structure and six future mounts already exist.
     window.TEM.getCeilingSlots().filter(slot=>slot.unlocked || slot.piece).forEach(drawCeilingSlot);
     window.TEM.getFloorSlots().forEach(slot=>{
-      if(ORIGIN_ROOM_LOOK_ENABLED&&Number(slot.z)<16.55)return;
+      const shown=ORIGIN_ROOM_LOOK_ENABLED&&slot.id==="S01"?{...slot,x:-2.25,z:34.2}:slot;
+      if(ORIGIN_ROOM_LOOK_ENABLED&&shown.id!=="S01"&&Number(slot.z)<16.55)return;
       const firstChild=interactive.children.length;
-      platform(slot);
+      platform(shown);
       if(slot.piece&&Number.isFinite(slot.piece.maxVisibleDistanceM)){
         // A separately transformable node lets the rendering engine honor the
         // chosen view distance without changing the exhibition geometry.
@@ -1000,7 +1011,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218salleb";
     originBounds=visitorBounds(LENGTH,VISITOR.radius);
     if(ORIGIN_ROOM_LOOK_ENABLED)originBounds={...originBounds,minZ:17.2};
     originObstacles=staticObstacles(LENGTH);
-    if(ORIGIN_ROOM_LOOK_ENABLED)originObstacles.push(aabbAt(0,16.55,HALF*2+1,0.8));
+    if(ORIGIN_ROOM_LOOK_ENABLED){
+      originObstacles.push(aabbAt(0,16.55,HALF*2+1,0.8));
+      originObstacles.push(aabbAt(-2.25,34.2,1.5,1.8));
+    }
     for(const child of interactive.children){
       if(!child.userData?.wallFrame)continue;
       originObstacles.push(frameObstacle({

@@ -1088,5 +1088,86 @@ export function compactWallFrames({THREE, interactive, gold, bare}) {
   }
   interactive.add(root);
   mountOrnateFrames({THREE, interactive, gold});
+  mountBorderOrnaments(THREE, interactive, gold);
   return root;
+}
+
+function scrollGeometry(THREE) {
+  const parts = [];
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const angle = t * Math.PI * 1.35;
+    const radius = 0.01 + t * 0.03;
+    const sphere = new THREE.SphereGeometry(0.005 + t * 0.006, 6, 4);
+    sphere.translate(Math.cos(angle) * radius, Math.sin(angle) * radius, 0.03);
+    parts.push(sphere);
+  }
+  const merged = mergeGeometries(parts, false);
+  parts.forEach(part => part.dispose());
+  return merged;
+}
+
+function mountBorderOrnaments(THREE, interactive, gold) {
+  const nodes = [];
+  for (const child of interactive.children) {
+    if (!child.userData?.wallFrame || !child.userData.w) continue;
+    nodes.push(child);
+  }
+  if (!nodes.length || !gold) return;
+  const beads = [];
+  nodes.forEach(node => {
+    const w = node.userData.w;
+    const h = node.userData.h;
+    const step = 0.058;
+    const oy = h / 2 + 0.045;
+    const ox = w / 2 + 0.045;
+    for (let x = -w / 2 + 0.09; x <= w / 2 - 0.09; x += step) {
+      beads.push([node, x, oy]);
+      beads.push([node, x, -oy]);
+    }
+    for (let y = -h / 2 + 0.09; y <= h / 2 - 0.09; y += step) {
+      beads.push([node, ox, y]);
+      beads.push([node, -ox, y]);
+    }
+  });
+  if (beads.length) {
+    const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 8, 6), gold, beads.length);
+    mesh.name = "origin-frame-beads";
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    const local = new THREE.Object3D();
+    beads.forEach(([node, x, y], index) => {
+      local.position.set(x, y, 0.048);
+      local.rotation.set(0, 0, 0);
+      local.scale.set(1, 1, 1);
+      local.updateMatrix();
+      node.updateWorldMatrix(true, false);
+      mesh.setMatrixAt(index, new THREE.Matrix4().multiplyMatrices(node.matrixWorld, local.matrix));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    interactive.add(mesh);
+  }
+  const scroll = scrollGeometry(THREE);
+  if (!scroll) return;
+  const corners = new THREE.InstancedMesh(scroll, gold, nodes.length * 4);
+  corners.name = "origin-frame-scrolls";
+  corners.frustumCulled = false;
+  corners.castShadow = false;
+  corners.receiveShadow = true;
+  const local = new THREE.Object3D();
+  nodes.forEach((node, index) => {
+    const w = node.userData.w;
+    const h = node.userData.h;
+    [[w / 2, h / 2, 0.4], [-w / 2, h / 2, 2.0], [w / 2, -h / 2, -0.8], [-w / 2, -h / 2, 2.6]].forEach(([x, y, rot], corner) => {
+      local.position.set(x, y, 0.02);
+      local.rotation.set(0, 0, rot);
+      local.scale.set(2.4, 2.4, 1);
+      local.updateMatrix();
+      node.updateWorldMatrix(true, false);
+      corners.setMatrixAt(index * 4 + corner, new THREE.Matrix4().multiplyMatrices(node.matrixWorld, local.matrix));
+    });
+  });
+  corners.instanceMatrix.needsUpdate = true;
+  interactive.add(corners);
 }
