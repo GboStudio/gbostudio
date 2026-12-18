@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218marbre";
+} from "./origin-room-look.js?v=20261218grande";
 import {
   slideVisitor,
   separateVisitor,
@@ -35,7 +35,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261218grande";
 
 (() => {
   "use strict";
@@ -937,9 +937,17 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
       });
     };
     // Four partner bays retain their historical reserved plaques.
-    window.TEM.getSlots().filter(slot=>slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4)).forEach(drawWallSlot);
+    const inLargeRoom=slot=>{
+      if(!ORIGIN_ROOM_LOOK_ENABLED)return true;
+      const pose=originPose(slot);
+      return !pose || pose.z>=16.55;
+    };
+    window.TEM.getSlots().filter(slot=>(slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4))&&inLargeRoom(slot)).forEach(drawWallSlot);
     // The commercial distribution is now 116 independent frames.
+    // The entrance hall (z < 16.55) is no longer drawn: the visitor starts in the large room.
+    // Slot ids stay in the inventory so the 116 count and the free-place counter do not change.
     (window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(slot=>!slot.reservedForAds))
+      .filter(inLargeRoom)
       .forEach(slot=>slot.isCommercial?drawCommercialFrame(slot):drawWallSlot(slot));
     // The pristine ceiling stays free of objects until all original wall
     // exhibitions are occupied. Structure and six future mounts already exist.
@@ -1173,7 +1181,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     const mapped=prevId?stops.findIndex(st=>st.id===prevId):-1;
     const next=fromCurrent?routeResumeIndex(stops,view.z,{currentX:view.x}):routeNextIndex(stops,mapped,view.z);
     if(!fromCurrent&&mapped===stops.length-1&&next===0){
-      view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=.85;view.y=1.72;velX=0;velZ=0;
+      view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=ORIGIN_ROOM_LOOK_ENABLED?18.4:.85;view.y=1.72;velX=0;velZ=0;
       yaw=0;yawTarget=0;pitch=0;pitchTarget=0;
     }
     return goToArtworkIndex(next,stops);
@@ -1261,7 +1269,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   const v5=createMuseumV5Navigation({
     overlay,canvas,mobile,
     home:()=>{
-      resetTourState(true);view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=.85;view.y=1.72;
+      resetTourState(true);view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=ORIGIN_ROOM_LOOK_ENABLED?18.4:.85;view.y=1.72;
       yaw=0;pitch=0;yawTarget=0;pitchTarget=0;walkTo=null;velX=0;velZ=0;
     },
     setZoom:(fov)=>{camera.fov=fov;camera.updateProjectionMatrix();},
@@ -1614,7 +1622,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   function open(){
     if(active)return;
     focusBefore=document.activeElement;
-    active=true;last=performance.now();view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=.85;yaw=0;pitch=mobile&&ORIGIN_ROOM_LOOK_ENABLED?0.06:0;yawTarget=0;pitchTarget=pitch;velX=0;velZ=0;walkTo=null;resetTourState();
+    active=true;last=performance.now();view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=ORIGIN_ROOM_LOOK_ENABLED?18.4:.85;yaw=0;pitch=mobile&&ORIGIN_ROOM_LOOK_ENABLED?0.06:0;yawTarget=0;pitchTarget=pitch;velX=0;velZ=0;walkTo=null;resetTourState();
     v5.enter();
     // Fresh entry: start from the entrance; guided mode will seek the nearest
     // real exhibit from the live camera position, never an old saved stop.

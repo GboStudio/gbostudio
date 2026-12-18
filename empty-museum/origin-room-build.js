@@ -1034,7 +1034,7 @@ export function mountOrnateFrames({THREE, interactive, gold}) {
     const root = new THREE.Group();
     root.name = "origin-ornate-frames";
     const bars = new THREE.InstancedMesh(kit.moulding, gold, nodes.length * 4);
-    const corners = new THREE.InstancedMesh(kit.corner, gold, nodes.length * 4);
+    const corners = new THREE.InstancedMesh(kit.corner, gold, nodes.length * 8);
     const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), hangShadowMaterial(THREE), nodes.length);
     shadows.name = "origin-frame-shadow";
     shadows.frustumCulled = false;
@@ -1053,18 +1053,25 @@ export function mountOrnateFrames({THREE, interactive, gold}) {
       const h = node.userData.h;
       const z = FRAME.backLocalZ;
       const base = index * 4;
-      // The kit section is 6,6 cm across. Scale only that axis; depth stays.
-      const across = MOULD_OVERHANG / 0.066;
+      const jewelBase = index * 8;
+      // The kit section is 6.6 cm. Show it near full width so the gilt reads
+      // as a sculpted frame, not a hairline. Corners repeat, smaller, at mid-sides.
+      const across = 0.92;
       const reach = 0.07 * across;
+      const jewel = across * 0.62;
       putFramePiece(THREE, bars, node, base, 0, h / 2, z, 0, w + reach * 2, across);
       putFramePiece(THREE, bars, node, base + 1, 0, -h / 2, z, Math.PI, w + reach * 2, across);
       putFramePiece(THREE, bars, node, base + 2, -w / 2, 0, z, Math.PI / 2, h + reach * 2, across);
       putFramePiece(THREE, bars, node, base + 3, w / 2, 0, z, -Math.PI / 2, h + reach * 2, across);
-      putFramePiece(THREE, corners, node, base, w / 2, h / 2, z, 0, across, across);
-      putFramePiece(THREE, corners, node, base + 1, -w / 2, h / 2, z, Math.PI / 2, across, across);
-      putFramePiece(THREE, corners, node, base + 2, w / 2, -h / 2, z, -Math.PI / 2, across, across);
-      putFramePiece(THREE, corners, node, base + 3, -w / 2, -h / 2, z, Math.PI, across, across);
-      putFramePiece(THREE, shadows, node, index, 0, -0.03, FRAME.backLocalZ - 0.018, 0, w + 0.34, h + 0.42);
+      putFramePiece(THREE, corners, node, jewelBase, w / 2, h / 2, z, 0, across, across);
+      putFramePiece(THREE, corners, node, jewelBase + 1, -w / 2, h / 2, z, Math.PI / 2, across, across);
+      putFramePiece(THREE, corners, node, jewelBase + 2, w / 2, -h / 2, z, -Math.PI / 2, across, across);
+      putFramePiece(THREE, corners, node, jewelBase + 3, -w / 2, -h / 2, z, Math.PI, across, across);
+      putFramePiece(THREE, corners, node, jewelBase + 4, 0, h / 2, z, 0, jewel, jewel);
+      putFramePiece(THREE, corners, node, jewelBase + 5, 0, -h / 2, z, Math.PI, jewel, jewel);
+      putFramePiece(THREE, corners, node, jewelBase + 6, -w / 2, 0, z, Math.PI / 2, jewel, jewel);
+      putFramePiece(THREE, corners, node, jewelBase + 7, w / 2, 0, z, -Math.PI / 2, jewel, jewel);
+      putFramePiece(THREE, shadows, node, index, 0, -0.03, FRAME.backLocalZ - 0.018, 0, w + 0.42, h + 0.5);
     });
     shadows.instanceMatrix.needsUpdate = true;
     bars.instanceMatrix.needsUpdate = true;
