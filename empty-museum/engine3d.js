@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218cc0";
+} from "./origin-room-look.js?v=20261218cc1";
 import {
   slideVisitor,
   separateVisitor,
@@ -719,8 +719,12 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218cc0";
     const imageMaterial=slot.piece?pictureMaterial(slot.piece):modularBareMat;
     let art;
     if(ORIGIN_ROOM_LOOK_ENABLED){
-      const commercialLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
-      commercialLip.userData.ornateStandIn=true;
+      // Empty frames are redrawn once per size. A sculpted clone on every
+      // slot stalled the visit before the first image.
+      if(slot.piece){
+        const commercialLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
+        commercialLip.userData.ornateStandIn=true;
+      }
       art=surface(unit,Math.max(.06,w-.03),Math.max(.06,h-.03),imageMaterial,0,0,FRAME.artLocalZ);
     }else{
       // A shadow-line frame and shallow museum float-mount keep the gallery

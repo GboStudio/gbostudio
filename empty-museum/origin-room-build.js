@@ -20,7 +20,7 @@ import {
   flagshipBenches
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z } from "./origin-hall-layout.mjs?v=20261211murs";
-import {CC0_FRAME} from "./assets/models/cc0-frame-parts.js?v=20261218cc0";
+import {CC0_FRAME} from "./assets/models/cc0-frame-parts.js?v=20261218cc1";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
 const PLINTH_MODULE = 2;
