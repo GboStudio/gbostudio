@@ -660,5 +660,6 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Les cadres vides portent une moulure large en plusieurs ressauts, avec une feuille aux angles et au milieu des côtés. Le kit facetté n’est plus posé.
 - Les enseignes sont une romaine faite maison (`museum-glyphs.js`), pas Cormorant ni Inter (OFL). Le texte se change dans `MUSEUM_MESSAGES` de `museum-objects.js`. Les statues restent.
 - S01 est dessinée à x = −2,25, z = 34,2. OBJ-009, le nœud torique, est sur un socle à x = 2,6, z = 34,6. Le compteur les compte de nouveau. Les enseignes sont des lettres or clair sur une plaque sombre, collées à la face du socle. Les rochers dont z < 19 ne sont plus posés devant le mur de fermeture. Les cadres ajoutent une rangée de perles et une volute d’angle.
-- Chaîne `?v=20261218sallec` pour `origin-room-build.js`, `origin-room-look.js`, `museum-objects.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
+- Les enseignes sont remontées juste sous la statue. La proposition tient sur deux lignes. La bordure des cadres alterne des feuilles de tailles différentes, avec une volute d’angle plus grande.
+- Chaîne `?v=20261218fin` pour `origin-room-build.js`, `origin-room-look.js`, `museum-objects.js`, `engine3d.js` et `engine-loader.js`. Les autres `?v=` restent ceux de `main`.
 - État : proposé dans la PR brouillon #113. Ni fusionné, ni déployé.

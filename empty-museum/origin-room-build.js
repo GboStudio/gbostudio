@@ -90,21 +90,21 @@ export function sculptedFrameGeometry(THREE, w, h) {
   // One continuous outer band, then the steps of a wide gilt moulding.
   // The outer edge is a single bevel, not a row of separate facets.
   const bands = [
-    [0.092, 0.062, 0.016, 0.004],
-    [0.066, 0.042, 0.032, 0.005],
-    [0.048, 0.028, 0.022, 0.004],
-    [0.032, 0.008, 0.040, 0.004],
-    [0.014, -0.006, 0.018, 0.003]
+    [0.118, 0.078, 0.018, 0.005],
+    [0.082, 0.05, 0.036, 0.005],
+    [0.056, 0.03, 0.024, 0.004],
+    [0.036, 0.008, 0.044, 0.004],
+    [0.016, -0.006, 0.02, 0.003]
   ];
   const parts = bands.map(([outer, inner, depth, bevel]) =>
     frameRing(THREE, w + outer * 2, h + outer * 2, w + inner * 2, h + inner * 2, depth, bevel)
   );
   const leaf = leafGeometry(THREE);
   const spots = [
-    [w / 2, h / 2, 0.2, 1.45],
-    [-w / 2, h / 2, -0.2, 1.45],
-    [w / 2, -h / 2, 0.2, 1.45],
-    [-w / 2, -h / 2, -0.2, 1.45],
+    [w / 2, h / 2, 0.2, 2.2],
+    [-w / 2, h / 2, -0.2, 2.2],
+    [w / 2, -h / 2, 0.2, 2.2],
+    [-w / 2, -h / 2, -0.2, 2.2],
     [0, h / 2, 0, 1.05],
     [0, -h / 2, Math.PI, 1.05],
     [-w / 2, 0, Math.PI / 2, 1.05],
@@ -1114,33 +1114,37 @@ function mountBorderOrnaments(THREE, interactive, gold) {
     nodes.push(child);
   }
   if (!nodes.length || !gold) return;
-  const beads = [];
+  const motifs = [];
   nodes.forEach(node => {
     const w = node.userData.w;
     const h = node.userData.h;
-    const step = 0.058;
-    const oy = h / 2 + 0.045;
-    const ox = w / 2 + 0.045;
-    for (let x = -w / 2 + 0.09; x <= w / 2 - 0.09; x += step) {
-      beads.push([node, x, oy]);
-      beads.push([node, x, -oy]);
+    const step = 0.09;
+    const oy = h / 2 + 0.055;
+    const ox = w / 2 + 0.055;
+    const push = (x, y, along) => motifs.push([node, x, y, along]);
+    for (let x = -w / 2 + 0.12; x <= w / 2 - 0.12; x += step) {
+      push(x, oy, 0);
+      push(x, -oy, Math.PI);
     }
-    for (let y = -h / 2 + 0.09; y <= h / 2 - 0.09; y += step) {
-      beads.push([node, ox, y]);
-      beads.push([node, -ox, y]);
+    for (let y = -h / 2 + 0.12; y <= h / 2 - 0.12; y += step) {
+      push(ox, y, -Math.PI / 2);
+      push(-ox, y, Math.PI / 2);
     }
   });
-  if (beads.length) {
-    const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 8, 6), gold, beads.length);
-    mesh.name = "origin-frame-beads";
+  if (motifs.length) {
+    const leaf = leafGeometry(THREE);
+    const mesh = new THREE.InstancedMesh(leaf, gold, motifs.length);
+    mesh.name = "origin-frame-relief";
     mesh.frustumCulled = false;
     mesh.castShadow = false;
     mesh.receiveShadow = true;
     const local = new THREE.Object3D();
-    beads.forEach(([node, x, y], index) => {
-      local.position.set(x, y, 0.048);
-      local.rotation.set(0, 0, 0);
-      local.scale.set(1, 1, 1);
+    motifs.forEach(([node, x, y, along], index) => {
+      const kind = index % 3;
+      const scale = kind === 0 ? 0.7 : kind === 1 ? 1.15 : 0.9;
+      local.position.set(x, y, 0.05);
+      local.rotation.set(0, 0, along + (kind === 2 ? 0.6 : 0));
+      local.scale.set(scale, scale * (kind === 1 ? 1.35 : 1), 1);
       local.updateMatrix();
       node.updateWorldMatrix(true, false);
       mesh.setMatrixAt(index, new THREE.Matrix4().multiplyMatrices(node.matrixWorld, local.matrix));
@@ -1162,7 +1166,7 @@ function mountBorderOrnaments(THREE, interactive, gold) {
     [[w / 2, h / 2, 0.4], [-w / 2, h / 2, 2.0], [w / 2, -h / 2, -0.8], [-w / 2, -h / 2, 2.6]].forEach(([x, y, rot], corner) => {
       local.position.set(x, y, 0.02);
       local.rotation.set(0, 0, rot);
-      local.scale.set(2.4, 2.4, 1);
+      local.scale.set(3.5, 3.5, 1);
       local.updateMatrix();
       node.updateWorldMatrix(true, false);
       corners.setMatrixAt(index * 4 + corner, new THREE.Matrix4().multiplyMatrices(node.matrixWorld, local.matrix));

@@ -12,7 +12,7 @@ const PLINTH_TOP = 0.84;
 // x and z match the statue plinth. The sign stands in front of it, toward the aisle.
 export const MUSEUM_MESSAGES = [
   {id: "promo-gbo", text: "GBO STUDIO", x: 2.6, z: 22.2},
-  {id: "proposal", text: "VEUX-TU M’ÉPOUSER, LÉA", x: 2.6, z: 40.25}
+  {id: "proposal", text: "VEUX-TU M’ÉPOUSER,\nLÉA", x: 2.6, z: 40.25}
 ];
 
 const HOSTED_MODELS = [
@@ -535,22 +535,34 @@ function mountRaisedMessages(THREE, group) {
   };
   gilt.customProgramCacheKey = () => "museum-raised-gilt";
   for (const message of MUSEUM_MESSAGES) {
-    const built = buildRaisedText(THREE, message.text, 0.034, 0);
-    if (!built.parts.length) continue;
-    const fit = Math.min(1, 0.42 / Math.max(0.1, built.width));
-    const letters = built.parts.map(geom => {
-      geom.scale(fit, fit, fit);
-      geom.translate(-built.width * fit / 2, 0.46, 0.012);
-      return plainGeometry(THREE, geom);
+    const lines = message.text.split("\n").filter(Boolean);
+    const cap = 0.052;
+    const built = lines.map(line => buildRaisedText(THREE, line, cap, 0)).filter(item => item.parts.length);
+    if (!built.length) continue;
+    const maxW = Math.max(...built.map(item => item.width));
+    const fit = Math.min(1, 0.46 / Math.max(0.12, maxW));
+    const lineH = cap * fit * 1.25;
+    const totalH = lineH * built.length;
+    const top = 0.82;
+    const letters = [];
+    built.forEach((item, index) => {
+      const y = top - lineH * (index + 0.82);
+      item.parts.forEach(geom => {
+        geom.scale(fit, fit, fit);
+        geom.translate(-item.width * fit / 2, y, 0.016);
+        letters.push(plainGeometry(THREE, geom));
+        geom.dispose();
+      });
     });
     const letterGeom = mergeGeometries(letters, false);
     letters.forEach(part => part.dispose());
-    built.parts.forEach(part => part.dispose());
     if (!letterGeom) continue;
-    const plate = new THREE.BoxGeometry(Math.min(0.48, built.width * fit + 0.06), 0.16, 0.012);
-    plate.translate(0, 0.50, 0);
+    const plate = new THREE.BoxGeometry(Math.min(0.48, maxW * fit + 0.07), totalH + 0.045, 0.012);
+    plate.translate(0, top - totalH / 2, 0);
     const plaque = new THREE.Mesh(plate, ink);
+    plaque.name = "museum-message-plate-" + message.id;
     const text = new THREE.Mesh(letterGeom, gilt);
+    text.name = "museum-message-text-" + message.id;
     const root = new THREE.Group();
     root.name = "museum-message-" + message.id;
     root.add(plaque, text);

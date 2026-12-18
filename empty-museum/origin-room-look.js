@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry} from "./origin-room-build.js?v=20261218sallec";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry} from "./origin-room-build.js?v=20261218fin";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;

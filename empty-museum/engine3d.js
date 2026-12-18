@@ -22,7 +22,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218sallec";
+} from "./origin-room-look.js?v=20261218fin";
 import {
   slideVisitor,
   separateVisitor,
@@ -35,7 +35,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261218sallec";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261218fin";
 
 (() => {
   "use strict";
@@ -830,12 +830,28 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218sallec";
         markInteractive(hit,slot);
         if(slot.id==="S01"){
           const rim=new THREE.Mesh(
-            new THREE.BoxGeometry(1.5,.035,1.8),
-            new THREE.MeshStandardMaterial({color:0xe4dfd6,roughness:.72,metalness:0})
+            new THREE.BoxGeometry(1.5,.22,1.8),
+            new THREE.MeshStandardMaterial({color:0xd8d2c8,roughness:.72,metalness:0})
           );
-          rim.position.set(x,.02,z);
+          rim.position.set(x,.11,z);
           rim.name="s01-relocated";
           interactive.add(rim);
+          const mark=canvasTexture((g,w,h)=>{
+            g.clearRect(0,0,w,h);
+            g.fillStyle="#2c2822";
+            g.font="700 120px Georgia";
+            g.textAlign="center";
+            g.textBaseline="middle";
+            g.fillText("S01",w/2,h/2);
+          },512,256);
+          const label=new THREE.Mesh(
+            new THREE.PlaneGeometry(0.7,0.35),
+            new THREE.MeshBasicMaterial({map:mark,transparent:true,depthWrite:false,toneMapped:true})
+          );
+          label.rotation.set(-Math.PI/2,0,Math.PI);
+          label.position.set(x,.23,z);
+          label.name="s01-mark";
+          interactive.add(label);
         }
         return;
       }
