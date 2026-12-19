@@ -1,4 +1,4 @@
-/* Run: node --test empty-museum/tests/origin-kit.test.mjs */
+/* Run: node --test the-unreal-museum/tests/origin-kit.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';

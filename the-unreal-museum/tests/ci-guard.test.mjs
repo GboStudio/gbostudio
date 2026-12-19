@@ -18,7 +18,7 @@ test('museum engine validates before PR merge and does not duplicate feature pus
   const cfg=text('.github/workflows/museum-3d-checks.yml');
   assert.match(cfg,/pull_request:/);
   assert.match(cfg,/push:\s*\n\s+branches: \[main\]/);
-  assert.match(cfg,/validate_bake\.py --asset-dir empty-museum\/assets/);
+  assert.match(cfg,/validate_bake\.py --asset-dir the-unreal-museum\/assets/);
   assert.match(cfg,/tem-e2e\.mjs/);
 });
 test('Blender build is manual, read-only and cannot generate PR commit emails',()=>{
@@ -30,7 +30,7 @@ test('Blender build is manual, read-only and cannot generate PR commit emails',(
   assert.match(cfg,/actions\/upload-artifact/);
 });
 test('manual camera and joystick actions take precedence over old movement',()=>{
-  const engine=text('empty-museum/engine3d.js'),nav=text('empty-museum/museum-v5.js');
+  const engine=text('the-unreal-museum/engine3d.js'),nav=text('the-unreal-museum/museum-v5.js');
   assert.match(engine,/if\(turning\|\|fwd\|\|strafe\|\|input\.lookX\|\|input\.lookY\)\s*\{\s*\/\/ Manual input wins/);
   assert.match(engine,/v5\.takeControl\(\)/);
   assert.match(engine,/v5\.releaseInputs\(\)/);

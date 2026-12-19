@@ -13,23 +13,23 @@ test('ES modules, dynamic imports and runtime styles are audited',()=>{
 });
 
 test('local references resolve within repo while external URLs are ignored',()=>{
-  assert.equal(resolveLocalReference('empty-museum/engine3d.js','./floor.js?x=1'),'empty-museum/floor.js');
-  assert.equal(resolveLocalReference('empty-museum/index.html','/privacy.html'),null);
-  assert.equal(resolveLocalReference('empty-museum/index.html','https://cdn.example/test.js'),null);
-  assert.throws(()=>resolveLocalReference('empty-museum/index.html','../../outside.js'),/escapes repository/);
+  assert.equal(resolveLocalReference('the-unreal-museum/engine3d.js','./floor.js?x=1'),'the-unreal-museum/floor.js');
+  assert.equal(resolveLocalReference('the-unreal-museum/index.html','/privacy.html'),null);
+  assert.equal(resolveLocalReference('the-unreal-museum/index.html','https://cdn.example/test.js'),null);
+  assert.throws(()=>resolveLocalReference('the-unreal-museum/index.html','../../outside.js'),/escapes repository/);
 });
 
 test('known-valid fixture passes',()=>{
-  const known=new Set(['empty-museum/app.js','empty-museum/styles.css']);
+  const known=new Set(['the-unreal-museum/app.js','the-unreal-museum/styles.css']);
   const html='<script src="./app.js?v=1"></script><link rel="stylesheet" href="styles.css">';
-  assert.deepEqual(auditStaticReferences('empty-museum/index.html',html,p=>known.has(p)),[]);
+  assert.deepEqual(auditStaticReferences('the-unreal-museum/index.html',html,p=>known.has(p)),[]);
 });
 
 test('a missing primary engine fails rather than silently passing',()=>{
   const html='<script src="./missing-engine.js?v=2026"></script>';
-  assert.match(auditStaticReferences('empty-museum/index.html',html,()=>false)[0],/missing-engine\.js/);
+  assert.match(auditStaticReferences('the-unreal-museum/index.html',html,()=>false)[0],/missing-engine\.js/);
 });
 
 test('path traversal fails closed',()=>{
-  assert.match(auditStaticReferences('empty-museum/engine-loader.js','import "../../leak.js";',()=>true)[0],/escapes repository/);
+  assert.match(auditStaticReferences('the-unreal-museum/engine-loader.js','import "../../leak.js";',()=>true)[0],/escapes repository/);
 });

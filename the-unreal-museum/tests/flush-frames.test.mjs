@@ -1,4 +1,4 @@
-/* Run: node --test empty-museum/tests/flush-frames.test.mjs */
+/* Run: node --test the-unreal-museum/tests/flush-frames.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';

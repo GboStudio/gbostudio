@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs';
 
 /* Landing-only visit entry: each approved anchor must open the same overlay
    as ?visit=immersive, and modified clicks must keep the browser default. */
-const base=(process.env.TEM_BASE_URL||'http://127.0.0.1:8765/empty-museum/').replace(/\/?$/,'/');
+const base=(process.env.TEM_BASE_URL||'http://127.0.0.1:8765/the-unreal-museum/').replace(/\/?$/,'/');
 const anchors=['visite','visit','tour','walk','visite-3d'];
 const shots=process.env.TEM_VISIT_SHOTS||'/tmp/visit-anchors';
 mkdirSync(shots,{recursive:true});

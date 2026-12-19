@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-const requireV4=existsSync('empty-museum/assets/entrance-v4-baked.glb');
+const requireV4=existsSync('the-unreal-museum/assets/entrance-v4-baked.glb');
 
 const browser=await chromium.launch({
   headless:true,
@@ -26,7 +26,7 @@ for(const device of setups){
   try{
     // Verify that the landing page is an actual working entry, not only
     // a decorative hero. Run in both desktop and iPhone-sized viewports.
-    const home=await page.goto('http://127.0.0.1:8765/empty-museum/',{
+    const home=await page.goto('http://127.0.0.1:8765/the-unreal-museum/',{
       waitUntil:'domcontentloaded',timeout:45000
     });
     assert.equal(home?.status(),200,'Landing page must be served');
@@ -86,7 +86,7 @@ for(const device of setups){
     await page.locator('.editorial-secondary').click({timeout:10000});
     await page.waitForFunction(()=>document.querySelector('#exhibit')?.open===true,null,{timeout:10000});
     console.log('PASS editorial homepage',device.name,JSON.stringify(entry));
-    const response=await page.goto('http://127.0.0.1:8765/empty-museum/?visit=immersive',{
+    const response=await page.goto('http://127.0.0.1:8765/the-unreal-museum/?visit=immersive',{
       waitUntil:'domcontentloaded',timeout:45000
     });
     assert.equal(response?.status(),200,'Local staging must serve the museum');

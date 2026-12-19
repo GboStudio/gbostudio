@@ -9,7 +9,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:840}});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  const origin=process.env.TEM_BASE_URL||'http://127.0.0.1:8765/empty-museum/';
+  const origin=process.env.TEM_BASE_URL||'http://127.0.0.1:8765/the-unreal-museum/';
   const response=await page.goto(new URL('commerce-configurator.html',origin).href,{waitUntil:'networkidle'});
   assert.equal(response?.status(),200);
   await page.locator('#formats [data-format="normal"]').waitFor();

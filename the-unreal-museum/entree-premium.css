@@ -1600,6 +1600,17 @@ body.um .um-caption-real{display:block;margin-top:4px;font-weight:400}
 @media (max-width:1023px){
   body.um header.um-header .um-studio-link{display:none}
 }
+body.um .um-btn-neon{
+  background:#1c1b18;
+  color:#f4e7c5;
+  border-color:#c6a35a;
+  box-shadow:0 0 0 1px rgba(198,163,90,.35), 0 0 22px rgba(198,163,90,.28)
+}
+body.um .um-btn-neon:hover{background:#2a261c;color:#fff6df;border-color:#e0c27a}
+@media (max-width:640px){
+  body.um .um-hero-actions .um-btn-neon{width:100%;min-height:48px;font-size:15px}
+}
+
 body.um .um-menu-studio{
   align-self:flex-start;
   min-height:44px;

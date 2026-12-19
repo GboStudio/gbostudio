@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 
 /* THE UNREAL MUSEUM — browser acceptance test for the SINGLE PBR viewer.
    Covers actual exploration, not the abandoned frame-by-frame V5 gallery. */
-const base=process.env.TEM_BASE_URL||'https://gbostudio.fr/empty-museum/';
+const base=process.env.TEM_BASE_URL||'https://gbostudio.fr/the-unreal-museum/';
 const browsers=[
   {name:'desktop',viewport:{width:1200,height:760},mobile:false},
   {name:'mobile',viewport:{width:390,height:844},mobile:true}
