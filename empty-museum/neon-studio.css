@@ -234,8 +234,25 @@
 .studio-capture-shot svg { width: 18px; height: 18px; }
 
 @media (max-width: 760px) {
-  .neon-studio-launch { top: 62px; right: 10px; left: auto; min-height: 34px; font-size: 9px; padding: 0 11px; }
-  .neon-studio-capture-btn { top: 102px; right: 10px; left: auto; min-height: 34px; padding: 0 10px; }
+  /* Dual-joystick mobile: help at ~88px, VISITE GUIDÉE / MODE LIBRE at ~124px.
+     Keep both neon pills on one centered row just under that dock. */
+  #walkOverlay .neon-studio-launch,
+  #walkOverlay .neon-studio-capture-btn {
+    top: calc(172px + env(safe-area-inset-top));
+    right: auto;
+    left: 50%;
+    min-height: 34px;
+    z-index: 28;
+  }
+  #walkOverlay .neon-studio-launch {
+    transform: translateX(calc(-100% - 6px));
+    font-size: 9px;
+    padding: 0 11px;
+  }
+  #walkOverlay .neon-studio-capture-btn {
+    transform: translateX(6px);
+    padding: 0 10px;
+  }
   .neon-panel {
     top: auto;
     right: 8px;

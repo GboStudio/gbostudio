@@ -37,7 +37,7 @@ import {
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
 import {mountMuseumObjects} from "./museum-objects.js?v=20261219studio";
-import {createNeonStudio} from "./neon-studio.js?v=20261219studio";
+import {createNeonStudio} from "./neon-studio.js?v=20261219studio2";
 import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
 
 (() => {
@@ -59,7 +59,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   document.head.appendChild(dualStickStyle);
   const neonStudioStyle=document.createElement("link");
   neonStudioStyle.rel="stylesheet";
-  neonStudioStyle.href="./neon-studio.css?v=20261219studio";
+  neonStudioStyle.href="./neon-studio.css?v=20261219studio2";
   document.head.appendChild(neonStudioStyle);
   const overlay = document.getElementById("walkOverlay");
   const canvas = document.getElementById("walkCanvas");
