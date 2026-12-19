@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const app=readFileSync('empty-museum/app.js','utf8');
-const commerce=readFileSync('empty-museum/commerce-admin.mjs','utf8');
+const app=readFileSync('the-unreal-museum/app.js','utf8');
+const commerce=readFileSync('the-unreal-museum/commerce-admin.mjs','utf8');
 const source=app.match(/function safeStoredPiece\(item\)\{[\s\S]*?\n\}/)?.[0];
 assert.ok(source,'safeStoredPiece normalization is required');
 const safeStoredPiece=runInNewContext(source+'\nsafeStoredPiece');
@@ -57,7 +57,7 @@ test('main exhibit image uploads are raster-only and size-bounded',()=>{
 });
 
 test('public Supabase schema retains published-only SELECT and no public writes',()=>{
-  const schema=readFileSync('empty-museum/supabase/schema.sql','utf8');
+  const schema=readFileSync('the-unreal-museum/supabase/schema.sql','utf8');
   assert.match(schema,/enable row level security/i);
   assert.match(schema,/status='published' and published_at<=now\(\)/);
   assert.doesNotMatch(schema,/grant\s+(?:insert|update|delete|all)\s+on\s+(?:table\s+)?public\.museum_artworks\s+to\s+(?:anon|authenticated)/i);

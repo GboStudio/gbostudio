@@ -1,6 +1,6 @@
 """Gate the actual baked GLB (not just the Blender script) before deployment.
 
-Usage: python3 empty-museum/blender/validate_bake.py --asset-dir empty-museum/assets
+Usage: python3 the-unreal-museum/blender/validate_bake.py --asset-dir the-unreal-museum/assets
 No third-party Python packages required.
 """
 import argparse
@@ -10,7 +10,7 @@ import struct
 from pathlib import Path
 
 parser=argparse.ArgumentParser()
-parser.add_argument("--asset-dir",default="empty-museum/assets")
+parser.add_argument("--asset-dir",default="the-unreal-museum/assets")
 args=parser.parse_args()
 directory=Path(args.asset_dir)
 glb=directory/"entrance-v4-baked.glb"

@@ -4,8 +4,8 @@ Mis en place le **9 novembre 2026**. Ce document sert de référence commune ent
 
 ## Source de vérité et principe de version
 - Produit : **THE UNREAL MUSEUM** (ancien nom : The Empty Museum).
-- Dépôt unique : `GboStudio/gbostudio`, branche `main`, dossier `empty-museum/`.
-- Entrée : `/empty-museum/`. Visite immersive : `/empty-museum/?visit=immersive`. `3d.html` renvoie à cette visite.
+- Dépôt unique : `GboStudio/gbostudio`, branche `main`, dossier `the-unreal-museum/`.
+- Entrée : `/the-unreal-museum/`. Visite immersive : `/the-unreal-museum/?visit=immersive`. `3d.html` renvoie à cette visite. L’ancienne adresse `/empty-museum/` redirige en gardant la requête et l’ancre.
 - **Version publiée = commit SHA précis de `main` une fois déployé sur GitHub Pages**, et non « v3 / v4 / v5 » dans les noms de composants.
 - Ne jamais fusionner deux branches fonctionnelles en écrasant la plus récente. L'intégration doit passer par vérification de la base commune, conflits et tests.
 
@@ -676,4 +676,8 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Dans la visite, « Mon néon 3D » ouvre un panneau (texte, Néon/Or, Droit/Arc/Anneau/Cœur/Halo, palettes + couleur libre, rotation, Copier le lien / Partager). L’aperçu reconstruit la stèle et libère les anciennes géométries. « Capturer » masque le HUD, laisse la signature `THE UNREAL MUSEUM`, et permet une photo PNG après `renderer.render`. Échap ou un tap hors du déclencheur quitte le mode épuré.
 - Chaîne `?v=20261219studio` pour `museum-objects.js`, `museum-glyphs.js`, `neon-share.mjs`, `neon-studio.js`, `neon-studio.css`, `engine3d.js`, `engine-loader.js` et `index.html`. `renderer.toneMappingExposure = .91` et le bloc `ORIGIN_ROOM_LOOK_ENABLED` restent. Compteur, 116 cadres, 12 poses, 120 cadres, S01 et OBJ-009 inchangés.
 - 19 décembre 2026, même PR : sur mobile, « Mon néon 3D » et « Capturer » passent côte à côte, centrés, juste sous `VISITE GUIDÉE` / `MODE LIBRE`, sans chevaucher la barre d’aide ni Quitter. Bureau, panneau créateur et mode Studio inchangés. Chaîne `?v=20261219studio2` pour `neon-studio.css`, `neon-studio.js`, `engine3d.js`, `engine-loader.js` et `index.html`.
+- État : fusionné dans `main` (`7b92af9`, #114).
+
+## Étape 2 — adresse officielle, néon et partage — 19 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `7b92af9`. Le musée est servi depuis `/the-unreal-museum/`. `/empty-museum/` redirige en gardant la requête et l’ancre. L’accueil propose « Allumer mon néon 3D ». L’image de partage `assets/og/partage-neon.jpg` est une capture de la visite. Les chiffres visibles de l’accueil disent 6 créations et 104 places libres. `entree-premium.css?v=20261219etape2`. La chaîne moteur `?v=20261219studio2` ne change pas.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

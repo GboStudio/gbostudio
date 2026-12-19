@@ -1,6 +1,6 @@
 """The Unreal Museum — V4 sculpted entrance + offline Cycles GI bake.
 
-Build: blender --background --python empty-museum/blender/bake_entrance.py -- --out empty-museum/assets
+Build: blender --background --python the-unreal-museum/blender/bake_entrance.py -- --out the-unreal-museum/assets
 No copyrighted assets or external textures. All architecture is modeled here.
 The exported GLB contains geometry with an independently unwrapped, Cycles-baked
 DIFFUSE texture (albedo + direct lighting + indirect bounce illumination).
@@ -17,7 +17,7 @@ import bpy
 from mathutils import Vector
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--out", default="empty-museum/assets")
+parser.add_argument("--out", default="the-unreal-museum/assets")
 parser.add_argument("--size", type=int, default=1024)
 parser.add_argument("--samples", type=int, default=14)
 args, _unknown = parser.parse_known_args(

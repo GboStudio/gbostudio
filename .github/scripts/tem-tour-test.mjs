@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planExhibitionStops,routeNextIndex,routeResumeIndex,approachDuration,smoothstep} from '../../empty-museum/tour-journey.js';
+import {planExhibitionStops,routeNextIndex,routeResumeIndex,approachDuration,smoothstep} from '../../the-unreal-museum/tour-journey.js';
 const slots=[
 {id:0,piece:{title:'Partner'},reservedForAds:true},
 {id:2,piece:null,reservedForAds:false},

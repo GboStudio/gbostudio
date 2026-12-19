@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {auditStaticReferences} from './museum-coherence-lib.mjs';
-import {WALL_FORMATS,AISLE_DURATIONS,DISTANCE_LEVELS,DEFAULT_COMMERCE_CONFIG} from '../../empty-museum/commerce-model.mjs';
+import {WALL_FORMATS,AISLE_DURATIONS,DISTANCE_LEVELS,DEFAULT_COMMERCE_CONFIG} from '../../the-unreal-museum/commerce-model.mjs';
 const read=path=>readFileSync(path,'utf8');
-const config=JSON.parse(read('empty-museum/project-contract.json'));
-const entry=read('empty-museum/index.html');
-const loader=read('empty-museum/engine-loader.js');
+const config=JSON.parse(read('the-unreal-museum/project-contract.json'));
+const entry=read('the-unreal-museum/index.html');
+const loader=read('the-unreal-museum/engine-loader.js');
 const e2e=read('.github/scripts/tem-commerce-e2e.mjs');
 const tests=[
   ['Single canonical museum project',()=>assert.equal(config.project,'THE UNREAL MUSEUM')],
@@ -23,15 +23,15 @@ const tests=[
   ['Visibility distance levels',()=>assert.deepEqual(DISTANCE_LEVELS.map(x=>x.meters),config.aisleDistanceMetres)],
   ['Both monthly and annual wall prices',()=>assert.ok(config.wallBilling.every(term=>WALL_FORMATS.every(f=>Number.isFinite(DEFAULT_COMMERCE_CONFIG.wall.pricing[f.id][term]))))],
   ['Unique configurator duration selector',()=>assert.ok(e2e.includes('button[data-days="1"]')&&!e2e.includes("locator('[data-days=\"1\"]')"))],
-  ['Decision register available',()=>assert.ok(existsSync('empty-museum/PROJECT_STATE.md'))],
+  ['Decision register available',()=>assert.ok(existsSync('the-unreal-museum/PROJECT_STATE.md'))],
   ['Agent instructions available',()=>assert.ok(existsSync('AGENTS.md'))],
   ['Active visitor imports, runtime styles and entry assets resolve',()=>{
-    const sources=['empty-museum/index.html','empty-museum/engine-loader.js','empty-museum/floor.js','empty-museum/engine3d.js','empty-museum/museum-v5.js','empty-museum/baked-architecture-v4.js'];
+    const sources=['the-unreal-museum/index.html','the-unreal-museum/engine-loader.js','the-unreal-museum/floor.js','the-unreal-museum/engine3d.js','the-unreal-museum/museum-v5.js','the-unreal-museum/baked-architecture-v4.js'];
     const missing=sources.flatMap(path=>auditStaticReferences(path,read(path),existsSync));
     assert.deepEqual(missing,[],'Broken local assets or imports: '+missing.join('; '));
   }],
   ['Two distinct mobile sticks and zoom are covered by actual browser tests',()=>{
-    const nav=read('empty-museum/museum-v5.js');
+    const nav=read('the-unreal-museum/museum-v5.js');
     const browser=read('.github/scripts/tem-e2e.mjs');
     assert.match(nav,/museum-v5-lookstick/);
     assert.match(nav,/museum-v5-joystick/);
@@ -42,7 +42,7 @@ const tests=[
     assert.match(browser,/PASS MOBILE ZOOM IN/);
   }],
   ['Guided tour nearest-stop and manual override stay wired',()=>{
-    const engine=read('empty-museum/engine3d.js');
+    const engine=read('the-unreal-museum/engine3d.js');
     assert.match(engine,/routeResumeIndex/);
     assert.match(engine,/v5\.takeControl\(\)/);
     assert.match(engine,/v5\.releaseInputs\(\)/);
@@ -50,7 +50,7 @@ const tests=[
   ['Security tests remain enforced in CI and public health checks',()=>{
     const ci=read('.github/workflows/museum-3d-checks.yml');
     const smoke=read('.github/workflows/tem-smoke.yml');
-    const marker='node --test empty-museum/tests/security-hardening.test.mjs';
+    const marker='node --test the-unreal-museum/tests/security-hardening.test.mjs';
     assert.ok(ci.includes(marker)&&smoke.includes(marker));
   }]
 ];

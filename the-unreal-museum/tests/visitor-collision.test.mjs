@@ -1,4 +1,4 @@
-/* Run: node --test empty-museum/tests/visitor-collision.test.mjs */
+/* Run: node --test the-unreal-museum/tests/visitor-collision.test.mjs */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

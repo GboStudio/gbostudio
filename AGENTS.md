@@ -1,9 +1,9 @@
 # Working rules for AI coding agents — GBO Studio
 
-**The Unreal Museum has ONE source of truth:** `main` of `GboStudio/gbostudio`, with public entry `empty-museum/index.html`. The name `empty-museum` is a historical URL, not another product.
+**The Unreal Museum has ONE source of truth:** `main` of `GboStudio/gbostudio`, with public entry `the-unreal-museum/index.html`. The old URL `/empty-museum/` redirects there and keeps the query and the hash.
 
 Before any museum change:
-1. Read `empty-museum/PROJECT_STATE.md` and `empty-museum/project-contract.json`.
+1. Read `the-unreal-museum/PROJECT_STATE.md` and `the-unreal-museum/project-contract.json`.
 2. Check the current GitHub `main` HEAD, any active PR affecting the same modules and the runtime imports from `index.html` / `engine-loader.js`. Do not rely on an old chat response or an old versioned filename.
 3. Distinguish **discussed / approved / proposed in PR / merged / tested / deployed**. Do not promise it is live from a passing unit test or commit.
 4. Make a focused change against current HEAD; do not revert or overwrite parallel changes. Prefer feature branches + CI + PR to direct production edits.
