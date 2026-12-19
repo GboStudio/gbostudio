@@ -89,7 +89,7 @@
 .museum-v5-shell:not(.is-free) .museum-v5-joystick{display:none!important}
 .walk-overlay .walk-actions .walk-close{
   display:inline-flex!important;align-items:center;justify-content:center;
-  background:#fff!important;color:#292720!important;border:2px solid #fff!important;
+  background:#f4f1ea!important;color:#292720!important;border:2px solid #f4f1ea!important;
   font-weight:800!important;min-height:45px!important;
   box-shadow:0 5px 22px rgba(0,0,0,.32)!important
 }

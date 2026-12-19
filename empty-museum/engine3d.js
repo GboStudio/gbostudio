@@ -14,6 +14,7 @@ import {
   enabled as ORIGIN_ROOM_LOOK_ENABLED,
   createOriginMaterials,
   mouldedFrameGeometry,
+  frameOpening,
   installOriginRoomLook,
   frameAnchorX,
   frameRotationY,
@@ -22,7 +23,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218marbre";
+} from "./origin-room-look.js?v=20261219stele";
 import {
   slideVisitor,
   separateVisitor,
@@ -35,21 +36,21 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
 
 (() => {
   "use strict";
   // V5 styling is loaded only with WebGL: the 2D fallback retains its controls.
   const cinematicStyle=document.createElement("link");
   cinematicStyle.rel="stylesheet";
-  cinematicStyle.href="./museum-v5.css?v=20261031realism9b";
+  cinematicStyle.href="./museum-v5.css?v=20261219stele";
   document.head.appendChild(cinematicStyle);
   const tourStyle=document.createElement("link");tourStyle.rel="stylesheet";tourStyle.href="./tour-v10.css?v=20261103guided4";document.head.appendChild(tourStyle);
   const mobileStyle=document.createElement("link");
   mobileStyle.rel="stylesheet";mobileStyle.href="./museum-mobile-v12.css?v=20261104c";
   document.head.appendChild(mobileStyle);
   const mobileCompactStyle=document.createElement("link");
-  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261205compteur";
+  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261219stele";
   document.head.appendChild(mobileCompactStyle);
   const dualStickStyle=document.createElement("link");
   dualStickStyle.rel="stylesheet";dualStickStyle.href="./dual-joystick-v1.css?v=20261109dualstick2";
@@ -64,6 +65,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   let museumObjectObstacles=[];
   let museumClickables=[];
   let museumApproach=null;
+  let museumSigns=[];
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -574,9 +576,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
       // sits in that gap so it reads on the marble, not inside the wall.
       const shadow=surface(unit,w+.62,h+.7,frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
       shadow.renderOrder=0;
-      const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
+      const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.frame,0,0,0,!mobile);
       partnerLip.userData.ornateStandIn=true;
-      art=surface(unit,Math.max(.08,w-.036),Math.max(.08,h-.036),frontMat,0,0,FRAME.artLocalZ);
+      const partnerOpen=frameOpening(w,h);
+      art=surface(unit,partnerOpen.w,partnerOpen.h,frontMat,0,0,FRAME.artLocalZ);
     }else{
       // Wall bays have a shallow relief. Put the shadow on its physical surface,
       // rather than hiding it behind the wall (which made the frames look pasted on).
@@ -606,9 +609,35 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     }
     return art;
   }
+  function galleryPose(slot){
+    if(!ORIGIN_ROOM_LOOK_ENABLED)return null;
+    const pose=originPose(slot);
+    if(!pose)return null;
+    if(pose.z>=16.55)return pose;
+    if(!slot.piece)return null;
+    // A creation that hung in the removed room moves onto the large-room wall,
+    // past the first work already there, so the guided tour still walks forward.
+    const along=String(slot.id).includes("M012")?2.2:0;
+    return {...pose, z:(pose.side<0?26.4:28.2)+along};
+  }
+  function placeStillThere(slot){
+    if(!ORIGIN_ROOM_LOOK_ENABLED)return true;
+    if(slot.id==="S01")return true;
+    const pose=originPose(slot);
+    if(pose&&pose.z<16.55)return false;
+    if(!pose&&Number(slot.z)<16.55)return false;
+    return true;
+  }
+  function freePlaceCount(){
+    const walls=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece&&placeStillThere(s)).length;
+    const ceilings=window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece&&placeStillThere(s)).length;
+    const floors=window.TEM.getFloorSlots().filter(s=>!s.piece&&placeStillThere(s)).length;
+    return walls+ceilings+floors;
+  }
   function drawWallSlot(slot){
     const i=slot.id;
-    const pose=ORIGIN_ROOM_LOOK_ENABLED ? originPose(slot) : null;
+    const pose=galleryPose(slot);
+    if(ORIGIN_ROOM_LOOK_ENABLED&&originPose(slot)&&!pose)return;
     const z=pose ? pose.z : 5.7+i*STEP;
     const side=pose ? pose.side : i%2?1:-1;
     const x=ORIGIN_ROOM_LOOK_ENABLED ? frameAnchorX(side) : side*(HALF-.39);
@@ -675,7 +704,8 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     color:0x655c50,roughness:.48,metalness:.34
   });
   function drawCommercialFrame(slot){
-    const pose=ORIGIN_ROOM_LOOK_ENABLED ? originPose(slot) : null;
+    const pose=galleryPose(slot);
+    if(ORIGIN_ROOM_LOOK_ENABLED&&originPose(slot)&&!pose)return;
     const side=pose ? pose.side : slot.side;
     const x=ORIGIN_ROOM_LOOK_ENABLED ? frameAnchorX(side) : side*(HALF-.39);
     const z=pose ? pose.z : commercialFrameZ(slot);
@@ -692,9 +722,14 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     const imageMaterial=slot.piece?pictureMaterial(slot.piece):modularBareMat;
     let art;
     if(ORIGIN_ROOM_LOOK_ENABLED){
-      const commercialLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
-      commercialLip.userData.ornateStandIn=true;
-      art=surface(unit,Math.max(.06,w-.03),Math.max(.06,h-.03),imageMaterial,0,0,FRAME.artLocalZ);
+      // Empty frames are redrawn once per size. A sculpted clone on every
+      // slot stalled the visit before the first image.
+      if(slot.piece){
+        const commercialLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.frame,0,0,0,!mobile);
+        commercialLip.userData.ornateStandIn=true;
+      }
+      const commercialOpen=frameOpening(w,h);
+      art=surface(unit,commercialOpen.w,commercialOpen.h,imageMaterial,0,0,FRAME.artLocalZ);
     }else{
       // A shadow-line frame and shallow museum float-mount keep the gallery
       // quiet even with a high density of small pieces.
@@ -801,6 +836,31 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
         hit.rotation.x=-Math.PI/2;
         interactive.add(hit);
         markInteractive(hit,slot);
+        if(slot.id==="S01"){
+          const rim=new THREE.Mesh(
+            new THREE.BoxGeometry(1.5,.22,1.8),
+            new THREE.MeshStandardMaterial({color:0xd8d2c8,roughness:.72,metalness:0})
+          );
+          rim.position.set(x,.11,z);
+          rim.name="s01-relocated";
+          interactive.add(rim);
+          const mark=canvasTexture((g,w,h)=>{
+            g.clearRect(0,0,w,h);
+            g.fillStyle="#2c2822";
+            g.font="700 120px Georgia";
+            g.textAlign="center";
+            g.textBaseline="middle";
+            g.fillText("S01",w/2,h/2);
+          },512,256);
+          const label=new THREE.Mesh(
+            new THREE.PlaneGeometry(0.7,0.35),
+            new THREE.MeshBasicMaterial({map:mark,transparent:true,depthWrite:false,toneMapped:true})
+          );
+          label.rotation.set(-Math.PI/2,0,Math.PI);
+          label.position.set(x,.23,z);
+          label.name="s01-mark";
+          interactive.add(label);
+        }
         return;
       }
       // Empty floor lots are flush inlaid squares, never floating slabs.
@@ -937,16 +997,26 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
       });
     };
     // Four partner bays retain their historical reserved plaques.
-    window.TEM.getSlots().filter(slot=>slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4)).forEach(drawWallSlot);
-    // The commercial distribution is now 116 independent frames.
+    const showWall=slot=>{
+      if(!ORIGIN_ROOM_LOOK_ENABLED)return true;
+      const pose=originPose(slot);
+      if(!pose||pose.z>=16.55)return true;
+      return Boolean(slot.piece);
+    };
+    window.TEM.getSlots().filter(slot=>(slot.reservedForAds||(ORIGIN_ROOM_LOOK_ENABLED&&Number.isInteger(slot.id)&&slot.id<4))&&showWall(slot)).forEach(drawWallSlot);
+    // 116 inventory slots stay. Frames of the removed entrance are not drawn.
+    // A creation that was hanging there is drawn further into the large room.
     (window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(slot=>!slot.reservedForAds))
+      .filter(showWall)
       .forEach(slot=>slot.isCommercial?drawCommercialFrame(slot):drawWallSlot(slot));
     // The pristine ceiling stays free of objects until all original wall
     // exhibitions are occupied. Structure and six future mounts already exist.
     window.TEM.getCeilingSlots().filter(slot=>slot.unlocked || slot.piece).forEach(drawCeilingSlot);
     window.TEM.getFloorSlots().forEach(slot=>{
+      const shown=ORIGIN_ROOM_LOOK_ENABLED&&slot.id==="S01"?{...slot,x:-2.25,z:34.2}:slot;
+      if(ORIGIN_ROOM_LOOK_ENABLED&&shown.id!=="S01"&&Number(slot.z)<16.55)return;
       const firstChild=interactive.children.length;
-      platform(slot);
+      platform(shown);
       if(slot.piece&&Number.isFinite(slot.piece.maxVisibleDistanceM)){
         // A separately transformable node lets the rendering engine honor the
         // chosen view distance without changing the exhibition geometry.
@@ -963,7 +1033,12 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   }
   function refreshVisitorObstacles(){
     originBounds=visitorBounds(LENGTH,VISITOR.radius);
+    if(ORIGIN_ROOM_LOOK_ENABLED)originBounds={...originBounds,minZ:17.2};
     originObstacles=staticObstacles(LENGTH);
+    if(ORIGIN_ROOM_LOOK_ENABLED){
+      originObstacles.push(aabbAt(0,16.55,HALF*2+1,0.8));
+      originObstacles.push(aabbAt(-2.25,34.2,1.5,1.8));
+    }
     for(const child of interactive.children){
       if(!child.userData?.wallFrame)continue;
       originObstacles.push(frameObstacle({
@@ -986,7 +1061,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
         scene,architecture,floorMesh,physicalGallery,mobile,
         half:HALF,height:HEIGHT,length:LENGTH,museumArtDirection,
         wallMaterial:originMats.wall,floorMaterial:originMats.floor,
-        interactive,gold:originMats.gold,bare:modularBareMat,
+        interactive,gold:originMats.frame,bare:modularBareMat,
         trackMarble:originMats.track,renderer
       });
       originSync=look.sync;
@@ -1010,6 +1085,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     museumObjectObstacles=mounted.obstacles;
     museumClickables=mounted.clickable||[];
     museumApproach=mounted.approach||null;
+    museumSigns=mounted.signs||[];
     for(const mesh of museumClickables){
       if(mesh&&!clickable.includes(mesh))clickable.push(mesh);
     }
@@ -1041,13 +1117,14 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   function plannedStops(){
     const tourSlots=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots()).map(slot=>{
       if(!ORIGIN_ROOM_LOOK_ENABLED)return slot;
-      const pose=originPose(slot);
+      const pose=galleryPose(slot);
+      if(originPose(slot)&&!pose)return null;
       return pose?{...slot,side:pose.side,z:pose.z,y:pose.y,originPlaced:true}:slot;
-    });
+    }).filter(Boolean);
     return planExhibitionStops(tourSlots,{
       step:STEP,half:HALF,start:5.7,
       floorSlots:window.TEM.getFloorSlots(),ceilingSlots:window.TEM.getCeilingSlots()
-    });
+    }).filter(stop=>!ORIGIN_ROOM_LOOK_ENABLED||stop.z>=16.55);
   }
   function phoneWallShot(stop){
     // Portrait visit: the story card covers about y 506–720, and the top
@@ -1173,7 +1250,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     const mapped=prevId?stops.findIndex(st=>st.id===prevId):-1;
     const next=fromCurrent?routeResumeIndex(stops,view.z,{currentX:view.x}):routeNextIndex(stops,mapped,view.z);
     if(!fromCurrent&&mapped===stops.length-1&&next===0){
-      view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=.85;view.y=1.72;velX=0;velZ=0;
+      view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=ORIGIN_ROOM_LOOK_ENABLED?18.4:.85;view.y=1.72;velX=0;velZ=0;
       yaw=0;yawTarget=0;pitch=0;pitchTarget=0;
     }
     return goToArtworkIndex(next,stops);
@@ -1190,7 +1267,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     const shot=framingFor(stops[index],v5.getViewMode());
     camera.fov=shot.fov;camera.updateProjectionMatrix();
     view.x=clamp(data.x,-HALF+1.4,HALF-1.4);
-    view.z=clamp(data.z,.80,LENGTH-2.8);
+    view.z=clamp(data.z,ORIGIN_ROOM_LOOK_ENABLED?17.2:.80,LENGTH-2.8);
     yaw=Number.isFinite(data.yaw)?data.yaw:0;
     pitch=Number.isFinite(data.pitch)?clamp(data.pitch,-.98,.98):0;
     yawTarget=yaw;pitchTarget=pitch;velX=0;velZ=0;
@@ -1261,7 +1338,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   const v5=createMuseumV5Navigation({
     overlay,canvas,mobile,
     home:()=>{
-      resetTourState(true);view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=.85;view.y=1.72;
+      resetTourState(true);view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=ORIGIN_ROOM_LOOK_ENABLED?18.4:.85;view.y=1.72;
       yaw=0;pitch=0;yawTarget=0;pitchTarget=0;walkTo=null;velX=0;velZ=0;
     },
     setZoom:(fov)=>{camera.fov=fov;camera.updateProjectionMatrix();},
@@ -1295,10 +1372,14 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     if(Number.isFinite(pose.x))view.x=pose.x;
     if(Number.isFinite(pose.y))view.y=pose.y;
     if(Number.isFinite(pose.z))view.z=pose.z;
+    if(ORIGIN_ROOM_LOOK_ENABLED&&view.z<17.2)view.z=17.2;
     if(Number.isFinite(pose.yaw)){yaw=pose.yaw;yawTarget=pose.yaw;}
     if(Number.isFinite(pose.pitch)){pitch=pose.pitch;pitchTarget=pose.pitch;}
     velX=0;velZ=0;walkTo=null;
     orient();
+    overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    overlay.dataset.tourCameraX=view.x.toFixed(3);
+    overlay.dataset.tourCameraYaw=yaw.toFixed(4);
   });
   let fpsStamp=0,fpsFrames=0;
   function interactions(nx,ny){
@@ -1460,6 +1541,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
         remain-=slice;
         guard++;
       }
+      if(ORIGIN_ROOM_LOOK_ENABLED&&view.z<17.2)view.z=17.2;
       // Drop speed into a wall that refused the step, and keep the free axis.
       const movedX=view.x-fromX,movedZ=view.z-fromZ;
       if(Math.abs(velX*dt)>1e-4 && Math.abs(movedX)<Math.abs(velX*dt)*0.35)velX*=0.25;
@@ -1467,7 +1549,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     }else if(!touring){
       view.x=clamp(view.x+velX*dt,-HALF+1.4,HALF-1.4);
       if(assisted && (Math.abs(fwd)>.01||Math.abs(strafe)>.01))view.x+=(0-view.x)*Math.min(1,dt*3.6);
-      view.z=clamp(view.z+velZ*dt,.80,LENGTH-2.8);
+      view.z=clamp(view.z+velZ*dt,ORIGIN_ROOM_LOOK_ENABLED?17.2:.80,LENGTH-2.8);
     }
     // Cinematic approach: shift toward the actual piece, then turn to face it.
     // This overrides empty-corridor cruise while preserving keyboard free roam.
@@ -1489,6 +1571,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
           const free=separateVisitor(stepped.x,stepped.z,VISITOR.radius,originObstacles,originBounds);
           view.x=free.x;view.z=free.z;
         }
+        if(ORIGIN_ROOM_LOOK_ENABLED&&view.z<17.2)view.z=17.2;
         yaw=m.fromYaw+(m.yaw-m.fromYaw)*t;
         pitch=m.fromPitch+(m.pitch-m.fromPitch)*t;
       };
@@ -1551,6 +1634,11 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
       // Standard depth testing still provides real architectural occlusion.
     }
     originSync(view.x,view.z);
+    for(const sign of museumSigns){
+      if(!sign.rotate)continue;
+      sign.spinner.rotation.y+=sign.speed*dt;
+    }
+    if(museumSigns[0])overlay.dataset.museumSignYaw=museumSigns[0].spinner.rotation.y.toFixed(3);
     // A software frame can block the thread for many seconds. The guided
     // camera has already moved and tourCameraZ is already published. Keep
     // scheduling logic frames without drawing, so that advance is visible
@@ -1602,9 +1690,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
       overlay.dataset.museumDrawCalls=String(renderer.info.render.calls);
       fpsFrames=0;fpsStamp=time;
     }
-    const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
-      window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
-      window.TEM.getFloorSlots().filter(s=>!s.piece).length;
+    const frees=freePlaceCount();
     if(progress)progress.textContent=window.TEM.getPieces().length+" CRÉATIONS · "+frees+" PLACES LIBRES";
     if(meter)meter.style.width=(100*view.z/LENGTH)+"%";
     const loc=panel.querySelector(".engine-location");
@@ -1614,7 +1700,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
   function open(){
     if(active)return;
     focusBefore=document.activeElement;
-    active=true;last=performance.now();view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=.85;yaw=0;pitch=mobile&&ORIGIN_ROOM_LOOK_ENABLED?0.06:0;yawTarget=0;pitchTarget=pitch;velX=0;velZ=0;walkTo=null;resetTourState();
+    active=true;last=performance.now();view.x=mobile&&ORIGIN_ROOM_LOOK_ENABLED?-.35:0;view.z=ORIGIN_ROOM_LOOK_ENABLED?18.4:.85;yaw=0;pitch=mobile&&ORIGIN_ROOM_LOOK_ENABLED?0.06:0;yawTarget=0;pitchTarget=pitch;velX=0;velZ=0;walkTo=null;resetTourState();
     v5.enter();
     // Fresh entry: start from the entrance; guided mode will seek the nearest
     // real exhibit from the live camera position, never an old saved stop.
@@ -1624,9 +1710,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218lumiere";
     overlay.dataset.tourCameraZ=view.z.toFixed(3);
     if(entryReduced) overlay.dataset.entryFade="1";
     if(progress){
-      const frees=(window.TEM.getWallDisplaySlots?.()||window.TEM.getSlots().filter(s=>!s.reservedForAds)).filter(s=>!s.piece).length+
-        window.TEM.getCeilingSlots().filter(s=>s.unlocked&&!s.piece).length+
-        window.TEM.getFloorSlots().filter(s=>!s.piece).length;
+      const frees=freePlaceCount();
       progress.textContent=window.TEM.getPieces().length+" CRÉATIONS · "+frees+" PLACES LIBRES";
     }
     window.__TUM_PREMIUM_READY=true;

@@ -1,10 +1,23 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
+import {buildRaisedText} from "./museum-glyphs.js?v=20261219neon";
 
 const END_ALONG = 0.46;
 const PLINTH_TOP = 0.84;
+// Messages above their own stele, on the left of the statue aisle.
+// text: words, with \n for a second line. Dream Orphans draws the letters.
+// style: "neon" or "gold". color: any CSS hex, for example "#2dd8e8".
+// shape: "flat", "arc", "ring", "heart" or "halo".
+// rotate: true turns the sign on Y. rotationSpeed is radians per second.
+// scale: size of the letters. 1 is the base size; above 1 is larger.
+export const MUSEUM_MESSAGES = [
+  {id: "promo-gbo", text: "GBO STUDIO", x: -1.85, z: 22.2, style: "neon", color: "#2dd8e8", shape: "ring", rotate: true, rotationSpeed: 0.35, scale: 1.35},
+  {id: "proposal", text: "VEUX-TU M’ÉPOUSER,\nLÉA", x: -1.85, z: 40.25, style: "neon", color: "#e85696", shape: "heart", rotate: true, rotationSpeed: 0.28, scale: 1.2}
+];
+
 const HOSTED_MODELS = [
   {id: "OBJ-015", file: "./assets/models/marble-bust-01.glb", x: 2.6, z: 22.2, height: 0.4},
   {id: "OBJ-016", file: "./assets/models/horse-statue-01.glb", x: 2.6, z: 40.25, height: 0.36},
@@ -281,7 +294,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }));
 
   const plinths = [
-    {x: 2.3, z: 11.7},
+    {x: 2.6, z: 34.6, id: "OBJ-009"},
     {x: 2.6, z: 22.2},
     {x: 2.6, z: 29.75},
     {x: 2.6, z: 40.25},
@@ -340,7 +353,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   const plinthGeo = new THREE.BoxGeometry(0.5, PLINTH_TOP, 0.5);
   const plinthMesh = stamp(THREE, plinthGeo, stone, plinths.map((item, index) => ({
     ...item,
-    id: MUSEUM_OBJECTS.find(entry => entry.placement === "sculpture" && entry.x === item.x && entry.z === item.z)?.id || "",
+    id: item.id || MUSEUM_OBJECTS.find(entry => entry.placement === "sculpture" && entry.x === item.x && entry.z === item.z)?.id || "",
     position: {x: item.x, y: PLINTH_TOP / 2, z: item.z},
     tint: ["#e4ded6", "#d8d2c8", "#cfc8bd"][index % 3]
   })), mobile);
@@ -349,7 +362,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
 
   const bronzeParts = [];
   const monolithParts = [];
-  for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture")) {
+  for (const item of MUSEUM_OBJECTS.filter(entry => entry.placement === "sculpture").map(entry => entry.id === "OBJ-009" ? {...entry, x: 2.6, z: 34.6} : entry).filter(entry => entry.z >= 16.55)) {
     const geometry = sculptureGeometry(THREE, item.kind);
     geometry.translate(item.x, PLINTH_TOP, item.z);
     if (item.kind === "monolith") monolithParts.push({geometry, id: item.id});
@@ -428,14 +441,16 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   }
   for (const item of MUSEUM_OBJECTS) {
     if (item.placement !== "sculpture" && item.placement !== "case" && item.placement !== "hosted") continue;
-    const side = Math.sign(item.x) || 1;
+    const at = item.id === "OBJ-009" ? {x: 2.6, z: 34.6} : {x: item.x, z: item.z};
+    if (Number(at.z) < 16.55) continue;
+    const side = Math.sign(at.x) || 1;
     const onPlinth = item.placement === "sculpture" || item.placement === "hosted";
     cartelEntries.push({
       id: item.id,
       title: item.title,
-      x: item.x - side * (onPlinth ? 0.38 : 0.36),
+      x: at.x - side * (onPlinth ? 0.38 : 0.36),
       y: onPlinth ? 0.72 : 0.28,
-      z: item.z
+      z: at.z
     });
   }
   const cartelMesh = cartelQuads(THREE, cartelEntries);
@@ -447,6 +462,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
     return obstacle(item.position.x, item.position.z, radius * 2, radius * 2);
   });
   for (const item of plinths) obstacles.push(obstacle(item.x, item.z, 0.5, 0.5));
+  for (const message of MUSEUM_MESSAGES) obstacles.push(obstacle(message.x, message.z, 0.38, 0.66));
   for (const item of cases) obstacles.push(obstacle(item.x, item.z, 0.5, 0.64));
   const clickable = [vaseMesh, bowlMesh, sphereMesh, plinthMesh, caseMesh, cartelMesh];
   if (bronzeMesh) clickable.push(bronzeMesh);
@@ -495,5 +511,170 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
       });
     }
   }
-  return {group, obstacles, placed, clickable, approach};
+  const signs = mountRaisedMessages(THREE, group);
+  return {group, obstacles, placed, clickable, approach, signs};
+}
+
+function plainGeometry(THREE, geom) {
+  const src = geom.index ? geom.toNonIndexed() : geom;
+  const plain = new THREE.BufferGeometry();
+  plain.setAttribute("position", src.getAttribute("position"));
+  if (!src.getAttribute("normal")) src.computeVertexNormals();
+  plain.setAttribute("normal", src.getAttribute("normal"));
+  return plain;
+}
+
+function signMaterial(THREE, message) {
+  const color = new THREE.Color(message.color || "#e8b85a");
+  const neon = message.style !== "gold";
+  const material = new THREE.MeshStandardMaterial({
+    color: neon ? color.clone().multiplyScalar(0.22) : color,
+    emissive: color,
+    emissiveIntensity: neon ? 0.62 : 0.16,
+    roughness: neon ? 0.28 : 0.32,
+    metalness: neon ? 0.15 : 0.78,
+    envMapIntensity: neon ? 0.2 : 0.4,
+    side: THREE.DoubleSide
+  });
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <tonemapping_fragment>",
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.78));\n#include <tonemapping_fragment>"
+    );
+  };
+  material.customProgramCacheKey = () => "museum-sign-" + (neon ? "neon" : "gold") + "-" + color.getHexString();
+  return material;
+}
+
+function heartGeometry(THREE, size) {
+  const points = [];
+  for (let i = 0; i <= 56; i++) {
+    const t = (i / 56) * Math.PI * 2;
+    const x = 16 * Math.sin(t) ** 3;
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    points.push(new THREE.Vector3(x * size, y * size, 0));
+  }
+  const curve = new THREE.CatmullRomCurve3(points, true);
+  return new THREE.TubeGeometry(curve, 56, size * 1.15, 6, true);
+}
+
+function shapeGeometry(THREE, shape, width, height) {
+  if (shape === "ring") {
+    const radius = Math.max(width * 0.62, height * 0.95);
+    const outer = new THREE.TorusGeometry(radius, 0.012, 6, 36);
+    const inner = new THREE.TorusGeometry(radius * 0.9, 0.006, 6, 36);
+    const merged = mergeGeometries([plainGeometry(THREE, outer), plainGeometry(THREE, inner)], false);
+    outer.dispose();
+    inner.dispose();
+    return merged;
+  }
+  if (shape === "heart") {
+    const geom = heartGeometry(THREE, Math.max(0.012, width * 0.016));
+    geom.computeBoundingBox();
+    const box = geom.boundingBox;
+    geom.translate(0, -(box.min.y + box.max.y) / 2, -0.02);
+    return geom;
+  }
+  if (shape === "halo") {
+    const geom = new THREE.TorusGeometry(Math.max(width, 0.28) * 0.55, 0.01, 6, 36);
+    geom.rotateX(Math.PI / 2);
+    return geom;
+  }
+  return null;
+}
+
+function mountRaisedMessages(THREE, group) {
+  const stone = new THREE.MeshStandardMaterial({
+    color: 0xd8d2c8, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.22
+  });
+  const steleH = 1.08;
+  const signs = [];
+  for (const message of MUSEUM_MESSAGES) {
+    const lines = message.text.split("\n").filter(Boolean);
+    const scale = Number(message.scale) > 0 ? Number(message.scale) : 1;
+    const cap = 0.078 * scale;
+    const arc = message.shape === "arc";
+    const letters = [];
+    let maxW = 0.2;
+    const lineH = cap * 1.28;
+    lines.forEach((line, lineIndex) => {
+      const chars = [...line.normalize("NFC")];
+      const widths = chars.map(ch => buildRaisedText(THREE, ch, cap, 0).width || cap * 0.35);
+      const total = widths.reduce((sum, w) => sum + w, 0);
+      maxW = Math.max(maxW, total);
+      const radius = Math.max(0.55, total * 0.85);
+      let cursor = -total / 2;
+      const yBase = steleH + 0.06 + lineH * (lines.length - lineIndex - 0.2);
+      chars.forEach((ch, index) => {
+        const built = buildRaisedText(THREE, ch, cap, 0);
+        const mid = cursor + widths[index] / 2;
+        built.parts.forEach(geom => {
+          if (arc) {
+            const angle = mid / radius;
+            geom.translate(-mid, 0, 0);
+            geom.rotateZ(-angle);
+            geom.translate(Math.sin(angle) * radius, yBase + radius * (1 - Math.cos(angle)), 0);
+          } else {
+            geom.translate(cursor, yBase, 0);
+          }
+          letters.push(plainGeometry(THREE, geom));
+          geom.dispose();
+        });
+        cursor += widths[index];
+      });
+    });
+    if (!letters.length) continue;
+    const letterGeom = mergeGeometries(letters, false);
+    letters.forEach(part => part.dispose());
+    if (!letterGeom) continue;
+    const material = signMaterial(THREE, message);
+    const stele = new THREE.Mesh(new THREE.BoxGeometry(0.62, steleH, 0.34), stone);
+    stele.position.set(0, steleH / 2, 0);
+    stele.name = "museum-message-stele-" + message.id;
+    const spinner = new THREE.Group();
+    spinner.name = "museum-message-spin-" + message.id;
+    const text = new THREE.Mesh(letterGeom, material);
+    text.name = "museum-message-text-" + message.id;
+    spinner.add(text);
+    const textHeight = lineH * lines.length;
+    const decor = shapeGeometry(THREE, message.shape, maxW, textHeight);
+    if (decor) {
+      const ornament = new THREE.Mesh(decor, material);
+      ornament.name = "museum-message-shape-" + message.id;
+      ornament.position.y = steleH + 0.06 + textHeight * 0.48;
+      if (message.shape === "heart") ornament.position.y = steleH + 0.12 + textHeight + 0.28;
+      if (message.shape === "halo") ornament.position.y = steleH + 0.06 + textHeight + 0.05;
+      spinner.add(ornament);
+    }
+    if (message.style !== "gold") {
+      const glow = new THREE.Mesh(
+        new THREE.TorusGeometry(Math.max(maxW, 0.3) * 0.42, 0.018, 6, 28),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(message.color || "#2dd8e8"),
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false,
+          toneMapped: true
+        })
+      );
+      glow.name = "museum-message-halo-" + message.id;
+      glow.position.y = steleH + 0.06 + textHeight * 0.42;
+      glow.scale.set(1.15, 0.72, 1);
+      spinner.add(glow);
+    }
+    const root = new THREE.Group();
+    root.name = "museum-message-" + message.id;
+    root.add(stele, spinner);
+    root.position.set(message.x, 0, message.z);
+    // Local +Z faces +X, toward the aisle, at load.
+    root.rotation.y = Math.PI / 2;
+    root.frustumCulled = false;
+    group.add(root);
+    signs.push({
+      spinner,
+      rotate: message.rotate === true,
+      speed: Number(message.rotationSpeed) || 0.35
+    });
+  }
+  return signs;
 }

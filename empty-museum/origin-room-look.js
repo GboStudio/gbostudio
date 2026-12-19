@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture} from "./origin-room-build.js?v=20261218tableaux";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry, frameOpening} from "./origin-room-build.js?v=20261219stele";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
@@ -35,6 +35,7 @@ export {
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
 } from "./origin-room-geometry.mjs?v=20261211murs";
+export {frameOpening} from "./origin-room-build.js?v=20261219stele";
 
 const geometryCache = new Map();
 
@@ -42,32 +43,7 @@ export function mouldedFrameGeometry(w, h) {
   const key = w.toFixed(4) + "x" + h.toFixed(4);
   let template = geometryCache.get(key);
   if (!template) {
-    const lip = FRAME.lip;
-    const hw = w / 2 + lip, hh = h / 2 + lip;
-    const shape = new THREE.Shape();
-    shape.moveTo(-hw, -hh);
-    shape.lineTo(hw, -hh);
-    shape.lineTo(hw, hh);
-    shape.lineTo(-hw, hh);
-    shape.closePath();
-    const hole = new THREE.Path();
-    hole.moveTo(-w / 2, -h / 2);
-    hole.lineTo(-w / 2, h / 2);
-    hole.lineTo(w / 2, h / 2);
-    hole.lineTo(w / 2, -h / 2);
-    hole.closePath();
-    shape.holes.push(hole);
-    template = new THREE.ExtrudeGeometry(shape, {
-      depth: FRAME.depth,
-      bevelEnabled: true,
-      bevelThickness: FRAME.bevelThickness,
-      bevelSize: FRAME.bevelSize,
-      bevelSegments: 2,
-      curveSegments: 1,
-      steps: 1
-    });
-    template.computeBoundingBox();
-    template.translate(0, 0, FRAME.backLocalZ - template.boundingBox.min.z);
+    template = sculptedFrameGeometry(THREE, w, h);
     geometryCache.set(key, template);
   }
   // Inventory redraw disposes mesh geometries. Hand out a clone.
@@ -443,7 +419,7 @@ export function createOriginMaterials({mobile}) {
     plasterRoughOn: 0
   };
   const gold = new THREE.MeshStandardMaterial({
-    color: 0xe2b34a,
+    color: 0xc9983f,
     metalness: 0.92,
     roughness: 0.38,
     envMapIntensity: mobile ? 0.62 : 0.78
@@ -526,6 +502,7 @@ export function createOriginMaterials({mobile}) {
   });
   return {
     gold,
+    frame: carvedFrameMaterial(mobile),
     wall,
     floor,
     track(material) {
@@ -696,18 +673,20 @@ ${PLASTER_GLSL}`)
       inst.name = mesh.name;
       scene.add(inst);
     };
-    const zs = mobile ? ENFILADE.zs.slice(0, 1) : ENFILADE.zs;
-    if (named["partition-side"]) place(named["partition-side"], [[0, 0, zs[0]]]);
+    const zs = (mobile ? ENFILADE.zs.slice(0, 1) : ENFILADE.zs).filter(z => z > HALL_END_Z + 0.2);
+    if (named["partition-side"] && zs[0] != null && mobile) place(named["partition-side"], [[0, 0, zs[0]]]);
     if (!mobile && named["partition-center"]) {
-      place(named["partition-center"], zs.slice(1).map(z => [0, 0, z]));
+      place(named["partition-center"], zs.map(z => [0, 0, z]));
     }
-    const graze = new THREE.SpotLight(0xfff0d4, mobile ? 5 : 6.5, 10, 0.7, 0.7, 1.2);
-    graze.position.set(-3.1, 3.4, zs[0] - 1.4);
-    graze.target.position.set(-0.6, 1.4, zs[0]);
-    graze.castShadow = false;
-    graze.name = "origin-partition-graze";
-    scene.add(graze);
-    scene.add(graze.target);
+    if (Number.isFinite(zs[0])) {
+      const graze = new THREE.SpotLight(0xfff0d4, mobile ? 5 : 6.5, 10, 0.7, 0.7, 1.2);
+      graze.position.set(-3.1, 3.4, zs[0] - 1.4);
+      graze.target.position.set(-0.6, 1.4, zs[0]);
+      graze.castShadow = false;
+      graze.name = "origin-partition-graze";
+      scene.add(graze);
+      scene.add(graze.target);
+    }
     if (overlay) overlay.dataset.originPartitions = "ready";
   }, undefined, () => {
     if (overlay) overlay.dataset.originPartitions = "fallback";
@@ -733,6 +712,37 @@ function brushedGold(mobile) {
   };
   gold.customProgramCacheKey = () => "origin-enfilade-brass";
   return gold;
+}
+
+function carvedFrameMaterial(mobile) {
+  const loader = new THREE.TextureLoader();
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    metalness: 0.72,
+    roughness: 0.46,
+    envMapIntensity: mobile ? 0.42 : 0.58
+  });
+  const apply = (url, key, color) => {
+    loader.load(url, tex => {
+      tex.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.anisotropy = 4;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      material[key] = tex;
+      material.needsUpdate = true;
+    });
+  };
+  apply("./assets/models/frame-carved-color.webp?v=20261219stele", "map", true);
+  apply("./assets/models/frame-carved-normal.webp?v=20261219stele", "normalMap", false);
+  apply("./assets/models/frame-carved-rough.webp?v=20261219stele", "roughnessMap", false);
+  material.normalScale = new THREE.Vector2(0.85, 0.85);
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <tonemapping_fragment>",
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.62));\n#include <tonemapping_fragment>"
+    );
+  };
+  material.customProgramCacheKey = () => "origin-carved-frame";
+  return material;
 }
 
 function canvasMaterial(mobile) {
@@ -765,9 +775,10 @@ function canvasMaterial(mobile) {
 function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackMarble, length}) {
   mountModelledPartitions({THREE, scene, wallMaterial, trackMarble, mobile, length});
   const dummy = new THREE.Object3D();
-  const frames = (mobile ? enfiladeFrameLayout().slice(0, 1) : enfiladeFrameLayout());
+  const frames = (mobile ? enfiladeFrameLayout().slice(0, 1) : enfiladeFrameLayout()).filter(frame => frame.z >= HALL_END_Z);
+  if (!frames.length) return;
   const sample = frames[0];
-  const lips = new THREE.InstancedMesh(mouldedFrameGeometry(sample.w, sample.h), brushedGold(mobile), frames.length);
+  const lips = new THREE.InstancedMesh(mouldedFrameGeometry(sample.w, sample.h), carvedFrameMaterial(mobile), frames.length);
   const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), hangShadowMaterialLocal(THREE), frames.length);
   const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), enfiladeLightMaterial(), frames.length);
   const paintings = [
@@ -862,7 +873,7 @@ function enfiladeLightMaterial() {
 }
 
 function placeDepthPiers({THREE, scene, wallMaterial, trackMarble, half, height, length}) {
-  const posts = originPilasters({half, length}).filter(post => post.z < 24);
+  const posts = originPilasters({half, length}).filter(post => post.z >= HALL_END_Z && post.z < 24);
   if (!posts.length) return;
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const colors = [];
@@ -921,12 +932,14 @@ function placeMobileRoomMirror({
   mirrorMat.side = THREE.DoubleSide;
   const hall = 22;
   const yMid = height * 0.5;
+  const nearSpan = hall - HALL_END_Z;
+  const nearMid = HALL_END_Z + nearSpan / 2;
   const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mirrorMat, 3);
   const dummy = new THREE.Object3D();
   [
-    [-(half + 0.03), yMid, hall / 2, 0.22, height, hall],
-    [half + 0.03, yMid, hall / 2, 0.22, height, hall],
-    [0, yMid, 16.55, half * 2, height, ENFILADE.thickness]
+    [-(half + 0.03), yMid, nearMid, 0.22, height, nearSpan],
+    [half + 0.03, yMid, nearMid, 0.22, height, nearSpan],
+    [0, yMid, HALL_END_Z, half * 2, height, 0.5]
   ].forEach((spot, index) => {
     dummy.position.set(spot[0], spot[1], spot[2]);
     dummy.scale.set(spot[3], spot[4], spot[5]);
@@ -973,8 +986,8 @@ function placeMobileRoomMirror({
   nearMat.transparent = true;
   nearMat.opacity = 0.38;
   nearMat.depthWrite = false;
-  const near = new THREE.Mesh(new THREE.BoxGeometry(half * 2 - 0.2, 0.08, hall), nearMat);
-  near.position.set(0, 0.04, hall / 2);
+  const near = new THREE.Mesh(new THREE.BoxGeometry(half * 2 - 0.2, 0.08, nearSpan), nearMat);
+  near.position.set(0, 0.04, nearMid);
   near.name = "origin-shell-floor-near";
   near.renderOrder = 2;
   near.receiveShadow = true;
@@ -1360,14 +1373,17 @@ function placeDesktopRocks(THREE, scene) {
         material.color.set(0xd2cdc6);
         if (material.normalScale) material.normalScale.set(1.05, 1.05);
       }
-      const mesh = new THREE.InstancedMesh(geometry, material, set.spots.length);
+      // Rocks nearer than z = 28 still read in the arrival view, over the closing wall.
+      const kept = set.spots.filter(spot => spot[1] >= 28);
+      if (!kept.length) return;
+      const mesh = new THREE.InstancedMesh(geometry, material, kept.length);
       mesh.name = "origin-float-rocks-mesh";
       mesh.raycast = () => {};
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       mesh.frustumCulled = false;
       const dummy = new THREE.Object3D();
-      set.spots.forEach((spot, index) => {
+      kept.forEach((spot, index) => {
         const meters = spot[2];
         const scale = meters / maxDim;
         const height = size.y * scale;
@@ -1411,7 +1427,7 @@ export function installOriginRoomLook({
   });
   for (const sign of kept) sign.visible = true;
 
-  buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile});
+  buildStoneShell({THREE, architecture, wallMaterial, length, half, height, mobile, startZ: HALL_END_Z});
   // First-hall frames take their light from the baked cones. The gray cards stay
   // only past the entrance partition, where that bake does not reach.
   // Desktop adds one instanced warm pool per frame. A second mesh on the phone
@@ -1423,7 +1439,7 @@ export function installOriginRoomLook({
   const roomMirror = mobile ? {refresh() {}} : null;
   mountArchitectureKit({
     THREE, architecture, wallMaterial, length, half, height, mobile,
-    trackMarble, renderer
+    trackMarble, renderer, startZ: HALL_END_Z
   }).then(info => {
     if (overlay) overlay.dataset.originKit = info.ready ? "ready" : "fallback";
   }).catch(error => {
@@ -1431,9 +1447,12 @@ export function installOriginRoomLook({
     if (overlay) overlay.dataset.originKit = "fallback";
   });
   if (floorMesh) {
+    const span = Math.max(1, length - HALL_END_Z);
     floorMesh.visible = true;
     floorMesh.material = floorMaterial;
     floorMesh.position.y = -0.02;
+    floorMesh.position.z = HALL_END_Z + span / 2;
+    floorMesh.scale.z = span / length;
     floorMesh.receiveShadow = true;
   }
   if (mobile) {
@@ -1506,7 +1525,7 @@ export function installOriginRoomLook({
     `
   }), 11);
   const card = new THREE.Object3D();
-  [7.2].forEach((z, index) => {
+  [28].forEach((z, index) => {
     card.position.set(0, 3.7, z);
     card.rotation.set(0, 0, 0);
     card.scale.set(1.7, 7.3, 1);
