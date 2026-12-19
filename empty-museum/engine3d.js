@@ -36,7 +36,9 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261219studio";
+import {createNeonStudio} from "./neon-studio.js?v=20261219studio";
+import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
 
 (() => {
   "use strict";
@@ -55,6 +57,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
   const dualStickStyle=document.createElement("link");
   dualStickStyle.rel="stylesheet";dualStickStyle.href="./dual-joystick-v1.css?v=20261109dualstick2";
   document.head.appendChild(dualStickStyle);
+  const neonStudioStyle=document.createElement("link");
+  neonStudioStyle.rel="stylesheet";
+  neonStudioStyle.href="./neon-studio.css?v=20261219studio";
+  document.head.appendChild(neonStudioStyle);
   const overlay = document.getElementById("walkOverlay");
   const canvas = document.getElementById("walkCanvas");
   if (!overlay || !canvas || !window.TEM) return;
@@ -66,6 +72,8 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
   let museumClickables=[];
   let museumApproach=null;
   let museumSigns=[];
+  let museumObjectsApi=null;
+  let neonStudio=null;
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -1082,6 +1090,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
   }else overlay.dataset.originRoomLook="classic";
   try{
     const mounted=mountMuseumObjects({THREE,scene,mobile});
+    museumObjectsApi=mounted;
     museumObjectObstacles=mounted.obstacles;
     museumClickables=mounted.clickable||[];
     museumApproach=mounted.approach||null;
@@ -1381,6 +1390,22 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
     overlay.dataset.tourCameraX=view.x.toFixed(3);
     overlay.dataset.tourCameraYaw=yaw.toFixed(4);
   });
+  function faceCustomStele(panelOpen=false){
+    view.x=mobile?.22:.62;
+    view.z=CUSTOM_STELE.z;
+    view.y=mobile?1.52:1.58;
+    yaw=Math.PI/2;
+    yawTarget=yaw;
+    pitch=panelOpen&&mobile?-.36:mobile?-.08:-.06;
+    pitchTarget=pitch;
+    velX=0;velZ=0;walkTo=null;
+    camera.fov=mobile?(panelOpen?64:58):50;
+    camera.updateProjectionMatrix();
+    orient();
+    overlay.dataset.tourCameraZ=view.z.toFixed(3);
+    overlay.dataset.tourCameraX=view.x.toFixed(3);
+    overlay.dataset.tourCameraYaw=yaw.toFixed(4);
+  }
   let fpsStamp=0,fpsFrames=0;
   function interactions(nx,ny){
     mouse.set(nx,ny);
@@ -1719,6 +1744,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
     // check can read it before that frame starts.
     setTimeout(()=>{ if(active) frame=requestAnimationFrame(tick); }, 250);
     overlay.querySelector(".walk-close")?.focus({preventScroll:true});
+    neonStudio?.faceIfArrival();
   }
   function close(){
     if(!active)return;
@@ -1727,8 +1753,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
     v5.leave();resetTourState();
     held.clear();keys.clear();walkTo=null;down=null;
     overlay.hidden=true;document.body.classList.remove("walk-is-open");
-    if(new URLSearchParams(location.search).get('visit')==='immersive'){
-      const u=new URL(location.href);u.searchParams.delete('visit');u.searchParams.delete('retry3d');
+    if(visitRequested(location.search)){
+      const u=new URL(location.href);
+      u.searchParams.delete('visit');
+      u.searchParams.delete('retry3d');
       history.replaceState(null,'',u.pathname+(u.search||'')+u.hash);
     }
     focusBefore?.focus?.({preventScroll:true});
@@ -1748,7 +1776,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
   });
   window.addEventListener("keydown",e=>{
     if(!active||[...document.querySelectorAll("dialog")].some(d=>d.open))return;
-    if(e.code==="Escape"){e.preventDefault();close();return;}
+    if(e.code==="Escape"){
+      if(neonStudio?.handleEscape()){e.preventDefault();return;}
+      e.preventDefault();close();return;
+    }
     if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyZ","KeyA","KeyQ","KeyS","KeyD","ShiftLeft","ShiftRight"].includes(e.code)){
       e.preventDefault();keys.add(e.code);
     }
@@ -1845,7 +1876,13 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
     close();
     overlay.querySelector(".walk-guide").textContent="L’affichage 3D a été interrompu. Rechargez la page pour réessayer.";
   });
-  if(new URLSearchParams(location.search).get('visit')==='immersive'){
+  neonStudio=createNeonStudio({
+    overlay,canvas,renderer,scene,camera,mobile,
+    museumApi:museumObjectsApi||{},
+    faceCustomStele,
+    refreshObstacles:refreshVisitorObstacles
+  });
+  if(visitRequested(location.search)){
     requestAnimationFrame(open);
   }
 })();

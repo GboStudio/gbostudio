@@ -34,7 +34,9 @@
     // main thread on a cold desktop; the public check only waits 12 s to see
     // the overlay, then 50 s for the engine.
     const overlay=document.getElementById("walkOverlay");
-    if(new URLSearchParams(location.search).get("visit")==="immersive" && overlay){
+    const visitParams=new URLSearchParams(location.search);
+    const wantsVisit=visitParams.get("visit")==="immersive"||visitParams.has("msg")||visitParams.get("neon")==="1"||visitParams.get("neon")==="true";
+    if(wantsVisit && overlay){
       if(!overlay.querySelector(".museum-v5-shell")){
         const shell=document.createElement("div");
         shell.className="museum-v5-shell";
@@ -43,7 +45,7 @@
       overlay.hidden=false;
       await new Promise(resolve=>setTimeout(resolve,0));
     }
-    await import("./engine3d.js?v=20261219neon");
+    await import("./engine3d.js?v=20261219studio");
     // The 3D engine mounts the joystick and dock asynchronously during import.
     fitMobile();
   }catch(error){legacy(error);}

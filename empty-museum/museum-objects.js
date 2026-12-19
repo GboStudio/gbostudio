@@ -3,7 +3,8 @@ import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
-import {buildRaisedText} from "./museum-glyphs.js?v=20261219neon";
+import {buildRaisedText} from "./museum-glyphs.js?v=20261219studio";
+import {CUSTOM_STELE, customSteleMessage, parseNeonShare} from "./neon-share.mjs?v=20261219studio";
 
 const END_ALONG = 0.46;
 const PLINTH_TOP = 0.84;
@@ -265,7 +266,7 @@ function caseParts(THREE, item) {
   return {glass, brass, floorY: baseH};
 }
 
-export function mountMuseumObjects({THREE, scene, mobile}) {
+export function mountMuseumObjects({THREE, scene, mobile, customMessage = null}) {
   const benches = benchLayout();
   const placed = [];
   for (const item of MUSEUM_OBJECTS) {
@@ -463,6 +464,9 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
   });
   for (const item of plinths) obstacles.push(obstacle(item.x, item.z, 0.5, 0.5));
   for (const message of MUSEUM_MESSAGES) obstacles.push(obstacle(message.x, message.z, 0.38, 0.66));
+  const share = parseNeonShare(typeof location === "undefined" ? "" : location.search);
+  const initialCustom = customMessage || (share.arrival ? customSteleMessage(share.state) : null);
+  if (initialCustom) obstacles.push(obstacle(CUSTOM_STELE.x, CUSTOM_STELE.z, 0.38, 0.66));
   for (const item of cases) obstacles.push(obstacle(item.x, item.z, 0.5, 0.64));
   const clickable = [vaseMesh, bowlMesh, sphereMesh, plinthMesh, caseMesh, cartelMesh];
   if (bronzeMesh) clickable.push(bronzeMesh);
@@ -511,8 +515,20 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
       });
     }
   }
-  const signs = mountRaisedMessages(THREE, group);
-  return {group, obstacles, placed, clickable, approach, signs};
+  const raised = mountRaisedMessages(THREE, group, initialCustom);
+  const signs = raised.signs;
+  function ensureCustomStele(state) {
+    const message = customSteleMessage(state || parseNeonShare(location.search).state);
+    const handle = raised.ensureCustom(message);
+    if (!obstacles.some(box => box.minX < CUSTOM_STELE.x && box.maxX > CUSTOM_STELE.x && box.minZ < CUSTOM_STELE.z && box.maxZ > CUSTOM_STELE.z)) {
+      obstacles.push(obstacle(CUSTOM_STELE.x, CUSTOM_STELE.z, 0.38, 0.66));
+    }
+    return handle;
+  }
+  function updateCustomStele(state) {
+    return raised.updateCustom(customSteleMessage(state));
+  }
+  return {group, obstacles, placed, clickable, approach, signs, ensureCustomStele, updateCustomStele, customStele: raised.custom};
 }
 
 function plainGeometry(THREE, geom) {
@@ -583,98 +599,162 @@ function shapeGeometry(THREE, shape, width, height) {
   return null;
 }
 
-function mountRaisedMessages(THREE, group) {
+function disposeTree(node) {
+  if (!node) return;
+  const materials = new Set();
+  node.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+    const list = Array.isArray(child.material) ? child.material : child.material ? [child.material] : [];
+    for (const mat of list) materials.add(mat);
+  });
+  for (const mat of materials) mat.dispose();
+}
+
+function fillSpinner(THREE, spinner, message, material) {
+  const steleH = 1.08;
+  const lines = String(message.text || "").split("\n").filter(Boolean);
+  const scale = Number(message.scale) > 0 ? Number(message.scale) : 1;
+  const cap = 0.078 * scale;
+  const arc = message.shape === "arc";
+  const letters = [];
+  let maxW = 0.2;
+  const lineH = cap * 1.28;
+  lines.forEach((line, lineIndex) => {
+    const chars = [...line.normalize("NFC")];
+    const widths = chars.map(ch => buildRaisedText(THREE, ch, cap, 0).width || cap * 0.35);
+    const total = widths.reduce((sum, w) => sum + w, 0);
+    maxW = Math.max(maxW, total);
+    const radius = Math.max(0.55, total * 0.85);
+    let cursor = -total / 2;
+    const yBase = steleH + 0.06 + lineH * (lines.length - lineIndex - 0.2);
+    chars.forEach((ch, index) => {
+      const built = buildRaisedText(THREE, ch, cap, 0);
+      const mid = cursor + widths[index] / 2;
+      built.parts.forEach(geom => {
+        if (arc) {
+          const angle = mid / radius;
+          geom.translate(-mid, 0, 0);
+          geom.rotateZ(-angle);
+          geom.translate(Math.sin(angle) * radius, yBase + radius * (1 - Math.cos(angle)), 0);
+        } else {
+          geom.translate(cursor, yBase, 0);
+        }
+        letters.push(plainGeometry(THREE, geom));
+        geom.dispose();
+      });
+      cursor += widths[index];
+    });
+  });
+  if (!letters.length) return false;
+  const letterGeom = mergeGeometries(letters, false);
+  letters.forEach(part => part.dispose());
+  if (!letterGeom) return false;
+  const text = new THREE.Mesh(letterGeom, material);
+  text.name = "museum-message-text-" + message.id;
+  spinner.add(text);
+  const textHeight = lineH * Math.max(lines.length, 1);
+  const decor = shapeGeometry(THREE, message.shape, maxW, textHeight);
+  if (decor) {
+    const ornament = new THREE.Mesh(decor, material);
+    ornament.name = "museum-message-shape-" + message.id;
+    ornament.position.y = steleH + 0.06 + textHeight * 0.48;
+    if (message.shape === "heart") ornament.position.y = steleH + 0.12 + textHeight + 0.28;
+    if (message.shape === "halo") ornament.position.y = steleH + 0.06 + textHeight + 0.05;
+    spinner.add(ornament);
+  }
+  if (message.style !== "gold") {
+    const glow = new THREE.Mesh(
+      new THREE.TorusGeometry(Math.max(maxW, 0.3) * 0.42, 0.018, 6, 28),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(message.color || "#2dd8e8"),
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        toneMapped: true
+      })
+    );
+    glow.name = "museum-message-halo-" + message.id;
+    glow.position.y = steleH + 0.06 + textHeight * 0.42;
+    glow.scale.set(1.15, 0.72, 1);
+    spinner.add(glow);
+  }
+  return true;
+}
+
+function buildMessageSign(THREE, group, stone, message) {
+  const steleH = 1.08;
+  const material = signMaterial(THREE, message);
+  const stele = new THREE.Mesh(new THREE.BoxGeometry(0.62, steleH, 0.34), stone);
+  stele.position.set(0, steleH / 2, 0);
+  stele.name = "museum-message-stele-" + message.id;
+  const spinner = new THREE.Group();
+  spinner.name = "museum-message-spin-" + message.id;
+  if (!fillSpinner(THREE, spinner, message, material)) {
+    stele.geometry.dispose();
+    material.dispose();
+    return null;
+  }
+  const root = new THREE.Group();
+  root.name = "museum-message-" + message.id;
+  root.add(stele, spinner);
+  root.position.set(message.x, 0, message.z);
+  // Local +Z faces +X, toward the aisle, at load.
+  root.rotation.y = Math.PI / 2;
+  root.frustumCulled = false;
+  group.add(root);
+  const sign = {
+    spinner,
+    rotate: message.rotate === true,
+    speed: Number(message.rotationSpeed) || 0.35,
+    root,
+    material
+  };
+  return sign;
+}
+
+function rebuildSpinner(THREE, sign, message) {
+  const spinner = sign.spinner;
+  const stale = spinner.children.slice();
+  const materials = new Set();
+  for (const child of stale) {
+    spinner.remove(child);
+    child.traverse(node => {
+      if (node.geometry) node.geometry.dispose();
+      const list = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
+      for (const mat of list) materials.add(mat);
+    });
+  }
+  for (const mat of materials) mat.dispose();
+  const material = signMaterial(THREE, message);
+  sign.material = material;
+  fillSpinner(THREE, spinner, message, material);
+  sign.rotate = message.rotate === true;
+  sign.speed = Number(message.rotationSpeed) || 0.35;
+  if (!sign.rotate) spinner.rotation.y = 0;
+}
+
+function mountRaisedMessages(THREE, group, customMessage) {
   const stone = new THREE.MeshStandardMaterial({
     color: 0xd8d2c8, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.22
   });
-  const steleH = 1.08;
   const signs = [];
   for (const message of MUSEUM_MESSAGES) {
-    const lines = message.text.split("\n").filter(Boolean);
-    const scale = Number(message.scale) > 0 ? Number(message.scale) : 1;
-    const cap = 0.078 * scale;
-    const arc = message.shape === "arc";
-    const letters = [];
-    let maxW = 0.2;
-    const lineH = cap * 1.28;
-    lines.forEach((line, lineIndex) => {
-      const chars = [...line.normalize("NFC")];
-      const widths = chars.map(ch => buildRaisedText(THREE, ch, cap, 0).width || cap * 0.35);
-      const total = widths.reduce((sum, w) => sum + w, 0);
-      maxW = Math.max(maxW, total);
-      const radius = Math.max(0.55, total * 0.85);
-      let cursor = -total / 2;
-      const yBase = steleH + 0.06 + lineH * (lines.length - lineIndex - 0.2);
-      chars.forEach((ch, index) => {
-        const built = buildRaisedText(THREE, ch, cap, 0);
-        const mid = cursor + widths[index] / 2;
-        built.parts.forEach(geom => {
-          if (arc) {
-            const angle = mid / radius;
-            geom.translate(-mid, 0, 0);
-            geom.rotateZ(-angle);
-            geom.translate(Math.sin(angle) * radius, yBase + radius * (1 - Math.cos(angle)), 0);
-          } else {
-            geom.translate(cursor, yBase, 0);
-          }
-          letters.push(plainGeometry(THREE, geom));
-          geom.dispose();
-        });
-        cursor += widths[index];
-      });
-    });
-    if (!letters.length) continue;
-    const letterGeom = mergeGeometries(letters, false);
-    letters.forEach(part => part.dispose());
-    if (!letterGeom) continue;
-    const material = signMaterial(THREE, message);
-    const stele = new THREE.Mesh(new THREE.BoxGeometry(0.62, steleH, 0.34), stone);
-    stele.position.set(0, steleH / 2, 0);
-    stele.name = "museum-message-stele-" + message.id;
-    const spinner = new THREE.Group();
-    spinner.name = "museum-message-spin-" + message.id;
-    const text = new THREE.Mesh(letterGeom, material);
-    text.name = "museum-message-text-" + message.id;
-    spinner.add(text);
-    const textHeight = lineH * lines.length;
-    const decor = shapeGeometry(THREE, message.shape, maxW, textHeight);
-    if (decor) {
-      const ornament = new THREE.Mesh(decor, material);
-      ornament.name = "museum-message-shape-" + message.id;
-      ornament.position.y = steleH + 0.06 + textHeight * 0.48;
-      if (message.shape === "heart") ornament.position.y = steleH + 0.12 + textHeight + 0.28;
-      if (message.shape === "halo") ornament.position.y = steleH + 0.06 + textHeight + 0.05;
-      spinner.add(ornament);
-    }
-    if (message.style !== "gold") {
-      const glow = new THREE.Mesh(
-        new THREE.TorusGeometry(Math.max(maxW, 0.3) * 0.42, 0.018, 6, 28),
-        new THREE.MeshBasicMaterial({
-          color: new THREE.Color(message.color || "#2dd8e8"),
-          transparent: true,
-          opacity: 0.22,
-          depthWrite: false,
-          toneMapped: true
-        })
-      );
-      glow.name = "museum-message-halo-" + message.id;
-      glow.position.y = steleH + 0.06 + textHeight * 0.42;
-      glow.scale.set(1.15, 0.72, 1);
-      spinner.add(glow);
-    }
-    const root = new THREE.Group();
-    root.name = "museum-message-" + message.id;
-    root.add(stele, spinner);
-    root.position.set(message.x, 0, message.z);
-    // Local +Z faces +X, toward the aisle, at load.
-    root.rotation.y = Math.PI / 2;
-    root.frustumCulled = false;
-    group.add(root);
-    signs.push({
-      spinner,
-      rotate: message.rotate === true,
-      speed: Number(message.rotationSpeed) || 0.35
-    });
+    const sign = buildMessageSign(THREE, group, stone, message);
+    if (sign) signs.push(sign);
   }
-  return signs;
+  let custom = null;
+  function ensureCustom(message) {
+    if (custom) {
+      rebuildSpinner(THREE, custom, message);
+      return custom;
+    }
+    custom = buildMessageSign(THREE, group, stone, message);
+    if (custom) signs.push(custom);
+    return custom;
+  }
+  function updateCustom(message) {
+    return ensureCustom(message);
+  }
+  if (customMessage) ensureCustom(customMessage);
+  return {signs, ensureCustom, updateCustom, get custom() { return custom; }};
 }
