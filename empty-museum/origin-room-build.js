@@ -20,7 +20,7 @@ import {
   flagshipBenches
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z } from "./origin-hall-layout.mjs?v=20261211murs";
-import {CC0_FRAME} from "./assets/models/cc0-frame-parts.js?v=20261218cc1";
+import {CC0_FRAME} from "./assets/models/cc0-frame-parts.js?v=20261219stele";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";
 const PLINTH_MODULE = 2;
@@ -84,8 +84,51 @@ function leafGeometry(THREE) {
 }
 
 const sculptCache = new Map();
-let cc0Corner = null;
-let cc0Rail = null;
+const FRAME_INSET = 0.03;
+
+export function frameMouldWidth(w, h) {
+  return Math.min(0.072, Math.min(w, h) * 0.085);
+}
+
+export function frameOpening(w, h) {
+  const mould = frameMouldWidth(w, h);
+  return {
+    w: Math.max(0.08, w - FRAME_INSET * 2 - mould * 2 + 0.012),
+    h: Math.max(0.08, h - FRAME_INSET * 2 - mould * 2 + 0.012)
+  };
+}
+
+function pushQuad(pos, uv, idx, a, b, c, d, uvs) {
+  const base = pos.length / 3;
+  for (const p of [a, b, c, d]) pos.push(p[0], p[1], p[2]);
+  for (const t of uvs) uv.push(t[0], t[1]);
+  idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+}
+
+// Atlas, flipY: rail tile is the top-left half, corner the right half,
+// plain gold the bottom-left. v = 1 is the top of the image.
+function railUv(along, across) {
+  return [along * 0.5, 1 - across * 0.5];
+}
+function cornerUv(u, v) {
+  return [0.5 + u * 0.5, 1 - v];
+}
+const PLAIN_UV = [0.25, 0.25];
+
+function addMouldBox(pos, uv, idx, x0, x1, y0, y1, z0, z1, front) {
+  const faces = [
+    [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], front],
+    [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], null],
+    [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], null],
+    [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], null],
+    [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], null],
+    [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], null]
+  ];
+  for (const [a, b, c, d, frontUv] of faces) {
+    const uvs = frontUv || [PLAIN_UV, PLAIN_UV, PLAIN_UV, PLAIN_UV];
+    pushQuad(pos, uv, idx, a, b, c, d, uvs);
+  }
+}
 
 function cc0Part(THREE, packed) {
   const geom = new THREE.BufferGeometry();
@@ -109,56 +152,85 @@ function stampPart(source, matrix) {
   return geom;
 }
 
-export function sculptedFrameGeometry(THREE, w, h) {
-  const key = w.toFixed(3) + "x" + h.toFixed(3);
+export function sculptedFrameGeometry(THREE, slotW, slotH) {
+  const key = slotW.toFixed(3) + "x" + slotH.toFixed(3);
   const cached = sculptCache.get(key);
   if (cached) return cached;
-  if (!cc0Corner) {
-    cc0Corner = cc0Part(THREE, CC0_FRAME.corner);
-    cc0Rail = cc0Part(THREE, CC0_FRAME.rail);
-  }
-  const [cw, ch] = CC0_FRAME.corner.size;
-  const railLen = CC0_FRAME.rail.size[0];
-  const scale = Math.min(1.35, (Math.min(w, h) * 0.46) / Math.max(cw, ch, 0.05));
-  const zScale = Math.min(0.62, scale);
-  const parts = [];
-  const local = new THREE.Object3D();
-  const corners = [
-    [w / 2, h / 2, 1, 1],
-    [-w / 2, h / 2, -1, 1],
-    [w / 2, -h / 2, 1, -1],
-    [-w / 2, -h / 2, -1, -1]
-  ];
-  for (const [x, y, sx, sy] of corners) {
-    local.position.set(x, y, 0);
-    local.rotation.set(0, 0, 0);
-    local.scale.set(scale * sx, scale * sy, zScale);
-    local.updateMatrix();
-    parts.push(stampPart(cc0Corner, local.matrix));
-  }
-  const tile = (length, upright, origin, outward) => {
-    const module = Math.max(0.05, railLen * scale);
-    const count = Math.max(1, Math.round(length / module));
-    const step = length / count;
-    const fit = step / module;
-    for (let i = 0; i < count; i++) {
-      const center = -length / 2 + step * (i + 0.5);
-      local.rotation.set(0, 0, upright ? 0 : (outward > 0 ? -Math.PI / 2 : Math.PI / 2));
-      local.scale.set(scale * fit, scale * (upright ? outward : 1), zScale);
-      local.position.set(upright ? center : origin, upright ? origin : center, 0);
-      local.updateMatrix();
-      parts.push(stampPart(cc0Rail, local.matrix));
+  // Each slot keeps its own moulding, inset so a strip of wall stays visible
+  // between neighbouring frames. The carved maps come from the CC0 atlas.
+  const w = slotW - FRAME_INSET * 2;
+  const h = slotH - FRAME_INSET * 2;
+  const mould = frameMouldWidth(slotW, slotH);
+  const corner = mould * 1.05;
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  const depth = 0.028;
+  const step = 0.012;
+  const addRail = (x0, x1, y0, y1, horizontal) => {
+    const length = horizontal ? x1 - x0 : y1 - y0;
+    if (length < 0.02) return;
+    const tiles = Math.max(1, Math.round(length / 0.16));
+    for (let i = 0; i < tiles; i++) {
+      const a = i / tiles;
+      const b = (i + 1) / tiles;
+      const xa = horizontal ? x0 + (x1 - x0) * a : x0;
+      const xb = horizontal ? x0 + (x1 - x0) * b : x1;
+      const ya = horizontal ? y0 : y0 + (y1 - y0) * a;
+      const yb = horizontal ? y1 : y0 + (y1 - y0) * b;
+      // across: 0 at the outer edge, 1 at the inner lip
+      const outerFirst = horizontal ? y1 > 0 : x1 > 0;
+      const front = horizontal
+        ? (outerFirst
+          ? [railUv(0, 0), railUv(1, 0), railUv(1, 1), railUv(0, 1)]
+          : [railUv(0, 1), railUv(1, 1), railUv(1, 0), railUv(0, 0)])
+        : (outerFirst
+          ? [railUv(0, 1), railUv(0, 0), railUv(1, 0), railUv(1, 1)]
+          : [railUv(0, 0), railUv(0, 1), railUv(1, 1), railUv(1, 0)]);
+      addMouldBox(pos, uv, idx, Math.min(xa, xb), Math.max(xa, xb), Math.min(ya, yb), Math.max(ya, yb), 0, depth, front);
+      // A second, slightly proud inner bead so the profile is not a single slab.
+      const lip = mould * 0.28;
+      if (horizontal) {
+        const iy0 = y0 > 0 ? y0 : y1 - lip;
+        const iy1 = y0 > 0 ? y0 + lip : y1;
+        addMouldBox(pos, uv, idx, Math.min(xa, xb), Math.max(xa, xb), iy0, iy1, depth, depth + step, front);
+      } else {
+        const ix0 = x0 > 0 ? x0 : x1 - lip;
+        const ix1 = x0 > 0 ? x0 + lip : x1;
+        addMouldBox(pos, uv, idx, ix0, ix1, Math.min(ya, yb), Math.max(ya, yb), depth, depth + step, front);
+      }
     }
   };
-  tile(w, true, h / 2, 1);
-  tile(w, true, -h / 2, -1);
-  tile(h, false, w / 2, 1);
-  tile(h, false, -w / 2, -1);
-  const merged = mergeGeometries(parts, false);
-  parts.forEach(part => part.dispose());
-  if (merged) merged.computeVertexNormals();
-  sculptCache.set(key, merged);
-  return merged;
+  const hw = w / 2;
+  const hh = h / 2;
+  addRail(-hw + corner, hw - corner, hh - mould, hh, true);
+  addRail(-hw + corner, hw - corner, -hh, -hh + mould, true);
+  addRail(-hw, -hw + mould, -hh + corner, hh - corner, false);
+  addRail(hw - mould, hw, -hh + corner, hh - corner, false);
+  const corners = [
+    [hw - corner, hh - corner, hw, hh, 1, 1],
+    [-hw, hh - corner, -hw + corner, hh, 0, 1],
+    [hw - corner, -hh, hw, -hh + corner, 1, 0],
+    [-hw, -hh, -hw + corner, -hh + corner, 0, 0]
+  ];
+  for (const [x0, y0, x1, y1, u1, v1] of corners) {
+    const u0 = u1 ? 0 : 1;
+    const v0 = v1 ? 0 : 1;
+    const front = [
+      cornerUv(u0, 1 - v0),
+      cornerUv(u1, 1 - v0),
+      cornerUv(u1, 1 - v1),
+      cornerUv(u0, 1 - v1)
+    ];
+    addMouldBox(pos, uv, idx, x0, x1, y0, y1, 0, depth + step, front);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geom.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geom.setIndex(idx);
+  geom.computeVertexNormals();
+  sculptCache.set(key, geom);
+  return geom;
 }
 
 function ringsFor(THREE, w, h) {
@@ -1117,7 +1189,8 @@ export function compactWallFrames({THREE, interactive, gold, bare}) {
       stampInstances(THREE, mesh, list, 0);
       root.add(mesh);
     }
-    const art = new THREE.InstancedMesh(new THREE.PlaneGeometry(Math.max(0.08, w - 0.04), Math.max(0.08, h - 0.04)), bare, list.length);
+    const opening = frameOpening(w, h);
+    const art = new THREE.InstancedMesh(new THREE.PlaneGeometry(opening.w, opening.h), bare, list.length);
     art.userData.slotAt = index => list[index]?.userData.slot || null;
     stampInstances(THREE, art, list, FRAME.artLocalZ);
     root.add(art);

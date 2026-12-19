@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry} from "./origin-room-build.js?v=20261218cc1";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry, frameOpening} from "./origin-room-build.js?v=20261219stele";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
@@ -35,6 +35,7 @@ export {
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
 } from "./origin-room-geometry.mjs?v=20261211murs";
+export {frameOpening} from "./origin-room-build.js?v=20261219stele";
 
 const geometryCache = new Map();
 
@@ -501,6 +502,7 @@ export function createOriginMaterials({mobile}) {
   });
   return {
     gold,
+    frame: carvedFrameMaterial(mobile),
     wall,
     floor,
     track(material) {
@@ -712,6 +714,37 @@ function brushedGold(mobile) {
   return gold;
 }
 
+function carvedFrameMaterial(mobile) {
+  const loader = new THREE.TextureLoader();
+  const material = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    metalness: 0.72,
+    roughness: 0.46,
+    envMapIntensity: mobile ? 0.42 : 0.58
+  });
+  const apply = (url, key, color) => {
+    loader.load(url, tex => {
+      tex.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.anisotropy = 4;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      material[key] = tex;
+      material.needsUpdate = true;
+    });
+  };
+  apply("./assets/models/frame-carved-color.webp?v=20261219stele", "map", true);
+  apply("./assets/models/frame-carved-normal.webp?v=20261219stele", "normalMap", false);
+  apply("./assets/models/frame-carved-rough.webp?v=20261219stele", "roughnessMap", false);
+  material.normalScale = new THREE.Vector2(0.85, 0.85);
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <tonemapping_fragment>",
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.62));\n#include <tonemapping_fragment>"
+    );
+  };
+  material.customProgramCacheKey = () => "origin-carved-frame";
+  return material;
+}
+
 function canvasMaterial(mobile) {
   // Phone lighting is lower. A standard material made the enfilade canvases
   // about 30 % darker than the unlit planes on main. The phone keeps that plane.
@@ -745,7 +778,7 @@ function placeEnfilade({THREE, scene, half, height, wallMaterial, mobile, trackM
   const frames = (mobile ? enfiladeFrameLayout().slice(0, 1) : enfiladeFrameLayout()).filter(frame => frame.z >= HALL_END_Z);
   if (!frames.length) return;
   const sample = frames[0];
-  const lips = new THREE.InstancedMesh(mouldedFrameGeometry(sample.w, sample.h), brushedGold(mobile), frames.length);
+  const lips = new THREE.InstancedMesh(mouldedFrameGeometry(sample.w, sample.h), carvedFrameMaterial(mobile), frames.length);
   const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), hangShadowMaterialLocal(THREE), frames.length);
   const lights = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), enfiladeLightMaterial(), frames.length);
   const paintings = [
@@ -1340,7 +1373,8 @@ function placeDesktopRocks(THREE, scene) {
         material.color.set(0xd2cdc6);
         if (material.normalScale) material.normalScale.set(1.05, 1.05);
       }
-      const kept = set.spots.filter(spot => spot[1] >= 19);
+      // Rocks nearer than z = 28 still read in the arrival view, over the closing wall.
+      const kept = set.spots.filter(spot => spot[1] >= 28);
       if (!kept.length) return;
       const mesh = new THREE.InstancedMesh(geometry, material, kept.length);
       mesh.name = "origin-float-rocks-mesh";

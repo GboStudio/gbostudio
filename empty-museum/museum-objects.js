@@ -3,16 +3,16 @@ import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
 import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
-import {buildRaisedText} from "./museum-glyphs.js?v=20261218cc0";
+import {buildRaisedText} from "./museum-glyphs.js?v=20261219stele";
 
 const END_ALONG = 0.46;
 const PLINTH_TOP = 0.84;
-// Raised letters beside a statue, on the aisle side. Change `text` here.
-// The first name in the proposal is the part after the comma.
-// x and z match the statue plinth. The sign stands in front of it, toward the aisle.
+// Raised letters on their own stele, on the left of the statue aisle.
+// Change `text` here. A newline starts a second line.
+// The stele faces the aisle. No statue and no cartel sit on it.
 export const MUSEUM_MESSAGES = [
-  {id: "promo-gbo", text: "GBO STUDIO", x: 2.6, z: 22.2},
-  {id: "proposal", text: "VEUX-TU M’ÉPOUSER,\nLÉA", x: 2.6, z: 40.25}
+  {id: "promo-gbo", text: "GBO STUDIO", x: -1.85, z: 22.2},
+  {id: "proposal", text: "VEUX-TU M’ÉPOUSER,\nLÉA", x: -1.85, z: 40.25}
 ];
 
 const HOSTED_MODELS = [
@@ -459,6 +459,7 @@ export function mountMuseumObjects({THREE, scene, mobile}) {
     return obstacle(item.position.x, item.position.z, radius * 2, radius * 2);
   });
   for (const item of plinths) obstacles.push(obstacle(item.x, item.z, 0.5, 0.5));
+  for (const message of MUSEUM_MESSAGES) obstacles.push(obstacle(message.x, message.z, 0.38, 0.66));
   for (const item of cases) obstacles.push(obstacle(item.x, item.z, 0.5, 0.64));
   const clickable = [vaseMesh, bowlMesh, sphereMesh, plinthMesh, caseMesh, cartelMesh];
   if (bronzeMesh) clickable.push(bronzeMesh);
@@ -521,35 +522,34 @@ function plainGeometry(THREE, geom) {
 }
 
 function mountRaisedMessages(THREE, group) {
-  const ink = new THREE.MeshStandardMaterial({
-    color: 0x1c1612, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.12
+  const stone = new THREE.MeshStandardMaterial({
+    color: 0xd8d2c8, roughness: 0.62, metalness: 0.02, envMapIntensity: 0.22
   });
   const gilt = new THREE.MeshStandardMaterial({
-    color: 0xf2d48a, roughness: 0.32, metalness: 0.72, emissive: 0x4a3514, emissiveIntensity: 0.35, envMapIntensity: 0.4
+    color: 0xf0d48a, roughness: 0.34, metalness: 0.7, emissive: 0x3a2a10, emissiveIntensity: 0.28, envMapIntensity: 0.36
   });
   gilt.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <tonemapping_fragment>",
-      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.78));\n#include <tonemapping_fragment>"
+      "gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(0.72));\n#include <tonemapping_fragment>"
     );
   };
   gilt.customProgramCacheKey = () => "museum-raised-gilt";
+  const steleH = 1.08;
   for (const message of MUSEUM_MESSAGES) {
     const lines = message.text.split("\n").filter(Boolean);
-    const cap = 0.052;
+    const cap = 0.07;
     const built = lines.map(line => buildRaisedText(THREE, line, cap, 0)).filter(item => item.parts.length);
     if (!built.length) continue;
     const maxW = Math.max(...built.map(item => item.width));
-    const fit = Math.min(1, 0.46 / Math.max(0.12, maxW));
-    const lineH = cap * fit * 1.25;
-    const totalH = lineH * built.length;
-    const top = 0.82;
+    const fit = Math.min(1, 0.52 / Math.max(0.12, maxW));
+    const lineH = cap * fit * 1.28;
     const letters = [];
     built.forEach((item, index) => {
-      const y = top - lineH * (index + 0.82);
+      const y = steleH + 0.02 + lineH * (built.length - index - 0.15);
       item.parts.forEach(geom => {
         geom.scale(fit, fit, fit);
-        geom.translate(-item.width * fit / 2, y, 0.016);
+        geom.translate(-item.width * fit / 2, y, 0);
         letters.push(plainGeometry(THREE, geom));
         geom.dispose();
       });
@@ -557,17 +557,17 @@ function mountRaisedMessages(THREE, group) {
     const letterGeom = mergeGeometries(letters, false);
     letters.forEach(part => part.dispose());
     if (!letterGeom) continue;
-    const plate = new THREE.BoxGeometry(Math.min(0.48, maxW * fit + 0.07), totalH + 0.045, 0.012);
-    plate.translate(0, top - totalH / 2, 0);
-    const plaque = new THREE.Mesh(plate, ink);
-    plaque.name = "museum-message-plate-" + message.id;
+    const stele = new THREE.Mesh(new THREE.BoxGeometry(0.62, steleH, 0.34), stone);
+    stele.position.set(0, steleH / 2, 0);
+    stele.name = "museum-message-stele-" + message.id;
     const text = new THREE.Mesh(letterGeom, gilt);
     text.name = "museum-message-text-" + message.id;
     const root = new THREE.Group();
     root.name = "museum-message-" + message.id;
-    root.add(plaque, text);
-    root.position.set(message.x - 0.27, 0, message.z);
-    root.rotation.y = -Math.PI / 2;
+    root.add(stele, text);
+    root.position.set(message.x, 0, message.z);
+    // Local +Z of the letters faces +X, toward the aisle.
+    root.rotation.y = Math.PI / 2;
     root.frustumCulled = false;
     group.add(root);
   }

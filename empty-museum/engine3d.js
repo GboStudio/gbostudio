@@ -14,6 +14,7 @@ import {
   enabled as ORIGIN_ROOM_LOOK_ENABLED,
   createOriginMaterials,
   mouldedFrameGeometry,
+  frameOpening,
   installOriginRoomLook,
   frameAnchorX,
   frameRotationY,
@@ -22,7 +23,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261218cc1";
+} from "./origin-room-look.js?v=20261219stele";
 import {
   slideVisitor,
   separateVisitor,
@@ -35,21 +36,21 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261218cc0";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261219stele";
 
 (() => {
   "use strict";
   // V5 styling is loaded only with WebGL: the 2D fallback retains its controls.
   const cinematicStyle=document.createElement("link");
   cinematicStyle.rel="stylesheet";
-  cinematicStyle.href="./museum-v5.css?v=20261031realism9b";
+  cinematicStyle.href="./museum-v5.css?v=20261219stele";
   document.head.appendChild(cinematicStyle);
   const tourStyle=document.createElement("link");tourStyle.rel="stylesheet";tourStyle.href="./tour-v10.css?v=20261103guided4";document.head.appendChild(tourStyle);
   const mobileStyle=document.createElement("link");
   mobileStyle.rel="stylesheet";mobileStyle.href="./museum-mobile-v12.css?v=20261104c";
   document.head.appendChild(mobileStyle);
   const mobileCompactStyle=document.createElement("link");
-  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261205compteur";
+  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261219stele";
   document.head.appendChild(mobileCompactStyle);
   const dualStickStyle=document.createElement("link");
   dualStickStyle.rel="stylesheet";dualStickStyle.href="./dual-joystick-v1.css?v=20261109dualstick2";
@@ -574,9 +575,10 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218cc0";
       // sits in that gap so it reads on the marble, not inside the wall.
       const shadow=surface(unit,w+.62,h+.7,frameContactMaterial,0,-.02,FRAME.backLocalZ-.004);
       shadow.renderOrder=0;
-      const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
+      const partnerLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.frame,0,0,0,!mobile);
       partnerLip.userData.ornateStandIn=true;
-      art=surface(unit,Math.max(.08,w-.036),Math.max(.08,h-.036),frontMat,0,0,FRAME.artLocalZ);
+      const partnerOpen=frameOpening(w,h);
+      art=surface(unit,partnerOpen.w,partnerOpen.h,frontMat,0,0,FRAME.artLocalZ);
     }else{
       // Wall bays have a shallow relief. Put the shadow on its physical surface,
       // rather than hiding it behind the wall (which made the frames look pasted on).
@@ -722,10 +724,11 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218cc0";
       // Empty frames are redrawn once per size. A sculpted clone on every
       // slot stalled the visit before the first image.
       if(slot.piece){
-        const commercialLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.gold,0,0,0,!mobile);
+        const commercialLip=mesh(unit,mouldedFrameGeometry(w,h),originMats.frame,0,0,0,!mobile);
         commercialLip.userData.ornateStandIn=true;
       }
-      art=surface(unit,Math.max(.06,w-.03),Math.max(.06,h-.03),imageMaterial,0,0,FRAME.artLocalZ);
+      const commercialOpen=frameOpening(w,h);
+      art=surface(unit,commercialOpen.w,commercialOpen.h,imageMaterial,0,0,FRAME.artLocalZ);
     }else{
       // A shadow-line frame and shallow museum float-mount keep the gallery
       // quiet even with a high density of small pieces.
@@ -1057,7 +1060,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261218cc0";
         scene,architecture,floorMesh,physicalGallery,mobile,
         half:HALF,height:HEIGHT,length:LENGTH,museumArtDirection,
         wallMaterial:originMats.wall,floorMaterial:originMats.floor,
-        interactive,gold:originMats.gold,bare:modularBareMat,
+        interactive,gold:originMats.frame,bare:modularBareMat,
         trackMarble:originMats.track,renderer
       });
       originSync=look.sync;
