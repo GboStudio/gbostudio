@@ -333,7 +333,7 @@
     }
     var script=document.createElement('script');
     script.type='module';
-    script.src="engine-loader.js?v=20261219neon";
+    script.src="engine-loader.js?v=20261219studio2";
     document.body.appendChild(script);
   }
   function openFromAnchor(){
@@ -352,7 +352,13 @@
   });
   window.addEventListener('hashchange',openFromAnchor);
   if(anchorWanted()) openFromAnchor();
-  else if(new URLSearchParams(location.search).get('visit')==='immersive') startVisit();
+  else {
+    var visitParams=new URLSearchParams(location.search);
+    if(visitParams.get('visit')==='immersive'||visitParams.has('msg')||visitParams.get('neon')==='1'||visitParams.get('neon')==='true'){
+      if(visitParams.get('visit')!=='immersive') rewriteVisitUrl();
+      startVisit();
+    }
+  }
 })();
 </script>
 </body></html>
