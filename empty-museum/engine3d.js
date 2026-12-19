@@ -36,7 +36,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261219stele";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261219neon";
 
 (() => {
   "use strict";
@@ -65,6 +65,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219stele";
   let museumObjectObstacles=[];
   let museumClickables=[];
   let museumApproach=null;
+  let museumSigns=[];
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -1084,6 +1085,7 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219stele";
     museumObjectObstacles=mounted.obstacles;
     museumClickables=mounted.clickable||[];
     museumApproach=mounted.approach||null;
+    museumSigns=mounted.signs||[];
     for(const mesh of museumClickables){
       if(mesh&&!clickable.includes(mesh))clickable.push(mesh);
     }
@@ -1632,6 +1634,11 @@ import {mountMuseumObjects} from "./museum-objects.js?v=20261219stele";
       // Standard depth testing still provides real architectural occlusion.
     }
     originSync(view.x,view.z);
+    for(const sign of museumSigns){
+      if(!sign.rotate)continue;
+      sign.spinner.rotation.y+=sign.speed*dt;
+    }
+    if(museumSigns[0])overlay.dataset.museumSignYaw=museumSigns[0].spinner.rotation.y.toFixed(3);
     // A software frame can block the thread for many seconds. The guided
     // camera has already moved and tourCameraZ is already published. Keep
     // scheduling logic frames without drawing, so that advance is visible
