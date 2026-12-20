@@ -5,7 +5,7 @@
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="assets/icons/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="assets/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width:700px)" imagesizes="100vw" imagesrcset="assets/direction/hero-640.avif 640w, assets/direction/hero-960.avif 960w, assets/direction/hero-1280.avif 1280w"><link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width:701px)" imagesizes="100vw" imagesrcset="assets/direction/hero-1280.avif 1280w, assets/direction/hero-1920.avif 1920w, assets/direction/hero-2560.avif 2560w, assets/direction/hero-3840.avif 3840w">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261220a8"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The Unreal Museum","url":"https://gbostudio.fr/the-unreal-museum/","description":"Galerie en 3D : une salle ivoire, des piliers de marbre, des cadres dorés et un néon à allumer.","publisher":{"@type":"Organization","name":"GBO Studio","url":"https://gbostudio.fr/"}}</script></head><body class="um um-blanche">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261220fix"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The Unreal Museum","url":"https://gbostudio.fr/the-unreal-museum/","description":"Galerie en 3D : une salle ivoire, des piliers de marbre, des cadres dorés et un néon à allumer.","publisher":{"@type":"Organization","name":"GBO Studio","url":"https://gbostudio.fr/"}}</script></head><body class="um um-blanche">
 <span id="page-top"></span>
 <a class="um-skip" href="#top">Aller au contenu</a>
 <header class="um-header">
@@ -16,10 +16,10 @@
 </header>
 <div class="um-menu" id="um-menu" role="dialog" aria-modal="true" aria-label="Menu principal" hidden>
   <div class="um-menu-inner">
-    <nav aria-label="Menu mobile"><a href="#how"><small>I</small>Exposer</a><a href="#pricing"><small>II</small>L’offre créateurs</a><a href="#parcours"><small>III</small>Le parcours</a><a href="#wall"><small>IV</small>La démonstration</a></nav>
+    <nav aria-label="Menu mobile"><a href="#how"><small>I</small>Exposer</a><a href="#pricing"><small>II</small>L’offre créateurs</a><a href="#parcours"><small>III</small>Le parcours</a><a href="#wall"><small>IV</small>Les exemples</a></nav>
     <a class="um-menu-studio" href="https://gbostudio.fr/">GBO Studio</a>
     <div class="um-menu-actions"><a class="um-btn um-btn-dark" href="./?visit=immersive">Entrer dans le musée <span aria-hidden="true">→</span></a><button type="button" class="um-btn um-btn-ghost" data-open>Exposer une création</button></div>
-    <p class="um-menu-note">Version de démonstration · aucun paiement</p>
+    <p class="um-menu-note">Pré-réservation ouverte.</p>
   </div>
 </div>
 <div class="um-demo demo-banner" role="status"><span>Les créations ajoutées restent sur votre appareil.</span></div>
@@ -34,7 +34,6 @@
         <img src="assets/direction/hero-1280.jpg" width="3840" height="2160" alt="Une galerie de marbre blanc ouverte sur un ciel lumineux, des blocs de marbre suspendus dans les airs, un sol miroir et des tableaux aux cadres dorés éclairés par des spots chauds." fetchpriority="high" decoding="async">
       </picture>
     </div>
-    <figcaption class="um-hero-caption">Image de direction artistique<span class="um-caption-more"> · la visite 3D évolue vers cet univers</span><span class="um-caption-real">Dans la visite 3D : une salle ivoire, des piliers de marbre et des cadres dorés.</span></figcaption>
   </figure>
   <div class="um-hero-main um-wrap">
     <p class="um-kicker">Édition 2026 · GBO Studio</p>
@@ -49,10 +48,10 @@
     <p class="um-access">Visite libre ou guidée, sur mobile et ordinateur. <a href="#how" class="editorial-help-link">Comment exposer&nbsp;?</a></p>
   </div>
   <dl class="um-figures um-wrap">
-    <div><dt>Créations</dt><dd id="countHero">006</dd></div>
-    <div><dt>Visites, libre et guidée</dt><dd id="metersHero">2</dd></div>
-    <div><dt>Places libres</dt><dd>104</dd></div>
-    <div><dt>Emplacements 3D premium</dt><dd>4</dd></div>
+    <div><dt>Exemples dans la visite</dt><dd id="countHero">006</dd></div>
+    <div><dt>Cadres partenaires</dt><dd id="metersHero">2</dd></div>
+    <div><dt>Places fondatrices</dt><dd>104</dd></div>
+    <div><dt>Socles au sol</dt><dd>4</dd></div>
   </dl>
 </section>
 
@@ -101,7 +100,7 @@
       <article class="um-kind exhibit-kind"><span class="um-kind-n" aria-hidden="true">III</span><p class="um-kind-where">Dans l’allée</p><h3>Statues, objets et modèles&nbsp;3D</h3><p>Une pièce à contempler sous tous les angles.</p></article>
       <article class="um-kind exhibit-kind"><span class="um-kind-n" aria-hidden="true">IV</span><p class="um-kind-where">Dans l’allée</p><h3>Panneaux, enseignes et néons</h3><p>Une installation plus spectaculaire qu’un cadre.</p></article>
     </div>
-    <p class="um-note">Types de créations acceptés dans la démonstration. Aucune œuvre de visiteur n’est publiée à ce jour.</p>
+    <p class="um-note">Types de créations acceptés. Aucune œuvre de visiteur n’est publiée à ce jour.</p>
 
     <div class="um-journey" id="parcours" aria-labelledby="journey-title">
       <div class="um-journey-head"><p class="um-eyebrow">II. Le parcours créateur</p><h3 id="journey-title">Quatre gestes, <em>de votre fichier au marbre.</em></h3></div>
@@ -109,27 +108,27 @@
         <li><article><span class="um-step-n">01</span><h4>Choisir</h4><p>Un cadre mural pour une image ou un texte, un emplacement dans l’allée pour un objet 3D. Puis la place précise dans le musée.</p></article></li>
         <li><article><span class="um-step-n">02</span><h4>Importer</h4><p>Votre image (JPG, PNG, WebP) ou votre modèle 3D (GLB, glTF, STL), depuis votre appareil.</p></article></li>
         <li><article><span class="um-step-n">03</span><h4>Personnaliser</h4><p>Un titre, votre nom ou pseudo, quelques mots pour raconter l’histoire de la pièce.</p></article></li>
-        <li><article><span class="um-step-n">04</span><h4>Voir le rendu</h4><p>Découvrez l’œuvre en place dans la démo et créez une carte à partager.</p></article></li>
+        <li><article><span class="um-step-n">04</span><h4>Voir le rendu</h4><p>Découvrez l’œuvre en place dans la galerie et créez une carte à partager.</p></article></li>
       </ol>
       <div class="um-try exhibit-how-buttons"><button type="button" class="um-btn um-btn-dark" data-open>Essayer un cadre <span aria-hidden="true">→</span></button><button type="button" class="um-btn um-btn-ghost" data-plan="floor">Essayer une installation 3D <span aria-hidden="true">→</span></button></div>
-      <p class="um-honest"><strong>En toute transparence.</strong> Dans cette version de démonstration, les créations restent sur votre appareil ; elles ne sont ni publiées pour les autres visiteurs, ni facturées. La publication publique n’est pas encore ouverte. Vérifiez que vous détenez les droits sur ce que vous importez.</p>
+      <p class="um-honest"><strong>En toute transparence.</strong> Les créations restent sur votre appareil ; elles ne sont ni publiées pour les autres visiteurs, ni facturées. Le paiement en ligne n’est pas encore ouvert. Vérifiez que vous détenez les droits sur ce que vous importez.</p>
     </div>
   </div>
 </section>
 
 <section class="um-section um-offer" id="pricing" aria-labelledby="offer-title">
   <div class="um-wrap">
-    <div class="um-section-head"><p class="um-eyebrow">III. L’offre créateurs</p><h2 id="offer-title">L’imaginaire sans limite, <em>des places comptées.</em></h2><p>Chaque emplacement est unique, numéroté et situé dans le musée. Les montants ci-dessous sont des <strong>prix indicatifs de simulation</strong> : aucune vente n’est ouverte, aucun paiement n’est prélevé.</p></div>
+    <div class="um-section-head"><p class="um-eyebrow">III. L’offre créateurs</p><h2 id="offer-title">L’imaginaire sans limite, <em>des places comptées.</em></h2><p>Chaque emplacement est unique, numéroté et situé dans le musée. Les 104 places fondatrices de la grande galerie réunissent 100 cadres muraux libres et 4 socles au sol. Les montants ci-dessous sont des <strong>prix indicatifs</strong>.</p></div>
     <ul class="um-pillars" aria-label="L’offre en bref">
-      <li><b>104</b><span>places fondatrices numérotées, encore libres</span></li>
+      <li><b>104</b><span>places fondatrices : 100 cadres muraux libres et 4 socles au sol</span></li>
       <li><b>2</b><span>formules : abonnement mensuel ou annuel</span></li>
       <li><b>4</b><span>emplacements 3D premium dans l’allée, S01 à S04</span></li>
     </ul>
     <div class="um-offer-grid exhibit-offer-catalog">
       <div class="um-offer-block exhibit-offer-section">
-        <div class="um-offer-head"><p class="um-eyebrow">A. Sur les murs</p><h3>Les cadres muraux</h3><p>Du petit cadre au très grand : chaque module de galerie accueille 16, 8, 4, 2 ou 1 œuvre selon le format. 4 modules sont réservés aux partenaires.</p></div>
+        <div class="um-offer-head"><p class="um-eyebrow">A. Sur les murs</p><h3>Les cadres muraux</h3><p>Du petit cadre au très grand : chaque module de galerie accueille 16, 8, 4, 2 ou 1 œuvre selon le format. 2 cadres partenaires sont déjà présents dans la galerie.</p></div>
         <div class="um-table-wrap exhibit-price-table-wrap" tabindex="0" role="region" aria-label="Tarifs des cadres muraux, défilable"><table class="um-table exhibit-price-table" id="wall-price-table"><caption class="visually-hidden">Formats et prix mensuels et annuels simulés des cadres muraux</caption><thead><tr><th scope="col">Format</th><th scope="col">Par module</th><th scope="col">Par mois</th><th scope="col">Par an</th></tr></thead><tbody id="exhibit-wall-prices"><tr><td colspan="4">Chargement de la grille indicative…</td></tr></tbody></table></div>
-        <p class="um-footnote">Tarifs de démonstration issus du simulateur commercial, non contractuels. Aucune réservation publique, aucun paiement.</p>
+        <p class="um-footnote">Tarifs indicatifs, non contractuels.</p>
         <button class="um-btn um-btn-dark exhibit-offer-cta" type="button" data-open>Tester l’exposition d’un cadre <span aria-hidden="true">→</span></button>
       </div>
       <div class="um-offer-block exhibit-offer-section exhibit-offer-3d">
@@ -139,10 +138,11 @@
         <button class="um-btn um-btn-dark exhibit-offer-cta" type="button" data-plan="floor">Tester une installation 3D <span aria-hidden="true">→</span></button>
       </div>
     </div>
-    <p class="um-founder-note">Édition fondateurs : 104 places numérotées dans la grande galerie. Quand les 104 cadres seront remplis, le plafond pourra s’ouvrir. En attendant le paiement direct, vous pouvez pré-réserver votre place. <a href="#prereservation">Aller à la pré-réservation</a></p>
+    <p class="um-founder-note">Édition fondateurs : 104 places numérotées, soit 100 cadres muraux libres et 4 socles au sol. Quand ces 104 places seront occupées, le plafond pourra s’ouvrir. Vous pouvez pré-réserver votre place. <a href="#prereservation">Aller à la pré-réservation</a></p>
     <div class="um-ceiling ceiling-offers" id="ceiling-offers">
-      <div class="um-ceiling-head"><p class="um-eyebrow">C. Les hauteurs · ouverture ultérieure</p><h3>Jusqu’au ciel, <em>plus tard.</em></h3><p>Six emplacements suspendus sont prévus dans les hauteurs du musée. Ils ne seront proposés qu’après le remplissage des murs de la galerie d’origine.</p></div>
-      <p class="um-ceiling-state ceiling-unlock-state" id="ceilingUnlockText" role="status">Plafond réservé pour le futur · ouverture après remplissage des murs.</p>
+      <div class="um-ceiling-head"><p class="um-eyebrow">C. Les hauteurs · ouverture ultérieure</p><h3>Jusqu’au ciel, <em>plus tard.</em></h3><p>Trois formats suspendus sont prévus dans les hauteurs du musée : cadre, caisson lumineux et bannière. Ils ne seront proposés qu’après le remplissage des murs de la galerie d’origine.</p></div>
+      <p class="um-ceiling-state">Le plafond s’ouvrira lorsque les 104 places fondatrices de la grande galerie seront occupées.</p>
+      <p class="ceiling-unlock-state" id="ceilingUnlockText" hidden>Plafond réservé pour le futur · ouverture après remplissage des murs.</p>
       <div class="um-ceiling-grid ceiling-offers-grid">
         <button type="button" data-plan="ceiling-mini"><small>Plafond · C01</small><b>Cadre suspendu</b><span>20 × 30 cm</span></button>
         <button type="button" data-plan="ceiling-medium"><small>Plafond · C02</small><b>Caisson lumineux</b><span>60 × 40 cm</span></button>
@@ -158,7 +158,7 @@
     <div class="um-section-head">
       <p class="um-eyebrow">Édition fondateurs</p>
       <h2 id="prereserve-title">104 places numérotées, <em>une seule ouverture.</em></h2>
-      <p>La grande galerie compte 104 places fondatrices. Chacune est unique et numérotée. L’objectif est collectif : lorsque les 104 cadres seront occupés, le plafond du musée pourra s’ouvrir. Les compteurs de l’accueil restent ceux de la visite : 6 créations et 104 places libres.</p>
+      <p>La grande galerie compte 104 places fondatrices : 100 cadres muraux libres et 4 socles au sol. Chacune est unique et numérotée. L’objectif est collectif : lorsque ces 104 places seront occupées, le plafond du musée pourra s’ouvrir. Aucune œuvre de visiteur n’est publiée à ce jour. Les six exemples visibles dans la visite ne sont pas des créations de visiteurs.</p>
     </div>
     <form class="um-prereserve-form" id="prereserveForm" data-endpoint="" data-mailto="contact.gbostudio@gmail.com" novalidate>
       <label>E-mail <input id="prereserveEmail" name="email" type="email" autocomplete="email" required></label>
@@ -180,14 +180,14 @@
         <button class="um-btn um-btn-ghost" type="button" id="prereserveCopy">Copier ma demande</button>
       </div>
       <p class="um-prereserve-status" id="prereserveStatus" role="status" aria-live="polite"></p>
-      <p class="um-footnote">Aucun paiement n’est ouvert. Cette page ne transmet rien à un serveur : elle prépare un e-mail vers <a href="mailto:contact.gbostudio@gmail.com">contact.gbostudio@gmail.com</a>, en attendant l’ouverture du paiement direct.</p>
+      <p class="um-footnote">Cette page prépare un e-mail vers <a href="mailto:contact.gbostudio@gmail.com">contact.gbostudio@gmail.com</a>. Rien n’est transmis à un serveur.</p>
       <a class="um-prereserve-mail" id="prereserveMail" hidden>Ouvrir l’e-mail préparé</a>
     </form>
   </div>
 </section>
 
-<section class="um-section um-gallery wallSec" id="wall" aria-labelledby="gallery-title"><div class="um-wrap"><div class="um-section-head"><p class="um-eyebrow">IV. La démonstration interactive</p><h2 id="gallery-title">Chaque œuvre <em>a sa place.</em></h2><p>Les premières créations restent au début&nbsp;; chaque nouvelle exposition rejoint la collection. Les pièces ci-dessous sont des exemples fictifs de la démonstration, pas des œuvres du musée.</p></div>
-<details class="um-demo-strip"><summary><b>Afficher le mur d’exemples</b><span>Œuvres fictives de démonstration</span></summary><div class="filters" role="group" aria-label="Filtrer les œuvres"><button class="active" data-filter="all">Tout</button><button data-filter="image">Image</button><button data-filter="3d">3D</button><button data-filter="design">Design</button><button data-filter="build">Fabriqué</button><button data-filter="words">Mots</button><button data-filter="weird">Insolite</button></div><div class="museum"><div class="bar"><span><i></i><b id="liveCount">6</b> créations dans cette visite</span><div><button id="random">Découvrir au hasard</button><button id="reset">Revenir au début</button></div></div><div class="viewport" id="viewport"><div class="track"><aside class="origin"><span>Mur d’origine</span><strong>2026</strong><small>Les premières salles</small></aside><div class="grid" id="grid"></div><aside class="end"><span>Le mur continue</span><b>+</b><small>Chaque nouvelle pièce rejoint la collection.</small></aside></div></div><div class="hint">← Glissez pour explorer →</div></div></details></div></section>
+<section class="um-section um-gallery wallSec" id="wall" aria-labelledby="gallery-title"><div class="um-wrap"><div class="um-section-head"><p class="um-eyebrow">IV. Les exemples</p><h2 id="gallery-title">Chaque œuvre <em>a sa place.</em></h2><p>Les pièces ci-dessous sont des exemples fictifs, pas des œuvres de visiteurs. Aucune œuvre de visiteur n’est publiée à ce jour.</p></div>
+<details class="um-demo-strip"><summary><b>Afficher le mur d’exemples</b><span>Œuvres fictives</span></summary><div class="filters" role="group" aria-label="Filtrer les œuvres"><button class="active" data-filter="all">Tout</button><button data-filter="image">Image</button><button data-filter="3d">3D</button><button data-filter="design">Design</button><button data-filter="build">Fabriqué</button><button data-filter="words">Mots</button><button data-filter="weird">Insolite</button></div><div class="museum"><div class="bar"><span><i></i><b id="liveCount">6</b> exemples dans cette visite</span><div><button id="random">Découvrir au hasard</button><button id="reset">Revenir au début</button></div></div><div class="viewport" id="viewport"><div class="track"><aside class="origin"><span>Mur d’origine</span><strong>2026</strong><small>Les premières salles</small></aside><div class="grid" id="grid"></div><aside class="end"><span>Le mur continue</span><b>+</b><small>Chaque nouvelle pièce rejoint la collection.</small></aside></div></div><div class="hint">← Glissez pour explorer →</div></div></details></div></section>
 
 <section class="um-final" aria-labelledby="final-title"><div class="um-wrap"><p class="um-eyebrow">The Unreal Museum</p><h2 id="final-title">Entrez <em>dans l’irréel.</em></h2><p>Parcourez la galerie, levez les yeux vers le ciel, puis imaginez l’œuvre que vous y accrocherez.</p><div class="um-final-actions"><a class="um-btn um-btn-dark" href="./?visit=immersive">Entrer dans le musée <span aria-hidden="true">→</span></a><button type="button" class="um-btn um-btn-ghost" data-open>Exposer ma création</button></div></div></section>
 </main>
@@ -217,17 +217,17 @@
   });
 })();
 </script>
-<footer class="um-footer"><div class="um-wrap um-footer-inner"><a class="um-brand" href="#page-top" aria-label="The Unreal Museum — retour en haut de page"><span class="um-wordmark">The Unreal Museum</span></a><p>Un musée ouvert aux créations de tous · VERSION DÉMONSTRATION, aucun paiement.</p><nav aria-label="Liens légaux"><a href="https://gbostudio.fr/">GBO Studio</a><a href="/legal-notice.html">Mentions légales</a><a href="/privacy.html">Confidentialité</a><a href="/terms.html">Conditions</a><a href="/support.html">Support</a><a href="/trust.html">Confiance</a><a href="mailto:contact.gbostudio@gmail.com?subject=The%20Unreal%20Museum">Contact</a></nav></div></footer>
+<footer class="um-footer"><div class="um-wrap um-footer-inner"><a class="um-brand" href="#page-top" aria-label="The Unreal Museum — retour en haut de page"><span class="um-wordmark">The Unreal Museum</span></a><p>Un musée ouvert aux créations de tous · VERSION DÉMONSTRATION.</p><nav aria-label="Liens légaux"><a href="https://gbostudio.fr/">GBO Studio</a><a href="/legal-notice.html">Mentions légales</a><a href="/privacy.html">Confidentialité</a><a href="/terms.html">Conditions</a><a href="/support.html">Support</a><a href="/trust.html">Confiance</a><a href="mailto:contact.gbostudio@gmail.com?subject=The%20Unreal%20Museum">Contact</a></nav></div></footer>
 <section id="walkOverlay" class="walk-overlay" role="dialog" aria-modal="true" aria-label="The Unreal Museum, visite libre" hidden>
   <canvas id="walkCanvas" aria-label="Galerie immersive. Touchez Œuvre suivante pour que la visite se déplace face à une vraie création, puis affiche sa fiche. Glissez pour regarder autour de vous. Bouton Quitter en haut à droite."></canvas>
   <div class="walk-topbar">
-    <div class="walk-identity"><small>GALERIE VIVANTE · VERSION DÉMO</small><strong>THE UNREAL MUSEUM<span class="walk-identity-mark">TM</span></strong></div>
+    <div class="walk-identity"><small>GALERIE VIVANTE</small><strong>THE UNREAL MUSEUM<span class="walk-identity-mark">TM</span></strong></div>
     <div class="walk-actions">
       <button type="button" class="walk-exhibit" data-walk-exhibit>+ EXPOSER</button>
       <button type="button" class="walk-close" data-walk-close aria-label="Quitter la visite et revenir à l’accueil du musée">✕ QUITTER</button>
     </div>
   </div>
-  <div class="walk-guide" id="walkGuide">Les deux premiers cadres de chaque côté sont réservés aux partenaires. Touchez un cadre mural ou un socle pour exposer. Levez les yeux vers les oculus blancs du plafond. Les cadres aériens apparaîtront lorsque la galerie murale sera remplie.</div>
+  <div class="walk-guide" id="walkGuide">Deux cadres partenaires sont présents dans la galerie. Touchez un cadre mural ou un socle pour exposer. Levez les yeux vers les oculus blancs du plafond. Les cadres aériens apparaîtront lorsque la galerie murale sera remplie.</div>
   <div class="walk-hint" aria-hidden="true">EXPLOREZ LES MURS, LE SOL ET LE PLAFOND SCULPTÉ</div>
   <div class="walk-bottom">
     <div class="walk-progress"><small>LA GRANDE GALERIE</small><strong id="walkProgress">LA COLLECTION VOUS ATTEND</strong><div class="walk-progress-track"><span id="walkMeter"></span></div><span class="walk-legend"><i></i> MURS ET SOL DISPONIBLES · PLAFOND À VENIR</span></div>
@@ -244,9 +244,9 @@
   <div><span class="eyebrow" id="floorSlotLabel">SOL S01</span><h2>VOTRE ESPACE.<br><em>VOTRE INSTALLATION.</em></h2></div>
   <button type="button" class="floor-close" id="floorClose" aria-label="Fermer">×</button>
  </div>
- <div class="floor-price"><div><b id="floorQuotedPrice">—</b><span id="floorQuotedTerm"></span></div><small>Quatre places dans l’allée. Tarif selon durée et portée ; aucun paiement n'est effectué.</small></div>
+ <div class="floor-price"><div><b id="floorQuotedPrice">—</b><span id="floorQuotedTerm"></span></div><small>Quatre places dans l’allée. Tarif selon durée et portée.</small></div>
 <div class="floor-pricing-choices" style="display:flex;gap:12px;flex-wrap:wrap;padding:16px 20px;background:#eeece6;border-bottom:1px solid #d8d5ce">
-  <label style="font-size:12px;display:flex;flex-direction:column;gap:6px">DURÉE D'EXPOSITION
+  <label style="font-size:12px;display:flex;flex-direction:column;gap:6px">DURÉE D’EXPOSITION
     <select id="floorDurationDays" style="padding:9px;min-width:140px"></select>
   </label>
   <label style="font-size:12px;display:flex;flex-direction:column;gap:6px">VISIBILITÉ MAXIMALE
@@ -256,7 +256,7 @@
  <div class="floor-layout">
   <div class="floor-editor">
    <span class="floor-step">01 / CHOISISSEZ CE QUE VOUS INSTALLEZ</span>
-   <div class="floor-types" role="group" aria-label="Type d'installation">
+   <div class="floor-types" role="group" aria-label="Type d’installation">
     <button type="button" class="active" data-floor-type="photo"><span>▣</span><strong>PHOTO</strong><small>Sur chevalet</small></button>
     <button type="button" data-floor-type="statue"><span>◈</span><strong>SCULPTURE</strong><small>Créer en 3 clics</small></button>
     <button type="button" data-floor-type="billboard"><span>▤</span><strong>PANNEAU</strong><small>Publicité ou annonce</small></button>
@@ -266,11 +266,11 @@
    <span class="floor-step">02 / PERSONNALISEZ</span>
    <div class="floor-fields">
     <label>VOTRE NOM OU PSEUDO<input id="floorAuthor" type="text" maxlength="40" placeholder="Votre nom" autocomplete="nickname"></label>
-    <label>TITRE DE L'INSTALLATION<input id="floorTitle" type="text" maxlength="55" placeholder="Donnez-lui un titre"></label>
+    <label>TITRE DE L’INSTALLATION<input id="floorTitle" type="text" maxlength="55" placeholder="Donnez-lui un titre"></label>
     <div id="floorTextGroup" class="floor-field full"><label id="floorTextLabel">VOTRE MESSAGE<input id="floorText" type="text" maxlength="46" placeholder="Votre message dans le musée"></label></div>
     <label id="floorUploadGroup" class="floor-upload full">+ <span id="floorUploadLabel">AJOUTER UNE PHOTO</span><input id="floorFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
      <label id="floorModelGroup" class="floor-upload full" hidden>⬡ <span>IMPORTER UN MODÈLE 3D (GLB, GLTF OU STL)</span><input id="floorModelFile" type="file" accept=".glb,.gltf,.stl,model/gltf-binary,model/gltf+json,model/stl"></label>
-     <p class="model-file-help full" id="floorModelHelp" hidden>25 Mo maximum. Pour les fichiers glTF, les textures et ressources doivent être intégrées. La pièce 3D reste sur cet appareil dans la démo.</p>
+     <p class="model-file-help full" id="floorModelHelp" hidden>25 Mo maximum. Pour les fichiers glTF, les textures et ressources doivent être intégrées. La pièce 3D reste sur cet appareil.</p>
     <div class="floor-field full" id="floorShapeGroup" hidden><label>FORME DE LA SCULPTURE<select id="floorShape"><option value="spire">Totem géométrique</option><option value="orb">Sphère</option><option value="rings">Anneaux sculptés</option></select></label></div>
     <div class="floor-field full" id="floorTintGroup"><label>COULEUR / MATIÈRE<select id="floorTint"><option value="#d8b68b">Pierre dorée</option><option value="#26342e">Noir minéral</option><option value="#8fd6e8">Bleu lumineux</option><option value="#f58daf">Rose lumineux</option><option value="#c2f06d">Vert lumineux</option></select></label></div>
    </div>
@@ -281,8 +281,8 @@
    <div class="model-preview-shell"><canvas id="floorPreviewCanvas" width="720" height="500" aria-label="Prévisualisation de votre installation au sol"></canvas><canvas id="floorModelCanvas" hidden aria-label="Aperçu 3D interactif du modèle, manipulable à la souris ou au doigt"></canvas></div>
    <div class="floor-preview-notes"><span id="floorPreviewCaption">APERÇU INDICATIF</span><span>ALLÉE</span></div>
    <p>Le panneau, le néon ou la sculpture apparaîtront dans la salle. Déplacez-vous autour pour les regarder.</p>
-   <button type="button" id="floorPublish" class="btn dark floor-publish">AJOUTER DANS LE MUSÉE (DÉMO) →</button>
-   <small class="floor-disclaimer">Aucun paiement, aucune réservation publique. L'installation sera enregistrée uniquement sur cet appareil.</small>
+   <button type="button" id="floorPublish" class="btn dark floor-publish">AJOUTER DANS LE MUSÉE →</button>
+   <small class="floor-disclaimer">L’installation sera enregistrée uniquement sur cet appareil.</small>
   </div>
  </div>
 </dialog>
@@ -299,7 +299,7 @@
       <div><span>PRIX</span><b id="objectPrice"></b></div>
       <div><span>CRÉDIT</span><b id="objectCredit"></b></div>
     </div>
-    <p class="objectDemo" id="objectDemo">Démonstration — aucun paiement</p>
+    <p class="objectDemo" id="objectDemo">Exemple présenté dans la galerie</p>
     <a class="btn dark" id="objectReserve" href="mailto:contact.gbostudio@gmail.com">RÉSERVER / ME CONTACTER</a>
     <p id="objectPrepared" hidden>Demande préparée sur cet appareil</p>
   </div>
@@ -341,12 +341,12 @@
     <div class="reserve-submit">
       <button type="button" class="reserve-back" id="reserveBack">← RETOUR</button>
       <div class="reserve-pay"><small>TARIF INDICATIF</small><strong id="price">—</strong></div>
-      <button type="button" class="btn dark" id="publish">AJOUTER EN DÉMO →</button>
+      <button type="button" class="btn dark" id="publish">AJOUTER DANS LA GALERIE →</button>
     </div>
   </section>
-  <p class="reserve-disclaimer"><strong>VERSION DÉMONSTRATION.</strong> Aucun paiement n’est effectué. La création reste uniquement sur cet appareil et n’est pas visible par les autres visiteurs.</p>
+  <p class="reserve-disclaimer">La création reste uniquement sur cet appareil et n’est pas visible par les autres visiteurs.</p>
 </form></dialog>
-<dialog id="share"><button class="x" id="closeShare" aria-label="Fermer">×</button><div class="shareWrap"><span class="eyebrow">APERÇU D’EXPOSITION</span><h2>VOTRE CRÉATION<br>EST DANS LE MUSÉE.</h2><p>Démo : elle est visible seulement sur cet appareil, sans paiement.</p><canvas id="canvas" width="1080" height="1350"></canvas><div class="shareActions"><button class="btn dark" id="shareNative">PARTAGER</button><button class="btn" id="download">TÉLÉCHARGER LA CARTE</button><button class="btn" id="copy">COPIER L’ADRESSE DU MUSÉE</button></div></div></dialog>
+<dialog id="share"><button class="x" id="closeShare" aria-label="Fermer">×</button><div class="shareWrap"><span class="eyebrow">APERÇU D’EXPOSITION</span><h2>VOTRE CRÉATION<br>EST DANS LE MUSÉE.</h2><p>Elle est visible seulement sur cet appareil.</p><canvas id="canvas" width="1080" height="1350"></canvas><div class="shareActions"><button class="btn dark" id="shareNative">PARTAGER</button><button class="btn" id="download">TÉLÉCHARGER LA CARTE</button><button class="btn" id="copy">COPIER L’ADRESSE DU MUSÉE</button></div></div></dialog>
 <script type="module" src="exhibit-offers.mjs?v=20261122taille"></script><script src="gallery-mix.js?v=20261109mix3"></script><script src="app.js?v=20261217import"></script><script type="module" src="object-sheet.mjs?v=20261217cc0"></script><script type="module" src="floor.js?v=20261217webp"></script><script src="landing-menu.js?v=20261111blanche" defer></script><script src="prereservation.js?v=20261220a8" defer></script>
 <script>
 (function(){

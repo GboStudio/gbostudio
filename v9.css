@@ -257,7 +257,7 @@
 
 /* Accueil — passerelle vers The Unreal Museum. Sélecteurs neufs, limités à .v9-home.
    Cormorant Garamond est déjà auto-hébergé (SIL OFL) pour le musée. */
-@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500;font-display:swap;src:url("/empty-museum/assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:500;font-display:swap;src:url("/the-unreal-museum/assets/fonts/cormorant-garamond-latin-500-normal.woff2") format("woff2")}
 .v9-home .v9-hero-actions{flex-wrap:wrap}
 .v9-home .v9-cta-museum{border-color:#c6a35a;color:#f7f1e6!important;background:transparent}
 .v9-home .v9-cta-museum:hover{background:rgba(198,163,90,.18)}
