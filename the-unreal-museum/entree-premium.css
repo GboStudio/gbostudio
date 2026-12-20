@@ -24,7 +24,7 @@ body.um{
 }
 html:has(body.um){scroll-padding-top:0;background:var(--paper)}
 #page-top{position:absolute;top:0;left:0;width:1px;height:1px;scroll-margin-top:0}
-body.um :is(#how,#pricing,#parcours,#wall,#ceiling-offers){scroll-margin-top:calc(var(--header) + 12px)}
+body.um :is(#how,#pricing,#parcours,#wall,#ceiling-offers,#prereservation){scroll-margin-top:calc(var(--header) + 12px)}
 body.um .grain{display:none}
 body.um ::selection{background:#ead9b2;color:var(--ink)}
 body.um :focus-visible{outline:2px solid var(--gold-text);outline-offset:3px}
@@ -1715,3 +1715,26 @@ body.um dialog#object .btn.dark{
   background:#c6a35a;color:#1c1b18;border:1px solid #9a7436;border-radius:0
 }
 body.um dialog#object #objectPrepared{margin:14px 0 0;font-size:13px;color:#1c1b18}
+
+/* ——— Édition fondateurs et pré-réservation ——— */
+body.um .um-founder-note{margin:28px 0 0;padding:18px 0 0;border-top:1px solid var(--line);color:var(--ink-2);font-size:15px;line-height:1.65}
+body.um .um-founder-note a,body.um .um-prereserve-mail{color:var(--gold-text)}
+body.um .um-prereserve{background:var(--marble);padding-top:clamp(72px,8vw,112px);padding-bottom:clamp(72px,8vw,112px)}
+body.um .um-prereserve .um-section-head{margin-bottom:28px}
+body.um .um-prereserve-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 18px;max-width:760px;margin-top:8px;padding:28px 24px;background:var(--paper);border:1px solid var(--line);box-shadow:inset 0 3px 0 var(--gold)}
+body.um .um-prereserve-form label:nth-of-type(3),body.um .um-prereserve-form label:nth-of-type(4),body.um .um-prereserve-actions,body.um .um-prereserve-status,body.um .um-prereserve-form .um-footnote,body.um .um-prereserve-mail{grid-column:1/-1}
+body.um .um-prereserve-form label{display:grid;gap:6px;font-size:13px;letter-spacing:.04em;color:var(--ink)}
+body.um .um-prereserve-form label span{color:var(--muted);letter-spacing:0}
+body.um .um-prereserve-form input,body.um .um-prereserve-form select,body.um .um-prereserve-form textarea{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:0;background:#fff;color:var(--ink);font:400 16px/1.4 var(--sans)}
+body.um .um-prereserve-form textarea{min-height:110px;resize:vertical}
+body.um .um-prereserve-form input:focus-visible,body.um .um-prereserve-form select:focus-visible,body.um .um-prereserve-form textarea:focus-visible{outline:2px solid var(--gold-text);outline-offset:2px}
+body.um .um-prereserve-actions{display:flex;flex-wrap:wrap;gap:12px}
+body.um .um-prereserve-actions .um-btn{min-width:200px}
+body.um .um-prereserve-status{min-height:1.4em;margin:0;color:var(--ink);font-size:14px;line-height:1.55}
+body.um .um-prereserve-mail{display:inline-flex;align-items:center;min-height:44px}
+body.um .reserve-prereserve{margin:14px 0 0;font-size:13px}
+body.um .reserve-prereserve a{display:inline-flex;align-items:center;min-height:44px;color:#79581c}
+@media(max-width:700px){
+  body.um .um-prereserve-form{grid-template-columns:minmax(0,1fr);padding:22px 16px}
+  body.um .um-prereserve-actions .um-btn{width:100%;min-width:0}
+}
