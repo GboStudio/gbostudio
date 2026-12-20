@@ -1,7 +1,19 @@
 /* Creator panel and studio capture. No channel is 255: ivory is #f4f1ea. */
-.neon-studio-launch,
-.neon-studio-capture-btn {
+.neon-studio-tools {
   position: absolute;
+  z-index: 18;
+  left: clamp(16px, 3vw, 36px);
+  top: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+.neon-studio-launch,
+.neon-studio-capture-btn,
+.neon-studio-sound-btn {
+  position: relative;
   z-index: 18;
   pointer-events: auto;
   border: 1px solid rgba(244, 241, 234, .42);
@@ -15,23 +27,35 @@
   font: 650 10px/1 Arial, sans-serif;
   letter-spacing: .12em;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.neon-studio-launch { left: clamp(16px, 3vw, 36px); top: 78px; }
-.neon-studio-capture-btn {
-  left: clamp(16px, 3vw, 36px);
-  top: 122px;
+.neon-studio-capture-btn,
+.neon-studio-sound-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
-.neon-studio-capture-btn svg { width: 15px; height: 15px; display: block; }
+.neon-studio-sound-btn {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.neon-studio-capture-btn svg,
+.neon-studio-sound-btn svg { width: 15px; height: 15px; display: block; }
 .neon-studio-launch:hover,
 .neon-studio-capture-btn:hover,
+.neon-studio-sound-btn:hover,
 .neon-studio-launch:focus-visible,
-.neon-studio-capture-btn:focus-visible {
+.neon-studio-capture-btn:focus-visible,
+.neon-studio-sound-btn:focus-visible {
   background: #efe8d8;
   color: #2a261f;
   outline: none;
+}
+.neon-studio-sound-btn.is-on {
+  border-color: rgba(198, 163, 90, .7);
 }
 
 .neon-panel {
@@ -191,8 +215,10 @@
 #walkOverlay.is-studio-capture .walk-hint,
 #walkOverlay.is-studio-capture .engine-status,
 #walkOverlay.is-studio-capture .museum-v5-shell,
+#walkOverlay.is-studio-capture .neon-studio-tools,
 #walkOverlay.is-studio-capture .neon-studio-launch,
 #walkOverlay.is-studio-capture .neon-studio-capture-btn,
+#walkOverlay.is-studio-capture .neon-studio-sound-btn,
 #walkOverlay.is-studio-capture .neon-panel,
 #walkOverlay.is-studio-capture .museum-v5-notice {
   display: none !important;
@@ -235,23 +261,37 @@
 
 @media (max-width: 760px) {
   /* Dual-joystick mobile: help at ~88px, VISITE GUIDÉE / MODE LIBRE at ~124px.
-     Keep both neon pills on one centered row just under that dock. */
-  #walkOverlay .neon-studio-launch,
-  #walkOverlay .neon-studio-capture-btn {
+     Keep the neon pills and the sound button on one centered row just under that dock. */
+  #walkOverlay .neon-studio-tools {
     top: calc(172px + env(safe-area-inset-top));
     right: auto;
     left: 50%;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    z-index: 28;
+    max-width: calc(100vw - 16px);
+  }
+  #walkOverlay .neon-studio-launch,
+  #walkOverlay .neon-studio-capture-btn,
+  #walkOverlay .neon-studio-sound-btn {
     min-height: 34px;
     z-index: 28;
   }
   #walkOverlay .neon-studio-launch {
-    transform: translateX(calc(-100% - 6px));
     font-size: 9px;
     padding: 0 11px;
+    white-space: nowrap;
   }
   #walkOverlay .neon-studio-capture-btn {
-    transform: translateX(6px);
     padding: 0 10px;
+  }
+  #walkOverlay .neon-studio-sound-btn {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
   }
   .neon-panel {
     top: auto;

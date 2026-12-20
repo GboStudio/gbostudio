@@ -680,4 +680,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 
 ## Étape 2 — adresse officielle, néon et partage — 19 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `7b92af9`. Le musée est servi depuis `/the-unreal-museum/`. `/empty-museum/` redirige en gardant la requête et l’ancre. L’accueil propose « Allumer mon néon 3D ». L’image de partage `assets/og/partage-neon.jpg` est une capture de la visite. Les chiffres visibles de l’accueil disent 6 créations et 104 places libres. `entree-premium.css?v=20261219etape2`. La chaîne moteur `?v=20261219studio2` ne change pas.
+- État : fusionné dans `main` (`b0c1fa1`, #115). Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Ambiance sonore optionnelle — 20 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `b0c1fa1`. Mission A6 : une ambiance douce, muette par défaut, dans la visite 3D. Aucun fichier audio externe.
+- Un bouton haut-parleur, `aria-pressed` et `aria-label`, rejoint « Mon néon 3D » et « Capturer ». Bureau : colonne gauche. Téléphone : même ligne centrée sous `VISITE GUIDÉE` / `MODE LIBRE`. Le mode Capture Studio le masque. `AudioContext` seulement au premier clic. Fondu ~0,45 s à l’allumage, ~0,25 s à la coupure.
+- `ambient-sound.js` génère un souffle de galerie (bruit filtré + réverbération procédurale), des nappes harmoniques lentes, et un halo cristallin selon la proximité des stèles, y compris `?msg=`. Pause en arrière-plan et à la sortie de visite ; `dispose()` libère nœuds, listeners et contexte.
+- Chaîne `?v=20261220sound1` pour `ambient-sound.js`, `neon-studio.css`, `neon-studio.js`, `engine3d.js`, `engine-loader.js` et `index.html`. Contrats inchangés : 116 cadres, `6 CRÉATIONS · 104 PLACES LIBRES`, S01, OBJ-009, `renderer.toneMappingExposure = .91`, `ORIGIN_ROOM_LOOK_ENABLED`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
