@@ -21,9 +21,9 @@ import {
   frameRotationY,
   commercialFrameZ,
   wallInnerFaceX
-} from "./origin-room-geometry.mjs?v=20261211murs";
-import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261211murs";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry, frameOpening} from "./origin-room-build.js?v=20261219stele";
+} from "./origin-room-geometry.mjs?v=20261220fin3d1";
+import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261220fin3d1";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry, frameOpening} from "./origin-room-build.js?v=20261220fin3d1";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
@@ -34,8 +34,8 @@ export {
   frameRotationY,
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
-} from "./origin-room-geometry.mjs?v=20261211murs";
-export {frameOpening} from "./origin-room-build.js?v=20261219stele";
+} from "./origin-room-geometry.mjs?v=20261220fin3d1";
+export {frameOpening} from "./origin-room-build.js?v=20261220fin3d1";
 
 const geometryCache = new Map();
 

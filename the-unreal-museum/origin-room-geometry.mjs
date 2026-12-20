@@ -289,7 +289,7 @@ export function staticObstacles(length = 142) {
     boxes.push(aabbAt(bench.x, bench.z, bench.into, bench.along));
   }
   for (const spot of [
-    {x: -2.25, z: 8}, {x: -2.25, z: 47}, {x: 2.25, z: 85}, {x: -2.25, z: 112}
+    {x: -2.25, z: 34.2}, {x: -2.25, z: 47}, {x: 2.25, z: 85}, {x: -2.25, z: 112}
   ]) {
     boxes.push(aabbAt(spot.x, spot.z, 1.5, 1.8));
   }

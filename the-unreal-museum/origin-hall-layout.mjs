@@ -2,7 +2,7 @@
  * Entrance hall of three bays, then the remaining slots in the rooms behind.
  * Slot ids do not change. Only the world position of the origin-room look changes.
  */
-import { commercialFrameZ, ENFILADE, originPilasters, PILASTER, LEGACY_PLAQUE, LEGACY_FRAME_SIZE_M, MOULD_OVERHANG, GROUP_GAP, PILASTER_MARGIN_MIN } from "./origin-room-geometry.mjs?v=20261211murs";
+import { commercialFrameZ, ENFILADE, originPilasters, PILASTER, LEGACY_PLAQUE, LEGACY_FRAME_SIZE_M, MOULD_OVERHANG, GROUP_GAP, PILASTER_MARGIN_MIN } from "./origin-room-geometry.mjs?v=20261220fin3d1";
 
 export const HALL_END_Z = 16.55;
 
@@ -265,6 +265,15 @@ export function originPose(slot) {
   return legacyPose(slot);
 }
 
+/** Drawn pose in the large gallery. Closed-hall frames stay in the inventory
+ *  but are never relocated onto another module. */
+export function galleryPose(slot) {
+  const pose = originPose(slot);
+  if (!pose) return null;
+  if (pose.z < HALL_END_Z) return null;
+  return pose;
+}
+
 function overlapSpan(z0, z1, a, b) {
   return Math.min(z1, b) - Math.max(z0, a);
 }
@@ -306,7 +315,7 @@ export function frameClearanceReport(slots) {
   const pilasterMargins = [];
   for (const slot of list) {
     if (!Number.isInteger(slot.parentBayId)) continue;
-    const pose = originPose(slot);
+    const pose = galleryPose(slot);
     if (!pose) continue;
     const half = slot.widthM / 2 + MOULD;
     const art = slot.widthM / 2;
@@ -365,7 +374,12 @@ export function frameClearanceReport(slots) {
           overlaps.push({id: frames[i].id, kind: "ecart", other: frames[j].id, gapM: +gap.toFixed(3), overlapM: +(GROUP_GAP - gap).toFixed(3)});
         }
       }
-      const sameRow = overlapSpan(frames[i].y0, frames[i].y1, frames[j].y0, frames[j].y1) > 0.05;
+      const along = overlapSpan(frames[i].z0, frames[i].z1, frames[j].z0, frames[j].z1);
+      const rise = overlapSpan(frames[i].y0, frames[i].y1, frames[j].y0, frames[j].y1);
+      if (along > 0.001 && rise > 0.001) {
+        overlaps.push({id: frames[i].id, kind: "cadre", other: frames[j].id, overlapM: +Math.min(along, rise).toFixed(3)});
+      }
+      const sameRow = rise > 0.05;
       if (!sameRow) continue;
       const light = overlapSpan(frames[i].art0, frames[i].art1, frames[j].art0, frames[j].art1);
       if (light > 0.001) overlaps.push({id: frames[i].id, kind: "lumiere", other: frames[j].id, overlapM: +light.toFixed(3)});
