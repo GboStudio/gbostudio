@@ -89,7 +89,10 @@ export function createNeonStudio({
     <button type="button" class="studio-capture-shot" id="museumStudioShot" aria-label="Prendre une photo">${cameraIcon()}</button>
   `;
 
-  overlay.append(launch, captureBtn, panel, layer);
+  const tools = document.createElement("div");
+  tools.className = "neon-studio-tools";
+  tools.append(launch, captureBtn);
+  overlay.append(tools, panel, layer);
 
   const textInput = panel.querySelector("#museumNeonText");
   const colorInput = panel.querySelector("#museumNeonColor");
@@ -281,6 +284,7 @@ export function createNeonStudio({
 
   return {
     share,
+    tools,
     openPanel,
     closePanel,
     enterCapture,

@@ -37,7 +37,8 @@ import {
 } from "./origin-room-geometry.mjs?v=20261211murs";
 import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
 import {mountMuseumObjects} from "./museum-objects.js?v=20261219studio";
-import {createNeonStudio} from "./neon-studio.js?v=20261219studio2";
+import {createNeonStudio} from "./neon-studio.js?v=20261220sound1";
+import {createAmbientSound} from "./ambient-sound.js?v=20261220sound1";
 import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
 
 (() => {
@@ -59,7 +60,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   document.head.appendChild(dualStickStyle);
   const neonStudioStyle=document.createElement("link");
   neonStudioStyle.rel="stylesheet";
-  neonStudioStyle.href="./neon-studio.css?v=20261219studio2";
+  neonStudioStyle.href="./neon-studio.css?v=20261220sound1";
   document.head.appendChild(neonStudioStyle);
   const overlay = document.getElementById("walkOverlay");
   const canvas = document.getElementById("walkCanvas");
@@ -74,6 +75,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   let museumSigns=[];
   let museumObjectsApi=null;
   let neonStudio=null;
+  let ambientSound=null;
   const $ = s => document.querySelector(s);
   const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
   const mobile = matchMedia("(pointer:coarse)").matches;
@@ -1664,6 +1666,10 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
       sign.spinner.rotation.y+=sign.speed*dt;
     }
     if(museumSigns[0])overlay.dataset.museumSignYaw=museumSigns[0].spinner.rotation.y.toFixed(3);
+    if(ambientSound?.isEnabled()){
+      ambientSound.setSteles(museumSigns);
+      ambientSound.update(view.x,view.z);
+    }
     // A software frame can block the thread for many seconds. The guided
     // camera has already moved and tourCameraZ is already published. Keep
     // scheduling logic frames without drawing, so that advance is visible
@@ -1745,6 +1751,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     setTimeout(()=>{ if(active) frame=requestAnimationFrame(tick); }, 250);
     overlay.querySelector(".walk-close")?.focus({preventScroll:true});
     neonStudio?.faceIfArrival();
+    ambientSound?.setVisitOpen(true);
   }
   function close(){
     if(!active)return;
@@ -1753,6 +1760,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     v5.leave();resetTourState();
     held.clear();keys.clear();walkTo=null;down=null;
     overlay.hidden=true;document.body.classList.remove("walk-is-open");
+    ambientSound?.setVisitOpen(false);
     if(visitRequested(location.search)){
       const u=new URL(location.href);
       u.searchParams.delete('visit');
@@ -1786,7 +1794,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   });
   window.addEventListener("keyup",e=>keys.delete(e.code));
   window.addEventListener("blur",()=>{held.clear();keys.clear();saveTourSession();});
-  window.addEventListener("pagehide",saveTourSession);
+  window.addEventListener("pagehide",()=>{saveTourSession();ambientSound?.dispose();ambientSound=null;});
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){
       held.clear();keys.clear();velX=0;velZ=0;walkTo=null;down=null;
@@ -1882,6 +1890,8 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     faceCustomStele,
     refreshObstacles:refreshVisitorObstacles
   });
+  ambientSound=createAmbientSound({overlay,tools:neonStudio.tools});
+  ambientSound.setSteles(museumSigns);
   if(visitRequested(location.search)){
     requestAnimationFrame(open);
   }
