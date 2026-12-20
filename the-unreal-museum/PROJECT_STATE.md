@@ -710,4 +710,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Les quatre GLB Poly Haven grandissent sur leurs socles de 84 cm. Les sculptures procédurales (monolithe, nœud, anneaux, vases, bols) ont des silhouettes et des grains faits maison. Chair 04 a un visuel de chaise dessiné sur canevas. Les cartels disent « Par ». Le néon `VEUX-TU M’ÉPOUSER, LÉA` ne change pas.
 - `gallery.js`, `gallery-fallback.js`, `gallery-v2.js` à `gallery-v5.js`, `gallery.css`, `gallery-v2.css` et `gallery-v3.css` n’étaient plus chargés par l’entrée, le contrat ni la CI : ils sont retirés. `gallery-mix.js`, `gallery-layout-v3.js` et `physical-gallery-v3.js` restent.
 - Chaîne `?v=20261220fin3d1` pour les scripts 3D et `app.js` concernés. Les textes marketing de #118 restent. `renderer.toneMappingExposure = .91` et `ORIGIN_ROOM_LOOK_ENABLED` restent. Contrats : 116 cadres, S01, OBJ-009. Les 104 places fondatrices de l’accueil ne changent pas. Le compteur de visite affiche `6 CRÉATIONS · 102 PLACES LIBRES` : Chair 04 et Ocean Interface occupent désormais deux cadres visibles de la grande salle, alors qu’elles étaient auparavant relocalisées depuis le hall fermé.
+- État : fusionné dans `main` (`221ccf1`, #119). Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Image de partage néon — 20 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `221ccf1`, après la correction des cadres M007. `assets/og/partage-neon.jpg` est une nouvelle capture 1200×630 de la visite 3D, avec le néon `THE UNREAL MUSEUM` et les cadres séparés. Aucun script ni style du moteur 3D n’est modifié.
+- `og:image` et `twitter:image` pointent vers `partage-neon.jpg?v=20261220og`. Les `?v=` des scripts et CSS moteur ne changent pas.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
