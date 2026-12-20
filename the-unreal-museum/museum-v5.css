@@ -158,3 +158,40 @@
  .walk-progress small{display:inline-block;padding:5px 9px;border-radius:4px;background:rgba(35,35,32,.25);text-shadow:0 1px 3px rgba(0,0,0,.55)}
  .walk-guide{bottom:calc(145px + env(safe-area-inset-bottom))!important}
 }
+
+/* Direction artistique 3D — HUD ivoire, verre dépoli, filet laiton. Aucun canal à 255. */
+.walk-actions button{
+  background:rgba(32,28,23,.42);
+  border:1px solid rgba(198,163,90,.46);
+  color:#f4f1ea;
+  backdrop-filter:blur(14px);
+}
+.walk-actions button:hover{background:rgba(239,232,216,.92);color:#2a261f}
+.walk-guide{color:rgba(244,241,234,.86)!important}
+.walk-progress-track{background:rgba(244,241,234,.28)}
+.museum-v5-reticle::before,.museum-v5-reticle::after{background:rgba(244,241,234,.88)}
+.museum-v5-dock button{
+  color:#f4f1ea;
+  background:rgba(28,25,21,.50);
+  border:1px solid rgba(198,163,90,.42);
+  backdrop-filter:blur(16px);
+}
+.museum-v5-dock button:hover,.museum-v5-dock button:focus-visible{background:#efe8d8;color:#2a261f}
+.museum-v5-help{color:rgba(244,241,234,.86)}
+@media(min-width:761px){
+  .museum-v5-help{top:214px!important}
+}
+.museum-v5-notice{color:#f4f1ea}
+.walk-overlay .walk-actions .walk-close{
+  background:#f4f1ea!important;color:#292720!important;border:1px solid rgba(198,163,90,.55)!important;
+}
+@media(max-width:760px){
+ .museum-v5-joystick .joystick-ring{box-shadow:inset 0 0 0 20px rgba(244,241,234,.03)}
+ .museum-v5-joystick .joystick-ring::before,.museum-v5-joystick .joystick-ring::after{background:rgba(244,241,234,.22)}
+ .museum-v5-joystick .joystick-knob{border-color:rgba(244,241,234,.62)}
+ .museum-v5-joystick small{color:rgba(244,241,234,.84)}
+ .museum-v5-drive button,.museum-v5-drive button.is-moving{
+   border-color:rgba(198,163,90,.42)!important;color:#f4f1ea!important;
+ }
+ .museum-v5-dock button{border-color:rgba(198,163,90,.38)!important}
+}

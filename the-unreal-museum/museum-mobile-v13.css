@@ -167,3 +167,30 @@
 @media (prefers-reduced-motion:reduce){
   #walkOverlay .museum-v5-joystick .joystick-knob {transition:none!important}
 }
+
+/* HUD mobile plus compact : la scène reste lisible, les commandes restent toutes là. */
+@media (max-width:760px) {
+  #walkOverlay .museum-v5-help {
+    padding:4px 7px!important;
+    border:1px solid rgba(198,163,90,.28);
+    background:rgba(28,25,21,.48)!important;
+    color:#f4f1ea!important;
+  }
+  #walkOverlay .museum-v5-dock #museumTour,
+  #walkOverlay .museum-v5-dock #museumFreeToggle {
+    min-height:40px!important;
+    border:1px solid rgba(198,163,90,.42)!important;
+    background:rgba(28,25,21,.62)!important;
+    color:#f4f1ea!important;
+  }
+  #walkOverlay .walk-progress strong {
+    background:rgba(28,25,21,.42)!important;
+    color:#f4f1ea!important;
+  }
+  #walkOverlay .walk-actions .walk-close {
+    border:1px solid rgba(198,163,90,.55)!important;
+    background:rgba(28,25,21,.62)!important;
+    color:#f4f1ea!important;
+  }
+  #walkOverlay .walk-actions .walk-close::before {color:#f4f1ea!important}
+}

@@ -835,7 +835,7 @@ export function placePictureLights({THREE, interactive}) {
   const loader = new THREE.TextureLoader();
   const material = new THREE.MeshBasicMaterial({
     // Warm, below white, so a bright cookie cannot land on 255.
-    color: 0xd8c4a4,
+    color: 0xe2c49a,
     transparent: true,
     depthWrite: false,
     depthTest: true,

@@ -16,8 +16,8 @@
   position: relative;
   z-index: 18;
   pointer-events: auto;
-  border: 1px solid rgba(244, 241, 234, .42);
-  background: rgba(28, 26, 22, .52);
+  border: 1px solid rgba(198, 163, 90, .48);
+  background: rgba(28, 26, 22, .50);
   color: #f4f1ea;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -263,22 +263,24 @@
   /* Dual-joystick mobile: help at ~88px, VISITE GUIDÉE / MODE LIBRE at ~124px.
      Keep the neon pills and the sound button on one centered row just under that dock. */
   #walkOverlay .neon-studio-tools {
-    top: calc(172px + env(safe-area-inset-top));
+    top: calc(164px + env(safe-area-inset-top));
     right: auto;
     left: 50%;
     transform: translateX(-50%);
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 5px;
     z-index: 28;
     max-width: calc(100vw - 16px);
   }
   #walkOverlay .neon-studio-launch,
   #walkOverlay .neon-studio-capture-btn,
   #walkOverlay .neon-studio-sound-btn {
-    min-height: 34px;
+    min-height: 32px;
     z-index: 28;
+    border-color: rgba(198, 163, 90, .46);
+    background: rgba(28, 26, 22, .48);
   }
   #walkOverlay .neon-studio-launch {
     font-size: 9px;

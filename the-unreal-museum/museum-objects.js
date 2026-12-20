@@ -189,36 +189,49 @@ function cartelQuads(THREE, entries) {
   canvas.width = cols * cellW;
   canvas.height = rows * cellH;
   const context = canvas.getContext("2d");
-  context.fillStyle = "#cbbfae";
+  context.fillStyle = "#8a7348";
   context.fillRect(0, 0, canvas.width, canvas.height);
   entries.forEach((entry, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
     const x = col * cellW;
     const y = row * cellH;
-    context.fillStyle = "#f4efe6";
-    context.fillRect(x + 4, y + 4, cellW - 8, cellH - 8);
-    context.fillStyle = "#1a1612";
-    context.font = "700 64px Arial, sans-serif";
-    context.fillText(entry.id, x + 28, y + 74);
-    context.font = "600 46px Arial, sans-serif";
-    context.fillText(String(entry.title || "").slice(0, 22), x + 28, y + 140);
+    const plate = context.createLinearGradient(x, y, x + cellW, y + cellH);
+    plate.addColorStop(0, "#d8c49a");
+    plate.addColorStop(0.42, "#c4aa78");
+    plate.addColorStop(0.58, "#e0cc9e");
+    plate.addColorStop(1, "#b39462");
+    context.fillStyle = plate;
+    context.fillRect(x + 6, y + 6, cellW - 12, cellH - 12);
+    for (let i = 0; i < 28; i++) {
+      context.fillStyle = "rgba(90,68,36,.05)";
+      context.fillRect(x + 8, y + 10 + i * 6, cellW - 16, 1);
+    }
+    context.strokeStyle = "rgba(92,70,36,.45)";
+    context.lineWidth = 3;
+    context.strokeRect(x + 14, y + 14, cellW - 28, cellH - 28);
+    context.fillStyle = "#3a2c1c";
+    context.font = "500 34px Georgia, serif";
+    context.fillText(String(entry.id || ""), x + 32, y + 68);
+    context.fillStyle = "#2a2118";
+    context.font = "400 46px Georgia, serif";
+    context.fillText(String(entry.title || "").slice(0, 22), x + 32, y + 132);
   });
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   const material = new THREE.MeshStandardMaterial({
     map: texture,
-    roughness: 0.94,
-    metalness: 0,
-    envMapIntensity: 0.02,
+    roughness: 0.42,
+    metalness: 0.58,
+    envMapIntensity: 0.38,
     emissive: 0x000000,
     emissiveIntensity: 0
   });
   const quads = entries.map((entry, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
-    const geometry = new THREE.PlaneGeometry(0.28, 0.1);
+    const geometry = new THREE.PlaneGeometry(0.30, 0.086);
     const uv = geometry.getAttribute("uv");
     const u0 = col / cols;
     const u1 = (col + 1) / cols;
@@ -403,12 +416,12 @@ export function mountMuseumObjects({THREE, scene, mobile, customMessage = null})
   ], 28);
   const sphereGeo = new THREE.SphereGeometry(0.055, 24, 16);
 
-  const ceramic = texturedMaterial(THREE, 0xcbb8a4, 0.78, 0.02, 0.12, false);
-  const stoneware = texturedMaterial(THREE, 0x8a7362, 0.7, 0.05, 0.14, false);
-  const bronzeMat = texturedMaterial(THREE, 0x6a5344, 0.42, 0.62, 0.28, true);
-  const stone = texturedMaterial(THREE, 0xd5cfc6, 0.82, 0.03, 0.1, false);
-  const monolithMat = texturedMaterial(THREE, 0xb7aea4, 0.74, 0.04, 0.12, false);
-  const brassMat = texturedMaterial(THREE, 0x8a7348, 0.34, 0.7, 0.32, true);
+  const ceramic = texturedMaterial(THREE, 0xd4c2ae, 0.62, 0.04, 0.28, false);
+  const stoneware = texturedMaterial(THREE, 0x9a7d68, 0.58, 0.08, 0.3, false);
+  const bronzeMat = texturedMaterial(THREE, 0x7a5c42, 0.34, 0.72, 0.46, true);
+  const stone = texturedMaterial(THREE, 0xe0d8cc, 0.7, 0.04, 0.26, false);
+  const monolithMat = texturedMaterial(THREE, 0xcfc4b6, 0.58, 0.06, 0.3, false);
+  const brassMat = texturedMaterial(THREE, 0xa88852, 0.28, 0.78, 0.5, true);
   // Transmission re-renders the whole room and pushed the desktop past 200
   // draw calls. Both devices use a faint alpha, which is what the phone needs.
   const glassMat = new THREE.MeshStandardMaterial({
@@ -453,7 +466,7 @@ export function mountMuseumObjects({THREE, scene, mobile, customMessage = null})
   let monolithMesh = null;
   if (bronzeParts.length) {
     const bronze = mergeTagged(THREE, bronzeParts);
-    bronzeMesh = new THREE.Mesh(bronze.geometry, texturedMaterial(THREE, 0x6a5344, 0.4, 0.64, 0.3, true));
+    bronzeMesh = new THREE.Mesh(bronze.geometry, texturedMaterial(THREE, 0x7a5c42, 0.32, 0.74, 0.48, true));
     bronzeMesh.name = "museum-sculptures-bronze";
     bronzeMesh.castShadow = false;
     bronzeMesh.receiveShadow = !mobile;
@@ -572,11 +585,11 @@ export function mountMuseumObjects({THREE, scene, mobile, customMessage = null})
           const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const mat of materials) {
             if (!mat) continue;
-            if (mat.emissive) mat.emissive.setHex(0x1a140e);
-            mat.emissiveIntensity = 0.028;
-            if (mat.roughness < 0.28) mat.roughness = 0.34;
-            if (mat.metalness > 0.72) mat.metalness = 0.62;
-            mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity || 0.28, 0.34), 0.5);
+            if (mat.emissive) mat.emissive.setHex(0x24180e);
+            mat.emissiveIntensity = 0.04;
+            if (mat.roughness < 0.22) mat.roughness = 0.28;
+            if (mat.metalness > 0.78) mat.metalness = 0.7;
+            mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity || 0.36, 0.42), 0.62);
           }
         });
         const probe = new THREE.Box3().setFromObject(root);

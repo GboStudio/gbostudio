@@ -23,7 +23,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261220fin3d1";
+} from "./origin-room-look.js?v=20261220da3d";
 import {
   slideVisitor,
   separateVisitor,
@@ -36,7 +36,7 @@ import {
   VISITOR
 } from "./origin-room-geometry.mjs?v=20261220fin3d1";
 import {originPose, galleryPose as drawnGalleryPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261220fin3d1";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261220fin3d1";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261220da3d";
 import {createNeonStudio} from "./neon-studio.js?v=20261220sound1";
 import {createAmbientSound} from "./ambient-sound.js?v=20261220sound1";
 import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
@@ -46,21 +46,21 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   // V5 styling is loaded only with WebGL: the 2D fallback retains its controls.
   const cinematicStyle=document.createElement("link");
   cinematicStyle.rel="stylesheet";
-  cinematicStyle.href="./museum-v5.css?v=20261219stele";
+  cinematicStyle.href="./museum-v5.css?v=20261220da3d";
   document.head.appendChild(cinematicStyle);
   const tourStyle=document.createElement("link");tourStyle.rel="stylesheet";tourStyle.href="./tour-v10.css?v=20261103guided4";document.head.appendChild(tourStyle);
   const mobileStyle=document.createElement("link");
-  mobileStyle.rel="stylesheet";mobileStyle.href="./museum-mobile-v12.css?v=20261104c";
+  mobileStyle.rel="stylesheet";mobileStyle.href="./museum-mobile-v12.css?v=20261220da3d";
   document.head.appendChild(mobileStyle);
   const mobileCompactStyle=document.createElement("link");
-  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261219stele";
+  mobileCompactStyle.rel="stylesheet";mobileCompactStyle.href="./museum-mobile-v13.css?v=20261220da3d";
   document.head.appendChild(mobileCompactStyle);
   const dualStickStyle=document.createElement("link");
-  dualStickStyle.rel="stylesheet";dualStickStyle.href="./dual-joystick-v1.css?v=20261109dualstick2";
+  dualStickStyle.rel="stylesheet";dualStickStyle.href="./dual-joystick-v1.css?v=20261220da3d";
   document.head.appendChild(dualStickStyle);
   const neonStudioStyle=document.createElement("link");
   neonStudioStyle.rel="stylesheet";
-  neonStudioStyle.href="./neon-studio.css?v=20261220sound1";
+  neonStudioStyle.href="./neon-studio.css?v=20261220da3d";
   document.head.appendChild(neonStudioStyle);
   const overlay = document.getElementById("walkOverlay");
   const canvas = document.getElementById("walkCanvas");
@@ -83,7 +83,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   const WARM = 0xf6f4ee, WHITE = 0xf9f8f5;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xf0efeb);
-  scene.fog = new THREE.FogExp2(0xeceae5,0.0011);
+  scene.fog = new THREE.FogExp2(0xe7dccb,0.0014);
   const camera = new THREE.PerspectiveCamera(mobile?64:59,1,.07,240);
   const renderer = new THREE.WebGLRenderer({canvas,antialias:!mobile,alpha:false,powerPreference:mobile?"low-power":"high-performance"});
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?(ORIGIN_ROOM_LOOK_ENABLED?1:1.45):1.8));
@@ -91,7 +91,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // Warm museum white needs plausible daylight detail, not crushed grey midtones.
   renderer.toneMappingExposure = .91;
-  if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.15 : 1.34;
+  if(ORIGIN_ROOM_LOOK_ENABLED) renderer.toneMappingExposure = mobile ? 1.08 : 1.18;
   // Entry fade. The visit chrome is already on screen. The first image starts
   // dim and the exposure eases up to the settled value. Reduced motion, or a
   // stalled fade, keeps that settled value so the room cannot stay black.
@@ -118,10 +118,10 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     scene.environmentIntensity=mobile?.31:.42;
   } catch(error){console.warn("[TEM] Reflected ambience unavailable",error);}
 
-  scene.add(new THREE.HemisphereLight(0xfff7ed,0xb5afa5,.62));
-  const ambient = new THREE.AmbientLight(0xfff8ed,.12);
+  scene.add(new THREE.HemisphereLight(0xfff1dc,0xc4b09a,.68));
+  const ambient = new THREE.AmbientLight(0xfff4e6,.10);
   scene.add(ambient);
-  const sun = new THREE.DirectionalLight(0xfff3e5,.95);
+  const sun = new THREE.DirectionalLight(0xffe4c4,1.08);
   sun.position.set(-8,18,15);
   // V9: true contact and frame shadows on iPhone too; constrained shadow
   // volume follows the visitor so the 140m gallery needs only one light map.
@@ -375,49 +375,74 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   welcome.userData.originHideInscription=true;
   if(mobile) welcome.userData.originHideOnMobile=true;
 
+  function artworkSrc(piece){
+    const image=String(piece?.image||"");
+    if(image.startsWith("data:image/"))return image;
+    if(/^assets\/demo-artworks\/[a-z0-9._-]+\.webp$/i.test(image))return image;
+    return "";
+  }
+  function clampCanvasRgb(g,W,H){
+    const data=g.getImageData(0,0,W,H),p=data.data;
+    for(let i=0;i<p.length;i+=4){
+      if(p[i]>250)p[i]=250;
+      if(p[i+1]>250)p[i+1]=250;
+      if(p[i+2]>250)p[i+2]=250;
+    }
+    g.putImageData(data,0,0);
+  }
+  function drawCover(g,img,x,y,w,h){
+    const ir=img.width/Math.max(1,img.height),tr=w/Math.max(1,h);
+    let sx=0,sy=0,sw=img.width,sh=img.height;
+    if(ir>tr){sw=img.height*tr;sx=(img.width-sw)/2;}
+    else{sh=img.width/tr;sy=(img.height-sh)/2;}
+    g.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+  }
+  function paintLuxuryMat(g,W,H){
+    g.fillStyle="#efe6d4";g.fillRect(0,0,W,H);
+    for(let i=0;i<1800;i++){
+      const n=((i*47+19)%97)/97;
+      g.fillStyle="rgba(120,98,68,"+(0.018+n*0.03)+")";
+      g.fillRect((i*73)%W,(i*41)%H,1.2,1.2);
+    }
+  }
   // Materials for artworks are produced at runtime; uploaded images remain visible.
   function artworkTexture(piece,w=768,h=550){
     return canvasTexture((g,W,H)=>{
+      if(artworkSrc(piece)){
+        paintLuxuryMat(g,W,H);
+        return;
+      }
       const hue=(Number(piece.id)*51)%360;
       const grad=g.createLinearGradient(0,0,W,H);
       grad.addColorStop(0,"hsl("+hue+",20%,75%)");
       grad.addColorStop(.65,"hsl("+((hue+45)%360)+",16%,89%)");
       grad.addColorStop(1,"hsl("+((hue+152)%360)+",20%,64%)");
       g.fillStyle=grad;g.fillRect(0,0,W,H);
-      const id=Number(piece.id)||1;
-      if(piece.id===2||piece.title==="Chair 04"){
-        const wall=g.createLinearGradient(0,0,0,H);
-        wall.addColorStop(0,"#e7dccb");wall.addColorStop(1,"#d3c3ad");
-        g.fillStyle=wall;g.fillRect(0,0,W,H);
-        g.fillStyle="#cbb79a";g.fillRect(0,H*.70,W,H*.30);
-        g.fillStyle="rgba(92,70,48,.18)";
-        g.beginPath();g.ellipse(W*.50,H*.78,W*.20,H*.035,0,0,Math.PI*2);g.fill();
-        g.fillStyle="#8a5a38";
-        g.beginPath();g.moveTo(W*.30,H*.52);g.lineTo(W*.70,H*.52);g.lineTo(W*.74,H*.60);g.lineTo(W*.26,H*.60);g.closePath();g.fill();
-        g.fillStyle="#a56d45";
-        g.fillRect(W*.34,H*.30,W*.32,H*.24);
-        g.fillStyle="#c4895a";
-        g.fillRect(W*.37,H*.33,W*.26,H*.08);
-        g.strokeStyle="#6a432c";g.lineWidth=14;g.lineCap="round";
-        g.beginPath();g.moveTo(W*.32,H*.58);g.lineTo(W*.28,H*.76);g.stroke();
-        g.beginPath();g.moveTo(W*.68,H*.58);g.lineTo(W*.72,H*.76);g.stroke();
-        g.lineWidth=11;
-        g.beginPath();g.moveTo(W*.40,H*.58);g.lineTo(W*.40,H*.74);g.stroke();
-        g.beginPath();g.moveTo(W*.60,H*.58);g.lineTo(W*.60,H*.74);g.stroke();
-        g.strokeStyle="#7a4e32";g.lineWidth=12;
-        g.beginPath();g.moveTo(W*.34,H*.30);g.quadraticCurveTo(W*.50,H*.16,W*.66,H*.30);g.stroke();
-        g.fillStyle="#5c4634";g.font="600 26px Georgia";g.textAlign="center";
-        g.fillText("Chaise en bois cintré",W/2,H*.88);
-      }else if(piece.category==="words"){
-        g.fillStyle="#f4efe6";g.fillRect(0,0,W,H);
-        g.fillStyle="#262923";g.textAlign="center";g.font="italic 35px Georgia";
-        fitLines(g,piece.words||piece.floorText||piece.title,W/2,210,W*.72,58,4);
+      if(piece.category==="words"){
+        paintLuxuryMat(g,W,H);
+        g.strokeStyle="rgba(168,138,86,.55)";g.lineWidth=Math.max(2,W*.004);
+        g.strokeRect(W*.08,H*.08,W*.84,H*.84);
+        g.strokeStyle="rgba(92,74,48,.22)";g.lineWidth=1;
+        g.strokeRect(W*.11,H*.11,W*.78,H*.78);
+        g.fillStyle="#8a7350";g.textAlign="center";
+        g.font="500 "+Math.round(H*.028)+"px Georgia";
+        g.fillText("THE UNREAL MUSEUM",W/2,H*.22);
+        g.fillStyle="#3a3228";
+        g.font="italic "+Math.round(H*.055)+"px Georgia";
+        fitLines(g,piece.words||piece.floorText||piece.title,W/2,H*.42,W*.68,Math.round(H*.07),4);
+        g.fillStyle="#7a684c";
+        g.font="400 "+Math.round(H*.028)+"px Georgia";
+        g.fillText((piece.title||"Nocturne")+"  ·  "+(piece.author||"Léa"),W/2,H*.78);
       }else if(piece.category==="3d"){
         g.fillStyle="rgba(27,32,30,.8)";
         g.beginPath();g.moveTo(W*.5,H*.12);g.lineTo(W*.8,H*.39);g.lineTo(W*.66,H*.83);
         g.lineTo(W*.26,H*.70);g.lineTo(W*.21,H*.33);g.closePath();g.fill();
         g.fillStyle="rgba(232,220,198,.35)";g.beginPath();
         g.moveTo(W*.5,H*.12);g.lineTo(W*.8,H*.39);g.lineTo(W*.51,H*.57);g.lineTo(W*.21,H*.33);g.closePath();g.fill();
+        g.fillStyle="#efe8dc";g.fillRect(0,H-91,W,91);
+        g.fillStyle="#2b2e28";g.textAlign="left";g.font="700 25px Arial";
+        fitLines(g,String(piece.title||"Sans titre").toUpperCase(),28,H-50,W-56,26,1);
+        g.font="500 17px Arial";g.fillStyle="#6d6f69";g.fillText("Par "+(piece.author||"Anonyme"),28,H-19,W-56);
       }else{
         g.globalAlpha=.45;
         for(let i=0;i<6;i++){
@@ -425,11 +450,12 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
           g.beginPath();g.ellipse((.18+(i*.17)%0.8)*W,(.2+(i*.11)%0.7)*H,W*(.08+i*.045),H*(.13+i*.02),i*.6,0,Math.PI*2);g.fill();
         }
         g.globalAlpha=1;
+        g.fillStyle="#efe8dc";g.fillRect(0,H-91,W,91);
+        g.fillStyle="#2b2e28";g.textAlign="left";g.font="700 25px Arial";
+        fitLines(g,String(piece.title||"Sans titre").toUpperCase(),28,H-50,W-56,26,1);
+        g.font="500 17px Arial";g.fillStyle="#6d6f69";g.fillText("Par "+(piece.author||"Anonyme"),28,H-19,W-56);
       }
-      g.fillStyle="#efe8dc";g.fillRect(0,H-91,W,91);
-      g.fillStyle="#2b2e28";g.textAlign="left";g.font="700 25px Arial";
-      fitLines(g,String(piece.title||"Sans titre").toUpperCase(),28,H-50,W-56,26,1);
-      g.font="500 17px Arial";g.fillStyle="#6d6f69";g.fillText("Par "+(piece.author||"Anonyme"),28,H-19,W-56);
+      clampCanvasRgb(g,W,H);
     },w,h);
   }
   function canvasPanel(label,title,subtitle,price,kind,filled){
@@ -450,15 +476,30 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   // An empty wall is a blank museum canvas, not a giant product listing.
   // Availability and the rate belong on the small gold cartel beside it.
   // Reserved, still blank: no large lettering inside empty picture frames.
+  function paintEmptyCartouche(g,w,h,slot){
+    paintLuxuryMat(g,w,h);
+    const inset=Math.round(Math.min(w,h)*0.07);
+    g.strokeStyle="rgba(168,138,86,.72)";
+    g.lineWidth=Math.max(2,Math.round(Math.min(w,h)*0.006));
+    g.strokeRect(inset,inset,w-inset*2,h-inset*2);
+    g.strokeStyle="rgba(92,74,48,.18)";
+    g.lineWidth=1;
+    g.strokeRect(inset+10,inset+10,w-(inset+10)*2,h-(inset+10)*2);
+    g.textAlign="center";g.textBaseline="middle";
+    g.fillStyle="#6d5a3e";
+    g.font="400 "+Math.max(22,Math.round(h*0.052))+"px Georgia";
+    g.fillText("À exposer",w/2,h*.84);
+    const mark=slot?.id?String(slot.id).replace(/^M0?/,""):"";
+    if(mark){
+      g.fillStyle="rgba(109,90,62,.62)";
+      g.font="400 "+Math.max(13,Math.round(h*0.026))+"px Georgia";
+      g.fillText(mark,w/2,h*.91);
+    }
+    clampCanvasRgb(g,w,h);
+  }
   function futureExhibitionTexture(slot){
     const tex=canvasTexture((g,w,h)=>{
-      const gr=g.createLinearGradient(0,0,w,h);
-      gr.addColorStop(0,"#fdfdfa");gr.addColorStop(.56,"#f5f5f2");gr.addColorStop(1,"#eeeeea");
-      g.fillStyle=gr;g.fillRect(0,0,w,h);
-      g.strokeStyle="#8a8174";g.lineWidth=4;
-      g.strokeRect(48,48,w-96,h-96);
-      g.textAlign="center";g.textBaseline="middle";g.fillStyle="#3a342c";
-      g.font="500 92px Georgia";g.fillText("À exposer",w/2,h*.52);
+      paintEmptyCartouche(g,w,h,slot);
     },1024,690);
     tex.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
     tex.generateMipmaps=true;
@@ -482,13 +523,29 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
       g.fillText("CURATED SPACE · THE UNREAL MUSEUM",w/2,h*.67,w*.86);
     },1024,690);
   }
-  function pictureMaterial(piece){
-    const mat=new THREE.MeshStandardMaterial({map:artworkTexture(piece),roughness:.85,side:THREE.DoubleSide});
-    if(piece.image && piece.image.startsWith("data:image/")){
-      new THREE.TextureLoader().load(piece.image, t=>{
-        t.colorSpace=THREE.SRGBColorSpace;
-        t.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        mat.map=t;mat.needsUpdate=true;
+  function pictureMaterial(piece,frameW=1.2,frameH=1){
+    const aspect=Math.max(.35,Math.min(2.4,(Number(frameW)||1.2)/(Number(frameH)||1)));
+    const texW=1024,texH=Math.max(420,Math.round(1024/aspect));
+    const mat=new THREE.MeshStandardMaterial({map:artworkTexture(piece,texW,texH),roughness:.78,side:THREE.DoubleSide});
+    const src=artworkSrc(piece);
+    if(src){
+      new THREE.TextureLoader().load(src, t=>{
+        const img=t.image;
+        const canvas=document.createElement("canvas");
+        canvas.width=texW;canvas.height=texH;
+        const g=canvas.getContext("2d");
+        paintLuxuryMat(g,texW,texH);
+        const inset=Math.round(Math.min(texW,texH)*0.045);
+        if(img)drawCover(g,img,inset,inset,texW-inset*2,texH-inset*2);
+        clampCanvasRgb(g,texW,texH);
+        const map=new THREE.CanvasTexture(canvas);
+        map.colorSpace=THREE.SRGBColorSpace;
+        map.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        map.generateMipmaps=true;
+        map.minFilter=THREE.LinearMipmapLinearFilter;
+        map.needsUpdate=true;
+        mat.map=map;mat.needsUpdate=true;
+        t.dispose();
       },undefined,()=>{});
     }
     return mat;
@@ -671,7 +728,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     if(ORIGIN_ROOM_LOOK_ENABLED && slot.reservedForAds){w*=0.52;h*=0.52;}
     const y=pose ? pose.y : 2.10,rot=frameRotationY(side);
     let mat;
-    if(slot.piece)mat=pictureMaterial(slot.piece);
+    if(slot.piece)mat=pictureMaterial(slot.piece,w,h);
     else if(slot.reservedForAds)mat=new THREE.MeshStandardMaterial({
       map:reservedExhibitionTexture(slot),roughness:.87,side:THREE.DoubleSide
     });
@@ -687,33 +744,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   // the phone keeps the same draw. « À exposer » fills most of the width.
   // Drawn here; no third-party image.
   const freeSheet=canvasTexture((g,w,h)=>{
-    g.fillStyle="#f3eee4";
-    g.fillRect(0,0,w,h);
-    g.strokeStyle="#5c554c";
-    g.lineWidth=Math.round(Math.min(w,h)*0.012);
-    const inset=Math.round(Math.min(w,h)*0.07);
-    g.strokeRect(inset,inset,w-inset*2,h-inset*2);
-    g.fillStyle="#241e16";
-    g.textAlign="center";
-    g.textBaseline="middle";
-    const label="À exposer";
-    const padX=w*0.08;
-    let size=Math.round(h*0.22);
-    g.textBaseline="alphabetic";
-    const inkW=()=>{
-      const m=g.measureText(label);
-      const left=Number.isFinite(m.actualBoundingBoxLeft)?m.actualBoundingBoxLeft:0;
-      const right=Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width;
-      return Math.max(m.width,left+right);
-    };
-    g.font="500 "+size+"px Georgia";
-    while(size>48 && inkW()>w-padX*2){
-      size-=4;
-      g.font="500 "+size+"px Georgia";
-    }
-    const m=g.measureText(label);
-    const ascent=Number.isFinite(m.actualBoundingBoxAscent)?m.actualBoundingBoxAscent:size;
-    g.fillText(label,w/2,h/2+ascent*0.15);
+    paintEmptyCartouche(g,w,h,null);
   },2048,1366);
   freeSheet.anisotropy=Math.min(8, renderer.capabilities.getMaxAnisotropy());
   freeSheet.generateMipmaps=true;
@@ -745,7 +776,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     unit.userData.h=h;
     unit.userData.slot=slot;
     interactive.add(unit);
-    const imageMaterial=slot.piece?pictureMaterial(slot.piece):modularBareMat;
+    const imageMaterial=slot.piece?pictureMaterial(slot.piece,w,h):modularBareMat;
     let art;
     if(ORIGIN_ROOM_LOOK_ENABLED){
       // Empty frames are redrawn once per size. A sculpted clone on every
@@ -781,7 +812,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     for(const dx of [-w*.38,w*.38]){
       cylinder(interactive,.012,.012,HEIGHT-(y+h/2)-.13,brass,x+dx,(HEIGHT+y+h/2)/2,z,8);
     }
-    const mat=slot.piece?pictureMaterial(slot.piece):
+    const mat=slot.piece?pictureMaterial(slot.piece,w,h):
       new THREE.MeshStandardMaterial({map:canvasPanel("CEILING / "+slot.id,"AVAILABLE",slot.format.name,"","ceiling"),roughness:.75,side:THREE.DoubleSide,emissive:isMedium?new THREE.Color(0x23392d):new THREE.Color(0),emissiveIntensity:isMedium?.18:0});
     const front=surface(interactive,w,h,mat,x,y,z-.073,Math.PI);
     markInteractive(front,slot);
@@ -943,7 +974,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     }else{
       const pole=cylinder(interactive,.023,.025,.83,brass,x,.65,z,10);
       const background=box(interactive,1.03,.85,.075,material(0x424a44,.45),x,1.39,z,true);
-      const mat=pictureMaterial(piece);
+      const mat=pictureMaterial(piece,.96,.78);
       top=surface(interactive,.96,.78,mat,x,1.4,z-.05,Math.PI);
       markInteractive(top,slot);
       const back=surface(interactive,.96,.78,mat,x,1.4,z+.05,0);markInteractive(back,slot);
