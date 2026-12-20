@@ -694,4 +694,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - L’accueil met en avant les 104 places fondatrices numérotées et l’ouverture du plafond une fois les 104 cadres remplis. `#countHero`, `#metersHero` et « 104 places libres » restent alignés sur la visite.
 - Section `#prereservation` : e-mail, nom ou marque, format, note optionnelle. Aucun endpoint de formulaire n’existe dans le dépôt. `data-endpoint=""` prépare un branchement ultérieur. Tant qu’il est vide, la page construit un `mailto:` vers `contact.gbostudio@gmail.com` et propose « Copier ma demande ». Le message dit que rien n’a été transmis à un serveur.
 - Accès depuis le héros, la section offre (`#pricing`) et le dialogue `+ EXPOSER` (`#reserve`). Aucun élément n’est ajouté au HUD de la visite 3D. `entree-premium.css?v=20261220a8`.
+- État : fusionné dans `main` (`b485ddf`, #117). Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Finition des textes du site et de l’accueil du musée — 20 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `b485ddf`. Aucun script ni style du moteur 3D n’est modifié. `app.js` reste intact : il continue d’écrire dans `#countHero` le nombre d’exemples de la visite. `#metersHero` reste présent pour la CI.
+- L’accueil public parle de 104 places fondatrices : 100 cadres muraux libres et 4 socles au sol. Il ne cite plus 116 ni 120. Les 2 cadres partenaires sont nommés. Les trois formats suspendus C01 à C03 correspondent au nombre annoncé. Les exemples fictifs ne sont plus présentés comme des créations de visiteurs.
+- Une seule mention claire indique que le paiement en ligne n’est pas encore ouvert. `VERSION DÉMONSTRATION` reste dans le pied de page pour le contrat CI. La légende de maquette du héros est retirée.
+- `app.js` écrit encore `6 / 116` dans `#ceilingUnlockText`. Cet élément reste dans le DOM pour le script, mais il est masqué. Le texte visible dit que le plafond s’ouvrira lorsque les 104 places fondatrices seront occupées. `entree-premium.css?v=20261220fix`.
+- `v9.css` charge la police depuis `/the-unreal-museum/`. Les redirections `empty-museum/` restent en place. `partage-neon.jpg` n’est pas régénéré.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

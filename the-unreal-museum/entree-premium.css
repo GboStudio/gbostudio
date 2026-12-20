@@ -1732,6 +1732,7 @@ body.um .um-prereserve-actions{display:flex;flex-wrap:wrap;gap:12px}
 body.um .um-prereserve-actions .um-btn{min-width:200px}
 body.um .um-prereserve-status{min-height:1.4em;margin:0;color:var(--ink);font-size:14px;line-height:1.55}
 body.um .um-prereserve-mail{display:inline-flex;align-items:center;min-height:44px}
+body.um #ceilingUnlockText[hidden]{display:none}
 body.um .reserve-prereserve{margin:14px 0 0;font-size:13px}
 body.um .reserve-prereserve a{display:inline-flex;align-items:center;min-height:44px;color:#79581c}
 @media(max-width:700px){
