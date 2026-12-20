@@ -23,7 +23,7 @@ import {
   LEGACY_FRAME_SIZE_M,
   wallInnerFaceX,
   approachPaintings
-} from "./origin-room-look.js?v=20261219stele";
+} from "./origin-room-look.js?v=20261220fin3d1";
 import {
   slideVisitor,
   separateVisitor,
@@ -34,9 +34,9 @@ import {
   flagshipBenches,
   aabbAt,
   VISITOR
-} from "./origin-room-geometry.mjs?v=20261211murs";
-import {originPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261211murs";
-import {mountMuseumObjects} from "./museum-objects.js?v=20261219studio";
+} from "./origin-room-geometry.mjs?v=20261220fin3d1";
+import {originPose, galleryPose as drawnGalleryPose, bindOriginPoses, frameClearanceReport} from "./origin-hall-layout.mjs?v=20261220fin3d1";
+import {mountMuseumObjects} from "./museum-objects.js?v=20261220fin3d1";
 import {createNeonStudio} from "./neon-studio.js?v=20261220sound1";
 import {createAmbientSound} from "./ambient-sound.js?v=20261220sound1";
 import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
@@ -385,15 +385,38 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
       grad.addColorStop(1,"hsl("+((hue+152)%360)+",20%,64%)");
       g.fillStyle=grad;g.fillRect(0,0,W,H);
       const id=Number(piece.id)||1;
-      if(piece.category==="words"){
-        g.fillStyle="#f8f6ef";g.fillRect(0,0,W,H);
+      if(piece.id===2||piece.title==="Chair 04"){
+        const wall=g.createLinearGradient(0,0,0,H);
+        wall.addColorStop(0,"#e7dccb");wall.addColorStop(1,"#d3c3ad");
+        g.fillStyle=wall;g.fillRect(0,0,W,H);
+        g.fillStyle="#cbb79a";g.fillRect(0,H*.70,W,H*.30);
+        g.fillStyle="rgba(92,70,48,.18)";
+        g.beginPath();g.ellipse(W*.50,H*.78,W*.20,H*.035,0,0,Math.PI*2);g.fill();
+        g.fillStyle="#8a5a38";
+        g.beginPath();g.moveTo(W*.30,H*.52);g.lineTo(W*.70,H*.52);g.lineTo(W*.74,H*.60);g.lineTo(W*.26,H*.60);g.closePath();g.fill();
+        g.fillStyle="#a56d45";
+        g.fillRect(W*.34,H*.30,W*.32,H*.24);
+        g.fillStyle="#c4895a";
+        g.fillRect(W*.37,H*.33,W*.26,H*.08);
+        g.strokeStyle="#6a432c";g.lineWidth=14;g.lineCap="round";
+        g.beginPath();g.moveTo(W*.32,H*.58);g.lineTo(W*.28,H*.76);g.stroke();
+        g.beginPath();g.moveTo(W*.68,H*.58);g.lineTo(W*.72,H*.76);g.stroke();
+        g.lineWidth=11;
+        g.beginPath();g.moveTo(W*.40,H*.58);g.lineTo(W*.40,H*.74);g.stroke();
+        g.beginPath();g.moveTo(W*.60,H*.58);g.lineTo(W*.60,H*.74);g.stroke();
+        g.strokeStyle="#7a4e32";g.lineWidth=12;
+        g.beginPath();g.moveTo(W*.34,H*.30);g.quadraticCurveTo(W*.50,H*.16,W*.66,H*.30);g.stroke();
+        g.fillStyle="#5c4634";g.font="600 26px Georgia";g.textAlign="center";
+        g.fillText("Chaise en bois cintré",W/2,H*.88);
+      }else if(piece.category==="words"){
+        g.fillStyle="#f4efe6";g.fillRect(0,0,W,H);
         g.fillStyle="#262923";g.textAlign="center";g.font="italic 35px Georgia";
         fitLines(g,piece.words||piece.floorText||piece.title,W/2,210,W*.72,58,4);
       }else if(piece.category==="3d"){
         g.fillStyle="rgba(27,32,30,.8)";
         g.beginPath();g.moveTo(W*.5,H*.12);g.lineTo(W*.8,H*.39);g.lineTo(W*.66,H*.83);
         g.lineTo(W*.26,H*.70);g.lineTo(W*.21,H*.33);g.closePath();g.fill();
-        g.fillStyle="rgba(255,255,255,.35)";g.beginPath();
+        g.fillStyle="rgba(232,220,198,.35)";g.beginPath();
         g.moveTo(W*.5,H*.12);g.lineTo(W*.8,H*.39);g.lineTo(W*.51,H*.57);g.lineTo(W*.21,H*.33);g.closePath();g.fill();
       }else{
         g.globalAlpha=.45;
@@ -403,10 +426,10 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
         }
         g.globalAlpha=1;
       }
-      g.fillStyle="rgba(255,255,255,.92)";g.fillRect(0,H-91,W,91);
+      g.fillStyle="#efe8dc";g.fillRect(0,H-91,W,91);
       g.fillStyle="#2b2e28";g.textAlign="left";g.font="700 25px Arial";
-      fitLines(g,String(piece.title||"UNTITLED").toUpperCase(),28,H-50,W-56,26,1);
-      g.font="500 17px Arial";g.fillStyle="#6d6f69";g.fillText("BY "+(piece.author||"ANONYMOUS"),28,H-19,W-56);
+      fitLines(g,String(piece.title||"Sans titre").toUpperCase(),28,H-50,W-56,26,1);
+      g.font="500 17px Arial";g.fillStyle="#6d6f69";g.fillText("Par "+(piece.author||"Anonyme"),28,H-19,W-56);
     },w,h);
   }
   function canvasPanel(label,title,subtitle,price,kind,filled){
@@ -621,14 +644,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
   }
   function galleryPose(slot){
     if(!ORIGIN_ROOM_LOOK_ENABLED)return null;
-    const pose=originPose(slot);
-    if(!pose)return null;
-    if(pose.z>=16.55)return pose;
-    if(!slot.piece)return null;
-    // A creation that hung in the removed room moves onto the large-room wall,
-    // past the first work already there, so the guided tour still walks forward.
-    const along=String(slot.id).includes("M012")?2.2:0;
-    return {...pose, z:(pose.side<0?26.4:28.2)+along};
+    return drawnGalleryPose(slot);
   }
   function placeStillThere(slot){
     if(!ORIGIN_ROOM_LOOK_ENABLED)return true;
@@ -956,7 +972,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
       const to=new THREE.Vector3();
       scene.updateMatrixWorld(true);
       for(const slot of window.TEM.getWallDisplaySlots?.()||[]){
-        const pose=originPose(slot);
+        const pose=galleryPose(slot);
         if(!pose)continue;
         const face=wallInnerFaceX(pose.side);
         from.set(face-pose.side*1.5, pose.y, pose.z);
@@ -1023,7 +1039,7 @@ import {CUSTOM_STELE, visitRequested} from "./neon-share.mjs?v=20261219studio";
     // exhibitions are occupied. Structure and six future mounts already exist.
     window.TEM.getCeilingSlots().filter(slot=>slot.unlocked || slot.piece).forEach(drawCeilingSlot);
     window.TEM.getFloorSlots().forEach(slot=>{
-      const shown=ORIGIN_ROOM_LOOK_ENABLED&&slot.id==="S01"?{...slot,x:-2.25,z:34.2}:slot;
+      const shown=slot;
       if(ORIGIN_ROOM_LOOK_ENABLED&&shown.id!=="S01"&&Number(slot.z)<16.55)return;
       const firstChild=interactive.children.length;
       platform(shown);

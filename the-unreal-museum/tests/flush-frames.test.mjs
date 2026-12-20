@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
 import mix from '../gallery-mix.js';
-import {originPose, hallPoses, bindOriginPoses} from '../origin-hall-layout.mjs';
+import {originPose, galleryPose, hallPoses, bindOriginPoses, frameClearanceReport} from '../origin-hall-layout.mjs';
 import {
   FRAME,
   enfiladeFrameLayout,
@@ -111,4 +111,61 @@ test('the marble look is wired, and the progress bar no longer prints a length',
   assert.match(walk, /all\.length \+ " CRÉATIONS · " \+/);
   assert.doesNotMatch(walk, /Math\.floor\(length\) \+ " M/);
   assert.match(engine, /renderer\.toneMappingExposure = \.91/);
+});
+
+test('drawn frames after galleryPose never overlap another module', () => {
+  const slots = mix.allWallSlots().map(slot => ({...slot}));
+  const demo = {
+    'M005-very_large-1': {title: 'After the Rain'},
+    'M011-large-1': {title: 'Chair 04'},
+    'M009-very_large-1': {title: 'Nocturne'},
+    'M017-medium-1': {title: 'Ocean Interface'},
+    'M015-normal-1': {title: 'Fold Lamp'},
+    'M018-normal-1': {title: 'Wrong Fruit'}
+  };
+  for (const slot of slots) slot.piece = demo[slot.id] || null;
+  bindOriginPoses(slots);
+  const drawn = [];
+  for (const slot of slots) {
+    const pose = galleryPose(slot);
+    if (!pose) {
+      assert.ok(originPose(slot).z < 16.55, slot.id + ' vanished outside the closed hall');
+      continue;
+    }
+    assert.ok(pose.z >= 16.55, slot.id + ' is drawn inside the closed hall');
+    const half = slot.widthM / 2 + 0.03;
+    drawn.push({
+      id: slot.id,
+      side: pose.side,
+      z0: pose.z - half,
+      z1: pose.z + half,
+      y0: pose.y - slot.heightM / 2 - 0.03,
+      y1: pose.y + slot.heightM / 2 + 0.03
+    });
+  }
+  assert.equal(drawn.length, 104);
+  let overlaps = 0;
+  for (let i = 0; i < drawn.length; i++) {
+    for (let j = i + 1; j < drawn.length; j++) {
+      if (drawn[i].side !== drawn[j].side) continue;
+      const along = Math.min(drawn[i].z1, drawn[j].z1) - Math.max(drawn[i].z0, drawn[j].z0);
+      const rise = Math.min(drawn[i].y1, drawn[j].y1) - Math.max(drawn[i].y0, drawn[j].y0);
+      if (along > 0.001 && rise > 0.001) {
+        overlaps += 1;
+        assert.fail(drawn[i].id + ' overlaps ' + drawn[j].id + ' by ' + along.toFixed(3) + ' m');
+      }
+    }
+  }
+  assert.equal(overlaps, 0);
+  const report = frameClearanceReport(slots);
+  const frameHits = (report.items || []).filter(item => item.kind === 'cadre' || item.kind === 'lumiere');
+  assert.equal(frameHits.length, 0, JSON.stringify(frameHits));
+  const engine = read('engine3d.js');
+  const app = read('app.js');
+  assert.match(engine, /galleryPose as drawnGalleryPose/);
+  assert.doesNotMatch(engine, /pose\.side<0\?26\.4:28\.2/);
+  assert.match(engine, /const pose=galleryPose\(slot\);/);
+  assert.match(app, /slot:'M011-large-1'/);
+  assert.match(app, /slot:'M017-medium-1'/);
+  assert.doesNotMatch(app, /\[4,5,8,11,14,17\]/);
 });

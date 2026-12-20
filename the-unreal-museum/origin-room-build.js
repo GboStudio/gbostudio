@@ -18,8 +18,8 @@ import {
   originPilasters,
   benchLayout,
   flagshipBenches
-} from "./origin-room-geometry.mjs?v=20261211murs";
-import { HALL_END_Z } from "./origin-hall-layout.mjs?v=20261211murs";
+} from "./origin-room-geometry.mjs?v=20261220fin3d1";
+import { HALL_END_Z } from "./origin-hall-layout.mjs?v=20261220fin3d1";
 import {CC0_FRAME} from "./assets/models/cc0-frame-parts.js?v=20261219stele";
 
 const KIT_URL = "./assets/kit/origin-kit.glb";

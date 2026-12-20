@@ -1,8 +1,8 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
-import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261217cc0";
-import {benchLayout} from "./origin-room-geometry.mjs?v=20261211murs";
+import {MUSEUM_OBJECTS} from "./objects-catalog.mjs?v=20261220fin3d1";
+import {benchLayout} from "./origin-room-geometry.mjs?v=20261220fin3d1";
 import {buildRaisedText} from "./museum-glyphs.js?v=20261219studio";
 import {CUSTOM_STELE, customSteleMessage, parseNeonShare} from "./neon-share.mjs?v=20261219studio";
 
@@ -20,10 +20,10 @@ export const MUSEUM_MESSAGES = [
 ];
 
 const HOSTED_MODELS = [
-  {id: "OBJ-015", file: "./assets/models/marble-bust-01.glb", x: 2.6, z: 22.2, height: 0.4},
-  {id: "OBJ-016", file: "./assets/models/horse-statue-01.glb", x: 2.6, z: 40.25, height: 0.36},
-  {id: "OBJ-017", file: "./assets/models/brass-vase-01.glb", x: 2.6, z: 50.75, height: 0.4},
-  {id: "OBJ-018", file: "./assets/models/ceramic-vase-01.glb", x: -2.6, z: 71.75, height: 0.36}
+  {id: "OBJ-015", file: "./assets/models/marble-bust-01.glb", x: 2.6, z: 22.2, height: 0.64},
+  {id: "OBJ-016", file: "./assets/models/horse-statue-01.glb", x: 2.6, z: 40.25, height: 0.58},
+  {id: "OBJ-017", file: "./assets/models/brass-vase-01.glb", x: 2.6, z: 50.75, height: 0.62},
+  {id: "OBJ-018", file: "./assets/models/ceramic-vase-01.glb", x: -2.6, z: 71.75, height: 0.56}
 ];
 
 function seatTop(mobile) {
@@ -51,6 +51,61 @@ function lathe(THREE, points, segments) {
 function material(THREE, color, roughness, metalness, env) {
   return new THREE.MeshStandardMaterial({
     color,
+    roughness,
+    metalness,
+    envMapIntensity: env,
+    emissive: 0x000000,
+    emissiveIntensity: 0
+  });
+}
+
+function grainMaps(THREE, base, variance, metal) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(64, 64);
+  const rgb = [
+    (base >> 16) & 255,
+    (base >> 8) & 255,
+    base & 255
+  ];
+  for (let i = 0; i < image.data.length; i += 4) {
+    const n = ((i * 17 + 31) % 47) / 47;
+    const d = (n - 0.5) * variance;
+    image.data[i] = Math.max(18, Math.min(232, rgb[0] + d));
+    image.data[i + 1] = Math.max(16, Math.min(228, rgb[1] + d * 0.92));
+    image.data[i + 2] = Math.max(14, Math.min(220, rgb[2] + d * 0.8));
+    image.data[i + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  const map = new THREE.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(metal ? 2.4 : 3.2, metal ? 2.4 : 3.2);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = roughCanvas.height = 64;
+  const rg = roughCanvas.getContext("2d");
+  const rough = rg.createImageData(64, 64);
+  for (let i = 0; i < rough.data.length; i += 4) {
+    const n = 150 + ((i * 13) % 70);
+    rough.data[i] = rough.data[i + 1] = rough.data[i + 2] = n;
+    rough.data[i + 3] = 255;
+  }
+  rg.putImageData(rough, 0, 0);
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.copy(map.repeat);
+  roughnessMap.needsUpdate = true;
+  return {map, roughnessMap};
+}
+
+function texturedMaterial(THREE, color, roughness, metalness, env, metal) {
+  const maps = grainMaps(THREE, color, metal ? 18 : 22, metal);
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: maps.map,
+    roughnessMap: maps.roughnessMap,
     roughness,
     metalness,
     envMapIntensity: env,
@@ -219,18 +274,40 @@ function obstacle(x, z, sizeX, sizeZ) {
 }
 
 function sculptureGeometry(THREE, kind) {
-  if (kind === "knot") return sit(new THREE.TorusKnotGeometry(0.1, 0.028, 40, 8, 2, 3));
-  if (kind === "rings") {
-    const left = new THREE.TorusGeometry(0.11, 0.016, 8, 22);
-    left.rotateZ(0.4);
-    const right = new THREE.TorusGeometry(0.11, 0.016, 8, 22);
-    right.rotateX(Math.PI / 2);
-    right.rotateY(0.5);
-    const merged = concat(THREE, [left, right]).geometry;
-    return sit(merged);
+  if (kind === "knot") {
+    const knot = new THREE.TorusKnotGeometry(0.105, 0.03, 96, 14, 2, 3);
+    const foot = new THREE.CylinderGeometry(0.07, 0.082, 0.028, 18);
+    foot.translate(0, 0.014, 0);
+    return sit(concat(THREE, [knot, foot]).geometry);
   }
-  if (kind === "sphere-bronze") return sit(new THREE.SphereGeometry(0.12, 18, 12));
-  return sit(new THREE.BoxGeometry(0.16, 0.48, 0.12));
+  if (kind === "rings") {
+    const left = new THREE.TorusGeometry(0.112, 0.018, 12, 36);
+    left.rotateZ(0.42);
+    const right = new THREE.TorusGeometry(0.112, 0.018, 12, 36);
+    right.rotateX(Math.PI / 2);
+    right.rotateY(0.55);
+    const mid = new THREE.TorusGeometry(0.078, 0.014, 10, 28);
+    mid.rotateX(0.7);
+    mid.rotateZ(-0.35);
+    const foot = new THREE.CylinderGeometry(0.055, 0.068, 0.024, 16);
+    foot.translate(0, 0.012, 0);
+    return sit(concat(THREE, [left, right, mid, foot]).geometry);
+  }
+  if (kind === "sphere-bronze") {
+    const ball = new THREE.SphereGeometry(0.12, 28, 20);
+    const foot = new THREE.CylinderGeometry(0.046, 0.058, 0.03, 16);
+    foot.translate(0, -0.105, 0);
+    return sit(concat(THREE, [ball, foot]).geometry);
+  }
+  const shaft = new THREE.CylinderGeometry(0.062, 0.078, 0.46, 6);
+  shaft.translate(0, 0.25, 0);
+  const cap = new THREE.CylinderGeometry(0.05, 0.064, 0.05, 6);
+  cap.translate(0, 0.50, 0);
+  const base = new THREE.BoxGeometry(0.18, 0.04, 0.14);
+  base.translate(0, 0.02, 0);
+  const chip = new THREE.BoxGeometry(0.03, 0.08, 0.04);
+  chip.translate(0.055, 0.34, 0.04);
+  return sit(concat(THREE, [shaft, cap, base, chip]).geometry);
 }
 
 function caseParts(THREE, item) {
@@ -316,19 +393,22 @@ export function mountMuseumObjects({THREE, scene, mobile, customMessage = null})
   }
 
   const vaseGeo = lathe(THREE, [
-    [0.018, 0], [0.04, 0.012], [0.07, 0.07], [0.066, 0.13], [0.038, 0.19], [0.026, 0.22]
-  ], 18);
+    [0.016, 0], [0.034, 0.008], [0.046, 0.018], [0.068, 0.055],
+    [0.074, 0.09], [0.07, 0.125], [0.052, 0.165], [0.034, 0.195],
+    [0.03, 0.214], [0.036, 0.226], [0.028, 0.232]
+  ], 28);
   const bowlGeo = lathe(THREE, [
-    [0.018, 0], [0.055, 0.015], [0.082, 0.045], [0.05, 0.078]
-  ], 18);
-  const sphereGeo = new THREE.SphereGeometry(0.055, 18, 12);
+    [0.014, 0], [0.04, 0.008], [0.062, 0.018], [0.084, 0.038],
+    [0.09, 0.058], [0.078, 0.074], [0.058, 0.082], [0.05, 0.078]
+  ], 28);
+  const sphereGeo = new THREE.SphereGeometry(0.055, 24, 16);
 
-  const ceramic = material(THREE, 0xffffff, 0.94, 0, 0.05);
-  const stoneware = material(THREE, 0xffffff, 0.82, 0.04, 0.06);
-  const bronzeMat = material(THREE, 0xffffff, 0.58, 0.55, 0.16);
-  const stone = material(THREE, 0xd5cfc6, 0.9, 0.02, 0.05);
-  const monolithMat = material(THREE, 0xb7aea4, 0.86, 0.03, 0.05);
-  const brassMat = material(THREE, 0x8a7348, 0.46, 0.62, 0.22);
+  const ceramic = texturedMaterial(THREE, 0xcbb8a4, 0.78, 0.02, 0.12, false);
+  const stoneware = texturedMaterial(THREE, 0x8a7362, 0.7, 0.05, 0.14, false);
+  const bronzeMat = texturedMaterial(THREE, 0x6a5344, 0.42, 0.62, 0.28, true);
+  const stone = texturedMaterial(THREE, 0xd5cfc6, 0.82, 0.03, 0.1, false);
+  const monolithMat = texturedMaterial(THREE, 0xb7aea4, 0.74, 0.04, 0.12, false);
+  const brassMat = texturedMaterial(THREE, 0x8a7348, 0.34, 0.7, 0.32, true);
   // Transmission re-renders the whole room and pushed the desktop past 200
   // draw calls. Both devices use a faint alpha, which is what the phone needs.
   const glassMat = new THREE.MeshStandardMaterial({
@@ -373,7 +453,7 @@ export function mountMuseumObjects({THREE, scene, mobile, customMessage = null})
   let monolithMesh = null;
   if (bronzeParts.length) {
     const bronze = mergeTagged(THREE, bronzeParts);
-    bronzeMesh = new THREE.Mesh(bronze.geometry, material(THREE, 0x6a5344, 0.56, 0.58, 0.14));
+    bronzeMesh = new THREE.Mesh(bronze.geometry, texturedMaterial(THREE, 0x6a5344, 0.4, 0.64, 0.3, true));
     bronzeMesh.name = "museum-sculptures-bronze";
     bronzeMesh.castShadow = false;
     bronzeMesh.receiveShadow = !mobile;
@@ -492,11 +572,11 @@ export function mountMuseumObjects({THREE, scene, mobile, customMessage = null})
           const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
           for (const mat of materials) {
             if (!mat) continue;
-            if (mat.emissive) mat.emissive.setHex(0x1c1610);
-            mat.emissiveIntensity = 0.035;
-            if (mat.roughness < 0.35) mat.roughness = 0.4;
-            if (mat.metalness > 0.55) mat.metalness = 0.45;
-            mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity || 0.2, 0.24), 0.36);
+            if (mat.emissive) mat.emissive.setHex(0x1a140e);
+            mat.emissiveIntensity = 0.028;
+            if (mat.roughness < 0.28) mat.roughness = 0.34;
+            if (mat.metalness > 0.72) mat.metalness = 0.62;
+            mat.envMapIntensity = Math.min(Math.max(mat.envMapIntensity || 0.28, 0.34), 0.5);
           }
         });
         const probe = new THREE.Box3().setFromObject(root);
