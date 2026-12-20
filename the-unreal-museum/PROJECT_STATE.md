@@ -687,4 +687,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Un bouton haut-parleur, `aria-pressed` et `aria-label`, rejoint « Mon néon 3D » et « Capturer ». Bureau : colonne gauche. Téléphone : même ligne centrée sous `VISITE GUIDÉE` / `MODE LIBRE`. Le mode Capture Studio le masque. `AudioContext` seulement au premier clic. Fondu ~0,45 s à l’allumage, ~0,25 s à la coupure.
 - `ambient-sound.js` génère un souffle de galerie (bruit filtré + réverbération procédurale), des nappes harmoniques lentes, et un halo cristallin selon la proximité des stèles, y compris `?msg=`. Pause en arrière-plan et à la sortie de visite ; `dispose()` libère nœuds, listeners et contexte.
 - Chaîne `?v=20261220sound1` pour `ambient-sound.js`, `neon-studio.css`, `neon-studio.js`, `engine3d.js`, `engine-loader.js` et `index.html`. Contrats inchangés : 116 cadres, `6 CRÉATIONS · 104 PLACES LIBRES`, S01, OBJ-009, `renderer.toneMappingExposure = .91`, `ORIGIN_ROOM_LOOK_ENABLED`.
+- État : fusionné dans `main` (`0a09059`, #116). Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Édition fondateurs et pré-réservation — 20 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `0a09059`. Action A8 et levier 4, accueil seulement. Aucun script ni style du moteur 3D n’est modifié. La chaîne `?v=20261220sound1` reste.
+- L’accueil met en avant les 104 places fondatrices numérotées et l’ouverture du plafond une fois les 104 cadres remplis. `#countHero`, `#metersHero` et « 104 places libres » restent alignés sur la visite.
+- Section `#prereservation` : e-mail, nom ou marque, format, note optionnelle. Aucun endpoint de formulaire n’existe dans le dépôt. `data-endpoint=""` prépare un branchement ultérieur. Tant qu’il est vide, la page construit un `mailto:` vers `contact.gbostudio@gmail.com` et propose « Copier ma demande ». Le message dit que rien n’a été transmis à un serveur.
+- Accès depuis l’offre, le héros, et un lien « Pré-réserver » près de `+ EXPOSER`. `entree-premium.css?v=20261220a8`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
