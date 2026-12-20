@@ -1732,9 +1732,6 @@ body.um .um-prereserve-actions{display:flex;flex-wrap:wrap;gap:12px}
 body.um .um-prereserve-actions .um-btn{min-width:200px}
 body.um .um-prereserve-status{min-height:1.4em;margin:0;color:var(--ink);font-size:14px;line-height:1.55}
 body.um .um-prereserve-mail{display:inline-flex;align-items:center;min-height:44px}
-body.um .walk-prereserve-note{position:absolute;z-index:3;top:168px;left:clamp(14px,3vw,42px);margin:0}
-body.um .walk-prereserve{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:rgba(251,250,247,.92);color:#79581c;border:1px solid rgba(154,116,54,.55);font-size:12px;letter-spacing:.04em;text-decoration:none}
-@media(max-width:700px){body.um .walk-prereserve-note{top:148px;left:14px;right:14px}}
 body.um .reserve-prereserve{margin:14px 0 0;font-size:13px}
 body.um .reserve-prereserve a{display:inline-flex;align-items:center;min-height:44px;color:#79581c}
 @media(max-width:700px){

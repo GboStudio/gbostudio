@@ -90,7 +90,7 @@
   });
 
   document.addEventListener("click", function (event) {
-    var link = event.target && event.target.closest && event.target.closest('a[href="#prereservation"], a[href="./#prereservation"]');
+    var link = event.target && event.target.closest && event.target.closest('a[href="#prereservation"]');
     if (!link) return;
     document.querySelectorAll("dialog[open]").forEach(function (dialog) { dialog.close(); });
   });

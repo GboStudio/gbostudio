@@ -693,5 +693,5 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `0a09059`. Action A8 et levier 4, accueil seulement. Aucun script ni style du moteur 3D n’est modifié. La chaîne `?v=20261220sound1` reste.
 - L’accueil met en avant les 104 places fondatrices numérotées et l’ouverture du plafond une fois les 104 cadres remplis. `#countHero`, `#metersHero` et « 104 places libres » restent alignés sur la visite.
 - Section `#prereservation` : e-mail, nom ou marque, format, note optionnelle. Aucun endpoint de formulaire n’existe dans le dépôt. `data-endpoint=""` prépare un branchement ultérieur. Tant qu’il est vide, la page construit un `mailto:` vers `contact.gbostudio@gmail.com` et propose « Copier ma demande ». Le message dit que rien n’a été transmis à un serveur.
-- Accès depuis l’offre, le héros, et un lien « Pré-réserver » près de `+ EXPOSER`. `entree-premium.css?v=20261220a8`.
+- Accès depuis le héros, la section offre (`#pricing`) et le dialogue `+ EXPOSER` (`#reserve`). Aucun élément n’est ajouté au HUD de la visite 3D. `entree-premium.css?v=20261220a8`.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
