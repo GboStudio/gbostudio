@@ -29,7 +29,7 @@
     width:96px!important;height:96px!important;box-sizing:border-box;
     border:1px solid rgba(251,247,235,.58)!important;border-radius:50%!important;
     background:rgba(24,28,26,.41)!important;
-    box-shadow:0 6px 28px rgba(0,0,0,.20),inset 0 0 0 16px rgba(255,255,255,.035)!important;
+    box-shadow:0 6px 28px rgba(0,0,0,.20),inset 0 0 0 16px rgba(244,241,234,.035)!important;
     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     touch-action:none!important;pointer-events:auto!important;
   }
@@ -51,7 +51,7 @@
   #walkOverlay .museum-v5-lookstick .lookstick-knob {
     position:absolute!important;top:29px!important;left:29px!important;
     width:36px!important;height:36px!important;box-sizing:border-box;
-    border-radius:50%;border:1px solid rgba(255,255,255,.80)!important;
+    border-radius:50%;border:1px solid rgba(244,241,234,.72)!important;
     background:rgba(245,239,225,.54)!important;
     box-shadow:0 3px 13px rgba(0,0,0,.22)!important;
     transition:none!important;pointer-events:none!important;
@@ -62,7 +62,7 @@
   }
   #walkOverlay .museum-v5-joystick small,
   #walkOverlay .museum-v5-lookstick small {
-    display:block!important;color:rgba(255,255,255,.96)!important;
+    display:block!important;color:rgba(244,241,234,.94)!important;
     font:700 8px/1.2 Arial,sans-serif!important;letter-spacing:.12em!important;
     text-align:center;text-shadow:0 2px 9px rgba(0,0,0,.7);white-space:nowrap;
   }
@@ -73,7 +73,7 @@
     display:flex!important;align-items:center!important;justify-content:space-between!important;
     gap:4px!important;width:103px!important;height:32px!important;box-sizing:border-box;
     z-index:31!important;pointer-events:auto!important;
-    border:1px solid rgba(255,255,255,.48);border-radius:20px;
+    border:1px solid rgba(198,163,90,.46);border-radius:20px;
     padding:2px 4px;background:rgba(25,28,27,.60);
     backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
   }

@@ -715,4 +715,10 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 ## Image de partage néon — 20 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `221ccf1`, après la correction des cadres M007. `assets/og/partage-neon.jpg` est une nouvelle capture 1200×630 de la visite 3D, avec le néon `THE UNREAL MUSEUM` et les cadres séparés. Aucun script ni style du moteur 3D n’est modifié.
 - `og:image` et `twitter:image` pointent vers `partage-neon.jpg?v=20261220og`. Les `?v=` des scripts et CSS moteur ne changent pas.
+- État : fusionné dans `main` (`8fb7bf0`, #120). Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Direction artistique 3D majeure — 20 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `8fb7bf0` après #120. Une passe visuelle sur la visite 3D : lumière ivoire plus chaude, ciel moins lavé, brume chaude légère, cadres vides en passe-partout de lin, cinq œuvres originales dans `assets/demo-artworks/`, cartels de socle en laiton, HUD plus compact.
+- Les textes marketing de `index.html` ne changent pas. Seuls les `?v=` moteur et CSS de visite passent à `20261220da3d`. `renderer.toneMappingExposure = .91` et `ORIGIN_ROOM_LOOK_ENABLED` restent. Le néon `VEUX-TU M’ÉPOUSER, LÉA` reste. Les 116 cadres, `galleryPose` et le contrôle de chevauchement restent.
+- Les cinq WebP sont des créations originales du musée, créditées dans `CREDITS.md`. Chair 04 et les autres images se lisent en `cover` dans le cadre 3D, la galerie 2D et la fiche. `Nocturne` garde son texte, avec une composition plus éditoriale.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé.

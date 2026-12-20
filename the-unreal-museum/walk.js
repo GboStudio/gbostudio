@@ -83,7 +83,7 @@
     return g;
   }
   function artImage(piece) {
-    if (!piece.image || !piece.image.startsWith("data:image/")) return null;
+    if (!piece.image || !(piece.image.startsWith("data:image/") || /^assets\/demo-artworks\/[a-z0-9._-]+\.webp$/i.test(piece.image))) return null;
     if (!imageCache.has(piece.id)) {
       const img = new Image();
       img.onload = () => { if (active) draw(); };

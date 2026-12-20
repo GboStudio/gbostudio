@@ -23,7 +23,7 @@ import {
   wallInnerFaceX
 } from "./origin-room-geometry.mjs?v=20261220fin3d1";
 import { HALL_END_Z, canDecorateSlot } from "./origin-hall-layout.mjs?v=20261220fin3d1";
-import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry, frameOpening} from "./origin-room-build.js?v=20261220fin3d1";
+import {buildStoneShell, compactWallFrames, mountArchitectureKit, mountOrnateFrames, placeWarmHalos, placePictureLights, placeFrameReflections, framePoolTexture, sculptedFrameGeometry, frameOpening} from "./origin-room-build.js?v=20261220da3d";
 import {galleryPlaster} from "./pbr-scanned.js?v=20261218murs";
 
 export const enabled = true;
@@ -35,7 +35,7 @@ export {
   commercialFrameZ,
   LEGACY_FRAME_SIZE_M
 } from "./origin-room-geometry.mjs?v=20261220fin3d1";
-export {frameOpening} from "./origin-room-build.js?v=20261220fin3d1";
+export {frameOpening} from "./origin-room-build.js?v=20261220da3d";
 
 const geometryCache = new Map();
 
@@ -1022,10 +1022,11 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.96, 0.97, 0.98), 0.48);
-        col = mix(col, vec3(max(l, 0.82)), 0.04);
-        col = min(col, vec3(0.86));
-        gl_FragColor = vec4(col, 1.0);
+        vec3 warm = mix(src, vec3(0.93, 0.90, 0.84), 0.18);
+        warm = mix(warm, vec3(0.90, 0.86, 0.78), smoothstep(0.18, 0.72, vUv.y) * 0.12);
+        warm = mix(warm, vec3(max(l, 0.78)), 0.06);
+        warm = min(warm, vec3(0.90));
+        gl_FragColor = vec4(warm, 1.0);
       }
     ` : `
       uniform sampler2D uMap;
@@ -1034,9 +1035,10 @@ function skyMaterial(mobile) {
       void main() {
         vec3 src = texture2D(uMap, vUv + uOffset).rgb;
         float l = dot(src, vec3(0.2126, 0.7152, 0.0722));
-        vec3 col = mix(src, vec3(0.99, 0.995, 1.0), 0.94);
-        col = mix(col, vec3(max(l, 0.93)), 0.40);
-        col = min(col, vec3(0.94));
+        vec3 col = mix(src, vec3(0.96, 0.93, 0.86), 0.28);
+        col = mix(col, vec3(0.90, 0.84, 0.74), smoothstep(0.05, 0.55, 1.0 - vUv.y) * 0.16);
+        col += vec3(0.035, 0.024, 0.010) * smoothstep(0.42, 0.92, l);
+        col = min(col, vec3(0.92));
         gl_FragColor = vec4(col, 1.0);
       }
     `
@@ -1180,10 +1182,10 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   // One atlas, one draw, same mesh. Ivory, dark ink, no light of its own.
   const cellPxW = atlas.width / cols;
   const cellPxH = atlas.height / rows;
-  hosts.forEach((_, index) => {
+  hosts.forEach((host, index) => {
     const col = index % cols;
     const row = Math.floor(index / cols);
-    paintFreePlate(ctx, col * cellPxW, row * cellPxH, cellPxW, cellPxH);
+    paintFreePlate(ctx, col * cellPxW, row * cellPxH, cellPxW, cellPxH, host.userData?.slot);
   });
   const map = new THREE.CanvasTexture(atlas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -1232,68 +1234,32 @@ function placeHallDisplays({THREE, interactive, mobile}) {
   interactive.add(art);
 }
 
-function paintFreePlate(ctx, x, y, w, h) {
-  ctx.fillStyle = "#f3eee4";
+function paintFreePlate(ctx, x, y, w, h, slot) {
+  ctx.fillStyle = "#efe6d4";
   ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = "#5c554c";
-  ctx.lineWidth = Math.max(3, Math.round(Math.min(w, h) * 0.014));
+  for (let i = 0; i < 900; i++) {
+    const n = ((i * 47 + 19) % 97) / 97;
+    ctx.fillStyle = "rgba(120,98,68," + (0.018 + n * 0.03) + ")";
+    ctx.fillRect(x + ((i * 73) % w), y + ((i * 41) % h), 1.2, 1.2);
+  }
   const inset = Math.round(Math.min(w, h) * 0.07);
+  ctx.strokeStyle = "rgba(168,138,86,.72)";
+  ctx.lineWidth = Math.max(2, Math.round(Math.min(w, h) * 0.006));
   ctx.strokeRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
-  // The accent of « À » counts. Ink stays 8% in from each side, and inside the rule.
-  const padX = Math.max(w * 0.08, inset + ctx.lineWidth);
-  const padY = Math.max(h * 0.08, inset + ctx.lineWidth);
-  const label = "À exposer";
-  const sub = "ESPACE LIBRE";
+  ctx.strokeStyle = "rgba(92,74,48,.18)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + inset + 10, y + inset + 10, w - (inset + 10) * 2, h - (inset + 10) * 2);
   ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  const measure = (text) => {
-    const m = ctx.measureText(text);
-    const left = Number.isFinite(m.actualBoundingBoxLeft) ? m.actualBoundingBoxLeft : 0;
-    const right = Number.isFinite(m.actualBoundingBoxRight) ? m.actualBoundingBoxRight : m.width;
-    const ascent = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : 0;
-    const descent = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : 0;
-    return {
-      width: Math.max(m.width, left + right),
-      ascent: ascent || m.width * 0.08,
-      descent: descent || m.width * 0.02
-    };
-  };
-  let size = Math.round(h * 0.16);
-  while (size > 28) {
-    ctx.font = "500 " + size + "px Georgia";
-    if (measure(label).width <= w - padX * 2) break;
-    size -= 2;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#6d5a3e";
+  ctx.font = "400 " + Math.max(18, Math.round(h * 0.052)) + "px Georgia";
+  ctx.fillText("À exposer", x + w / 2, y + h * 0.84);
+  const mark = slot?.id ? String(slot.id).replace(/^M0?/, "") : "";
+  if (mark) {
+    ctx.fillStyle = "rgba(109,90,62,.62)";
+    ctx.font = "400 " + Math.max(13, Math.round(h * 0.026)) + "px Georgia";
+    ctx.fillText(mark, x + w / 2, y + h * 0.91);
   }
-  let small = Math.max(18, Math.round(size * 0.42));
-  while (small > 14) {
-    ctx.font = "600 " + small + "px Arial";
-    if (measure(sub).width <= w - padX * 2) break;
-    small -= 1;
-  }
-  ctx.font = "500 " + size + "px Georgia";
-  let title = measure(label);
-  ctx.font = "600 " + small + "px Arial";
-  let note = measure(sub);
-  const gap = Math.round(size * 0.34);
-  let block = title.ascent + title.descent + gap + note.ascent + note.descent;
-  const room = h - padY * 2;
-  if (block > room && size > 28) {
-    const scale = room / block;
-    size = Math.max(28, Math.floor(size * scale));
-    small = Math.max(14, Math.round(size * 0.42));
-    ctx.font = "500 " + size + "px Georgia";
-    title = measure(label);
-    ctx.font = "600 " + small + "px Arial";
-    note = measure(sub);
-    block = title.ascent + title.descent + gap + note.ascent + note.descent;
-  }
-  const top = y + Math.max(padY, (h - block) / 2);
-  ctx.fillStyle = "#241e16";
-  ctx.font = "500 " + size + "px Georgia";
-  ctx.fillText(label, x + w / 2, top + title.ascent);
-  ctx.fillStyle = "#3a342c";
-  ctx.font = "600 " + small + "px Arial";
-  ctx.fillText(sub, x + w / 2, top + title.ascent + title.descent + gap + note.ascent);
 }
 
 function placeDesktopWell(THREE, scene, length) {
@@ -1463,26 +1429,42 @@ export function installOriginRoomLook({
     mirror.refresh();
   }
 
-  scene.background = new THREE.Color(0xe4edf2);
+  scene.background = new THREE.Color(0xe8dccb);
   if (scene.fog) {
-    scene.fog.color.set(mobile ? 0xf3f0ea : 0xf6f4f0);
-    scene.fog.density = mobile ? 0.0007 : 0.016;
+    scene.fog.color.set(mobile ? 0xeadfce : 0xe6d5c0);
+    scene.fog.density = mobile ? 0.0013 : 0.013;
   }
-  scene.environmentIntensity = mobile ? 0.28 : 0.55;
+  scene.environmentIntensity = mobile ? 0.32 : 0.62;
 
   scene.traverse(obj => {
     if (obj.isHemisphereLight) {
-      obj.color.set(0xe7eef3);
-      obj.groundColor.set(0xe8d7c4);
-      obj.intensity = mobile ? 0.38 : 0.74;
+      obj.color.set(0xfff1dc);
+      obj.groundColor.set(0xcbb59a);
+      obj.intensity = mobile ? 0.46 : 0.82;
     } else if (obj.isDirectionalLight) {
-      obj.color.set(0xf4f7fa);
-      obj.intensity = mobile ? 0.2 : 0.4;
+      obj.color.set(0xffe2be);
+      obj.intensity = mobile ? 0.32 : 0.72;
       if (mobile) obj.castShadow = false;
     } else if (obj.isAmbientLight) {
-      obj.intensity = 0.06;
+      obj.intensity = mobile ? 0.05 : 0.07;
     }
   });
+  if (!scene.getObjectByName("origin-sculpture-key")) {
+    const key = new THREE.SpotLight(0xffe0b8, mobile ? 4.2 : 7.4, 16, 0.62, 0.78, 1.15);
+    key.position.set(1.4, 4.6, 20.4);
+    key.target.position.set(2.4, 1.1, 22.4);
+    key.castShadow = false;
+    key.name = "origin-sculpture-key";
+    scene.add(key);
+    scene.add(key.target);
+    const fill = new THREE.SpotLight(0xffe8cc, mobile ? 2.4 : 4.2, 14, 0.7, 0.82, 1.2);
+    fill.position.set(-1.2, 4.2, 28.2);
+    fill.target.position.set(2.3, 1.15, 29.7);
+    fill.castShadow = false;
+    fill.name = "origin-sculpture-fill";
+    scene.add(fill);
+    scene.add(fill.target);
+  }
 
   const sky = new THREE.Mesh(new THREE.SphereGeometry(86, mobile ? 32 : 48, mobile ? 16 : 24), skyMaterial(mobile));
   sky.frustumCulled = false;
