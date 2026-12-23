@@ -1,0 +1,227 @@
+/* Rotonde Pilote — HUD presque invisible. Chargé seulement avec scene=rotonde. */
+#walkOverlay.is-rotonde .walk-topbar,
+#walkOverlay.is-rotonde .walk-guide,
+#walkOverlay.is-rotonde .walk-hint,
+#walkOverlay.is-rotonde .walk-bottom,
+#walkOverlay.is-rotonde .museum-v5-shell,
+#walkOverlay.is-rotonde .neon-studio-launch,
+#walkOverlay.is-rotonde .neon-studio-capture-btn,
+#walkOverlay.is-rotonde .neon-studio-sound-btn {
+  display: none !important;
+}
+
+#walkOverlay.is-rotonde .rotonde-tools .neon-studio-sound-btn {
+  display: inline-flex !important;
+}
+
+#walkOverlay.is-rotonde {
+  background: #1a1714;
+}
+
+.rotonde-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  color: #f4efe6;
+  font-family: Inter, "Helvetica Neue", sans-serif;
+  transition: opacity 0.45s ease;
+}
+
+.rotonde-hud.is-faded {
+  opacity: 0.18;
+}
+
+.rotonde-hud-top {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rotonde-title {
+  pointer-events: none;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: rgba(244, 239, 230, 0.78);
+}
+
+.rotonde-title strong {
+  display: block;
+  margin-top: 4px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #f7f1e6;
+}
+
+.rotonde-tools {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.rotonde-tools button,
+.rotonde-back,
+.rotonde-cartel button,
+.rotonde-neon-panel button {
+  pointer-events: auto;
+  border: 1px solid rgba(232, 214, 176, 0.28);
+  background: rgba(18, 16, 14, 0.42);
+  color: #f4efe6;
+  border-radius: 999px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 12px;
+  font: 500 12px/1 Inter, sans-serif;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+.rotonde-back {
+  position: absolute;
+  left: 18px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.rotonde-help {
+  position: absolute;
+  right: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  max-width: 240px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(244, 239, 230, 0.62);
+  text-align: right;
+}
+
+.rotonde-map {
+  position: absolute;
+  top: 78px;
+  right: 18px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 1px solid rgba(232, 214, 176, 0.28);
+  background: rgba(16, 14, 12, 0.5);
+  pointer-events: none;
+}
+
+.rotonde-map[hidden],
+.rotonde-cartel[hidden],
+.rotonde-neon-panel[hidden] {
+  display: none !important;
+}
+
+.rotonde-cartel {
+  position: absolute;
+  top: 22%;
+  right: 22px;
+  width: min(280px, calc(100vw - 36px));
+  padding: 18px 18px 16px;
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(212, 184, 122, 0.28);
+  color: #f6f0e6;
+  pointer-events: auto;
+  backdrop-filter: blur(14px);
+}
+
+.rotonde-cartel small {
+  display: block;
+  letter-spacing: 0.18em;
+  font-size: 10px;
+  color: #d4b87a;
+}
+
+.rotonde-cartel h2 {
+  margin: 8px 0 4px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 28px;
+  font-weight: 500;
+}
+
+.rotonde-cartel p {
+  margin: 0 0 14px;
+  color: rgba(246, 240, 230, 0.72);
+  font-size: 13px;
+}
+
+.rotonde-neon-panel {
+  position: absolute;
+  left: 18px;
+  bottom: 72px;
+  width: min(280px, calc(100vw - 36px));
+  padding: 14px;
+  background: rgba(16, 14, 12, 0.78);
+  border: 1px solid rgba(232, 86, 150, 0.35);
+  pointer-events: auto;
+}
+
+#walkOverlay.is-rotonde #museumAmbientSound {
+  position: static;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 214, 176, 0.28);
+  background: rgba(18, 16, 14, 0.42);
+  color: #f4efe6;
+}
+
+.rotonde-neon-panel label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  margin-bottom: 8px;
+}
+
+.rotonde-neon-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(244, 239, 230, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.rotonde-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .rotonde-title strong { font-size: 18px; }
+  .rotonde-help { display: none; }
+  .rotonde-back {
+    left: auto;
+    right: 12px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .rotonde-neon-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 64px;
+  }
+  .rotonde-cartel {
+    top: auto;
+    bottom: 64px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+  .rotonde-map { width: 108px; height: 108px; top: 70px; }
+}

@@ -1,0 +1,157 @@
+/**
+ * Rotonde Pilote — layout, walk bounds and exhibit catalog.
+ * Loaded only when the visit URL asks for scene=rotonde.
+ */
+
+export const ROTONDE = {
+  sides: 8,
+  radius: 8.7,
+  wallHeight: 7.15,
+  oculusY: 8.35,
+  oculusRadius: 2.35,
+  eye: 1.62,
+  visitorRadius: 0.34,
+  benchRadius: 1.42,
+  columnRadius: 0.38,
+  columnRing: 6.15,
+  walkMargin: 0.52
+};
+
+export const ARTWORKS = [
+  {id: "after-the-rain", title: "After the Rain", artist: "Maya", file: "./assets/demo-artworks/after-the-rain.webp", wall: 1, w: 1.72, h: 1.28},
+  {id: "chair-04", title: "Chair 04", artist: "Niko", file: "./assets/demo-artworks/chair-04.webp", wall: 2, w: 1.38, h: 1.04},
+  {id: "ocean-interface", title: "Ocean Interface", artist: "Sami", file: "./assets/demo-artworks/ocean-interface.webp", wall: 3, w: 1.22, h: 0.92},
+  {id: "fold-lamp", title: "Fold Lamp", artist: "Ana", file: "./assets/demo-artworks/fold-lamp.webp", wall: 5, w: 1.28, h: 0.96},
+  {id: "wrong-fruit", title: "Wrong Fruit", artist: "Pablo", file: "./assets/demo-artworks/wrong-fruit.webp", wall: 6, w: 1.28, h: 0.96}
+];
+
+export const FREE_FRAMES = [
+  {id: "free-a", wall: 0, w: 1.18, h: 1.48},
+  {id: "free-b", wall: 4, w: 1.05, h: 1.32},
+  {id: "free-c", wall: 7, w: 1.12, h: 0.86}
+];
+
+export const SCULPTURES = [
+  {id: "bust", title: "Buste de marbre", artist: "Poly Haven · CC0", file: "./assets/models/marble-bust-01.glb", x: -3.55, z: 2.35, height: 0.72, yaw: 0.4},
+  {id: "horse", title: "Cheval", artist: "Poly Haven · CC0", file: "./assets/models/horse-statue-01.glb", x: 3.58, z: 2.22, height: 0.66, yaw: -0.55},
+  {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.58, yaw: 0.1}
+];
+
+export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: 0, z: 3.25, text: "ROTONDE"};
+
+export function wallAngle(index) {
+  return (index + 0.5) * Math.PI / 4;
+}
+
+export function wallPose(index, radius = ROTONDE.radius) {
+  const angle = wallAngle(index);
+  const apothem = radius * Math.cos(Math.PI / 8);
+  return {
+    angle,
+    x: Math.sin(angle) * apothem,
+    z: Math.cos(angle) * apothem,
+    nx: -Math.sin(angle),
+    nz: -Math.cos(angle)
+  };
+}
+
+export function columnPositions() {
+  const list = [];
+  for (let i = 0; i < ROTONDE.sides; i++) {
+    const angle = i * Math.PI / 4;
+    list.push({
+      x: Math.sin(angle) * ROTONDE.columnRing,
+      z: Math.cos(angle) * ROTONDE.columnRing,
+      r: ROTONDE.columnRadius
+    });
+  }
+  return list;
+}
+
+export function plinthObstacles() {
+  return [
+    {x: 0, z: 0, r: ROTONDE.benchRadius + 0.18},
+    {x: NEON_PLINTH.x, z: NEON_PLINTH.z, r: 0.62},
+    ...SCULPTURES.map(item => ({x: item.x, z: item.z, r: 0.58}))
+  ];
+}
+
+export function octagonApothem(radius = ROTONDE.radius, margin = ROTONDE.walkMargin) {
+  return (radius - margin) * Math.cos(Math.PI / 8);
+}
+
+export function insideWalkable(x, z) {
+  const limit = octagonApothem();
+  for (let i = 0; i < ROTONDE.sides; i++) {
+    const angle = wallAngle(i);
+    if (x * Math.sin(angle) + z * Math.cos(angle) > limit) return false;
+  }
+  const obstacles = [...columnPositions(), ...plinthObstacles()];
+  for (const item of obstacles) {
+    const dx = x - item.x;
+    const dz = z - item.z;
+    const min = item.r + ROTONDE.visitorRadius;
+    if (dx * dx + dz * dz < min * min) return false;
+  }
+  return true;
+}
+
+export function clampToWalkable(x, z) {
+  let px = x;
+  let pz = z;
+  const limit = octagonApothem();
+  for (let n = 0; n < 8; n++) {
+    for (let i = 0; i < ROTONDE.sides; i++) {
+      const angle = wallAngle(i);
+      const dist = px * Math.sin(angle) + pz * Math.cos(angle);
+      if (dist > limit) {
+        const extra = dist - limit;
+        px -= Math.sin(angle) * extra;
+        pz -= Math.cos(angle) * extra;
+      }
+    }
+    for (const item of [...columnPositions(), ...plinthObstacles()]) {
+      const dx = px - item.x;
+      const dz = pz - item.z;
+      const min = item.r + ROTONDE.visitorRadius;
+      const d = Math.hypot(dx, dz);
+      if (d < min) {
+        const nx = d < 1e-5 ? 0 : dx / d;
+        const nz = d < 1e-5 ? 1 : dz / d;
+        px = item.x + nx * min;
+        pz = item.z + nz * min;
+      }
+    }
+  }
+  return {x: px, z: pz};
+}
+
+export function slideMove(x, z, dx, dz) {
+  const next = clampToWalkable(x + dx, z + dz);
+  if (insideWalkable(next.x, next.z)) return next;
+  const onlyX = clampToWalkable(x + dx, z);
+  if (insideWalkable(onlyX.x, onlyX.z)) return onlyX;
+  const onlyZ = clampToWalkable(x, z + dz);
+  if (insideWalkable(onlyZ.x, onlyZ.z)) return onlyZ;
+  return {x, z};
+}
+
+export function startPose() {
+  return {x: 0, z: 5.18, yaw: 0, pitch: 0.11};
+}
+
+export function approachPose(target) {
+  const dx = target.lookX - target.x;
+  const dz = target.lookZ - target.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const stand = clampToWalkable(target.x + dx / dist * (target.stand || 2.15), target.z + dz / dist * (target.stand || 2.15));
+  return {
+    x: stand.x,
+    z: stand.z,
+    yaw: Math.atan2(stand.x - target.x, stand.z - target.z),
+    pitch: target.pitch ?? 0.04,
+    lookX: target.x,
+    lookY: target.y ?? 1.7,
+    lookZ: target.z
+  };
+}

@@ -76,6 +76,8 @@ test('active WebGL engine, navigation and cloud adapter parse and route to the s
   assert.match(file('baked-architecture-v4.js'),/cycles-baked-v4/);
   assert.match(file('baked-architecture-v4.js'),/v3-fallback/);
   assert.match(engine,/physical-v3/);
+  assert.match(loader,/scene===["']rotonde["']|get\("scene"\)==="rotonde"/);
+  assert.match(loader,/import\("\.\/rotonde-pilote\.js\?v=/);
 });
 test('cloud mode remains disabled until an approved backend is configured',()=>{
   assert.match(file('cloud-config.js'),/enabled:\s*false/);

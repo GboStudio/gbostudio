@@ -370,7 +370,7 @@
     }
     var script=document.createElement('script');
     script.type='module';
-    script.src="engine-loader.js?v=20261220da3d";
+    script.src="engine-loader.js?v=20261223rotonde";
     document.body.appendChild(script);
   }
   function openFromAnchor(){
@@ -391,7 +391,7 @@
   if(anchorWanted()) openFromAnchor();
   else {
     var visitParams=new URLSearchParams(location.search);
-    if(visitParams.get('visit')==='immersive'||visitParams.has('msg')||visitParams.get('neon')==='1'||visitParams.get('neon')==='true'){
+    if(visitParams.get('visit')==='immersive'||visitParams.get('scene')==='rotonde'||visitParams.has('msg')||visitParams.get('neon')==='1'||visitParams.get('neon')==='true'){
       if(visitParams.get('visit')!=='immersive') rewriteVisitUrl();
       startVisit();
     }

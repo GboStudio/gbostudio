@@ -35,9 +35,10 @@
     // the overlay, then 50 s for the engine.
     const overlay=document.getElementById("walkOverlay");
     const visitParams=new URLSearchParams(location.search);
-    const wantsVisit=visitParams.get("visit")==="immersive"||visitParams.has("msg")||visitParams.get("neon")==="1"||visitParams.get("neon")==="true";
+    const wantsRotonde=visitParams.get("scene")==="rotonde";
+    const wantsVisit=wantsRotonde||visitParams.get("visit")==="immersive"||visitParams.has("msg")||visitParams.get("neon")==="1"||visitParams.get("neon")==="true";
     if(wantsVisit && overlay){
-      if(!overlay.querySelector(".museum-v5-shell")){
+      if(!wantsRotonde && !overlay.querySelector(".museum-v5-shell")){
         const shell=document.createElement("div");
         shell.className="museum-v5-shell";
         overlay.appendChild(shell);
@@ -45,7 +46,11 @@
       overlay.hidden=false;
       await new Promise(resolve=>setTimeout(resolve,0));
     }
-    await import("./engine3d.js?v=20261220da3d");
+    if(wantsRotonde){
+      await import("./rotonde-pilote.js?v=20261223rotonde");
+    }else{
+      await import("./engine3d.js?v=20261220da3d");
+    }
     // The 3D engine mounts the joystick and dock asynchronously during import.
     fitMobile();
   }catch(error){legacy(error);}
