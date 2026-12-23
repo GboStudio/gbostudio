@@ -10,10 +10,11 @@ import {
   FREE_FRAMES,
   SCULPTURES,
   NEON_PLINTH,
+  ART_Y,
   wallPose,
   columnPositions,
   octagonApothem
-} from "./rotonde-layout.mjs?v=20261223viral1";
+} from "./rotonde-layout.mjs?v=20261223decor1";
 import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 
 export const NEON_TTL_S = 24 * 60 * 60;
@@ -159,7 +160,7 @@ export function shardSpots() {
   const away = Math.hypot(vase.x, vase.z) || 1;
   return [
     {id: "eclat-colonne", x: column.x + column.x / out * 0.52, y: 0.42, z: column.z + column.z / out * 0.52},
-    {id: "eclat-cadre", x: top.x + top.nx * 0.42, y: 2.32 + framed.h / 2 + 0.2, z: top.z + top.nz * 0.42},
+    {id: "eclat-cadre", x: top.x + top.nx * 0.5, y: ART_Y + framed.h / 2 + 0.62, z: top.z + top.nz * 0.5},
     {id: "eclat-lumiere", x: 0, y: 3.35, z: 0},
     {id: "eclat-socle", x: vase.x + vase.x / away * 0.6, y: 0.3, z: vase.z + vase.z / away * 0.6},
     {id: "eclat-plinthe", x: ledge.x + ledge.nx * 0.5 + Math.cos(ledge.angle) * 2.3, y: 0.42, z: ledge.z + ledge.nz * 0.5 - Math.sin(ledge.angle) * 2.3}

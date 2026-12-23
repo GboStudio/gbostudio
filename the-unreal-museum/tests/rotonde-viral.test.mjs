@@ -164,6 +164,30 @@ test("the rotunda stays a local demonstration: no network call, no HTML built fr
   assert.match(engine, /cartel\.querySelector\("h2"\)\.textContent/);
   assert.match(engine, /Rien n’est publié dans la salle/);
   assert.match(engine, /15 \* 1024 \* 1024/);
-  assert.match(read("engine-loader.js"), /rotonde-pilote\.js\?v=20261223viral1/);
-  assert.match(read("index.html"), /engine-loader\.js\?v=20261223viral1/);
+  assert.match(read("engine-loader.js"), /rotonde-pilote\.js\?v=20261223decor1/);
+  assert.match(read("index.html"), /engine-loader\.js\?v=20261223decor1/);
+});
+
+test("the decor stays above the visitors and every large work can be seen whole", async () => {
+  const {DOME, FLOATING_BLOCKS, FREE_FRAMES, ROTONDE, ART_Y, FREE_Y, fitDistance} = await import("../rotonde-layout.mjs");
+  assert.equal(DOME.baseY, ROTONDE.wallHeight);
+  assert.ok(DOME.topY > DOME.baseY + 3 && DOME.oculusRadius < DOME.baseRadius / 2);
+  for (const block of FLOATING_BLOCKS) {
+    assert.ok(block.y - block.s > 3.2, "a floating block must clear heads and the central ring");
+    assert.ok(Math.hypot(block.x, block.z) + block.s * 0.7 < DOME.oculusRadius, "a block must fit through the oculus");
+  }
+  // Largeur d’un mur d’octogone : aucune œuvre ne dépasse, cadre et panneau compris.
+  const wallWidth = 2 * ROTONDE.radius * Math.sin(Math.PI / 8);
+  for (const item of [...ARTWORKS, ...FREE_FRAMES]) {
+    assert.ok(item.w + 0.3 + 1.5 < wallWidth - 0.8, item.id + " must fit between two columns");
+    const y = ARTWORKS.includes(item) ? ART_Y : FREE_Y;
+    assert.ok(y - item.h / 2 > 1.0 && y + item.h / 2 + 1.2 < ROTONDE.wallHeight);
+    // Téléphone tenu droit : le recul calculé montre toute la largeur et reste dans la salle.
+    const phone = fitDistance(item.w + 0.3, 62, 390 / 844);
+    assert.ok(phone <= 6.2 + 1e-9 || item.w > 2.2, item.id + " needs too much distance");
+    assert.ok(fitDistance(item.w + 0.3, 52, 1.6) >= 2.85);
+  }
+  const decor = read("rotonde-decor.js");
+  assert.doesNotMatch(decor, /\bfetch\s*\(|TextureLoader|GLTFLoader/, "the decor is built in the browser, with no download");
+  assert.match(read("rotonde-pilote.js"), /rotonde-decor\.js\?v=20261223decor1/);
 });

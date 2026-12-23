@@ -18,6 +18,11 @@ import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 import {createAmbientSound} from "./ambient-sound.js?v=20261220sound1";
 import {
   ROTONDE,
+  DOME,
+  ART_Y,
+  FREE_Y,
+  FLOATING_BLOCKS,
+  fitDistance,
   ARTWORKS,
   FREE_FRAMES,
   SCULPTURES,
@@ -28,7 +33,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261223viral1";
+} from "./rotonde-layout.mjs?v=20261223decor1";
 import {
   CLIP_SECONDS,
   CLIP_SIZE,
@@ -52,7 +57,18 @@ import {
   shardSpots,
   tourStep,
   workLink
-} from "./rotonde-viral.mjs?v=20261223viral1";
+} from "./rotonde-viral.mjs?v=20261223decor1";
+import {
+  FRAME_BORDER,
+  cofferTexture,
+  columnParts,
+  domeGeometry,
+  dustPositions,
+  gildingTexture,
+  hewnBlockGeometry,
+  ornateFrameParts,
+  rosaceTexture
+} from "./rotonde-decor.js?v=20261223decor1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -61,7 +77,7 @@ if (!overlay || !canvas) throw new Error("Rotonde canvas missing");
 const mobile = matchMedia("(pointer:coarse)").matches || matchMedia("(max-width:800px)").matches;
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261223viral1";
+style.href = "./rotonde-pilote.css?v=20261223decor1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -147,6 +163,19 @@ const brass = new THREE.MeshStandardMaterial({
   metalness: 0.86,
   envMapIntensity: 0.7
 });
+const gildRelief = gildingTexture(THREE);
+// Or des cadres : métal chaud, relief de perles, une pointe d’émission pour rester riche dans l’ombre.
+const gilt = new THREE.MeshStandardMaterial({
+  color: 0xd2a650,
+  roughness: 0.36,
+  metalness: 0.82,
+  bumpMap: gildRelief,
+  bumpScale: 2.4,
+  emissive: 0x4a3410,
+  emissiveIntensity: 0.55,
+  envMapIntensity: 1.1
+});
+const panelPlaster = new THREE.MeshStandardMaterial({color: 0xdccfb9, roughness: 0.86, metalness: 0});
 const linen = new THREE.MeshStandardMaterial({
   color: 0xf3ead8,
   roughness: 0.9,
@@ -167,7 +196,8 @@ const walnut = new THREE.MeshStandardMaterial({
 const clickables = [];
 const exhibits = new Map();
 // Références gardées pour le passage du jour à la nuit.
-const world = {sky: null, rays: null, hemi: null, sun: null, oculus: null, neonGlow: null, neonHalo: null, neonMaterial: null};
+const world = {sky: null, rays: null, hemi: null, sun: null, oculus: null, neonGlow: null, neonHalo: null, neonMaterial: null, dome: null, dust: null, pools: null, neonFloor: null, neonSprite: null, ring: null};
+const floaters = [];
 const freeHalos = [];
 // Matériaux qui s’éclairent d’eux-mêmes la nuit : plaques et toiles vides restent lisibles.
 const nightGlow = [];
@@ -195,6 +225,7 @@ function buildArchitecture() {
 
   const wallGeoms = [];
   const nicheGeoms = [];
+  const filletGeoms = [];
   const trimGeoms = [];
   for (let i = 0; i < 8; i++) {
     const pose = wallPose(i);
@@ -203,10 +234,25 @@ function buildArchitecture() {
     wall.translate(pose.x, ROTONDE.wallHeight / 2, pose.z);
     wallGeoms.push(wall);
 
-    const niche = new THREE.BoxGeometry(2.45, 3.25, 0.16);
-    niche.rotateY(pose.angle);
-    niche.translate(pose.x - pose.nx * 0.08, 2.35, pose.z - pose.nz * 0.08);
-    nicheGeoms.push(niche);
+    // Panneau de cimaise en saillie derrière chaque œuvre, ceint d’un filet de laiton.
+    const hung = hangingOn(i);
+    if (hung) {
+      const pw = hung.w + 1.5;
+      const ph = hung.h + 1.7;
+      const place = (geometry, dx, dy, out) => {
+        geometry.rotateY(pose.angle);
+        geometry.translate(pose.x + pose.nx * out + Math.cos(pose.angle) * dx, hung.y + 0.12 + dy, pose.z + pose.nz * out - Math.sin(pose.angle) * dx);
+        return geometry;
+      };
+      nicheGeoms.push(place(new THREE.BoxGeometry(pw, ph, 0.05), 0, 0, 0.205));
+      const fillet = 0.03;
+      filletGeoms.push(
+        place(new THREE.BoxGeometry(pw + fillet * 2, fillet, 0.07), 0, ph / 2 + fillet / 2, 0.21),
+        place(new THREE.BoxGeometry(pw + fillet * 2, fillet, 0.07), 0, -(ph / 2 + fillet / 2), 0.21),
+        place(new THREE.BoxGeometry(fillet, ph, 0.07), -(pw / 2 + fillet / 2), 0, 0.21),
+        place(new THREE.BoxGeometry(fillet, ph, 0.07), pw / 2 + fillet / 2, 0, 0.21)
+      );
+    }
 
     const cornice = new THREE.BoxGeometry(6.7, 0.22, 0.5);
     cornice.rotateY(pose.angle);
@@ -219,59 +265,93 @@ function buildArchitecture() {
     trimGeoms.push(plinth);
   }
   addMesh(mergeGeometries(wallGeoms, false), marble);
-  addMesh(mergeGeometries(nicheGeoms, false), plaster, {cast: false});
+  addMesh(mergeGeometries(nicheGeoms, false), panelPlaster, {cast: false});
+  addMesh(mergeGeometries(filletGeoms, false), brass, {cast: false});
   addMesh(mergeGeometries(trimGeoms, false), travertine);
 
-  const columnParts = [];
-  for (const column of columnPositions()) {
-    const shaft = new THREE.CylinderGeometry(0.22, 0.26, 5.55, 16);
-    shaft.translate(column.x, 3.05, column.z);
-    const base = new THREE.CylinderGeometry(0.38, 0.42, 0.32, 16);
-    base.translate(column.x, 0.16, column.z);
-    const capital = new THREE.CylinderGeometry(0.4, 0.24, 0.34, 16);
-    capital.translate(column.x, 5.95, column.z);
-    const ring = new THREE.TorusGeometry(0.27, 0.035, 8, 18);
-    ring.rotateX(Math.PI / 2);
-    ring.translate(column.x, 1.15, column.z);
-    columnParts.push(shaft, base, capital, ring);
-  }
-  addMesh(mergeGeometries(columnParts, false), marble);
+  // Colonnes cannelées, base et chapiteau.
+  const shafts = [];
+  for (const column of columnPositions()) shafts.push(...columnParts(THREE, column));
+  addMesh(mergeGeometries(shafts, false), marble);
 
-  const bench = addMesh(new THREE.CylinderGeometry(ROTONDE.benchRadius, ROTONDE.benchRadius + 0.06, 0.46, 40), travertine, {
-    position: [0, 0.23, 0]
-  });
-  bench.name = "rotonde-bench";
-  addMesh(new THREE.CylinderGeometry(ROTONDE.benchRadius - 0.18, ROTONDE.benchRadius - 0.18, 0.08, 40), polished, {
-    position: [0, 0.48, 0],
-    cast: false
-  });
+  // Centre de la salle : rosace incrustée, socle bas et grand anneau de marbre.
+  const rosace = new THREE.Mesh(
+    new THREE.CircleGeometry(3.5, 64),
+    new THREE.MeshStandardMaterial({map: rosaceTexture(THREE), transparent: true, roughness: 0.22, metalness: 0.06, depthWrite: false})
+  );
+  rosace.rotation.x = -Math.PI / 2;
+  rosace.position.y = 0.006;
+  rosace.receiveShadow = true;
+  rosace.userData.floor = true;
+  scene.add(rosace);
 
-  const ringCeil = new THREE.RingGeometry(ROTONDE.oculusRadius, ROTONDE.radius + 0.05, 48);
-  addMesh(ringCeil, plaster, {
-    cast: false,
-    rotation: [-Math.PI / 2, 0, 0],
-    position: [0, ROTONDE.wallHeight, 0]
-  });
+  const stone = new THREE.MeshStandardMaterial({color: 0xe9dfcf, roughness: 0.34, metalness: 0.04});
+  const base = addMesh(new THREE.CylinderGeometry(1.12, 1.22, 0.42, 56), stone, {position: [0, 0.21, 0]});
+  base.name = "rotonde-bench";
+  addMesh(new THREE.CylinderGeometry(1.16, 1.16, 0.035, 56), brass, {position: [0, 0.438, 0], cast: false});
+  addMesh(new THREE.CylinderGeometry(0.5, 0.62, 0.3, 40), stone, {position: [0, 0.6, 0]});
+  const ringMarble = polished.clone();
+  ringMarble.color = new THREE.Color(0xf4efe6);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.15, 28, 112), ringMarble);
+  ring.position.y = 0.75 + 1.02 + 0.13;
+  ring.castShadow = true;
+  ring.receiveShadow = true;
+  scene.add(ring);
+  const inlay = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.156, 8, 112, Math.PI * 2), gilt);
+  inlay.scale.set(1, 1, 0.16);
+  ring.add(inlay);
+  world.ring = ring;
 
-  const oculusRim = addMesh(new THREE.TorusGeometry(ROTONDE.oculusRadius + 0.08, 0.11, 10, 48), travertine, {
+  // Ombres de contact : une tache douce sous chaque volume posé au sol.
+  const contact = [];
+  const blot = (x, z, size) => {
+    const quad = new THREE.PlaneGeometry(size, size);
+    quad.rotateX(-Math.PI / 2);
+    quad.translate(x, 0.02, z);
+    contact.push(quad);
+  };
+  for (const column of columnPositions()) blot(column.x, column.z, 1.9);
+  for (const item of SCULPTURES) blot(item.x, item.z, 1.9);
+  blot(NEON_PLINTH.x, NEON_PLINTH.z, 1.9);
+  blot(0, 0, 4.2);
+  const contactMesh = new THREE.Mesh(
+    mergeGeometries(contact, false),
+    new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0x1e160c, transparent: true, opacity: 0.5, depthWrite: false, fog: false})
+  );
+  contactMesh.renderOrder = 3;
+  scene.add(contactMesh);
+
+  // Voûte à caissons et oculus : le ciel n’entre plus que par le sommet.
+  const coffers = cofferTexture(THREE);
+  const dome = new THREE.Mesh(
+    domeGeometry(THREE),
+    new THREE.MeshStandardMaterial({
+      map: coffers,
+      bumpMap: coffers,
+      bumpScale: 5,
+      roughness: 0.82,
+      metalness: 0,
+      side: THREE.DoubleSide,
+      emissive: 0xffffff,
+      emissiveMap: coffers,
+      emissiveIntensity: 0.34
+    })
+  );
+  dome.castShadow = false;
+  dome.receiveShadow = false;
+  scene.add(dome);
+  world.dome = dome.material;
+
+  const oculusRim = addMesh(new THREE.TorusGeometry(DOME.oculusRadius - 0.1, 0.2, 12, 64), travertine, {
     rotation: [Math.PI / 2, 0, 0],
-    position: [0, ROTONDE.wallHeight + 0.02, 0]
+    position: [0, DOME.topY, 0]
   });
   oculusRim.castShadow = false;
-
-  const dome = addMesh(
-    new THREE.SphereGeometry(ROTONDE.oculusRadius + 0.18, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
-    new THREE.MeshPhysicalMaterial({
-      color: 0xdceaf6,
-      roughness: 0.12,
-      metalness: 0,
-      transparent: true,
-      opacity: 0.18,
-      side: THREE.DoubleSide
-    }),
-    {cast: false, position: [0, ROTONDE.wallHeight - 0.05, 0]}
-  );
-  dome.material.depthWrite = false;
+  addMesh(new THREE.TorusGeometry(DOME.oculusRadius - 0.34, 0.05, 8, 64), brass, {
+    rotation: [Math.PI / 2, 0, 0],
+    position: [0, DOME.topY - 0.12, 0],
+    cast: false
+  });
 
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(36, 24, 16),
@@ -298,24 +378,60 @@ function buildArchitecture() {
     side: THREE.DoubleSide,
     uniforms: {
       tint: {value: new THREE.Color(0xf3e0c0)},
-      opacity: {value: 0.014}
+      opacity: {value: 0.02}
     },
     vertexShader: "varying float vH; void main(){ vH = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: "varying float vH; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); gl_FragColor = vec4(tint, opacity * fade); }"
   });
-  for (let i = 0; i < 6; i++) {
-    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 1.35, 6.4, 10, 1, true), rayMat);
-    const a = i * Math.PI / 3;
-    ray.position.set(Math.sin(a) * 0.55, 4.55, Math.cos(a) * 0.55);
-    ray.rotation.z = Math.sin(a) * 0.08;
-    ray.rotation.x = Math.cos(a) * 0.08;
+  const beamHeight = DOME.topY + 0.6;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(DOME.oculusRadius - 0.35, DOME.oculusRadius + 0.75, beamHeight, 32, 1, true), rayMat);
+  beam.position.y = beamHeight / 2;
+  scene.add(beam);
+  for (let i = 0; i < 5; i++) {
+    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.2, beamHeight, 10, 1, true), rayMat);
+    const a = i * Math.PI * 2 / 5 + 0.4;
+    ray.position.set(Math.sin(a) * 1.15, beamHeight / 2, Math.cos(a) * 1.15);
+    ray.rotation.z = Math.sin(a) * 0.05;
+    ray.rotation.x = Math.cos(a) * 0.05;
     scene.add(ray);
   }
+
+  // Marbre en apesanteur : des blocs taillés montent lentement dans la lumière.
+  const blockMarble = marble.clone();
+  blockMarble.flatShading = true;
+  blockMarble.roughness = 0.5;
+  FLOATING_BLOCKS.forEach((block, index) => {
+    const mesh = new THREE.Mesh(hewnBlockGeometry(THREE, index + 1), blockMarble);
+    mesh.scale.setScalar(block.s);
+    mesh.position.set(block.x, block.y, block.z);
+    mesh.rotation.set(index * 0.7, index * 1.3, index * 0.4);
+    mesh.castShadow = !mobile && block.y < DOME.topY;
+    mesh.receiveShadow = false;
+    scene.add(mesh);
+    floaters.push({mesh, block, spin: 0.05 + (index % 3) * 0.025, drift: 0.14 + (index % 4) * 0.05, phase: index * 1.9});
+  });
+
+  // Poussière dans le faisceau.
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute("position", new THREE.BufferAttribute(dustPositions(mobile ? 140 : 260), 3));
+  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
+    map: softGlowMap(),
+    color: 0xfff0d2,
+    size: 0.07,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false
+  }));
+  scene.add(dust);
+  world.dust = dust;
   world.rays = rayMat;
 }
 
 function makeReflector() {
-  const size = mobile ? 256 : 512;
+  const size = mobile ? 384 : 1024;
   const mirror = new Reflector(new THREE.CircleGeometry(ROTONDE.radius - 0.08, 64), {
     clipBias: 0.003,
     textureWidth: size,
@@ -325,8 +441,17 @@ function makeReflector() {
   });
   mirror.rotateX(-Math.PI / 2);
   mirror.position.y = 0.012;
+  // Le shader du Reflector écrit une opacité de 1 : sans ce remplacement le sol est un miroir plein
+  // et ni le marbre ni la rosace ne se voient. Si la ligne change dans Three.js, le miroir reste plein.
+  const mirrorLine = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
+  if (mirror.material.fragmentShader.includes(mirrorLine)) {
+    mirror.material.uniforms.mirrorOpacity = {value: mobile ? 0.36 : 0.5};
+    mirror.material.fragmentShader = "uniform float mirrorOpacity;\n" + mirror.material.fragmentShader.replace(mirrorLine, "gl_FragColor = vec4( blendOverlay( base.rgb, color ), mirrorOpacity );");
+    overlay.dataset.rotondeMirror = "partial";
+  } else {
+    overlay.dataset.rotondeMirror = "full";
+  }
   mirror.material.transparent = true;
-  mirror.material.opacity = mobile ? 0.22 : 0.34;
   mirror.material.depthWrite = false;
   mirror.renderOrder = 2;
   mirror.userData.floor = true;
@@ -334,33 +459,55 @@ function makeReflector() {
   return mirror;
 }
 
+/** Œuvre ou cadre libre accroché sur un mur donné, avec sa hauteur. */
+function hangingOn(wall) {
+  const art = ARTWORKS.find(item => item.wall === wall);
+  if (art) return {w: art.w, h: art.h, y: ART_Y};
+  const free = FREE_FRAMES.find(item => item.wall === wall);
+  return free ? {w: free.w, h: free.h, y: FREE_Y} : null;
+}
+
 function frameGroup({w, h, artMap, free}) {
   const group = new THREE.Group();
-  const depth = 0.11;
-  const outer = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, h + 0.16, depth), free ? walnut : brass);
+  // Cadre doré mouluré, applique comprise : une seule géométrie par cadre.
+  const outer = new THREE.Mesh(mergeGeometries(ornateFrameParts(THREE, w, h), false), gilt);
   outer.castShadow = true;
-  const bevel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.02), free ? brass : walnut);
-  bevel.position.z = 0.046;
-  const mat = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, h - 0.02), linen);
-  mat.position.z = 0.062;
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.02, h + 0.02), linen);
+  mat.position.z = 0.03;
   const art = new THREE.Mesh(
-    new THREE.PlaneGeometry(w - (free ? 0.22 : 0.08), h - (free ? 0.22 : 0.08)),
+    new THREE.PlaneGeometry(w - (free ? 0.3 : 0), h - (free ? 0.3 : 0)),
     artMap
       ? new THREE.MeshBasicMaterial({map: artMap, toneMapped: true})
       : new THREE.MeshStandardMaterial({color: 0xf7f1e6, roughness: 0.86, metalness: 0})
   );
-  art.position.z = 0.07;
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.04, h - 0.04), glass);
-  pane.position.z = 0.078;
-  group.add(outer, bevel, mat, art, pane);
+  art.position.z = 0.036;
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
+  pane.position.z = 0.042;
+  // Halo chaud sur le mur, derrière le cadre : la lumière de l’applique.
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(w + FRAME_BORDER * 2 + 2.6, h + FRAME_BORDER * 2 + 2.9),
+    poolMaterial()
+  );
+  pool.position.set(0, 0.25, -0.012);
+  pool.renderOrder = 1;
+  group.add(pool, outer, mat, art, pane);
   group.userData.art = art;
   art.material.side = THREE.DoubleSide;
   return group;
 }
 
-function hangOnWall(wall, group, y = 2.28) {
+let poolShared = null;
+function poolMaterial() {
+  if (!poolShared) {
+    poolShared = new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0xffd9a0, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    world.pools = poolShared;
+  }
+  return poolShared;
+}
+
+function hangOnWall(wall, group, y = ART_Y) {
   const pose = wallPose(wall);
-  group.position.set(pose.x + pose.nx * 0.34, y, pose.z + pose.nz * 0.34);
+  group.position.set(pose.x + pose.nx * 0.245, y, pose.z + pose.nz * 0.245);
   group.rotation.y = pose.angle + Math.PI;
   scene.add(group);
   return pose;
@@ -391,9 +538,9 @@ function plaque(text) {
   return mesh;
 }
 
-function plinth(x, z, h = 0.92) {
+function plinth(x, z, h = 0.92, cap = brass) {
   const mesh = addMesh(new THREE.BoxGeometry(0.72, h, 0.72), travertine, {position: [x, h / 2, z]});
-  addMesh(new THREE.BoxGeometry(0.8, 0.06, 0.8), brass, {position: [x, h + 0.03, z], cast: false});
+  addMesh(new THREE.BoxGeometry(0.8, 0.06, 0.8), cap, {position: [x, h + 0.03, z], cast: false});
   return mesh;
 }
 
@@ -408,22 +555,23 @@ async function hangArtworks() {
   for (const art of ARTWORKS) {
     const map = clampArtTexture(await texLoader.loadAsync(art.file));
     const group = frameGroup({w: art.w, h: art.h, artMap: map, free: false});
-    const pose = hangOnWall(art.wall, group, 2.32);
+    const pose = hangOnWall(art.wall, group, ART_Y);
     group.userData.exhibit = {
       id: art.id,
       title: art.title,
       artist: art.artist,
       kind: "artwork",
+      w: art.w + FRAME_BORDER * 2,
       x: group.position.x,
-      y: 2.32,
+      y: ART_Y,
       z: group.position.z,
       lookX: pose.nx,
       lookZ: pose.nz
     };
     clickables.push(group);
     exhibits.set(art.id, group.userData.exhibit);
-    const spot = new THREE.SpotLight(0xffe2b8, mobile ? 4.2 : 6.4, 9, 0.42, 0.55, 1.2);
-    spot.position.set(pose.x + pose.nx * 1.4, 5.4, pose.z + pose.nz * 1.4);
+    const spot = new THREE.SpotLight(0xffe2b8, mobile ? 6.5 : 9.5, 10, 0.44, 0.6, 1.2);
+    spot.position.set(pose.x + pose.nx * 1.7, 6.1, pose.z + pose.nz * 1.7);
     spot.target = group;
     spot.castShadow = !mobile;
     scene.add(spot, spot.target);
@@ -450,15 +598,15 @@ function softGlowMap() {
 function hangFreeFrames() {
   for (const frame of FREE_FRAMES) {
     const group = frameGroup({w: frame.w, h: frame.h, artMap: null, free: true});
-    const pose = hangOnWall(frame.wall, group, 2.2);
+    const pose = hangOnWall(frame.wall, group, FREE_Y);
     const number = freeFrameNumber(frame.id);
     // Plaque numérotée et lueur douce : le cadre vide se lit comme une place à prendre.
     const plate = plaque(`N° ${number} · LIBRE`);
     plate.scale.setScalar(1.5);
-    plate.position.set(0, -(frame.h / 2 + 0.24), 0.03);
+    plate.position.set(0, -(frame.h / 2 + FRAME_BORDER + 0.2), 0.03);
     group.add(plate);
     const halo = new THREE.Mesh(
-      new THREE.PlaneGeometry(frame.w + 1.5, frame.h + 1.5),
+      new THREE.PlaneGeometry(frame.w + 2.2, frame.h + 2.2),
       new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0xf0c878, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending, fog: false})
     );
     halo.position.z = -0.045;
@@ -473,8 +621,9 @@ function hangFreeFrames() {
       title: `Cadre libre N° ${number}`,
       artist: "Essayez votre image ici. Elle reste sur cet appareil.",
       kind: "free",
+      w: frame.w + FRAME_BORDER * 2,
       x: group.position.x,
-      y: 2.2,
+      y: FREE_Y,
       z: group.position.z,
       lookX: pose.nx,
       lookZ: pose.nz
@@ -559,7 +708,7 @@ function buildNeon(text) {
     );
   };
   const chars = [...clean.replace(/\n/g, " ")];
-  const cap = 0.11;
+  const cap = 0.17;
   const widths = chars.map(ch => buildRaisedText(THREE, ch, cap, 0).width || cap * 0.4);
   const total = widths.reduce((sum, w) => sum + w, 0);
   let cursor = -total / 2;
@@ -585,18 +734,34 @@ function buildNeon(text) {
     rail.position.set(0, -0.035, 0.01);
     rail.castShadow = false;
     neonGroup.add(rail);
+    // Halo du tube : un voile coloré qui suit la longueur du texte.
+    const veil = new THREE.Sprite(new THREE.SpriteMaterial({map: softGlowMap(), color: neonGold ? 0xf2b84a : 0xf0589c, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+    veil.scale.set(total + 1.1, 0.95, 1);
+    veil.position.set(0, 0.08, 0);
+    neonGroup.add(veil);
+    world.neonSprite = veil.material;
   }
-  neonGroup.position.set(NEON_PLINTH.x, 1.09, NEON_PLINTH.z);
+  neonGroup.position.set(NEON_PLINTH.x, 1.12, NEON_PLINTH.z);
   // Le nouveau matériau reprend l’intensité du jour ou de la nuit au prochain rendu.
   phaseApplied = -1;
 }
 
 function placeNeon() {
-  plinth(NEON_PLINTH.x, NEON_PLINTH.z, 0.96);
+  // Dessus sombre et mat : le néon ne brûle plus son socle.
+  plinth(NEON_PLINTH.x, NEON_PLINTH.z, 0.96, walnut);
+  const spill = new THREE.Mesh(
+    new THREE.CircleGeometry(2.3, 40),
+    new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0xf0589c, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: false})
+  );
+  spill.rotation.x = -Math.PI / 2;
+  spill.position.set(NEON_PLINTH.x, 0.024, NEON_PLINTH.z);
+  spill.renderOrder = 4;
+  scene.add(spill);
+  world.neonFloor = spill.material;
   scene.add(neonGroup);
   buildNeon(NEON_PLINTH.text);
   const plate = plaque("Néon 3D");
-  plate.position.set(NEON_PLINTH.x, 0.64, NEON_PLINTH.z + 0.38);
+  plate.position.set(NEON_PLINTH.x, 0.64, NEON_PLINTH.z + 0.365);
   scene.add(plate);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshBasicMaterial({visible: false}));
   hit.position.set(NEON_PLINTH.x, 1.12, NEON_PLINTH.z);
@@ -615,10 +780,10 @@ function placeNeon() {
   clickables.push(hit);
   exhibits.set("neon", hit.userData.exhibit);
   const glow = new THREE.PointLight(0xf06aa8, 2.15, 6.2, 1.7);
-  glow.position.set(NEON_PLINTH.x, 1.22, NEON_PLINTH.z);
+  glow.position.set(NEON_PLINTH.x, 1.6, NEON_PLINTH.z);
   scene.add(glow);
   const halo = new THREE.PointLight(0xffd0e4, 0.55, 3.4, 2);
-  halo.position.set(NEON_PLINTH.x, 1.12, NEON_PLINTH.z + 0.12);
+  halo.position.set(NEON_PLINTH.x, 1.5, NEON_PLINTH.z + 0.7);
   scene.add(halo);
   world.neonGlow = glow;
   world.neonHalo = halo;
@@ -663,19 +828,22 @@ function addLights() {
   sun.shadow.radius = 3;
   scene.add(sun);
   world.sun = sun;
-  const oculus = new THREE.SpotLight(0xfff4e4, mobile ? 5.5 : 7.5, 18, 0.55, 0.7, 1);
-  oculus.position.set(0, 10.4, 0);
+  const oculus = new THREE.SpotLight(0xfff4e4, mobile ? 5.5 : 7.5, 22, 0.5, 0.7, 1);
+  oculus.position.set(0, DOME.topY + 1.2, 0);
   oculus.target.position.set(0, 0, 0);
   oculus.castShadow = !mobile;
   scene.add(oculus, oculus.target);
   world.oculus = oculus;
 }
 
+// Passe finale : flou doux hors du centre quand on s’arrête devant une œuvre, vignettage, blanc plafonné.
 const clampShader = {
-  uniforms: {tDiffuse: {value: null}},
+  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}},
   vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-  fragmentShader: "uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
+  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform vec2 texel; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
 };
+let finalPass = null;
+let focusK = 0;
 
 let composer = null;
 function setupComposer() {
@@ -684,7 +852,8 @@ function setupComposer() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mobile ? 0.12 : 0.18, 0.42, 0.82);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  composer.addPass(new ShaderPass(clampShader));
+  finalPass = new ShaderPass(clampShader);
+  composer.addPass(finalPass);
 }
 
 const hud = document.createElement("div");
@@ -796,8 +965,8 @@ function say(text, ms = 5200) {
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.48, sun: 0xfff1dc, sunPower: mobile ? 1.05 : 1.28, oculus: 0xfff4e4, oculusPower: mobile ? 5.5 : 7.5, exposure: mobile ? 0.74 : 0.78, env: mobile ? 0.34 : 0.46, ray: 0xf3e0c0, rayOpacity: 0.014, neon: 0.72, glow: 2.15, halo: 0.55, stars: 0},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.2, sun: 0xa9c1ff, sunPower: 0.2, oculus: 0xbcd0ff, oculusPower: mobile ? 2.1 : 2.8, exposure: mobile ? 0.8 : 0.84, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.02, neon: 1.1, glow: 3.1, halo: 0.8, stars: 1}
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.33, sun: 0xffe7c4, sunPower: mobile ? 1.4 : 1.75, oculus: 0xfff0da, oculusPower: mobile ? 9 : 12, exposure: mobile ? 0.78 : 0.82, env: mobile ? 0.26 : 0.32, ray: 0xf3e0c0, rayOpacity: 0.02, neon: 0.78, glow: 1.5, halo: 0.3, stars: 0, dome: 0.36, pool: 0.3, dust: 0.5, spill: 0.1},
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.2, sun: 0xa9c1ff, sunPower: 0.2, oculus: 0xbcd0ff, oculusPower: mobile ? 2.1 : 2.8, exposure: mobile ? 0.8 : 0.84, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.026, neon: 1.1, glow: 2.6, halo: 0.5, stars: 1, dome: 0.07, pool: 0.5, dust: 0.3, spill: 0.18}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
@@ -843,6 +1012,13 @@ function applyPhase(k) {
   if (world.neonHalo) world.neonHalo.intensity = mix("halo");
   if (world.neonGlow) world.neonGlow.color.set(neonGold ? 0xf2b84a : 0xf06aa8);
   for (const item of nightGlow) item.material.emissiveIntensity = item.max * k;
+  if (world.dome) world.dome.emissiveIntensity = mix("dome");
+  if (world.pools) world.pools.opacity = mix("pool");
+  if (world.dust) world.dust.material.opacity = mix("dust");
+  if (world.neonFloor) {
+    world.neonFloor.opacity = mix("spill");
+    world.neonFloor.color.set(neonGold ? 0xf2b84a : 0xf0589c);
+  }
   phaseApplied = k;
   overlay.dataset.rotondePhase = phase;
 }
@@ -904,6 +1080,24 @@ function takeShard(id) {
     say(`Éclat d’or trouvé · ${found.length}/${shardSpots().length}`);
   }
   return true;
+}
+
+function tickDecor(dt, now) {
+  const t = now / 1000;
+  for (const item of floaters) {
+    item.mesh.rotation.y += dt * item.spin;
+    item.mesh.rotation.x += dt * item.spin * 0.4;
+    item.mesh.position.y = item.block.y + Math.sin(t * 0.22 + item.phase) * item.drift;
+  }
+  if (world.dust) {
+    world.dust.rotation.y += dt * 0.025;
+    world.dust.position.y = Math.sin(t * 0.11) * 0.22;
+  }
+  if (world.ring) world.ring.rotation.y += dt * 0.09;
+  // Mise au point : le flou monte une fois arrêté devant une œuvre, jamais pendant une capture.
+  const wanted = !clip && focused && travelling?.done && sharePanel.hidden ? 1 : 0;
+  focusK += (wanted - focusK) * Math.min(1, dt * 2.2);
+  if (finalPass) finalPass.uniforms.focus.value = clip ? 0 : focusK;
 }
 
 function tickShards(dt, now) {
@@ -998,14 +1192,16 @@ function resumeWalk() {
   neonPanel.hidden = true;
 }
 
-function standPose(exhibit) {
+function standPose(exhibit, fov = camera.fov, aspect = camera.aspect) {
+  // Le recul s’adapte au format : une grande œuvre tient entière, même sur un téléphone tenu droit.
+  const stand = exhibit.kind === "neon" ? 3.05 : exhibit.kind === "sculpture" ? 2.35 : Math.min(6.2, fitDistance(exhibit.w || 1.6, fov, aspect));
   const pose = approachPose({
     x: exhibit.x,
     z: exhibit.z,
     y: exhibit.y,
     lookX: exhibit.lookX,
     lookZ: exhibit.lookZ,
-    stand: exhibit.kind === "neon" ? 3.05 : exhibit.kind === "sculpture" ? 2.35 : 2.85,
+    stand,
     pitch: 0.02
   });
   const dist = Math.hypot(pose.x - exhibit.x, pose.z - exhibit.z) || 1;
@@ -1088,6 +1284,7 @@ function setRenderSize(width, height, ratio) {
   composer.setSize(width, height);
   camera.aspect = width / Math.max(height, 1);
   camera.updateProjectionMatrix();
+  finalPass?.uniforms.texel.value.set(1 / Math.max(1, width * ratio), 1 / Math.max(1, height * ratio));
 }
 
 function resize() {
@@ -1215,6 +1412,7 @@ async function capturePhoto() {
   camera.fov = 62;
   camera.updateProjectionMatrix();
   applyCamera();
+  finalPass.uniforms.focus.value = 0;
   composer.render();
   const out = document.createElement("canvas");
   out.width = PHOTO_SIZE.width;
@@ -1287,7 +1485,7 @@ function startClip(exhibit) {
     return false;
   }
   closeShare();
-  const end = standPose(exhibit);
+  const end = standPose(exhibit, 58, CLIP_SIZE.width / CLIP_SIZE.height);
   const back = {...view};
   const fov = camera.fov;
   // La taille de rendu change avant la capture : le flux prend le format vertical.
@@ -1595,6 +1793,7 @@ function tick(now) {
   }
   tickPhase(dt);
   tickShards(dt, now);
+  tickDecor(dt, now);
   movingHud = Math.max(0, movingHud - dt * 0.7);
   hud.classList.toggle("is-faded", movingHud > 0.05 && !focused && sharePanel.hidden);
   neonGroup.rotation.y += dt * 0.18;
