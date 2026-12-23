@@ -11,10 +11,11 @@ import {
   SCULPTURES,
   NEON_PLINTH,
   ART_Y,
+  FREE_Y,
   wallPose,
   columnPositions,
   octagonApothem
-} from "./rotonde-layout.mjs?v=20261223decor2";
+} from "./rotonde-layout.mjs?v=20261223entree1";
 import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 
 export const NEON_TTL_S = 24 * 60 * 60;
@@ -163,63 +164,287 @@ export function parseNeonLink(search, now = Date.now()) {
 }
 
 /** « 18:42 », ou « demain à 09:05 » quand l’extinction tombe le lendemain. */
-export function neonUntilLabel(until, now = Date.now()) {
+export function neonUntilLabel(until, now = Date.now(), tomorrow = "demain à") {
   const end = new Date(until);
   const start = new Date(now);
   const hh = String(end.getHours()).padStart(2, "0");
   const mm = String(end.getMinutes()).padStart(2, "0");
   const sameDay = end.getFullYear() === start.getFullYear() && end.getMonth() === start.getMonth() && end.getDate() === start.getDate();
-  return sameDay ? `${hh}:${mm}` : `demain à ${hh}:${mm}`;
+  return sameDay ? `${hh}:${mm}` : `${tomorrow} ${hh}:${mm}`;
 }
 
-/** Cinq éclats d’or cachés dans la salle. Positions fixes, dérivées du plan. */
-export function shardSpots() {
-  const column = columnPositions()[2];
-  const out = Math.hypot(column.x, column.z) || 1;
-  const framed = ARTWORKS.find(art => art.id === "ocean-interface") || ARTWORKS[0];
-  const top = wallPose(framed.wall);
-  const ledge = wallPose(7);
-  const vase = SCULPTURES.find(item => item.id === "vase") || SCULPTURES[0];
-  const away = Math.hypot(vase.x, vase.z) || 1;
+/* ---------- Chasse du jour : cinq éclats d’or, un chrono, des cachettes qui changent ---------- */
+export const HUNT_STATE_KEY = "tum.rotonde.chasse.v2";
+export const HUNT_SIZE = 5;
+const LEGACY_SHARDS = ["eclat-colonne", "eclat-cadre", "eclat-lumiere", "eclat-socle", "eclat-plinthe"];
+
+/** Jour local au format AAAA-MM-JJ. */
+export function dayKey(date = new Date()) {
+  const pad = value => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function behind(point, distance, y) {
+  const away = Math.hypot(point.x, point.z) || 1;
+  return {x: point.x + point.x / away * distance, y, z: point.z + point.z / away * distance};
+}
+
+function ledge(wall, along, y = 0.42) {
+  const pose = wallPose(wall);
+  return {x: pose.x + pose.nx * 0.5 + Math.cos(pose.angle) * along, y, z: pose.z + pose.nz * 0.5 - Math.sin(pose.angle) * along};
+}
+
+function aboveFrame(wall, centerY, height) {
+  const pose = wallPose(wall);
+  return {x: pose.x + pose.nx * 0.5, y: centerY + height / 2 + 0.55, z: pose.z + pose.nz * 0.5};
+}
+
+/** Toutes les cachettes possibles, dérivées du plan. Cinq sont tirées chaque jour. */
+export function shardPool() {
+  const columns = columnPositions();
+  const ocean = ARTWORKS.find(art => art.id === "ocean-interface") || ARTWORKS[0];
+  const freeB = FREE_FRAMES.find(frame => frame.id === "free-b") || FREE_FRAMES[0];
+  const item = id => SCULPTURES.find(entry => entry.id === id) || SCULPTURES[0];
   return [
-    {id: "eclat-colonne", x: column.x + column.x / out * 0.52, y: 0.42, z: column.z + column.z / out * 0.52},
-    {id: "eclat-cadre", x: top.x + top.nx * 0.5, y: ART_Y + framed.h / 2 + 0.62, z: top.z + top.nz * 0.5},
+    {id: "eclat-colonne", ...behind(columns[2], 0.52, 0.42)},
+    {id: "eclat-cadre", ...aboveFrame(ocean.wall, ART_Y, ocean.h)},
     {id: "eclat-lumiere", x: 0, y: 3.35, z: 0},
-    {id: "eclat-socle", x: vase.x + vase.x / away * 0.6, y: 0.3, z: vase.z + vase.z / away * 0.6},
-    {id: "eclat-plinthe", x: ledge.x + ledge.nx * 0.5 + Math.cos(ledge.angle) * 2.3, y: 0.42, z: ledge.z + ledge.nz * 0.5 - Math.sin(ledge.angle) * 2.3}
+    {id: "eclat-socle", ...behind(item("vase"), 0.6, 0.3)},
+    {id: "eclat-plinthe", ...ledge(7, 2.3)},
+    {id: "eclat-colonne-b", ...behind(columns[5], 0.52, 0.42)},
+    {id: "eclat-colonne-c", ...behind(columns[7], 0.52, 0.42)},
+    {id: "eclat-corniche", ...aboveFrame(freeB.wall, FREE_Y, freeB.h)},
+    {id: "eclat-neon", ...behind(NEON_PLINTH, 0.62, 0.3)},
+    {id: "eclat-buste", ...behind(item("bust"), 0.6, 0.3)},
+    {id: "eclat-cheval", ...behind(item("horse"), 0.6, 0.3)},
+    {id: "eclat-anneau", x: 0.86, y: 0.62, z: 0.3},
+    {id: "eclat-plinthe-b", ...ledge(2, -2.2)}
   ];
 }
 
-export function shardIds() {
-  return shardSpots().map(spot => spot.id);
-}
-
-/** Ne garde que des identifiants connus, sans doublon. Les données du navigateur ne sont pas fiables. */
-export function normalizeHunt(raw) {
-  let list = raw;
-  if (typeof raw === "string") {
-    try {
-      list = JSON.parse(raw);
-    } catch {
-      list = [];
-    }
+function hashText(text) {
+  let h = 2166136261;
+  for (const ch of String(text)) {
+    h ^= ch.codePointAt(0);
+    h = Math.imul(h, 16777619) >>> 0;
   }
-  if (!Array.isArray(list)) return [];
-  const known = shardIds();
-  return known.filter(id => list.includes(id));
+  return h >>> 0;
 }
 
-export function collectShard(found, id) {
-  const next = normalizeHunt([...normalizeHunt(found), id]);
-  return next;
+/** Les cinq cachettes d’un jour donné : le même tirage pour tout le monde, différent d’un jour à l’autre. */
+export function shardSpots(day = dayKey()) {
+  const pool = shardPool();
+  let seed = hashText("rotonde:" + day) || 1;
+  const next = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, HUNT_SIZE);
 }
 
-export function huntComplete(found) {
-  return normalizeHunt(found).length === shardIds().length;
+export function shardIds(day = dayKey()) {
+  return shardSpots(day).map(spot => spot.id);
+}
+
+function parseStored(raw) {
+  if (typeof raw !== "string") return raw;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * État de la chasse pour un jour donné. Les données du navigateur ne sont pas fiables :
+ * identifiants inconnus, doublons, dates et durées aberrantes sont écartés.
+ * L’or reste acquis d’un jour à l’autre ; l’ancienne chasse terminée le donne aussi.
+ */
+export function normalizeHuntState(raw, day = dayKey(), legacyRaw = null) {
+  const data = parseStored(raw);
+  const source = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+  const legacy = parseStored(legacyRaw);
+  const legacyGold = Array.isArray(legacy) && LEGACY_SHARDS.every(id => legacy.includes(id));
+  const sameDay = source.day === day;
+  const ids = shardIds(day);
+  const list = sameDay && Array.isArray(source.found) ? source.found : [];
+  const found = ids.filter(id => list.includes(id));
+  const number = value => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+  const startedAt = sameDay && found.length ? number(source.startedAt) : 0;
+  const complete = found.length === ids.length;
+  const finishedMs = sameDay && complete ? Math.min(number(source.finishedMs), 24 * 3600 * 1000) : 0;
+  const bestMs = sameDay ? Math.min(number(source.bestMs), 24 * 3600 * 1000) : 0;
+  return {day, found, startedAt, finishedMs, bestMs, gold: source.gold === true || legacyGold || complete};
+}
+
+/** Un éclat de plus. Le chrono part au premier et s’arrête au cinquième. */
+export function huntCollect(state, id, now = Date.now()) {
+  const ids = shardIds(state.day);
+  if (!ids.includes(id) || state.found.includes(id)) return state;
+  const found = ids.filter(entry => entry === id || state.found.includes(entry));
+  const startedAt = state.startedAt || now;
+  const complete = found.length === ids.length;
+  const finishedMs = complete ? Math.max(1, now - startedAt) : 0;
+  const bestMs = complete ? (state.bestMs ? Math.min(state.bestMs, finishedMs) : finishedMs) : state.bestMs;
+  return {...state, found, startedAt, finishedMs, bestMs, gold: state.gold || complete};
+}
+
+/** Rejouer : la partie du jour repart de zéro, le meilleur temps et l’or restent. */
+export function huntReset(state) {
+  return {...state, found: [], startedAt: 0, finishedMs: 0};
+}
+
+export function huntComplete(state) {
+  return Boolean(state) && state.found.length === HUNT_SIZE;
+}
+
+/** Durée lisible : 0:47, 12:05, 1:02:03. */
+export function formatChrono(ms) {
+  const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  const s = String(total % 60).padStart(2, "0");
+  const m = Math.floor(total / 60) % 60;
+  const h = Math.floor(total / 3600);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/* ---------- Zoom sur une œuvre ---------- */
+export const ZOOM_MAX = 4;
+export const ZOOM_TAP = 2.6;
+
+export function clampZoom(zoom) {
+  const z = Number(zoom);
+  return Number.isFinite(z) ? Math.max(1, Math.min(ZOOM_MAX, z)) : 1;
+}
+
+/** Champ vertical, en degrés, pour un zoom donné. */
+export function zoomFov(baseFovDeg, zoom) {
+  return 2 * Math.atan(Math.tan(baseFovDeg * Math.PI / 360) / clampZoom(zoom)) * 180 / Math.PI;
+}
+
+/**
+ * Décentrement maximal de l’objectif en zoom, en tangentes : la vue zoomée reste
+ * à l’intérieur de l’image de départ.
+ */
+export function zoomShiftLimit(baseFovDeg, aspect, zoom) {
+  const z = clampZoom(zoom);
+  const tanV = Math.tan(baseFovDeg * Math.PI / 360);
+  const tanH = tanV * Math.max(0.2, aspect);
+  return {x: tanH * (1 - 1 / z), y: tanV * (1 - 1 / z)};
+}
+
+/* ---------- Cadrage d’une œuvre : objectif décentré, comme en photo d’architecture ---------- */
+/**
+ * Décentrement de l’objectif (en tangentes) qui place une œuvre au milieu de la zone libre de l’écran.
+ * La caméra reste à l’horizontale, face à l’œuvre : les verticales restent droites, un tableau reste
+ * un rectangle. `rise` est la hauteur du centre de l’œuvre au-dessus de l’œil, divisée par le recul ;
+ * `area.cx` et `area.cy` sont le milieu de la zone libre, en fractions de l’écran depuis le coin haut gauche.
+ */
+export function frameLens(rise, tanH, tanV, area = {cx: 0.5, cy: 0.5}) {
+  return {x: (0.5 - area.cx) * 2 * tanH, y: rise - (0.5 - area.cy) * 2 * tanV};
+}
+
+/** Position à l’écran (fractions, origine en haut à gauche) d’une direction donnée en tangentes. */
+export function lensScreen(dirX, dirY, lens, tanH, tanV) {
+  return {x: 0.5 + (dirX - lens.x) / (2 * tanH), y: 0.5 - (dirY - lens.y) / (2 * tanV)};
+}
+
+/* ---------- Regard au gyroscope ---------- */
+function quatMultiply(a, b) {
+  return [
+    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]
+  ];
+}
+
+/**
+ * Direction du regard pour une orientation de téléphone (angles en radians, comme
+ * l’événement deviceorientation une fois converti). Téléphone tenu droit : assiette nulle.
+ */
+export function devicePose(alpha, beta, gamma, screenAngle = 0) {
+  const x = beta;
+  const y = alpha;
+  const z = -gamma;
+  const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2);
+  const s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2);
+  // Angles d’Euler dans l’ordre YXZ.
+  let q = [s1 * c2 * c3 + c1 * s2 * s3, c1 * s2 * c3 - s1 * c2 * s3, c1 * c2 * s3 - s1 * s2 * c3, c1 * c2 * c3 + s1 * s2 * s3];
+  // La caméra regarde par le dos du téléphone, pas par son sommet.
+  q = quatMultiply(q, [-Math.SQRT1_2, 0, 0, Math.SQRT1_2]);
+  q = quatMultiply(q, [0, 0, Math.sin(-screenAngle / 2), Math.cos(-screenAngle / 2)]);
+  const [qx, qy, qz, qw] = q;
+  // Vecteur (0, 0, -1) tourné par le quaternion.
+  const fx = -2 * (qx * qz + qw * qy);
+  const fy = -2 * (qy * qz - qw * qx);
+  const fz = -(1 - 2 * (qx * qx + qy * qy));
+  return {yaw: Math.atan2(-fx, -fz), pitch: Math.asin(Math.max(-1, Math.min(1, fy)))};
+}
+
+/* ---------- Apprentissage en trois gestes ---------- */
+export const COACH_KEY = "tum.rotonde.gestes.v1";
+export const COACH_STEPS = ["look", "walk", "work"];
+
+/** Gestes déjà faits, dans l’ordre des étapes. Un geste inconnu ne compte pas. */
+export function coachAdvance(done, gesture) {
+  const list = Array.isArray(done) ? done : [];
+  return COACH_STEPS.filter(step => step === gesture || list.includes(step));
+}
+
+/** Prochaine étape à montrer, ou null quand tout est su. */
+export function coachCurrent(done) {
+  const list = Array.isArray(done) ? done : [];
+  return COACH_STEPS.find(step => !list.includes(step)) || null;
 }
 
 export function shardInReach(spot, x, z) {
   return Math.hypot(spot.x - x, spot.z - z) <= SHARD_REACH_M;
+}
+
+/* ---------- Entrée par le portail ---------- */
+export const ENTRANCE_SEEN_KEY = "tum.rotonde.entree.v1";
+
+/**
+ * Le portail se joue une fois par session. Jamais sur un lien direct vers une œuvre ou un néon,
+ * ni quand le visiteur a demandé moins de mouvement. `?entree=non` le coupe, `?entree=oui` le rejoue.
+ */
+export function shouldPlayEntrance({search = "", reducedMotion = false, seen = false, hasTarget = false} = {}) {
+  const forced = String(paramsOf(search).get("entree") || "").trim().toLowerCase();
+  if (forced === "non") return false;
+  if (hasTarget || reducedMotion) return false;
+  if (forced === "oui") return true;
+  return !seen;
+}
+
+/* ---------- Accrochage d’une image dans un cadre libre ---------- */
+export const HANG_SECONDS = 2.6;
+/** Part de la vidéo de partage à laquelle l’image apparaît dans le cadre. */
+export const CLIP_REVEAL_AT = 0.68;
+
+/** État de l’accrochage après `seconds` : l’image se pose, le cadre s’embrase puis retombe. */
+export function hangState(seconds) {
+  const t = Math.max(0, Number(seconds) || 0);
+  const appear = smooth(t / 0.9);
+  const flare = t < 0.22 ? smooth(t / 0.22) : Math.max(0, 1 - smooth((t - 0.22) / 1.9));
+  return {
+    opacity: appear,
+    scale: 0.955 + 0.045 * appear,
+    flare,
+    done: t >= HANG_SECONDS
+  };
+}
+
+/** Plus grande taille qui tient dans le cadre sans déformer l’image. */
+export function containSize(imageWidth, imageHeight, maxWidth, maxHeight) {
+  const iw = Number(imageWidth);
+  const ih = Number(imageHeight);
+  if (!(iw > 0) || !(ih > 0) || !(maxWidth > 0) || !(maxHeight > 0)) return {w: maxWidth, h: maxHeight};
+  const scale = Math.min(maxWidth / iw, maxHeight / ih);
+  return {w: iw * scale, h: ih * scale};
 }
 
 /* ---------- Qualité adaptée à l’appareil ---------- */

@@ -1,4 +1,4 @@
-/* Rotonde Pilote — HUD presque invisible. Chargé seulement avec scene=rotonde. */
+/* Rotonde Pilote — interface « marbre et laiton ». Chargée seulement avec scene=rotonde. */
 #walkOverlay.is-rotonde .walk-topbar,
 #walkOverlay.is-rotonde .walk-guide,
 #walkOverlay.is-rotonde .walk-hint,
@@ -18,20 +18,143 @@
   background: #1a1714;
 }
 
+/* ---------- Thème : ivoire veiné le jour, bronze sombre la nuit ---------- */
 .rotonde-hud {
+  --rh-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --rh-sans: Inter, "Helvetica Neue", Arial, sans-serif;
+  --rh-panel: rgba(249, 244, 235, 0.95);
+  --rh-panel-solid: #f9f4eb;
+  --rh-veil: rgba(255, 255, 255, 0.62);
+  --rh-ink: #2a2118;
+  --rh-muted: rgba(42, 33, 24, 0.7);
+  --rh-brass: #94702c;
+  --rh-line: rgba(156, 120, 50, 0.62);
+  --rh-line-soft: rgba(156, 120, 50, 0.26);
+  --rh-control: rgba(251, 247, 240, 0.94);
+  --rh-field: rgba(42, 33, 24, 0.05);
+  --rh-shadow: 0 12px 32px rgba(48, 34, 14, 0.24), 0 2px 6px rgba(48, 34, 14, 0.14);
+  --rh-shadow-small: 0 5px 16px rgba(48, 34, 14, 0.22);
+  --rh-primary: linear-gradient(180deg, #e0c07a 0%, #b9933f 100%);
+  --rh-primary-ink: #241a0d;
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 6;
-  color: #f4efe6;
-  font-family: Inter, "Helvetica Neue", sans-serif;
+  color: var(--rh-ink);
+  font-family: var(--rh-sans);
+  font-size: 13px;
+  line-height: 1.45;
   transition: opacity 0.45s ease;
 }
 
-.rotonde-hud.is-faded {
-  opacity: 0.18;
+#walkOverlay[data-rotonde-phase="nuit"] .rotonde-hud {
+  --rh-panel: rgba(24, 20, 17, 0.9);
+  --rh-panel-solid: #181411;
+  --rh-veil: rgba(255, 244, 222, 0.05);
+  --rh-ink: #f6efe2;
+  --rh-muted: rgba(246, 239, 226, 0.72);
+  --rh-brass: #dcbd78;
+  --rh-line: rgba(220, 189, 120, 0.5);
+  --rh-line-soft: rgba(220, 189, 120, 0.2);
+  --rh-control: rgba(27, 23, 20, 0.84);
+  --rh-field: rgba(246, 239, 226, 0.07);
+  --rh-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --rh-shadow-small: 0 5px 16px rgba(0, 0, 0, 0.42);
 }
 
+.rotonde-hud[hidden] {
+  display: none !important;
+}
+
+.rotonde-hud.is-faded {
+  opacity: 0.42;
+}
+
+.rotonde-hud [hidden] {
+  display: none !important;
+}
+
+.rotonde-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: block;
+}
+
+.rotonde-hud button,
+.rotonde-hud a {
+  font-family: var(--rh-sans);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.rotonde-hud button:focus-visible,
+.rotonde-hud a:focus-visible,
+.rotonde-hud input:focus-visible,
+.rotonde-hud select:focus-visible,
+.rotonde-hud textarea:focus-visible {
+  outline: 2px solid var(--rh-brass);
+  outline-offset: 2px;
+}
+
+/* ---------- Cartes : marbre clair, double filet de laiton ---------- */
+.rotonde-title,
+.rotonde-cartel,
+.rotonde-neon-panel,
+.rotonde-share,
+.rotonde-help-card,
+.rotonde-hunt-card,
+.rotonde-status,
+.rotonde-coach,
+.rotonde-reserve {
+  background:
+    linear-gradient(118deg, var(--rh-veil) 0%, transparent 44%),
+    linear-gradient(300deg, var(--rh-line-soft) 0%, transparent 40%),
+    var(--rh-panel);
+  border: 1px solid var(--rh-line);
+  box-shadow: var(--rh-shadow);
+  color: var(--rh-ink);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.rotonde-cartel,
+.rotonde-neon-panel,
+.rotonde-share,
+.rotonde-help-card,
+.rotonde-hunt-card,
+.rotonde-reserve {
+  border-radius: 6px;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.rotonde-cartel::before,
+.rotonde-neon-panel::before,
+.rotonde-share::before,
+.rotonde-help-card::before,
+.rotonde-hunt-card::before,
+.rotonde-reserve::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--rh-line-soft);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.rotonde-hud small,
+.rotonde-neon-panel label,
+.rotonde-reserve label {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--rh-brass);
+}
+
+/* ---------- Haut de l’écran ---------- */
 .rotonde-hud-top {
   position: absolute;
   top: max(14px, env(safe-area-inset-top));
@@ -45,210 +168,247 @@
 
 .rotonde-title {
   pointer-events: none;
-  letter-spacing: 0.16em;
-  font-size: 11px;
+  padding: 9px 14px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(255, 248, 238, 0.94);
-  padding: 8px 12px 9px;
-  border-radius: 12px;
-  background: rgba(22, 18, 14, 0.42);
-  box-shadow: 0 8px 22px rgba(16, 12, 8, 0.18);
-  text-shadow: 0 1px 10px rgba(12, 10, 8, 0.55);
+  color: var(--rh-brass);
+  box-shadow: var(--rh-shadow-small);
 }
 
 .rotonde-title strong {
   display: block;
-  margin-top: 4px;
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 22px;
+  margin-top: 2px;
+  font-family: var(--rh-serif);
+  font-size: 24px;
   font-weight: 500;
-  letter-spacing: 0.04em;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
   text-transform: none;
-  color: #fff8ee;
+  color: var(--rh-ink);
 }
 
 .rotonde-tools {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
   pointer-events: auto;
 }
 
 .rotonde-tools button,
+#walkOverlay.is-rotonde #museumAmbientSound,
 .rotonde-back,
-.rotonde-cartel button,
-.rotonde-neon-panel button {
+.rotonde-tour button,
+.rotonde-zoom-exit,
+.rotonde-skip {
   pointer-events: auto;
-  border: 1px solid rgba(232, 214, 176, 0.28);
-  background: rgba(18, 16, 14, 0.42);
-  color: #f4efe6;
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-width: 42px;
+  width: auto;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rh-line);
   border-radius: 999px;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 12px;
-  font: 500 12px/1 Inter, sans-serif;
+  background: var(--rh-control);
+  color: var(--rh-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
   letter-spacing: 0.04em;
+  box-shadow: var(--rh-shadow-small);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
 }
 
+.rotonde-tools button:hover,
+.rotonde-back:hover,
+.rotonde-tour button:hover {
+  border-color: var(--rh-brass);
+}
+
+.rotonde-tools button:active,
+.rotonde-back:active,
+.rotonde-tour button:active {
+  transform: scale(0.96);
+}
+
+#walkOverlay.is-rotonde #museumAmbientSound svg {
+  width: 19px;
+  height: 19px;
+}
+
+.rotonde-tools .rotonde-chip {
+  padding: 0 13px 0 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.rotonde-chip .rotonde-icon {
+  width: 14px;
+  height: 14px;
+  color: #c2983f;
+}
+
+.rotonde-chip.is-complete {
+  background: var(--rh-primary);
+  color: var(--rh-primary-ink);
+  border-color: #b9933f;
+}
+
+.rotonde-chip.is-complete .rotonde-icon {
+  color: var(--rh-primary-ink);
+}
+
+.rotonde-actions [aria-pressed="true"],
+.rotonde-tools [aria-pressed="true"],
+.rotonde-tools [aria-expanded="true"] {
+  border-color: var(--rh-brass);
+  box-shadow: inset 0 0 0 1px var(--rh-brass), var(--rh-shadow-small);
+}
+
+/* Deux pictogrammes dans un même bouton : un seul visible selon l’état. */
+[data-rotonde-phase][aria-pressed="false"] .rotonde-icon:last-child,
+[data-rotonde-phase][aria-pressed="true"] .rotonde-icon:first-child,
+[data-rotonde-auto][aria-pressed="false"] .rotonde-icon:last-child,
+[data-rotonde-auto][aria-pressed="true"] .rotonde-icon:first-child {
+  display: none;
+}
+
+/* ---------- Volets du haut : plan, aide, chasse ---------- */
+/* Le sélecteur porte l’identifiant : la règle générale des canevas de la visite ne s’applique pas au plan. */
+#walkOverlay .rotonde-hud .rotonde-map {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 54px);
+  right: 18px;
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  border: 1px solid var(--rh-line);
+  background: var(--rh-panel);
+  box-shadow: var(--rh-shadow);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Un volet ouvert prend la place du cartel, qui revient à sa fermeture. */
+.rotonde-hud.has-popover .rotonde-cartel,
+.rotonde-hud.has-popover .rotonde-neon-panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.rotonde-help-card,
+.rotonde-hunt-card {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 54px);
+  right: 18px;
+  width: min(320px, calc(100vw - 36px));
+  padding: 18px 18px 16px;
+}
+
+.rotonde-help-card ul {
+  list-style: none;
+  margin: 12px 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.rotonde-help-card li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.rotonde-help-card li .rotonde-icon {
+  color: var(--rh-brass);
+}
+
+.rotonde-help-keys {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--rh-muted);
+}
+
+.rotonde-hunt-slots {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.rotonde-hunt-slots .rotonde-icon {
+  width: 26px;
+  height: 26px;
+  color: var(--rh-line-soft);
+  transition: color 0.4s ease, transform 0.4s ease;
+}
+
+.rotonde-hunt-slots .rotonde-icon.is-found {
+  color: #c89b3c;
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 6px rgba(226, 180, 80, 0.7));
+}
+
+.rotonde-hunt-card dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.rotonde-hunt-card dl > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.rotonde-hunt-card dt {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rh-muted);
+}
+
+.rotonde-hunt-card dd {
+  margin: 2px 0 0;
+  font-family: var(--rh-serif);
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.rotonde-hunt-card p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--rh-muted);
+}
+
+.rotonde-hunt-card .rotonde-hunt-gold {
+  color: var(--rh-brass);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+/* ---------- Bas de l’écran ---------- */
 .rotonde-back {
   position: absolute;
   left: 18px;
   bottom: max(16px, env(safe-area-inset-bottom));
-}
-
-.rotonde-help {
-  position: absolute;
-  right: 18px;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  max-width: 240px;
-  font-size: 11px;
-  line-height: 1.45;
-  color: rgba(244, 239, 230, 0.62);
-  text-align: right;
-}
-
-.rotonde-map {
-  position: absolute;
-  top: 78px;
-  right: 18px;
-  width: 132px;
-  height: 132px;
-  border-radius: 50%;
-  border: 1px solid rgba(232, 214, 176, 0.28);
-  background: rgba(16, 14, 12, 0.5);
-  pointer-events: none;
-}
-
-.rotonde-map[hidden],
-.rotonde-cartel[hidden],
-.rotonde-neon-panel[hidden] {
-  display: none !important;
-}
-
-.rotonde-cartel {
-  position: absolute;
-  top: 22%;
-  right: 22px;
-  width: min(280px, calc(100vw - 36px));
-  padding: 18px 18px 16px;
-  background: rgba(16, 14, 12, 0.72);
-  border: 1px solid rgba(212, 184, 122, 0.28);
-  color: #f6f0e6;
-  pointer-events: auto;
-  backdrop-filter: blur(14px);
-}
-
-.rotonde-cartel small {
-  display: block;
-  letter-spacing: 0.18em;
-  font-size: 10px;
-  color: #d4b87a;
-}
-
-.rotonde-cartel h2 {
-  margin: 8px 0 4px;
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 28px;
-  font-weight: 500;
-}
-
-.rotonde-cartel p {
-  margin: 0 0 14px;
-  color: rgba(246, 240, 230, 0.72);
-  font-size: 13px;
-}
-
-.rotonde-neon-panel {
-  position: absolute;
-  left: 18px;
-  bottom: 72px;
-  width: min(280px, calc(100vw - 36px));
-  padding: 14px;
-  background: rgba(16, 14, 12, 0.78);
-  border: 1px solid rgba(232, 86, 150, 0.35);
-  pointer-events: auto;
-}
-
-#walkOverlay.is-rotonde #museumAmbientSound {
-  position: static;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(232, 214, 176, 0.28);
-  background: rgba(18, 16, 14, 0.42);
-  color: #f4efe6;
-}
-
-.rotonde-neon-panel label {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  margin-bottom: 8px;
-}
-
-.rotonde-neon-panel input {
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: 10px;
-  padding: 8px 10px;
-  border: 1px solid rgba(244, 239, 230, 0.2);
-  background: rgba(244, 239, 230, 0.06);
-  color: #f6f0e6;
-}
-
-.rotonde-file {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-@media (max-width: 700px) {
-  .rotonde-title strong { font-size: 18px; }
-  .rotonde-help { display: none; }
-  .rotonde-back {
-    left: auto;
-    right: 12px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .rotonde-neon-panel {
-    left: 12px;
-    right: 12px;
-    width: auto;
-    bottom: 64px;
-  }
-  .rotonde-cartel {
-    top: auto;
-    bottom: 64px;
-    right: 12px;
-    left: 12px;
-    width: auto;
-  }
-  .rotonde-map { width: 108px; height: 108px; top: 70px; }
-}
-
-/* ---------- Build viral : visite à un pouce, partage, jour/nuit, chasse ---------- */
-.rotonde-tools {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.rotonde-tools [data-rotonde-hunt] {
-  color: #f0d7a2;
-  font-variant-numeric: tabular-nums;
-}
-
-.rotonde-tools [data-rotonde-hunt].is-complete {
-  border-color: rgba(240, 200, 120, 0.7);
-  background: rgba(120, 88, 28, 0.55);
-}
-
-.rotonde-tools [data-rotonde-phase] {
-  font-size: 15px;
+  height: 48px;
+  padding: 0 18px 0 14px;
 }
 
 .rotonde-tour {
@@ -262,118 +422,312 @@
 }
 
 .rotonde-tour button {
-  pointer-events: auto;
-  border: 1px solid rgba(232, 214, 176, 0.42);
-  background: rgba(18, 16, 14, 0.58);
-  color: #fff8ee;
-  border-radius: 999px;
-  min-width: 46px;
-  height: 46px;
-  padding: 0 18px;
-  font: 500 13px/1 Inter, sans-serif;
-  letter-spacing: 0.04em;
-  backdrop-filter: blur(10px);
-  cursor: pointer;
+  min-width: 48px;
+  height: 48px;
 }
 
-.rotonde-tour button:first-child {
-  padding: 0;
-  font-size: 20px;
+.rotonde-tour .is-primary {
+  padding: 0 14px 0 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rotonde-hud .is-primary {
+  background: var(--rh-primary);
+  border-color: #b9933f;
+  color: var(--rh-primary-ink);
+}
+
+.rotonde-help {
+  position: absolute;
+  right: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  max-width: 250px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: right;
+  color: var(--rh-ink);
+  text-shadow: 0 0 6px var(--rh-panel-solid), 0 0 3px var(--rh-panel-solid), 0 0 1px var(--rh-panel-solid);
+  opacity: 0.9;
 }
 
 .rotonde-status {
   position: absolute;
   left: 50%;
-  top: max(84px, calc(env(safe-area-inset-top) + 70px));
+  top: calc(max(14px, env(safe-area-inset-top)) + 62px);
   transform: translateX(-50%);
   width: max-content;
   max-width: min(520px, calc(100vw - 32px));
   margin: 0;
-  padding: 10px 16px;
-  border-radius: 14px;
-  background: rgba(16, 14, 12, 0.82);
-  border: 1px solid rgba(212, 184, 122, 0.34);
-  color: #fff8ee;
-  font-size: 13px;
-  line-height: 1.45;
+  padding: 10px 18px;
+  border-radius: 999px;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-.rotonde-status[hidden],
-.rotonde-share[hidden],
-.rotonde-rec[hidden] {
-  display: none !important;
+/* ---------- Apprentissage en trois gestes ---------- */
+.rotonde-coach {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  box-sizing: border-box;
+  padding: 10px 10px 10px 18px;
+  border-radius: 999px;
+  pointer-events: auto;
 }
 
-.rotonde-actions {
+.rotonde-coach::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #c89b3c;
+  box-shadow: 0 0 0 0 rgba(200, 155, 60, 0.6);
+  animation: rotonde-coach-tap 1.6s ease-out infinite;
+}
+
+.rotonde-coach[data-step="look"]::before {
+  animation: rotonde-coach-drag 1.8s ease-in-out infinite;
+}
+
+.rotonde-coach[data-step="done"]::before {
+  animation: none;
+}
+
+.rotonde-coach p {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.rotonde-coach-step {
+  flex: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--rh-brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.rotonde-coach-step:empty {
+  display: none;
+}
+
+.rotonde-coach button {
+  pointer-events: auto;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--rh-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rh-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rotonde-coach[data-step="done"] button {
+  display: none;
+}
+
+@keyframes rotonde-coach-tap {
+  0% { box-shadow: 0 0 0 0 rgba(200, 155, 60, 0.6); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(200, 155, 60, 0); }
+}
+
+@keyframes rotonde-coach-drag {
+  0%, 100% { transform: translateX(-5px); }
+  50% { transform: translateX(7px); }
+}
+
+/* ---------- Cartel ---------- */
+.rotonde-cartel {
+  position: absolute;
+  top: 22%;
+  right: 22px;
+  width: min(304px, calc(100vw - 36px));
+  padding: 20px 20px 14px;
+}
+
+.rotonde-cartel h2 {
+  margin: 8px 0 3px;
+  font-family: var(--rh-serif);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+}
+
+.rotonde-cartel p {
+  margin: 0 0 14px;
+  color: var(--rh-muted);
+  font-size: 13px;
+}
+
+.rotonde-actions,
+.rotonde-neon-actions,
+.rotonde-share-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 0 10px;
 }
 
 .rotonde-actions button,
 .rotonde-actions a,
 .rotonde-neon-actions button,
 .rotonde-share-actions button,
-.rotonde-share-actions a {
+.rotonde-share-actions a,
+.rotonde-reserve button {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   box-sizing: border-box;
-  border: 1px solid rgba(232, 214, 176, 0.32);
-  background: rgba(244, 239, 230, 0.06);
-  color: #f6f0e6;
+  min-height: 42px;
+  padding: 0 15px;
+  border: 1px solid var(--rh-line);
   border-radius: 999px;
-  min-height: 40px;
-  padding: 0 14px;
-  font: 500 12px/1 Inter, sans-serif;
-  letter-spacing: 0.04em;
+  background: transparent;
+  color: var(--rh-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
   text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.rotonde-actions button:hover,
+.rotonde-actions a:hover,
+.rotonde-neon-actions button:hover,
+.rotonde-share-actions button:hover,
+.rotonde-share-actions a:hover {
+  border-color: var(--rh-brass);
+  background: var(--rh-field);
+}
+
+.rotonde-actions .rotonde-icon,
+.rotonde-neon-actions .rotonde-icon,
+.rotonde-share-actions .rotonde-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.rotonde-hud .is-primary:hover {
+  background: var(--rh-primary);
+  filter: brightness(1.05);
+}
+
+.rotonde-resume {
+  pointer-events: auto;
+  display: block;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 12px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--rh-line-soft);
+  background: transparent;
+  color: var(--rh-muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-align: center;
   cursor: pointer;
 }
 
-.rotonde-actions .is-primary,
-.rotonde-share-actions [data-rotonde-share-native] {
-  background: #d4b87a;
-  border-color: #d4b87a;
-  color: #1c1610;
+.rotonde-resume:hover {
+  color: var(--rh-ink);
 }
 
-.rotonde-neon-actions {
+/* ---------- Néon ---------- */
+.rotonde-neon-panel {
+  position: absolute;
+  left: 18px;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px);
+  width: min(330px, calc(100vw - 36px));
+  padding: 18px 18px 12px;
+}
+
+.rotonde-neon-panel label {
+  margin-bottom: 8px;
+}
+
+.rotonde-neon-panel input,
+.rotonde-reserve input,
+.rotonde-reserve select,
+.rotonde-reserve textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--rh-line);
+  border-radius: 4px;
+  background: var(--rh-field);
+  color: var(--rh-ink);
+  font: 500 15px/1.3 var(--rh-sans);
+  letter-spacing: 0.04em;
+}
+
+.rotonde-neon-colors {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.rotonde-neon-colors button {
+  pointer-events: auto;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--rh-panel-solid);
+  outline: 1px solid var(--rh-line);
+  background: var(--tube, #ff6aa8);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tube, #ff6aa8) 65%, transparent);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.rotonde-neon-colors button[aria-pressed="true"] {
+  outline: 2px solid var(--rh-ink);
+  transform: scale(1.1);
+}
+
+.rotonde-neon-colors button[data-color="or"] {
+  background: linear-gradient(135deg, #f6c860, #a87a22);
+}
+
+.rotonde-neon-colors button.is-locked {
+  opacity: 0.45;
+  box-shadow: none;
 }
 
 .rotonde-neon-note {
-  margin: 10px 0 0;
-  font-size: 11px;
-  line-height: 1.45;
-  color: rgba(246, 240, 230, 0.66);
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  color: var(--rh-muted);
 }
 
+/* ---------- Partage ---------- */
 .rotonde-share {
   position: absolute;
   top: 50%;
   right: 22px;
   transform: translateY(-50%);
-  width: min(300px, calc(100vw - 36px));
-  padding: 16px;
-  background: rgba(16, 14, 12, 0.86);
-  border: 1px solid rgba(212, 184, 122, 0.34);
-  color: #f6f0e6;
-  pointer-events: auto;
-  backdrop-filter: blur(14px);
+  width: min(308px, calc(100vw - 36px));
+  padding: 18px;
 }
 
 .rotonde-share small {
-  display: block;
-  letter-spacing: 0.18em;
-  font-size: 10px;
-  color: #d4b87a;
   margin-bottom: 10px;
 }
 
@@ -384,21 +738,16 @@
   max-height: 46vh;
   object-fit: contain;
   background: #0d0b09;
+  border-radius: 2px;
 }
 
 .rotonde-share p {
   margin: 10px 0 12px;
   font-size: 12px;
-  line-height: 1.45;
-  color: rgba(246, 240, 230, 0.74);
+  color: var(--rh-muted);
 }
 
-.rotonde-share-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
+/* ---------- Enregistrement, zoom, entrée, chargement ---------- */
 .rotonde-rec {
   position: absolute;
   left: 50%;
@@ -432,9 +781,9 @@
   background: transparent;
   color: #f6f0e6;
   border-radius: 999px;
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
-  font: 500 11px/1 Inter, sans-serif;
+  font-size: 11px;
   cursor: pointer;
 }
 
@@ -443,7 +792,96 @@
   to { opacity: 0.25; }
 }
 
-#walkOverlay.is-rotonde.is-recording {
+.rotonde-zoom-exit {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  height: 46px;
+  padding: 0 18px 0 14px;
+}
+
+.rotonde-skip {
+  position: absolute;
+  right: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  height: 44px;
+  padding: 0 18px;
+  background: rgba(20, 17, 14, 0.6);
+  border-color: rgba(246, 239, 226, 0.36);
+  color: #f6efe2;
+}
+
+.rotonde-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(120% 90% at 50% 38%, #f7f0e3 0%, #e6d9c4 62%, #d3c2a6 100%);
+  color: #2a2118;
+  text-align: center;
+  pointer-events: auto;
+  transition: opacity 0.8s ease;
+}
+
+#walkOverlay[data-rotonde-phase="nuit"] .rotonde-veil {
+  background: radial-gradient(120% 90% at 50% 38%, #232a3f 0%, #171b28 62%, #0e1119 100%);
+  color: #f6efe2;
+}
+
+.rotonde-veil strong {
+  font-family: var(--rh-serif);
+  font-size: clamp(26px, 6vw, 44px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+}
+
+.rotonde-veil span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--rh-brass);
+}
+
+.rotonde-veil i {
+  width: min(220px, 50vw);
+  height: 1px;
+  margin-top: 8px;
+  background: linear-gradient(90deg, transparent, var(--rh-brass), transparent);
+  background-size: 200% 100%;
+  animation: rotonde-veil 1.6s linear infinite;
+}
+
+.rotonde-veil.is-gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes rotonde-veil {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Pendant l’entrée, l’enregistrement et le zoom, l’interface se retire. */
+#walkOverlay.is-entering .rotonde-hud > :not(.rotonde-skip):not(.rotonde-veil),
+#walkOverlay.is-contemplating .rotonde-hud > :not(.rotonde-zoom-exit):not(.rotonde-status) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.rotonde-hud > * {
+  transition: opacity 0.5s ease, visibility 0.5s;
+}
+
+#walkOverlay.is-rotonde.is-recording,
+#walkOverlay.is-recording canvas {
   background: #0d0b09;
 }
 
@@ -452,75 +890,115 @@
 }
 
 #walkOverlay.is-recording .rotonde-hud,
-#walkOverlay.is-recording .rotonde-hud.is-faded {
+#walkOverlay.is-recording .rotonde-hud.is-faded,
+#walkOverlay.is-entering .rotonde-hud.is-faded,
+#walkOverlay.is-contemplating .rotonde-hud.is-faded {
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rotonde-rec i { animation: none; }
+.rotonde-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .rotonde-rec i,
+  .rotonde-veil i,
+  .rotonde-coach::before {
+    animation: none;
+  }
+  .rotonde-hud,
+  .rotonde-hud > *,
+  .rotonde-veil {
+    transition: none;
+  }
+}
+
+/* ---------- Téléphone ---------- */
 @media (max-width: 700px) {
-  .rotonde-tools { max-width: 172px; gap: 6px; }
-  .rotonde-title { padding: 8px 10px 9px; font-size: 9.5px; letter-spacing: 0.12em; white-space: nowrap; }
-  .rotonde-tools [data-rotonde-map],
-  .rotonde-tools [data-rotonde-help] { display: none; }
+  .rotonde-hud-top {
+    left: 12px;
+    right: 12px;
+    gap: 8px;
+  }
+  .rotonde-title {
+    padding: 8px 11px 9px;
+    font-size: 9px;
+    letter-spacing: 0.13em;
+    white-space: nowrap;
+  }
+  .rotonde-title strong { font-size: 20px; }
+  .rotonde-tools {
+    max-width: 176px;
+    gap: 6px;
+  }
+  .rotonde-tools button,
+  #walkOverlay.is-rotonde #museumAmbientSound {
+    min-width: 44px;
+    height: 44px;
+  }
+  .rotonde-help { display: none; }
+  #walkOverlay .rotonde-hud .rotonde-map,
+  .rotonde-help-card,
+  .rotonde-hunt-card {
+    top: calc(max(14px, env(safe-area-inset-top)) + 104px);
+    right: 12px;
+  }
+  .rotonde-help-card,
+  .rotonde-hunt-card {
+    left: 12px;
+    width: auto;
+  }
+  #walkOverlay .rotonde-hud .rotonde-map {
+    width: 156px;
+    height: 156px;
+  }
   .rotonde-back {
     left: 12px;
-    right: auto;
-    height: 46px;
-    padding: 0 12px;
-    font-size: 11px;
+    width: 48px;
+    padding: 0;
   }
+  .rotonde-back span { display: none; }
   .rotonde-tour {
     left: auto;
     right: 12px;
     transform: none;
+    gap: 6px;
   }
-  .rotonde-tour button { padding: 0 14px; }
+  .rotonde-tour .is-primary { padding: 0 10px 0 16px; }
+  .rotonde-status {
+    top: calc(max(14px, env(safe-area-inset-top)) + 108px);
+    border-radius: 18px;
+  }
+  /* Un volet ouvert occupe le haut de l’écran : le message passe en bas. */
+  .rotonde-hud.has-popover .rotonde-status {
+    top: auto;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 128px);
+  }
+  .rotonde-coach {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px);
+    border-radius: 22px;
+  }
   .rotonde-cartel,
-  .rotonde-neon-panel { bottom: 74px; }
+  .rotonde-neon-panel,
   .rotonde-share {
     top: auto;
-    bottom: 74px;
-    right: 12px;
     left: 12px;
-    transform: none;
+    right: 12px;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 60px);
     width: auto;
+    transform: none;
   }
+  .rotonde-cartel { padding: 18px 18px 12px; }
+  .rotonde-cartel h2 { font-size: 26px; }
   .rotonde-share-media img,
   .rotonde-share-media video { max-height: 38vh; }
-  .rotonde-status { top: max(112px, calc(env(safe-area-inset-top) + 100px)); }
-}
-
-#walkOverlay.is-recording canvas {
-  background: #0d0b09;
-}
-
-/* Couleurs du tube de néon */
-.rotonde-neon-colors {
-  display: flex;
-  gap: 10px;
-  margin: 12px 0 0;
-}
-
-.rotonde-neon-colors button {
-  pointer-events: auto;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid rgba(244, 239, 230, 0.22);
-  background: var(--tube, #ff6aa8);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--tube, #ff6aa8) 70%, transparent);
-  cursor: pointer;
-}
-
-.rotonde-neon-colors button[aria-pressed="true"] {
-  border-color: #fff8ee;
-  transform: scale(1.12);
-}
-
-.rotonde-neon-colors button[data-color="or"] {
-  background: linear-gradient(135deg, #f6c860, #a87a22);
+  .rotonde-neon-colors button {
+    width: 40px;
+    height: 40px;
+  }
+  .rotonde-skip { right: 12px; }
 }

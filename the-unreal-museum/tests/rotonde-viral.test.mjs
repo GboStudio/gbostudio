@@ -1,18 +1,47 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {insideWalkable, octagonApothem, startPose, approachPose, wallPose, ARTWORKS} from "../rotonde-layout.mjs";
+import {existsSync, readdirSync, readFileSync} from "node:fs";
 import {
+  ENTRANCE,
+  ROTONDE,
+  SCULPTURES,
+  insideWalkable,
+  octagonApothem,
+  startPose,
+  approachPose,
+  wallPose,
+  entranceCamera,
+  ARTWORKS
+} from "../rotonde-layout.mjs";
+import {
+  CLIP_REVEAL_AT,
   CLIP_SECONDS,
+  COACH_STEPS,
+  HANG_SECONDS,
+  HUNT_SIZE,
+  NEON_COLORS,
   NEON_TTL_S,
+  ZOOM_MAX,
+  ZOOM_TAP,
+  clampZoom,
   clipCamera,
   clipFileName,
-  collectShard,
+  coachAdvance,
+  coachCurrent,
+  containSize,
+  dayKey,
+  devicePose,
+  formatChrono,
+  frameLens,
   freeFrameNumber,
+  hangState,
+  huntCollect,
   huntComplete,
+  huntReset,
+  lensScreen,
   neonLink,
   neonUntilLabel,
-  normalizeHunt,
+  normalizeHuntState,
   parseNeonLink,
   parseWorkParam,
   phaseForHour,
@@ -21,14 +50,25 @@ import {
   rotondeNeonText,
   shardIds,
   shardInReach,
+  shardPool,
   shardSpots,
+  shouldPlayEntrance,
   tourOrder,
   tourStep,
-  workLink
+  workLink,
+  zoomFov,
+  zoomShiftLimit
 } from "../rotonde-viral.mjs";
+import {LANGS, STRINGS, langLink, makeT, resolveLang} from "../rotonde-i18n.mjs";
+import {ICONS, ICON_NAMES, iconMarkup} from "../rotonde-icons.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
+const VERSION = "20261223entree1";
+const exists = name => existsSync(new URL("../" + name, import.meta.url));
+/** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
+const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
@@ -88,17 +128,18 @@ test("a neon link lights for 24 hours at most and never trusts its own deadline"
   assert.equal(rotondeNeonText("A".repeat(80)).length, 24);
   assert.match(neonUntilLabel(new Date(2026, 11, 23, 18, 5).getTime(), new Date(2026, 11, 23, 9).getTime()), /^18:05$/);
   assert.match(neonUntilLabel(new Date(2026, 11, 24, 9, 5).getTime(), new Date(2026, 11, 23, 10).getTime()), /^demain à 09:05$/);
+  assert.equal(neonUntilLabel(new Date(2026, 11, 24, 9, 5).getTime(), new Date(2026, 11, 23, 10).getTime(), "tomorrow at"), "tomorrow at 09:05");
 });
 
-test("the five shards sit inside the room, can be reached, and stored state is cleaned", () => {
-  const spots = shardSpots();
-  assert.equal(spots.length, 5);
-  assert.equal(new Set(shardIds()).size, 5);
+test("every hiding place sits inside the room, within sight, and can be reached on foot", () => {
+  const pool = shardPool();
+  assert.equal(pool.length, 13);
+  assert.equal(new Set(pool.map(spot => spot.id)).size, pool.length);
   const limit = octagonApothem(undefined, 0);
-  for (const spot of spots) {
+  for (const spot of pool) {
+    assert.match(spot.id, /^eclat-[a-z-]+$/);
     assert.ok(Math.hypot(spot.x, spot.z) < limit, spot.id + " must stay inside the walls");
     assert.ok(spot.y > 0.2 && spot.y < 4, spot.id + " must stay within sight");
-    // Un point où l’on peut marcher se trouve à portée de chaque éclat.
     let reachable = false;
     for (let x = -8; x <= 8 && !reachable; x += 0.25) {
       for (let z = -8; z <= 8 && !reachable; z += 0.25) {
@@ -107,18 +148,76 @@ test("the five shards sit inside the room, can be reached, and stored state is c
     }
     assert.ok(reachable, spot.id + " must be reachable");
   }
+});
+
+test("the daily hunt draws five hiding places, the same for everyone, different from day to day", () => {
+  const known = new Set(shardPool().map(spot => spot.id));
   const start = startPose();
-  assert.equal(shardInReach(spots[0], start.x, start.z), false, "a shard is not collected from the entrance");
-  assert.deepEqual(normalizeHunt('["eclat-cadre","eclat-cadre","pirate",42]'), ["eclat-cadre"]);
-  assert.deepEqual(normalizeHunt("{oops"), []);
-  assert.deepEqual(normalizeHunt(null), []);
-  let found = [];
-  for (const id of shardIds()) {
-    assert.equal(huntComplete(found), false);
-    found = collectShard(found, id);
+  const draws = new Set();
+  for (let d = 1; d <= 60; d++) {
+    const day = dayKey(new Date(2026, 11, d));
+    const spots = shardSpots(day);
+    assert.equal(spots.length, HUNT_SIZE);
+    assert.equal(new Set(spots.map(spot => spot.id)).size, HUNT_SIZE);
+    for (const spot of spots) assert.ok(known.has(spot.id));
+    assert.deepEqual(shardIds(day), shardSpots(day).map(spot => spot.id), "the same day gives the same draw");
+    // Il faut explorer : jamais les cinq à portée depuis l’entrée.
+    assert.ok(spots.filter(spot => shardInReach(spot, start.x, start.z)).length <= 3, day + " would be won from the door");
+    draws.add(shardIds(day).slice().sort().join(","));
   }
-  assert.equal(huntComplete(found), true);
-  assert.equal(collectShard(found, "pirate").length, 5);
+  assert.ok(draws.size >= 30, "the draw must change from day to day");
+  assert.equal(dayKey(new Date(2026, 0, 5)), "2026-01-05");
+});
+
+test("the hunt state survives bad storage, starts and stops the clock, and keeps the gold", () => {
+  const day = "2026-12-24";
+  const ids = shardIds(day);
+  assert.deepEqual(normalizeHuntState("{oops", day), {day, found: [], startedAt: 0, finishedMs: 0, bestMs: 0, gold: false});
+  assert.deepEqual(normalizeHuntState(null, day).found, []);
+  const dirty = JSON.stringify({day, found: [ids[1], ids[1], "pirate", 42], startedAt: -5, finishedMs: 99, bestMs: "x", gold: "yes"});
+  const cleaned = normalizeHuntState(dirty, day);
+  assert.deepEqual(cleaned.found, [ids[1]]);
+  assert.equal(cleaned.startedAt, 0);
+  assert.equal(cleaned.finishedMs, 0, "an unfinished hunt has no finish time");
+  assert.equal(cleaned.gold, false, "gold is a strict boolean");
+  // Une partie d’hier ne compte plus ; l’or, lui, reste acquis.
+  const yesterday = JSON.stringify({day: "2026-12-23", found: shardIds("2026-12-23"), startedAt: 5, finishedMs: 4000, bestMs: 4000, gold: true});
+  const fresh = normalizeHuntState(yesterday, day);
+  assert.deepEqual([fresh.found, fresh.startedAt, fresh.finishedMs, fresh.bestMs, fresh.gold], [[], 0, 0, 0, true]);
+  // L’ancienne chasse terminée donne l’or ; incomplète, non.
+  const legacy = JSON.stringify(["eclat-colonne", "eclat-cadre", "eclat-lumiere", "eclat-socle", "eclat-plinthe"]);
+  assert.equal(normalizeHuntState(null, day, legacy).gold, true);
+  assert.equal(normalizeHuntState(null, day, JSON.stringify(["eclat-colonne"])).gold, false);
+
+  let state = normalizeHuntState(null, day);
+  const t0 = 1_800_000_000_000;
+  state = huntCollect(state, "pirate", t0);
+  assert.equal(state.found.length, 0);
+  state = huntCollect(state, ids[0], t0);
+  assert.equal(state.startedAt, t0, "the clock starts on the first shard");
+  assert.equal(huntCollect(state, ids[0], t0 + 5000), state, "a shard counts once");
+  for (let i = 1; i < ids.length; i++) {
+    assert.equal(huntComplete(state), false);
+    state = huntCollect(state, ids[i], t0 + i * 10_000);
+  }
+  assert.equal(huntComplete(state), true);
+  assert.equal(state.finishedMs, 40_000);
+  assert.equal(state.bestMs, 40_000);
+  assert.equal(state.gold, true);
+  // Rejouer : la partie repart de zéro, le meilleur temps et l’or restent.
+  let again = huntReset(state);
+  assert.deepEqual([again.found, again.startedAt, again.finishedMs, again.bestMs, again.gold], [[], 0, 0, 40_000, true]);
+  ids.forEach((id, i) => {
+    again = huntCollect(again, id, t0 + 100_000 + i * 20_000);
+  });
+  assert.equal(again.finishedMs, 80_000);
+  assert.equal(again.bestMs, 40_000, "a slower run does not replace the best time");
+  const stored = normalizeHuntState(JSON.stringify(state), day);
+  assert.deepEqual(stored, state, "a saved hunt comes back as it was");
+  assert.equal(formatChrono(47_900), "0:47");
+  assert.equal(formatChrono(725_000), "12:05");
+  assert.equal(formatChrono(3_723_000), "1:02:03");
+  assert.equal(formatChrono(-5), "0:00");
 });
 
 test("the vertical clip camera stays in the room and ends in front of the work", () => {
@@ -155,21 +254,42 @@ test("clip files prefer MP4 and get a safe name", () => {
 
 test("the rotunda stays a local demonstration: no network call, no HTML built from visitor text", () => {
   const engine = read("rotonde-pilote.js");
-  const logic = read("rotonde-viral.mjs");
-  for (const source of [engine, logic]) {
-    assert.doesNotMatch(source, /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon/);
+  for (const name of [...BROWSER_MODULES, ...PURE_MODULES]) {
+    assert.doesNotMatch(read(name), /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts/, name + " must not talk to a server");
   }
-  // Un seul innerHTML : le gabarit fixe du HUD. Les textes du visiteur passent par textContent.
+  // Un seul innerHTML dans toute la rotonde : le gabarit fixe de l’interface.
   assert.equal((engine.match(/innerHTML/g) || []).length, 1);
+  assert.ok(BROWSER_MODULES.includes("rotonde-pilote.js") && BROWSER_MODULES.includes("rotonde-entree.js"));
+  for (const name of [...BROWSER_MODULES.filter(name => name !== "rotonde-pilote.js"), ...PURE_MODULES]) {
+    assert.doesNotMatch(read(name), /innerHTML|outerHTML|insertAdjacentHTML|document\.write/, name);
+  }
+  // Ce gabarit ne reçoit que des textes traduits et échappés, des pictogrammes et des constantes.
+  const template = engine.slice(engine.indexOf("hud.innerHTML = `"), engine.indexOf("`;\noverlay.appendChild(hud);"));
+  assert.ok(template.length > 2000, "the HUD template must be found");
+  const slots = template.match(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g) || [];
+  assert.ok(slots.length > 60);
+  for (const slot of slots) {
+    assert.match(slot, /^\$\{(tx\("[a-z.A-Z]+"(, \{s: CLIP_SECONDS\})?\)|tx\(playEntrance \? "veil\.doors" : "veil\.room"\)|iconMarkup\("[a-z]+"\)(\.repeat\(HUNT_SIZE\))?|HUNT_SIZE|NEON_ROTONDE_MAX|lang === "en" \? "fr" : "en")\}$/, "unexpected value in the HUD template: " + slot);
+  }
+  assert.match(engine, /const tx = \(key, vars\) => html\(t\(key, vars\)\);/);
   assert.match(engine, /cartel\.querySelector\("h2"\)\.textContent/);
-  assert.match(engine, /Rien n’est publié dans la salle/);
+  assert.match(STRINGS.fr["neon.note"], /Rien n’est publié dans la salle/);
+  assert.match(STRINGS.en["neon.note"], /Nothing is published in the room/);
   assert.match(engine, /15 \* 1024 \* 1024/);
-  assert.match(read("engine-loader.js"), /rotonde-pilote\.js\?v=20261223decor2/);
-  assert.match(read("index.html"), /engine-loader\.js\?v=20261223decor2/);
+  assert.match(read("engine-loader.js"), new RegExp(`rotonde-pilote\\.js\\?v=${VERSION}`));
+  assert.match(read("index.html"), new RegExp(`engine-loader\\.js\\?v=${VERSION}`));
+});
+
+test("every rotunda module is imported with the current version", () => {
+  for (const name of [...BROWSER_MODULES, ...PURE_MODULES]) {
+    const source = read(name);
+    const imports = source.match(/from "\.\/rotonde-[a-z0-9-]+\.m?js[^"]*"/g) || [];
+    for (const line of imports) assert.ok(line.endsWith(`?v=${VERSION}"`), `${name}: ${line}`);
+  }
 });
 
 test("the decor stays above the visitors and every large work can be seen whole", async () => {
-  const {DOME, FLOATING_BLOCKS, FREE_FRAMES, ROTONDE, ART_Y, FREE_Y, fitDistance} = await import("../rotonde-layout.mjs");
+  const {DOME, FLOATING_BLOCKS, FREE_FRAMES, ART_Y, FREE_Y, fitDistance} = await import("../rotonde-layout.mjs");
   assert.equal(DOME.baseY, ROTONDE.wallHeight);
   assert.ok(DOME.topY > DOME.baseY + 3 && DOME.oculusRadius < DOME.baseRadius / 2);
   for (const block of FLOATING_BLOCKS) {
@@ -187,9 +307,9 @@ test("the decor stays above the visitors and every large work can be seen whole"
     assert.ok(phone <= 6.2 + 1e-9 || item.w > 2.2, item.id + " needs too much distance");
     assert.ok(fitDistance(item.w + 0.3, 52, 1.6) >= 2.85);
   }
-  const decor = read("rotonde-decor.js");
-  assert.doesNotMatch(decor, /\bfetch\s*\(|TextureLoader|GLTFLoader/, "the decor is built in the browser, with no download");
-  assert.match(read("rotonde-pilote.js"), /rotonde-decor\.js\?v=20261223decor2/);
+  for (const name of ["rotonde-decor.js", "rotonde-entree.js"]) {
+    assert.doesNotMatch(read(name), /TextureLoader|GLTFLoader|\.loadAsync\(/, name + " is built in the browser, with no download");
+  }
 });
 
 test("quality starts by device, can be forced, and only steps down after two slow windows", async () => {
@@ -216,7 +336,7 @@ test("quality starts by device, can be forced, and only steps down after two slo
 });
 
 test("neon colours: five free tubes, gold only once unlocked, and links carry the colour", async () => {
-  const {NEON_COLORS, neonColorId, neonLink: link, parseNeonLink: parse} = await import("../rotonde-viral.mjs");
+  const {neonColorId, neonLink: link, parseNeonLink: parse} = await import("../rotonde-viral.mjs");
   assert.deepEqual(Object.keys(NEON_COLORS), ["rose", "bleu", "blanc", "ambre", "vert", "or"]);
   assert.equal(neonColorId("BLEU"), "bleu");
   assert.equal(neonColorId("fuchsia"), "rose");
@@ -232,4 +352,233 @@ test("neon colours: five free tubes, gold only once unlocked, and links carry th
   assert.equal(parse(`?msg=SALUT&fin=${now / 1000 + 60}&c=or`, now).color, "rose", "c=or alone does not unlock gold");
   assert.equal(parse(`?msg=SALUT&fin=${now / 1000 + 60}&c=<x>`, now).color, "rose");
   assert.equal(parse(`?msg=SALUT&fin=1&c=bleu`, now).color, "rose", "an expired link carries no colour");
+});
+
+test("the entrance walks up to the doors, which are open before the threshold, then light fills the screen", () => {
+  let previous = entranceCamera(0);
+  assert.equal(previous.z, ENTRANCE.startZ);
+  assert.equal(previous.doors, 0);
+  assert.equal(previous.flash, 0);
+  assert.ok(Math.abs(previous.y - ROTONDE.eye) < 1e-9, "the walk starts at eye height on the forecourt");
+  for (let i = 1; i <= 200; i++) {
+    const cam = entranceCamera(i / 200);
+    assert.ok(cam.z < previous.z, "the camera never stops or steps back");
+    assert.ok(cam.y >= previous.y - 1e-9, "the camera never goes down");
+    assert.ok(cam.doors >= previous.doors && cam.flash >= previous.flash);
+    assert.equal(cam.x, 0);
+    // Les vantaux s’ouvrent vers l’intérieur : grands ouverts avant d’arriver sur le seuil.
+    if (cam.z < 2.2) assert.equal(cam.doors, 1, "doors must be open at z=" + cam.z.toFixed(2));
+    // On ne traverse le plan des portes que dans la lumière.
+    if (cam.z < 0.4) assert.ok(cam.flash > 0.7, "light is already filling the screen on the threshold");
+    if (cam.z <= 0) assert.ok(cam.flash > 0.85, "the door plane is crossed in full light");
+    previous = cam;
+  }
+  assert.ok(previous.z < 0, "the walk ends past the doors");
+  assert.ok(Math.abs(previous.y - (ROTONDE.eye + ENTRANCE.podium)) < 1e-9);
+  assert.equal(previous.flash, 1);
+  // Écran tenu en hauteur : départ plus lointain, même arrivée.
+  assert.equal(entranceCamera(0, 390 / 844).z, ENTRANCE.startZPortrait);
+  assert.ok(Math.abs(entranceCamera(1, 390 / 844).z - ENTRANCE.endZ) < 1e-9);
+  assert.equal(entranceCamera(0, 1280 / 800).z, ENTRANCE.startZ);
+  assert.equal(entranceCamera(-3).z, ENTRANCE.startZ);
+  assert.equal(entranceCamera("x").z, ENTRANCE.startZ);
+  // Le parvis est loin de la salle : il ne se voit jamais depuis la rotonde.
+  assert.ok(Math.hypot(ENTRANCE.x, ENTRANCE.z) > 200);
+});
+
+test("the entrance plays once per session, never on a direct link or with reduced motion", () => {
+  assert.equal(shouldPlayEntrance({}), true);
+  assert.equal(shouldPlayEntrance({seen: true}), false);
+  assert.equal(shouldPlayEntrance({hasTarget: true}), false);
+  assert.equal(shouldPlayEntrance({reducedMotion: true}), false);
+  assert.equal(shouldPlayEntrance({search: "?entree=non"}), false);
+  assert.equal(shouldPlayEntrance({search: "?entree=oui", seen: true}), true);
+  assert.equal(shouldPlayEntrance({search: "?entree=oui", reducedMotion: true}), false, "reduced motion always wins");
+  assert.equal(shouldPlayEntrance({search: "?entree=oui", hasTarget: true}), false);
+  assert.equal(shouldPlayEntrance({search: "?entree=peut-etre", seen: true}), false);
+});
+
+test("hanging an image: it fades in, the frame flares then settles, and the picture is never distorted", () => {
+  const start = hangState(0);
+  assert.equal(start.opacity, 0);
+  assert.equal(start.done, false);
+  let previous = start;
+  let peak = 0;
+  for (let s = 0.02; s <= HANG_SECONDS + 0.5; s += 0.02) {
+    const state = hangState(s);
+    assert.ok(state.opacity >= previous.opacity - 1e-9 && state.opacity <= 1);
+    assert.ok(state.scale > 0.9 && state.scale <= 1 + 1e-9);
+    assert.ok(state.flare >= 0 && state.flare <= 1);
+    peak = Math.max(peak, state.flare);
+    previous = state;
+  }
+  assert.ok(peak > 0.95);
+  assert.deepEqual(hangState(HANG_SECONDS), {opacity: 1, scale: 1, flare: 0, done: true});
+  assert.equal(hangState(-4).opacity, 0);
+  assert.equal(hangState("x").opacity, 0);
+  for (const [iw, ih] of [[900, 1200], [1600, 900], [500, 500], [4000, 300]]) {
+    const fit = containSize(iw, ih, 1.4, 1.8);
+    assert.ok(fit.w <= 1.4 + 1e-9 && fit.h <= 1.8 + 1e-9);
+    assert.ok(Math.abs(fit.w / fit.h - iw / ih) < 1e-9, "the image keeps its proportions");
+    assert.ok(Math.abs(fit.w - 1.4) < 1e-9 || Math.abs(fit.h - 1.8) < 1e-9, "the image is as large as the frame allows");
+  }
+  assert.deepEqual(containSize(0, 0, 1.4, 1.8), {w: 1.4, h: 1.8});
+  // Dans la vidéo, l’image apparaît quand la caméra s’arrête devant le cadre, et il reste le temps de la voir.
+  assert.ok(CLIP_REVEAL_AT > 0.5 && CLIP_SECONDS * (1 - CLIP_REVEAL_AT) > 1.6);
+});
+
+test("zoom narrows the field, stays between 1 and the maximum, and never leaves the starting picture", () => {
+  assert.equal(clampZoom(0.2), 1);
+  assert.equal(clampZoom(99), ZOOM_MAX);
+  assert.equal(clampZoom("x"), 1);
+  assert.ok(ZOOM_TAP > 1.5 && ZOOM_TAP <= ZOOM_MAX);
+  assert.ok(Math.abs(zoomFov(52, 1) - 52) < 1e-9);
+  let previous = 52;
+  const tanV = Math.tan(26 * Math.PI / 180);
+  for (let z = 1.25; z <= ZOOM_MAX; z += 0.25) {
+    const fov = zoomFov(52, z);
+    assert.ok(fov < previous);
+    previous = fov;
+    const limit = zoomShiftLimit(52, 1.6, z);
+    // Au bord du déplacement permis, le bord de la vue zoomée touche le bord de la vue de départ.
+    assert.ok(Math.abs(limit.y + Math.tan(fov * Math.PI / 360) - tanV) < 1e-9);
+    assert.ok(Math.abs(limit.x - limit.y * 1.6) < 1e-9, "the same rule holds sideways");
+  }
+  assert.deepEqual(zoomShiftLimit(52, 1.6, 1), {x: 0, y: 0});
+});
+
+test("a work is framed in the free part of the screen by shifting the lens, never by tilting the camera", () => {
+  const tanV = Math.tan(31 * Math.PI / 180);
+  const tanH = tanV * (390 / 844);
+  // Une œuvre accrochée un mètre plus haut que l’œil, vue à quatre mètres.
+  const rise = 1 / 4;
+  // Sans cartel : l’œuvre est au centre de l’écran, et l’objectif s’est seulement levé vers elle.
+  const plain = frameLens(rise, tanH, tanV);
+  assert.deepEqual(plain, {x: 0, y: rise});
+  assert.deepEqual(lensScreen(0, rise, plain, tanH, tanV), {x: 0.5, y: 0.5});
+  // Avec un cartel en bas (téléphone) ou à droite (ordinateur) : l’œuvre tombe au milieu de la zone libre.
+  for (const area of [{cx: 0.5, cy: 0.37}, {cx: 0.366, cy: 0.5}, {cx: 0.64, cy: 0.44}]) {
+    const lens = frameLens(rise, tanH, tanV, area);
+    const at = lensScreen(0, rise, lens, tanH, tanV);
+    assert.ok(Math.abs(at.x - area.cx) < 1e-9 && Math.abs(at.y - area.cy) < 1e-9);
+    // Le décalage ne dépend pas de la profondeur : un tableau reste un rectangle, ses bords restent parallèles.
+    const top = lensScreen(0, rise + 0.2, lens, tanH, tanV);
+    const side = lensScreen(0.2, rise, lens, tanH, tanV);
+    assert.ok(Math.abs(top.x - at.x) < 1e-9, "a vertical edge stays vertical");
+    assert.ok(Math.abs(side.y - at.y) < 1e-9, "a horizontal edge stays horizontal");
+  }
+});
+
+test("the gyroscope turns a phone orientation into a look direction", () => {
+  const rad = Math.PI / 180;
+  const upright = devicePose(0, 90 * rad, 0, 0);
+  assert.ok(Math.abs(upright.yaw) < 1e-9 && Math.abs(upright.pitch) < 1e-9, "a phone held upright looks straight ahead");
+  const up = devicePose(0, 120 * rad, 0, 0);
+  assert.ok(Math.abs(up.pitch - 30 * rad) < 1e-9, "tilting the top of the phone back looks up");
+  assert.ok(devicePose(0, 60 * rad, 0, 0).pitch < 0);
+  const left = devicePose(90 * rad, 90 * rad, 0, 0);
+  assert.ok(Math.abs(left.yaw - 90 * rad) < 1e-9 && Math.abs(left.pitch) < 1e-9, "turning the body turns the view");
+  for (const pose of [devicePose(1, 2, 3, 0), devicePose(0, 0, 0, Math.PI / 2), devicePose(6, -3, 1.5, -Math.PI / 2)]) {
+    assert.ok(Number.isFinite(pose.yaw) && Number.isFinite(pose.pitch));
+    assert.ok(Math.abs(pose.pitch) <= Math.PI / 2 + 1e-9);
+  }
+});
+
+test("the three gestures are taught in order and an unknown gesture changes nothing", () => {
+  assert.deepEqual(COACH_STEPS, ["look", "walk", "work"]);
+  assert.equal(coachCurrent([]), "look");
+  assert.equal(coachCurrent(null), "look");
+  let done = coachAdvance([], "walk");
+  assert.deepEqual(done, ["walk"]);
+  assert.equal(coachCurrent(done), "look", "a gesture done early is kept, the missing one is still shown");
+  done = coachAdvance(done, "pirouette");
+  assert.deepEqual(done, ["walk"]);
+  done = coachAdvance(done, "look");
+  assert.equal(coachCurrent(done), "work");
+  done = coachAdvance(done, "work");
+  assert.equal(coachCurrent(done), null);
+  assert.deepEqual(coachAdvance(done, "look"), ["look", "walk", "work"]);
+});
+
+test("French and English say the same things, and every text the rotunda asks for exists", () => {
+  assert.deepEqual(LANGS, ["fr", "en"]);
+  const keys = Object.keys(STRINGS.fr).sort();
+  assert.deepEqual(Object.keys(STRINGS.en).sort(), keys);
+  for (const lang of LANGS) {
+    for (const [key, value] of Object.entries(STRINGS[lang])) {
+      assert.equal(typeof value, "string");
+      assert.ok(value.trim().length > 0, `${lang}:${key} is empty`);
+      assert.doesNotMatch(value, /[<>]/, `${lang}:${key} must stay plain text`);
+    }
+  }
+  // Mêmes variables dans les deux langues.
+  const vars = text => (text.match(/\{\w+\}/g) || []).sort().join();
+  for (const key of keys) assert.equal(vars(STRINGS.en[key]), vars(STRINGS.fr[key]), key);
+  // Chaque clé écrite en toutes lettres dans le code existe.
+  const used = new Set();
+  for (const name of BROWSER_MODULES) {
+    for (const match of read(name).matchAll(/\bt[x]?\("([a-zA-Z]+(?:\.[a-zA-Z]+)*)"/g)) used.add(match[1]);
+  }
+  assert.ok(used.size > 80);
+  for (const key of used) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
+  // Clés composées pendant la visite.
+  const composed = [
+    ...["artwork", "free", "sculpture", "neon", "plinth"].map(kind => `kind.${kind}`),
+    ...SCULPTURES.map(item => `sculpture.${item.id}`),
+    ...Object.keys(NEON_COLORS).map(id => `neon.color.${id}`),
+    ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
+    "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
+    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo"
+  ];
+  for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
+  // Aucune clé morte : tout texte écrit sert. Les textes d’un module annexe ne sont tolérés
+  // sans usage que tant que ce module n’est pas dans le dépôt.
+  const pending = [];
+  if (!exists("rotonde-reserve.js")) pending.push("reserve.");
+  if (!exists("rotonde-socle.js")) pending.push("plinth.");
+  if (!exists("rotonde-luciole.js")) pending.push("hunt.firefly");
+  if (!exists("rotonde-ciel.js")) pending.push("help.sun");
+  for (const key of keys) {
+    assert.ok(used.has(key) || composed.includes(key) || pending.some(prefix => key.startsWith(prefix)), "unused text: " + key);
+  }
+});
+
+test("the language follows the link, then the saved choice, then the browser", () => {
+  assert.equal(resolveLang("?lang=en", "fr", ["fr-FR"]), "en");
+  assert.equal(resolveLang("?lang=EN", "", []), "en");
+  assert.equal(resolveLang("?lang=de", "en", ["fr-FR"]), "en", "an unknown language in the link is ignored");
+  assert.equal(resolveLang("", "", ["en-US", "fr"]), "en");
+  assert.equal(resolveLang("", "", ["fr-FR", "en"]), "fr");
+  assert.equal(resolveLang("", "", ["de-DE"]), "fr");
+  assert.equal(resolveLang("", "", "en-GB"), "en");
+  assert.equal(resolveLang(), "fr");
+  const t = makeT("en");
+  assert.equal(t("kind.count", {kind: "Work", n: 2, total: 12}), makeT("en")("kind.count", {kind: "Work", n: 2, total: 12}));
+  assert.match(t("kind.count", {kind: "Work", n: 2, total: 12}), /Work/);
+  assert.match(t("kind.count", {kind: "Work", n: 2, total: 12}), /2/);
+  assert.equal(t("cle.absente"), "cle.absente", "a missing key shows itself and breaks nothing");
+  assert.equal(makeT("klingon")("title.name"), STRINGS.fr["title.name"]);
+  assert.equal(makeT("fr")("hunt.found", {n: "<b>", total: 5}).includes("<b>"), true, "values are inserted as text; the page writes them with textContent");
+  const link = new URL(langLink("en", HOME));
+  assert.equal(link.searchParams.get("lang"), "en");
+  assert.equal(link.searchParams.get("scene"), "rotonde");
+  assert.equal(new URL(langLink("xx", HOME)).searchParams.get("lang"), "fr");
+});
+
+test("every pictogram the rotunda draws exists and is plain line art", () => {
+  assert.deepEqual(ICON_NAMES, Object.keys(ICONS));
+  const used = new Set();
+  for (const name of BROWSER_MODULES) {
+    for (const match of read(name).matchAll(/\bicon(?:Markup|Node)\("([a-z]+)"/g)) used.add(match[1]);
+  }
+  assert.ok(used.size >= 15);
+  for (const name of used) assert.ok(Object.hasOwn(ICONS, name), "missing pictogram: " + name);
+  for (const name of ICON_NAMES) {
+    const markup = iconMarkup(name);
+    assert.match(markup, /^<svg class="rotonde-icon" viewBox="0 0 24 24" aria-hidden="true"/);
+    assert.doesNotMatch(markup, /script|href|on[a-z]+=|url\(|javascript:/i, name);
+    for (const [tag] of ICONS[name]) assert.ok(["path", "circle", "ellipse", "rect", "line"].includes(tag), name + " uses " + tag);
+  }
+  assert.equal(iconMarkup("inconnu"), "");
+  assert.equal(iconMarkup("__proto__"), "");
 });

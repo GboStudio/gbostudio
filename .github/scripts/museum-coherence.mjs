@@ -26,7 +26,7 @@ const tests=[
   ['Decision register available',()=>assert.ok(existsSync('the-unreal-museum/PROJECT_STATE.md'))],
   ['Agent instructions available',()=>assert.ok(existsSync('AGENTS.md'))],
   ['Active visitor imports, runtime styles and entry assets resolve',()=>{
-    const sources=['the-unreal-museum/index.html','the-unreal-museum/engine-loader.js','the-unreal-museum/floor.js','the-unreal-museum/engine3d.js','the-unreal-museum/museum-v5.js','the-unreal-museum/baked-architecture-v4.js','the-unreal-museum/rotonde-pilote.js'];
+    const sources=['the-unreal-museum/index.html','the-unreal-museum/engine-loader.js','the-unreal-museum/floor.js','the-unreal-museum/engine3d.js','the-unreal-museum/museum-v5.js','the-unreal-museum/baked-architecture-v4.js','the-unreal-museum/rotonde-pilote.js','the-unreal-museum/rotonde-entree.js','the-unreal-museum/rotonde-decor.js','the-unreal-museum/rotonde-viral.mjs','the-unreal-museum/rotonde-layout.mjs'];
     const missing=sources.flatMap(path=>auditStaticReferences(path,read(path),existsSync));
     assert.deepEqual(missing,[],'Broken local assets or imports: '+missing.join('; '));
   }],

@@ -187,3 +187,59 @@ export function approachPose(target) {
     lookZ: target.z
   };
 }
+
+/**
+ * L’entrée : un parvis de marbre dans le ciel et un portail monumental, loin de la rotonde.
+ * Les distances sont locales au parvis : z = 0 est le plan des portes, la caméra arrive par +z.
+ */
+export const ENTRANCE = {
+  x: 0,
+  y: 0,
+  z: -420,
+  seconds: 4.6,
+  startZ: 15,
+  // Écran tenu en hauteur : on part de plus loin pour voir le fronton entier.
+  startZPortrait: 19.5,
+  endZ: -0.7,
+  podium: 0.68,
+  stepsFrom: 3.4,
+  stepsTo: 1.2,
+  doorWidth: 3.2,
+  doorHeight: 6,
+  doorsFrom: 0.1,
+  doorsTo: 0.64,
+  flashFrom: 0.72,
+  flashTo: 0.97,
+  flashOutSeconds: 1.1
+};
+
+function ease(t) {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+}
+
+/**
+ * Caméra de l’entrée pour une progression de 0 à 1 : elle avance vers le portail, monte le perron,
+ * les portes s’ouvrent, puis la lumière emplit l’écran au moment de franchir le seuil.
+ */
+export function entranceCamera(progress, aspect = 1.6) {
+  const t = Math.max(0, Math.min(1, Number(progress) || 0));
+  // Jamais à l’arrêt : on est encore en marche en entrant dans la lumière.
+  const k = 0.55 * ease(t) + 0.45 * t;
+  const tall = Math.max(0, Math.min(1, (1 - (Number(aspect) || 1.6)) / 0.5));
+  const startZ = ENTRANCE.startZ + (ENTRANCE.startZPortrait - ENTRANCE.startZ) * tall;
+  const z = startZ + (ENTRANCE.endZ - startZ) * k;
+  const climb = ease((ENTRANCE.stepsFrom - z) / (ENTRANCE.stepsFrom - ENTRANCE.stepsTo));
+  const y = ROTONDE.eye + ENTRANCE.podium * climb;
+  return {
+    x: 0,
+    y,
+    z,
+    lookX: 0,
+    // Le regard part du fronton et redescend à hauteur d’yeux sur le seuil.
+    lookY: y + 1.75 * Math.pow(1 - k, 1.2),
+    lookZ: z - 6,
+    doors: ease((t - ENTRANCE.doorsFrom) / (ENTRANCE.doorsTo - ENTRANCE.doorsFrom)),
+    flash: ease((t - ENTRANCE.flashFrom) / (ENTRANCE.flashTo - ENTRANCE.flashFrom))
+  };
+}

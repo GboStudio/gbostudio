@@ -13,8 +13,6 @@ import {RenderPass} from "three/addons/postprocessing/RenderPass.js";
 import {UnrealBloomPass} from "three/addons/postprocessing/UnrealBloomPass.js";
 import {OutputPass} from "three/addons/postprocessing/OutputPass.js";
 import {ShaderPass} from "three/addons/postprocessing/ShaderPass.js";
-import {buildRaisedText} from "./museum-glyphs.js?v=20261219studio";
-import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 import {createAmbientSound} from "./ambient-sound.js?v=20261220sound1";
 import {
   ROTONDE,
@@ -22,7 +20,10 @@ import {
   ART_Y,
   FREE_Y,
   FLOATING_BLOCKS,
+  ENTRANCE,
+  entranceCamera,
   fitDistance,
+  insideWalkable,
   ARTWORKS,
   FREE_FRAMES,
   SCULPTURES,
@@ -33,36 +34,56 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261223decor2";
+} from "./rotonde-layout.mjs?v=20261223entree1";
 import {
+  CLIP_REVEAL_AT,
   CLIP_SECONDS,
   CLIP_SIZE,
-  PHOTO_SIZE,
+  COACH_KEY,
+  ENTRANCE_SEEN_KEY,
+  HUNT_SIZE,
+  HUNT_STATE_KEY,
   HUNT_STORAGE_KEY,
   NEON_COLORS,
   NEON_ROTONDE_MAX,
-  neonColorId,
+  PHOTO_SIZE,
+  ZOOM_TAP,
+  clampZoom,
   clipCamera,
   clipFileName,
-  collectShard,
+  coachAdvance,
+  coachCurrent,
+  containSize,
+  dayKey,
+  devicePose,
+  formatChrono,
+  frameLens,
   freeFrameNumber,
+  hangState,
+  huntCollect,
   huntComplete,
+  huntReset,
   lowerQuality,
-  resolveQuality,
-  shouldLowerQuality,
+  neonColorId,
   neonLink,
   neonUntilLabel,
-  normalizeHunt,
+  normalizeHuntState,
   parseNeonLink,
   parseWorkParam,
   pickClipMime,
   resolvePhase,
+  resolveQuality,
   rotondeNeonText,
   shardInReach,
   shardSpots,
+  shouldLowerQuality,
+  shouldPlayEntrance,
+  tourOrder,
   tourStep,
-  workLink
-} from "./rotonde-viral.mjs?v=20261223decor2";
+  workLink,
+  zoomFov,
+  zoomShiftLimit
+} from "./rotonde-viral.mjs?v=20261223entree1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -75,17 +96,36 @@ import {
   neonTubeParts,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261223decor2";
+} from "./rotonde-decor.js?v=20261223entree1";
 import {CC0_FONT} from "./assets/fonts/dream-orphans.js?v=20261218cc0";
+import {buildEntrance} from "./rotonde-entree.js?v=20261223entree1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261223entree1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261223entree1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
 if (!overlay || !canvas) throw new Error("Rotonde canvas missing");
 
 const mobile = matchMedia("(pointer:coarse)").matches || matchMedia("(max-width:800px)").matches;
+function readStore(storage, key) {
+  try {
+    return storage.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+function writeStore(storage, key, value) {
+  try {
+    storage.setItem(key, value);
+  } catch {
+    /* Navigation privée ou stockage refusé : la visite continue sans mémoire. */
+  }
+}
+const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_KEY), navigator.languages || [navigator.language]);
+const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261223decor2";
+style.href = "./rotonde-pilote.css?v=20261223entree1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -204,7 +244,7 @@ const walnut = new THREE.MeshStandardMaterial({
 const clickables = [];
 const exhibits = new Map();
 // Références gardées pour le passage du jour à la nuit.
-const world = {mirror: null, bloom: null, spots: [], sky: null, rays: null, hemi: null, sun: null, oculus: null, neonGlow: null, neonHalo: null, neonMaterial: null, dome: null, dust: null, pools: null, neonFloor: null, neonSprite: null, ring: null, cove: null, coveStrip: null, sunPool: null, neonBase: 0.8, glowBase: 2, haloBase: 0.4, neonLit: 0};
+const world = {mirror: null, bloom: null, spots: [], sky: null, rays: null, hemi: null, sun: null, oculus: null, neonGlow: null, neonHalo: null, neonMaterial: null, dome: null, dust: null, pools: null, neonFloor: null, neonSprite: null, ring: null, cove: null, coveStrip: null, sunPool: null, sunPoolMesh: null, skyMesh: null, beam: null, friezeMap: null, neonBase: 0.8, glowBase: 2, haloBase: 0.4, neonLit: 0};
 const floaters = [];
 const freeHalos = [];
 // Matériaux qui s’éclairent d’eux-mêmes la nuit : plaques et toiles vides restent lisibles.
@@ -287,6 +327,7 @@ function buildArchitecture() {
   addMesh(mergeGeometries(nicheGeoms, false), panelPlaster, {cast: false});
   addMesh(mergeGeometries(filletGeoms, false), brass, {cast: false});
   const friezeMap = friezeTexture(THREE);
+  world.friezeMap = friezeMap;
   const friezeMaterial = new THREE.MeshStandardMaterial({map: friezeMap, roughness: 0.7, metalness: 0.05, emissive: 0xffffff, emissiveMap: friezeMap, emissiveIntensity: 0});
   nightGlow.push({material: friezeMaterial, max: 0.3});
   addMesh(mergeGeometries(friezeGeoms, false), friezeMaterial, {cast: false});
@@ -406,6 +447,7 @@ function buildArchitecture() {
   sunPool.renderOrder = 5;
   scene.add(sunPool);
   world.sunPool = sunPool.material;
+  world.sunPoolMesh = sunPool;
 
   const oculusRim = addMesh(new THREE.TorusGeometry(DOME.oculusRadius - 0.1, 0.2, 12, 64), travertine, {
     rotation: [Math.PI / 2, 0, 0],
@@ -435,6 +477,7 @@ function buildArchitecture() {
   );
   scene.add(sky);
   world.sky = sky.material;
+  world.skyMesh = sky;
 
   const rayMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -448,17 +491,22 @@ function buildArchitecture() {
     vertexShader: "varying float vH; void main(){ vH = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: "varying float vH; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); gl_FragColor = vec4(tint, opacity * fade); }"
   });
+  // Le faisceau pend sous l’oculus : son groupe pivote avec le soleil.
   const beamHeight = DOME.topY + 0.6;
+  const beamGroup = new THREE.Group();
+  beamGroup.position.set(0, DOME.topY, 0);
+  scene.add(beamGroup);
+  world.beam = beamGroup;
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(DOME.oculusRadius - 0.35, DOME.oculusRadius + 0.75, beamHeight, 32, 1, true), rayMat);
-  beam.position.y = beamHeight / 2;
-  scene.add(beam);
+  beam.position.y = beamHeight / 2 - DOME.topY;
+  beamGroup.add(beam);
   for (let i = 0; i < 5; i++) {
     const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.2, beamHeight, 10, 1, true), rayMat);
     const a = i * Math.PI * 2 / 5 + 0.4;
-    ray.position.set(Math.sin(a) * 1.15, beamHeight / 2, Math.cos(a) * 1.15);
+    ray.position.set(Math.sin(a) * 1.15, beamHeight / 2 - DOME.topY, Math.cos(a) * 1.15);
     ray.rotation.z = Math.sin(a) * 0.05;
     ray.rotation.x = Math.cos(a) * 0.05;
-    scene.add(ray);
+    beamGroup.add(ray);
   }
 
   // Marbre en apesanteur : des blocs taillés montent lentement dans la lumière.
@@ -490,7 +538,8 @@ function buildArchitecture() {
     blending: THREE.AdditiveBlending,
     fog: false
   }));
-  scene.add(dust);
+  dust.position.y = -DOME.topY;
+  beamGroup.add(dust);
   world.dust = dust;
   world.rays = rayMat;
 }
@@ -628,6 +677,7 @@ async function hangArtworks() {
       artist: art.artist,
       kind: "artwork",
       w: art.w + FRAME_BORDER * 2,
+      h: art.h + FRAME_BORDER * 2,
       x: group.position.x,
       y: ART_Y,
       z: group.position.z,
@@ -668,7 +718,7 @@ function hangFreeFrames() {
     const pose = hangOnWall(frame.wall, group, FREE_Y);
     const number = freeFrameNumber(frame.id);
     // Plaque numérotée et lueur douce : le cadre vide se lit comme une place à prendre.
-    const plate = plaque(`N° ${number} · LIBRE`);
+    const plate = plaque(t("free.plate", {n: number}));
     plate.scale.setScalar(1.5);
     plate.position.set(0, -(frame.h / 2 + FRAME_BORDER + 0.2), 0.03);
     group.add(plate);
@@ -679,16 +729,19 @@ function hangFreeFrames() {
     halo.position.z = -0.045;
     group.add(halo);
     freeHalos.push({mesh: halo, id: frame.id, phase: freeHalos.length * 1.7});
+    group.userData.plate = plate;
+    group.userData.frame = frame;
     group.userData.art.material.emissive.set(0xf7f1e6);
     group.userData.art.material.emissiveIntensity = 0;
     nightGlow.push({material: group.userData.art.material, max: 0.3});
     group.userData.exhibit = {
       id: frame.id,
       number,
-      title: `Cadre libre N° ${number}`,
-      artist: "Essayez votre image ici. Elle reste sur cet appareil.",
+      title: t("free.title", {n: number}),
+      artist: t("free.text"),
       kind: "free",
       w: frame.w + FRAME_BORDER * 2,
+      h: frame.h + FRAME_BORDER * 2,
       x: group.position.x,
       y: FREE_Y,
       z: group.position.z,
@@ -723,7 +776,8 @@ async function placeSculptures() {
       }
     });
     scene.add(root);
-    const plate = plaque(item.title);
+    const title = t(`sculpture.${item.id}`);
+    const plate = plaque(title);
     plate.position.set(item.x, 0.62, item.z + 0.38);
     scene.add(plate);
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.7, 0.8), new THREE.MeshBasicMaterial({visible: false}));
@@ -731,7 +785,7 @@ async function placeSculptures() {
     scene.add(hit);
     hit.userData.exhibit = {
       id: item.id,
-      title: item.title,
+      title,
       artist: item.artist,
       kind: "sculpture",
       x: item.x,
@@ -832,7 +886,7 @@ function placeNeon() {
   world.neonFloor = spill.material;
   scene.add(neonGroup);
   buildNeon(NEON_PLINTH.text);
-  const plate = plaque("Néon 3D");
+  const plate = plaque(t("neon.title"));
   plate.position.set(NEON_PLINTH.x, 0.64, NEON_PLINTH.z + 0.365);
   scene.add(plate);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshBasicMaterial({visible: false}));
@@ -840,8 +894,8 @@ function placeNeon() {
   scene.add(hit);
   hit.userData.exhibit = {
     id: "neon",
-    title: "Néon 3D",
-    artist: "Prévisualisation locale",
+    title: t("neon.title"),
+    artist: t("neon.local"),
     kind: "neon",
     x: NEON_PLINTH.x,
     y: 1.12,
@@ -908,11 +962,11 @@ function addLights() {
   world.oculus = oculus;
 }
 
-// Passe finale : flou doux hors du centre quand on s’arrête devant une œuvre, vignettage, blanc plafonné.
+// Passe finale : flou doux hors du centre devant une œuvre, voile de lumière à l’entrée, vignettage, blanc plafonné.
 const clampShader = {
-  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}},
+  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, flash: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}},
   vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform vec2 texel; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
+  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform float flash; uniform vec2 texel; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } c.rgb=mix(c.rgb, vec3(0.975,0.945,0.875), flash); c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
 };
 let finalPass = null;
 let focusK = 0;
@@ -929,82 +983,165 @@ function setupComposer() {
   composer.addPass(finalPass);
 }
 
+/* ======================================================================
+ * Interface : gabarit fixe, traduit, sans aucun texte de visiteur.
+ * ====================================================================== */
 const hud = document.createElement("div");
 hud.className = "rotonde-hud";
-hud.innerHTML = `
-  <div class="rotonde-hud-top">
-    <div class="rotonde-title">Salle vitrine pilote<strong>Rotonde</strong></div>
-    <div class="rotonde-tools">
-      <button type="button" data-rotonde-hunt aria-label="Éclats d’or trouvés">◆ <span data-rotonde-hunt-count>0/5</span></button>
-      <button type="button" data-rotonde-photo aria-label="Prendre une photo verticale à partager">Photo</button>
-      <button type="button" data-rotonde-phase aria-pressed="false" aria-label="Passer à la nuit">☾</button>
-      <button type="button" data-rotonde-map aria-label="Mini-plan">Plan</button>
-      <button type="button" data-rotonde-help aria-label="Raccourcis">?</button>
-    </div>
-  </div>
-  <canvas class="rotonde-map" width="132" height="132" hidden></canvas>
-  <button type="button" class="rotonde-back" data-rotonde-classic>Visite classique</button>
-  <nav class="rotonde-tour" aria-label="Aller d’œuvre en œuvre">
-    <button type="button" data-rotonde-prev aria-label="Œuvre précédente">‹</button>
-    <button type="button" data-rotonde-next>Œuvre suivante ›</button>
-  </nav>
-  <p class="rotonde-help">Touchez une œuvre ou le sol pour avancer · glissez pour regarder · Échap pour revenir</p>
-  <p class="rotonde-status" role="status" aria-live="polite" hidden></p>
-  <aside class="rotonde-cartel" hidden>
-    <small>CARTEL</small>
-    <h2></h2>
-    <p></p>
-    <div class="rotonde-actions"></div>
-    <button type="button" data-rotonde-resume>Reprendre la visite</button>
-  </aside>
-  <form class="rotonde-neon-panel" hidden>
-    <label for="rotondeNeonText">VOTRE NÉON 3D</label>
-    <input id="rotondeNeonText" maxlength="${NEON_ROTONDE_MAX}" value="ROTONDE" autocomplete="off">
-    <div class="rotonde-neon-actions">
-      <button type="submit">Allumer</button>
-      <button type="button" data-rotonde-neon-share>Partager · 24 h</button>
-      <button type="button" data-rotonde-neon-clip>Vidéo ${CLIP_SECONDS} s</button>
-    </div>
-    <div class="rotonde-neon-colors" role="group" aria-label="Couleur du tube"></div>
-    <p class="rotonde-neon-note">Le lien allume votre néon pendant 24 h pour les personnes qui l’ouvrent. Rien n’est publié dans la salle.</p>
-  </form>
-  <aside class="rotonde-share" hidden aria-label="Votre image à partager">
-    <small>À PARTAGER</small>
-    <div class="rotonde-share-media"></div>
-    <p></p>
-    <div class="rotonde-share-actions">
-      <button type="button" data-rotonde-share-native hidden>Partager</button>
-      <a data-rotonde-share-download>Télécharger</a>
-      <button type="button" data-rotonde-share-close>Fermer</button>
-    </div>
-  </aside>
-  <div class="rotonde-rec" hidden><i aria-hidden="true"></i><span>Enregistrement de la vidéo</span><button type="button" data-rotonde-rec-cancel>Annuler</button></div>
-  <input class="rotonde-file" type="file" accept="image/jpeg,image/png,image/webp">
-`;
-overlay.appendChild(hud);
-
-const mapCanvas = hud.querySelector(".rotonde-map");
-const cartel = hud.querySelector(".rotonde-cartel");
-const cartelActions = hud.querySelector(".rotonde-actions");
-const neonPanel = hud.querySelector(".rotonde-neon-panel");
-const neonInput = hud.querySelector("#rotondeNeonText");
-const fileInput = hud.querySelector(".rotonde-file");
-const statusLine = hud.querySelector(".rotonde-status");
-const sharePanel = hud.querySelector(".rotonde-share");
-const shareMedia = hud.querySelector(".rotonde-share-media");
-const shareNative = hud.querySelector("[data-rotonde-share-native]");
-const shareDownload = hud.querySelector("[data-rotonde-share-download]");
-const recPill = hud.querySelector(".rotonde-rec");
-const phaseButton = hud.querySelector("[data-rotonde-phase]");
-const huntButton = hud.querySelector("[data-rotonde-hunt]");
-const huntCount = hud.querySelector("[data-rotonde-hunt-count]");
-const ambient = createAmbientSound({overlay, tools: hud.querySelector(".rotonde-tools")});
-ambient.setVisitOpen(true);
+hud.lang = lang;
+// Tant que la feuille de style n’est pas arrivée, l’interface reste cachée : pas d’éclair de boutons bruts.
+if (!style.sheet) {
+  hud.hidden = true;
+  const reveal = () => {
+    hud.hidden = false;
+  };
+  style.addEventListener("load", reveal, {once: true});
+  style.addEventListener("error", reveal, {once: true});
+}
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const neonArrival = parseNeonLink(location.search);
 const deepWork = parseWorkParam(location.search);
+const playEntrance = shouldPlayEntrance({
+  search: location.search,
+  reducedMotion,
+  seen: readStore(sessionStorage, ENTRANCE_SEEN_KEY) === "1",
+  hasTarget: Boolean(deepWork) || neonArrival.state !== null
+});
+if (playEntrance) overlay.classList.add("is-entering");
 
+const html = text => String(text).replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[ch]));
+const tx = (key, vars) => html(t(key, vars));
+hud.innerHTML = `
+  <div class="rotonde-veil" data-rotonde-veil role="status"><strong>THE UNREAL MUSEUM</strong><span>${tx(playEntrance ? "veil.doors" : "veil.room")}</span><i aria-hidden="true"></i></div>
+  <div class="rotonde-hud-top">
+    <div class="rotonde-title">${tx("title.kicker")}<strong>${tx("title.name")}</strong></div>
+    <div class="rotonde-tools">
+      <button type="button" class="rotonde-chip" data-rotonde-hunt aria-expanded="false" aria-label="${tx("hunt.aria")}" title="${tx("hunt.aria")}">${iconMarkup("eclat")}<span data-rotonde-hunt-count>0/${HUNT_SIZE}</span></button>
+      <button type="button" data-rotonde-photo aria-label="${tx("photo.aria")}" title="${tx("photo.aria")}">${iconMarkup("photo")}</button>
+      <button type="button" data-rotonde-phase aria-pressed="false" aria-label="${tx("phase.toNight")}">${iconMarkup("lune")}${iconMarkup("soleil")}</button>
+      <button type="button" data-rotonde-map aria-expanded="false" aria-label="${tx("map.aria")}" title="${tx("map.aria")}">${iconMarkup("plan")}</button>
+      <button type="button" data-rotonde-help aria-expanded="false" aria-label="${tx("help.aria")}" title="${tx("help.aria")}">${iconMarkup("aide")}</button>
+    </div>
+  </div>
+  <canvas class="rotonde-map" width="296" height="296" hidden role="img" aria-label="${tx("map.aria")}"></canvas>
+  <aside class="rotonde-help-card" hidden aria-label="${tx("help.title")}">
+    <small>${tx("help.title")}</small>
+    <ul>
+      <li>${iconMarkup("regard")}<span>${tx("help.look")}</span></li>
+      <li>${iconMarkup("pas")}<span>${tx("help.walk")}</span></li>
+      <li>${iconMarkup("cadre")}<span>${tx("help.work")}</span></li>
+      <li>${iconMarkup("loupe")}<span>${tx("help.zoom")}</span></li>
+      <li>${iconMarkup("eclat")}<span>${tx("help.shards")}</span></li>
+    </ul>
+    <p class="rotonde-help-keys">${tx("help.keys")}</p>
+    <div class="rotonde-actions">
+      <button type="button" data-rotonde-gyro aria-pressed="false" hidden>${iconMarkup("telephone")}<span>${tx("gyro.aria")}</span></button>
+      <button type="button" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("lang.label")}</button>
+      <button type="button" class="is-primary" data-rotonde-help-close>${tx("help.close")}</button>
+    </div>
+  </aside>
+  <aside class="rotonde-hunt-card" hidden aria-label="${tx("hunt.title")}">
+    <small>${tx("hunt.title")}</small>
+    <div class="rotonde-hunt-slots" data-rotonde-hunt-slots>${iconMarkup("eclat").repeat(HUNT_SIZE)}</div>
+    <dl>
+      <div><dt>${tx("hunt.chrono")}</dt><dd data-rotonde-hunt-time>${tx("hunt.none")}</dd></div>
+      <div><dt>${tx("hunt.best")}</dt><dd data-rotonde-hunt-best>${tx("hunt.none")}</dd></div>
+    </dl>
+    <p>${tx("hunt.rule")}</p>
+    <p class="rotonde-hunt-gold" data-rotonde-hunt-gold></p>
+    <div class="rotonde-actions">
+      <button type="button" class="is-primary" data-rotonde-hunt-share hidden>${iconMarkup("partager")}<span>${tx("hunt.shareScore")}</span></button>
+      <button type="button" data-rotonde-hunt-replay>${iconMarkup("rejouer")}<span>${tx("hunt.replay")}</span></button>
+      <button type="button" data-rotonde-hunt-close>${tx("hunt.close")}</button>
+    </div>
+  </aside>
+  <button type="button" class="rotonde-back" data-rotonde-classic aria-label="${tx("classic")}">${iconMarkup("porte")}<span>${tx("classic")}</span></button>
+  <nav class="rotonde-tour" aria-label="${tx("tour.aria")}">
+    <button type="button" data-rotonde-auto aria-pressed="false" aria-label="${tx("tour.auto")}" title="${tx("tour.auto")}">${iconMarkup("lecture")}${iconMarkup("pause")}</button>
+    <button type="button" data-rotonde-prev aria-label="${tx("tour.prev")}">${iconMarkup("gauche")}</button>
+    <button type="button" class="is-primary" data-rotonde-next><span>${tx("tour.next")}</span>${iconMarkup("droite")}</button>
+  </nav>
+  <p class="rotonde-help">${tx("hint.desktop")}</p>
+  <p class="rotonde-status" role="status" aria-live="polite" hidden></p>
+  <div class="rotonde-coach" hidden><span class="rotonde-coach-step"></span><p></p><button type="button" data-rotonde-coach-skip>${tx("coach.skip")}</button></div>
+  <aside class="rotonde-cartel" hidden>
+    <small data-rotonde-cartel-kind></small>
+    <h2></h2>
+    <p></p>
+    <div class="rotonde-actions"></div>
+    <button type="button" class="rotonde-resume" data-rotonde-resume>${tx("resume")}</button>
+  </aside>
+  <form class="rotonde-neon-panel" hidden>
+    <label for="rotondeNeonText">${tx("neon.label")}</label>
+    <input id="rotondeNeonText" maxlength="${NEON_ROTONDE_MAX}" value="ROTONDE" autocomplete="off" spellcheck="false">
+    <div class="rotonde-neon-colors" role="group" aria-label="${tx("neon.colors")}"></div>
+    <div class="rotonde-neon-actions">
+      <button type="submit" class="is-primary">${tx("neon.light")}</button>
+      <button type="button" data-rotonde-neon-share>${iconMarkup("lien")}<span>${tx("neon.share")}</span></button>
+      <button type="button" data-rotonde-neon-clip>${iconMarkup("video")}<span>${tx("action.clip", {s: CLIP_SECONDS})}</span></button>
+    </div>
+    <p class="rotonde-neon-note">${tx("neon.note")}</p>
+    <button type="button" class="rotonde-resume" data-rotonde-resume>${tx("resume")}</button>
+  </form>
+  <aside class="rotonde-share" hidden aria-label="${tx("share.aria")}">
+    <small>${tx("share.title")}</small>
+    <div class="rotonde-share-media"></div>
+    <p></p>
+    <div class="rotonde-share-actions">
+      <button type="button" class="is-primary" data-rotonde-share-native hidden>${iconMarkup("partager")}<span>${tx("share.native")}</span></button>
+      <a data-rotonde-share-download>${iconMarkup("telecharger")}<span>${tx("share.download")}</span></a>
+      <button type="button" data-rotonde-share-close>${tx("share.close")}</button>
+    </div>
+  </aside>
+  <div class="rotonde-rec" hidden><i aria-hidden="true"></i><span>${tx("rec.label")}</span><button type="button" data-rotonde-rec-cancel>${tx("rec.cancel")}</button></div>
+  <button type="button" class="rotonde-zoom-exit" data-rotonde-zoom-exit hidden>${iconMarkup("fermer")}<span>${tx("zoom.exit")}</span></button>
+  <button type="button" class="rotonde-skip" data-rotonde-skip hidden>${tx("entry.skip")}</button>
+  <input class="rotonde-file" type="file" accept="image/jpeg,image/png,image/webp">
+`;
+overlay.appendChild(hud);
+
+const $ = selector => hud.querySelector(selector);
+const veil = $("[data-rotonde-veil]");
+const mapCanvas = $(".rotonde-map");
+const helpCard = $(".rotonde-help-card");
+const huntCard = $(".rotonde-hunt-card");
+const cartel = $(".rotonde-cartel");
+const cartelKind = $("[data-rotonde-cartel-kind]");
+const cartelActions = cartel.querySelector(".rotonde-actions");
+const neonPanel = $(".rotonde-neon-panel");
+const neonInput = $("#rotondeNeonText");
+const fileInput = $(".rotonde-file");
+const statusLine = $(".rotonde-status");
+const sharePanel = $(".rotonde-share");
+const shareMedia = $(".rotonde-share-media");
+const shareNative = $("[data-rotonde-share-native]");
+const shareDownload = $("[data-rotonde-share-download]");
+const recPill = $(".rotonde-rec");
+const phaseButton = $("[data-rotonde-phase]");
+const huntButton = $("[data-rotonde-hunt]");
+const huntCount = $("[data-rotonde-hunt-count]");
+const autoButton = $("[data-rotonde-auto]");
+const gyroButton = $("[data-rotonde-gyro]");
+const coachBox = $(".rotonde-coach");
+const zoomExit = $("[data-rotonde-zoom-exit]");
+const skipButton = $("[data-rotonde-skip]");
+const ambient = createAmbientSound({overlay, tools: $(".rotonde-tools")});
+ambient.setVisitOpen(true);
+function syncSoundLabel() {
+  const label = t(ambient.isEnabled() ? "sound.off" : "sound.on");
+  ambient.button.setAttribute("aria-label", label);
+  ambient.button.title = label;
+}
+ambient.button.addEventListener("click", () => {
+  syncSoundLabel();
+  emit("sound", ambient.isEnabled());
+});
+syncSoundLabel();
+
+/* ---------- État de la visite ---------- */
+const BASE_FOV = mobile ? 62 : 52;
+const FULL_AREA = {cx: 0.5, cy: 0.5, w: 1, h: 1};
 const start = startPose();
 const view = {x: start.x, z: start.z, yaw: start.yaw, pitch: start.pitch};
 const keys = new Set();
@@ -1018,8 +1155,26 @@ let focused = null;
 let lastStop = null;
 let intro = null;
 let clip = null;
+let entrance = null;
+let flashOut = null;
+let hang = null;
 let shareItem = null;
 let statusTimer = 0;
+let fovOverride = null;
+let zoom = 1;
+let zoomShown = 1;
+// Décentrement de l’objectif, en tangentes : devant une œuvre la caméra reste de face et à
+// l’horizontale, c’est le cadre de l’image qui se déplace. Un tableau reste un rectangle.
+const lens = {x: 0, y: 0};
+const lensApplied = {fov: 0, x: 0, y: 0, aspect: 0};
+let settle = null;
+const zoomDrag = {x: 0, y: 0};
+const zoomShift = {x: 0, y: 0};
+const shiftShown = {x: 0, y: 0};
+const pointers = new Map();
+let pinch = null;
+const auto = {on: false, next: 0};
+const gyro = {on: false, pose: null, yaw0: 0, pitch0: 0, sync: true};
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const floorRing = new THREE.Mesh(
@@ -1030,11 +1185,46 @@ floorRing.rotation.x = -Math.PI / 2;
 floorRing.visible = false;
 scene.add(floorRing);
 
+/* ---------- Petit bus d’événements pour les modules annexes (sons, luciole, ciel…) ---------- */
+const listeners = new Map();
+function on(name, fn) {
+  if (!listeners.has(name)) listeners.set(name, []);
+  listeners.get(name).push(fn);
+}
+function emit(name, data) {
+  for (const fn of listeners.get(name) || []) {
+    try {
+      fn(data);
+    } catch (error) {
+      console.warn("[Rotonde] module", name, error);
+    }
+  }
+}
+const features = [];
+
 function say(text, ms = 5200) {
   statusLine.textContent = text;
   statusLine.hidden = !text;
   clearTimeout(statusTimer);
-  if (text && ms > 0) statusTimer = setTimeout(() => { statusLine.hidden = true; }, ms);
+  if (text && ms > 0) statusTimer = setTimeout(() => {
+    statusLine.hidden = true;
+  }, ms);
+}
+
+/* ---------- Volets du haut : plan, aide, chasse. Un seul ouvert à la fois. ---------- */
+const popovers = [
+  {panel: mapCanvas, button: $("[data-rotonde-map]")},
+  {panel: helpCard, button: $("[data-rotonde-help]")},
+  {panel: huntCard, button: huntButton}
+];
+function togglePopover(panel, force) {
+  for (const item of popovers) {
+    const open = item.panel === panel ? (force ?? item.panel.hidden) : false;
+    item.panel.hidden = !open;
+    item.button.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  hud.classList.toggle("has-popover", popovers.some(item => !item.panel.hidden));
+  if (!huntCard.hidden) renderHunt();
 }
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
@@ -1073,7 +1263,7 @@ function applyPhase(k) {
   }
   if (world.oculus) {
     world.oculus.color.copy(tint("oculus"));
-    world.oculus.intensity = mix("oculusPower");
+    world.oculus.intensity = mix("oculusPower") * (world.oculusScale ?? 1);
   }
   if (world.rays) {
     world.rays.uniforms.tint.value.copy(tint("ray"));
@@ -1090,7 +1280,7 @@ function applyPhase(k) {
   if (world.cove) world.cove.opacity = mix("cove");
   if (world.coveStrip) world.coveStrip.color.setRGB(1, 0.85, 0.63).multiplyScalar(0.55 + 0.45 * k);
   if (world.sunPool) {
-    world.sunPool.opacity = mix("sunPool");
+    world.sunPool.opacity = mix("sunPool") * (world.sunPoolScale ?? 1);
     world.sunPool.color.copy(phaseColors.oculus.now);
   }
   for (const item of nightGlow) item.material.emissiveIntensity = item.max * k;
@@ -1108,10 +1298,12 @@ function applyPhase(k) {
 function setPhase(next, instant = false) {
   phase = next === "nuit" ? "nuit" : "jour";
   if (instant || reducedMotion) phaseK = phase === "nuit" ? 1 : 0;
-  phaseButton.textContent = phase === "nuit" ? "☀" : "☾";
   phaseButton.setAttribute("aria-pressed", phase === "nuit" ? "true" : "false");
-  phaseButton.setAttribute("aria-label", phase === "nuit" ? "Passer au jour" : "Passer à la nuit");
+  const label = t(phase === "nuit" ? "phase.toDay" : "phase.toNight");
+  phaseButton.setAttribute("aria-label", label);
+  phaseButton.title = label;
   overlay.dataset.rotondePhase = phase;
+  mapInk = null;
 }
 
 function tickPhase(dt) {
@@ -1120,63 +1312,87 @@ function tickPhase(dt) {
   if (phaseK !== phaseApplied) applyPhase(phaseK);
 }
 
-/* ---------- Chasse aux éclats d’or ---------- */
-function readHunt() {
-  try {
-    return normalizeHunt(localStorage.getItem(HUNT_STORAGE_KEY));
-  } catch {
-    return [];
-  }
-}
-function writeHunt() {
-  try {
-    localStorage.setItem(HUNT_STORAGE_KEY, JSON.stringify(found));
-  } catch {
-    /* Navigation privée ou stockage refusé : la chasse reste jouable pendant la visite. */
-  }
-}
-let found = readHunt();
+/* ---------- Chasse du jour : cinq éclats, un chrono, des cachettes qui changent ---------- */
+let hunt = normalizeHuntState(readStore(localStorage, HUNT_STATE_KEY), dayKey(), readStore(localStorage, HUNT_STORAGE_KEY));
+const huntSlots = [...$("[data-rotonde-hunt-slots]").children];
+const huntTime = $("[data-rotonde-hunt-time]");
+const huntBest = $("[data-rotonde-hunt-best]");
+const huntGold = $("[data-rotonde-hunt-gold]");
+const huntShare = $("[data-rotonde-hunt-share]");
 
-function updateHunt() {
-  const total = shardSpots().length;
-  huntCount.textContent = `${found.length}/${total}`;
-  huntButton.classList.toggle("is-complete", huntComplete(found));
-  overlay.dataset.rotondeEclats = String(found.length);
+function huntElapsed() {
+  if (hunt.finishedMs) return hunt.finishedMs;
+  return hunt.startedAt ? Math.max(0, Date.now() - hunt.startedAt) : 0;
+}
+
+function renderHunt() {
+  const running = hunt.startedAt && !hunt.finishedMs;
+  huntCount.textContent = `${hunt.found.length}/${HUNT_SIZE}${running ? " · " + formatChrono(huntElapsed()) : ""}`;
+  huntButton.classList.toggle("is-complete", huntComplete(hunt));
+  overlay.dataset.rotondeEclats = String(hunt.found.length);
+  if (huntCard.hidden) return;
+  huntSlots.forEach((slot, index) => slot.classList.toggle("is-found", index < hunt.found.length));
+  huntTime.textContent = hunt.startedAt ? formatChrono(huntElapsed()) : t("hunt.none");
+  huntBest.textContent = hunt.bestMs ? formatChrono(hunt.bestMs) : t("hunt.none");
+  huntGold.textContent = t(hunt.gold ? "hunt.goldOn" : "hunt.gold");
+  huntShare.hidden = !hunt.finishedMs;
+}
+
+function saveHunt() {
+  writeStore(localStorage, HUNT_STATE_KEY, JSON.stringify(hunt));
 }
 
 function takeShard(id) {
   const entry = shardMeshes.get(id);
   if (!entry || entry.leaving) return false;
-  found = collectShard(found, id);
-  writeHunt();
+  const hadGold = hunt.gold;
+  hunt = huntCollect(hunt, id);
+  saveHunt();
   entry.leaving = 0.0001;
   const at = clickables.indexOf(entry.hit);
   if (at >= 0) clickables.splice(at, 1);
   scene.remove(entry.hit);
-  updateHunt();
-  if (huntComplete(found)) {
-    setNeonColor("or");
-    say("Les cinq éclats sont réunis. Le néon d’or est débloqué sur cet appareil.", 8000);
+  renderHunt();
+  if (huntComplete(hunt)) {
+    if (!hadGold) setNeonColor("or");
+    else markNeonSwatch();
+    say(t("hunt.complete", {time: formatChrono(hunt.finishedMs)}), 9000);
+    togglePopover(huntCard, true);
+    emit("hunt-complete", hunt);
   } else {
-    say(`Éclat d’or trouvé · ${found.length}/${shardSpots().length}`);
+    say(t("hunt.found", {n: hunt.found.length, total: HUNT_SIZE}));
+    emit("shard", hunt);
   }
   return true;
 }
 
+function replayHunt() {
+  for (const entry of shardMeshes.values()) {
+    scene.remove(entry.mesh, entry.hit);
+    const at = clickables.indexOf(entry.hit);
+    if (at >= 0) clickables.splice(at, 1);
+  }
+  shardMeshes.clear();
+  hunt = huntReset(hunt);
+  saveHunt();
+  placeShards(hunt.found);
+  renderHunt();
+}
+
 function tickDecor(dt, now) {
-  const t = now / 1000;
+  const time = now / 1000;
   for (const item of floaters) {
     item.mesh.rotation.y += dt * item.spin;
     item.mesh.rotation.x += dt * item.spin * 0.4;
-    item.mesh.position.y = item.block.y + Math.sin(t * 0.22 + item.phase) * item.drift;
+    item.mesh.position.y = item.block.y + Math.sin(time * 0.22 + item.phase) * item.drift;
   }
   if (world.dust) {
     world.dust.rotation.y += dt * 0.025;
-    world.dust.position.y = Math.sin(t * 0.11) * 0.22;
+    world.dust.position.y = -DOME.topY + Math.sin(time * 0.11) * 0.22;
   }
   if (world.ring) world.ring.rotation.y += dt * 0.09;
   // Néon : léger balancement face au visiteur, et hésitation à l’allumage.
-  neonGroup.rotation.y = NEON_FACING + (reducedMotion ? 0 : Math.sin(t * 0.32) * 0.16);
+  neonGroup.rotation.y = NEON_FACING + (reducedMotion ? 0 : Math.sin(time * 0.32) * 0.16);
   world.neonLit = Math.min(1.2, world.neonLit + dt);
   let lit = 1;
   if (!reducedMotion && world.neonLit < 1.05) {
@@ -1186,11 +1402,11 @@ function tickDecor(dt, now) {
   if (world.neonMaterial) world.neonMaterial.emissiveIntensity = world.neonBase * lit;
   if (world.neonGlow) world.neonGlow.intensity = world.glowBase * lit;
   if (world.neonHalo) world.neonHalo.intensity = world.haloBase * lit;
-  if (world.neonSprite) world.neonSprite.opacity = 0.4 * lit;
-  // Mise au point : le flou monte une fois arrêté devant une œuvre, jamais pendant une capture.
-  const wanted = !clip && focused && travelling?.done && sharePanel.hidden ? 1 : 0;
+  if (world.neonSprite) world.neonSprite.opacity = (0.2 + 0.26 * phaseK) * lit;
+  // Mise au point : le flou monte une fois arrêté devant une œuvre, jamais pendant une capture ni en zoom.
+  const wanted = !clip && focused && travelling?.done && sharePanel.hidden && zoom <= 1.01 ? 1 : 0;
   focusK += (wanted - focusK) * Math.min(1, dt * 2.2);
-  if (finalPass) finalPass.uniforms.focus.value = clip || quality === "legere" ? 0 : focusK;
+  if (finalPass) finalPass.uniforms.focus.value = clip || entrance || quality === "legere" ? 0 : focusK;
 }
 
 function tickShards(dt, now) {
@@ -1246,48 +1462,150 @@ function hitExhibit(event) {
 }
 
 /* ---------- Cartel et actions ---------- */
-function actionButton(label, onClick, extraClass = "") {
+function actionButton(label, onClick, icon = "", extraClass = "") {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = label;
+  if (icon) button.append(iconNode(icon));
+  const text = document.createElement("span");
+  text.textContent = label;
+  button.append(text);
   if (extraClass) button.className = extraClass;
   button.addEventListener("click", onClick);
   return button;
 }
 
+function reserveLink(what) {
+  const link = document.createElement("a");
+  link.href = "./#prereservation";
+  link.append(iconNode("place"));
+  const text = document.createElement("span");
+  text.textContent = t("action.reserve");
+  link.append(text);
+  link.addEventListener("click", event => {
+    // Le volet dans la salle remplace le retour à l’accueil quand il est chargé.
+    if (!app.openReserve) return;
+    event.preventDefault();
+    app.openReserve({what});
+  });
+  return link;
+}
+
 function showCartel(exhibit) {
   cartel.hidden = false;
+  const order = tourOrder();
+  const index = order.indexOf(exhibit.id);
+  const kind = t(`kind.${exhibit.kind}`);
+  cartelKind.textContent = index >= 0 ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
   cartel.querySelector("h2").textContent = exhibit.title;
   cartel.querySelector("p").textContent = exhibit.artist;
   cartelActions.replaceChildren();
+  const clipButton = primary => actionButton(t("action.clip", {s: CLIP_SECONDS}), () => startClip(exhibit), "video", primary ? "is-primary" : "");
+  if (typeof exhibit.actions === "function") {
+    // Un module annexe (socle libre…) fournit ses propres actions.
+    for (const item of exhibit.actions()) {
+      cartelActions.append(item.node || actionButton(item.label, item.run, item.icon, item.primary ? "is-primary" : ""));
+    }
+    if (exhibit.filled) cartelActions.append(clipButton(false));
+    cartelActions.append(reserveLink(exhibit.title));
+    return;
+  }
   if (exhibit.kind === "free") {
-    cartelActions.append(actionButton(exhibit.filled ? "Changer l’image" : "Choisir mon image", () => {
+    const choose = () => {
       pendingFree = exhibit.id;
       fileInput.click();
-    }, "is-primary"));
-    if (exhibit.filled) cartelActions.append(actionButton(`Vidéo ${CLIP_SECONDS} s`, () => startClip(exhibit)));
-    const reserve = document.createElement("a");
-    reserve.href = "./#prereservation";
-    reserve.textContent = "Pré-réserver une place";
-    cartelActions.append(reserve);
+    };
+    if (exhibit.filled) {
+      cartelActions.append(
+        clipButton(true),
+        actionButton(t("action.replay"), () => startHang(exhibit.id), "rejouer"),
+        actionButton(t("action.change"), choose, "image")
+      );
+    } else {
+      cartelActions.append(actionButton(t("action.choose"), choose, "image", "is-primary"));
+    }
+    cartelActions.append(reserveLink(exhibit.title));
     return;
   }
   cartelActions.append(
-    actionButton(`Vidéo ${CLIP_SECONDS} s`, () => startClip(exhibit), "is-primary"),
-    actionButton("Copier le lien", () => shareLink(workLink(exhibit.id, location.href), exhibit.title, "Lien copié. Il ouvre la rotonde devant cette œuvre."))
+    clipButton(true),
+    actionButton(t("action.zoom"), () => setZoom(ZOOM_TAP), "loupe"),
+    actionButton(t("action.link"), () => shareLink(workLink(exhibit.id, location.href), exhibit.title, t("link.copied")), "lien")
   );
 }
 
+/** On quitte une œuvre : l’objectif se recentre peu à peu et le regard garde sa direction. */
+function releaseLens() {
+  settle = Math.abs(lens.x) + Math.abs(lens.y) > 1e-4 ? {k: 0, x: lens.x, y: lens.y} : null;
+}
+
+function tickSettle(dt) {
+  if (!settle) return;
+  const before = settle.k * settle.k * (3 - 2 * settle.k);
+  settle.k = Math.min(1, settle.k + dt / 0.5);
+  const after = settle.k * settle.k * (3 - 2 * settle.k);
+  // La rotation remplace le décentrement pas à pas : la vue ne saute pas.
+  view.yaw -= Math.atan(settle.x) * (after - before);
+  view.pitch = Math.max(-0.7, Math.min(0.55, view.pitch + Math.atan(settle.y) * (after - before)));
+  lens.x = settle.x * (1 - after);
+  lens.y = settle.y * (1 - after);
+  if (settle.k >= 1) settle = null;
+}
+
+/** Retire tout décentrement : pour la vidéo et l’entrée, filmées avec un objectif ordinaire. */
+function clearLens() {
+  if (camera.view?.enabled) camera.clearViewOffset();
+  lensApplied.fov = 0;
+}
+
 function resumeWalk() {
+  setZoom(1);
+  if (travelling) releaseLens();
   travelling = null;
   focused = null;
   cartel.hidden = true;
   neonPanel.hidden = true;
+  gyro.sync = true;
 }
 
-function standPose(exhibit, fov = camera.fov, aspect = camera.aspect) {
-  // Le recul s’adapte au format : une grande œuvre tient entière, même sur un téléphone tenu droit.
-  const stand = exhibit.kind === "neon" ? 3.05 : exhibit.kind === "sculpture" ? 2.35 : Math.min(6.2, fitDistance(exhibit.w || 1.6, fov, aspect));
+/** Part de l’écran que le cartel ou le volet du néon laisse libre, en fractions de l’écran. */
+function freeArea() {
+  const box = overlay.getBoundingClientRect();
+  const W = box.width || innerWidth;
+  const H = box.height || innerHeight;
+  let left = 0;
+  let right = W;
+  const top = mobile ? 116 : 64;
+  let bottom = H - (mobile ? 74 : 64);
+  const panel = [cartel, neonPanel].find(item => !item.hidden);
+  const rect = panel?.getBoundingClientRect();
+  if (rect && rect.width > 10 && rect.height > 10) {
+    if (rect.width > W * 0.7) bottom = Math.min(bottom, rect.top - box.top - 12);
+    else if (rect.left - box.left > W / 2) right = rect.left - box.left - 18;
+    else left = rect.right - box.left + 18;
+  }
+  const w = Math.max(0.3 * W, right - left);
+  const h = Math.max(0.3 * H, bottom - top);
+  return {cx: (left + right) / 2 / W, cy: (top + bottom) / 2 / H, w: w / W, h: h / H};
+}
+
+function standPose(exhibit, fov = BASE_FOV, aspect = camera.aspect, area = FULL_AREA) {
+  const halfV = fov * Math.PI / 360;
+  const halfH = Math.atan(Math.tan(halfV) * Math.max(0.2, aspect));
+  let stand = 2.35;
+  if (exhibit.kind === "neon") stand = 3.05;
+  else if (exhibit.kind !== "sculpture" && exhibit.kind !== "plinth") {
+    // Le recul s’adapte au format et à la place laissée par le cartel : l’œuvre tient entière,
+    // même sur un téléphone tenu droit.
+    const byWidth = ((exhibit.w || 1.6) / 2 + 0.42) / (Math.tan(halfH) * area.w);
+    const byHeight = ((exhibit.h || 1.4) / 2 + 0.3) / (Math.tan(halfV) * area.h);
+    stand = Math.min(6.2, Math.max(fitDistance(exhibit.w || 1.6, fov, aspect), byWidth, byHeight));
+    // On reste dans l’axe de l’œuvre : si un socle occupe la place, on s’arrête juste devant
+    // plutôt que de se décaler de côté.
+    const ux = exhibit.lookX - exhibit.x;
+    const uz = exhibit.lookZ - exhibit.z;
+    const ul = Math.hypot(ux, uz) || 1;
+    while (stand > 2.3 && !insideWalkable(exhibit.x + ux / ul * stand, exhibit.z + uz / ul * stand)) stand -= 0.08;
+  }
   const pose = approachPose({
     x: exhibit.x,
     z: exhibit.z,
@@ -1297,35 +1615,47 @@ function standPose(exhibit, fov = camera.fov, aspect = camera.aspect) {
     stand,
     pitch: 0.02
   });
+  // La caméra reste à l’horizontale, face à l’œuvre. C’est l’objectif qui se décentre, comme en photo
+  // d’architecture : l’œuvre vient au milieu de la zone libre, à côté du cartel, sans se déformer.
   const dist = Math.hypot(pose.x - exhibit.x, pose.z - exhibit.z) || 1;
-  pose.pitch = Math.atan2((exhibit.y ?? 1.7) - ROTONDE.eye, dist);
+  const rise = ((exhibit.y ?? 1.7) - ROTONDE.eye) / dist;
+  pose.pitch = 0;
+  pose.centre = {x: 0, y: rise};
+  pose.lens = frameLens(rise, Math.tan(halfH), Math.tan(halfV), area);
   return pose;
 }
 
-function travelTo(exhibit) {
-  if (!exhibit || clip) return;
-  intro = null;
-  focused = exhibit;
-  lastStop = exhibit.id;
-  const pose = standPose(exhibit);
-  // Le plus court chemin angulaire : jamais plus d’un demi-tour.
+/** Glisse jusqu’à une pose par le plus court chemin angulaire : jamais plus d’un demi-tour. */
+function glideTo(pose) {
   let yaw = pose.yaw;
   while (yaw - view.yaw > Math.PI) yaw -= Math.PI * 2;
   while (yaw - view.yaw < -Math.PI) yaw += Math.PI * 2;
   pose.yaw = yaw;
-  travelling = {
-    t: 0,
-    from: {...view},
-    to: pose
-  };
+  settle = null;
+  travelling = {t: 0, from: {...view, lens: {...lens}}, to: pose};
   walkTarget = null;
+}
+
+/** Le cartel a changé de taille : l’œuvre devant soi se recadre dans la place qui reste. */
+function reframe() {
+  if (!focused || !travelling?.done || clip || zoom > 1.01) return;
+  glideTo(standPose(focused, BASE_FOV, camera.aspect, freeArea()));
+}
+
+function travelTo(exhibit) {
+  if (!exhibit || clip) return;
+  if (entrance) finishEntrance();
+  intro = null;
+  setZoom(1);
+  focused = exhibit;
+  lastStop = exhibit.id;
   showCartel(exhibit);
-  if (exhibit.kind === "neon") {
-    neonPanel.hidden = false;
-    cartel.hidden = true;
-  } else {
-    neonPanel.hidden = true;
-  }
+  neonPanel.hidden = exhibit.kind !== "neon";
+  if (exhibit.kind === "neon") cartel.hidden = true;
+  togglePopover(null);
+  glideTo(standPose(exhibit, BASE_FOV, camera.aspect, freeArea()));
+  coachEvent("work");
+  emit("travel", exhibit);
 }
 
 function tourGo(direction) {
@@ -1334,33 +1664,288 @@ function tourGo(direction) {
   if (exhibit) travelTo(exhibit);
 }
 
+/* ---------- Visite guidée automatique ---------- */
+function setAuto(next, quiet = false) {
+  if (auto.on === next) return;
+  auto.on = next;
+  auto.next = 0;
+  autoButton.setAttribute("aria-pressed", next ? "true" : "false");
+  overlay.classList.toggle("is-auto", next);
+  if (!quiet) say(t(next ? "tour.autoOn" : "tour.autoOff"), next ? 6000 : 2600);
+  if (next) coachEvent("work");
+}
+
+function tickAuto(now) {
+  if (!auto.on || clip || entrance || intro) return;
+  if (travelling && !travelling.done) {
+    auto.next = 0;
+    return;
+  }
+  if (!auto.next) auto.next = now + (focused ? (focused.kind === "neon" ? 6400 : 5200) : 500);
+  else if (now >= auto.next) {
+    auto.next = 0;
+    tourGo(1);
+  }
+}
+
+/* ---------- Zoom sur une œuvre : interface masquée, on explore l’image ---------- */
+function setZoom(next) {
+  const allowed = focused && travelling?.done && !clip && !auto.on;
+  zoom = allowed ? clampZoom(next) : 1;
+  if (zoom <= 1.01) {
+    zoom = 1;
+    zoomDrag.x = 0;
+    zoomDrag.y = 0;
+  }
+  aimZoom();
+  const active = zoom > 1.01;
+  if (active && overlay.dataset.rotondeZoomHint !== "1") {
+    overlay.dataset.rotondeZoomHint = "1";
+    say(t(mobile ? "zoom.hint" : "zoom.hintDesk"), 4200);
+  }
+  overlay.classList.toggle("is-contemplating", active);
+  zoomExit.hidden = !active;
+}
+
+/**
+ * Cadre en zoom : on part du centre de l’œuvre, on y ajoute le glissement du doigt,
+ * et l’on reste dans l’image de départ. Tout se fait en décentrant l’objectif : l’image glisse, sans se déformer.
+ */
+function aimZoom() {
+  if (zoom <= 1.01 || !travelling?.done) {
+    zoomShift.x = 0;
+    zoomShift.y = 0;
+    return;
+  }
+  const limit = zoomShiftLimit(BASE_FOV, camera.aspect, zoom);
+  const centre = travelling.to.centre || lens;
+  const x = Math.max(lens.x - limit.x, Math.min(lens.x + limit.x, centre.x + zoomDrag.x));
+  const y = Math.max(lens.y - limit.y, Math.min(lens.y + limit.y, centre.y + zoomDrag.y));
+  // Un glissement arrêté par le bord ne s’accumule pas.
+  zoomDrag.x = x - centre.x;
+  zoomDrag.y = y - centre.y;
+  zoomShift.x = x - lens.x;
+  zoomShift.y = y - lens.y;
+}
+
+function panZoom(dx, dy) {
+  // L’image suit le doigt : un pixel vaut la même part du champ dans les deux sens.
+  const perPixel = Math.tan(BASE_FOV * Math.PI / 360) / zoom / ((canvas.clientHeight || innerHeight) / 2);
+  zoomDrag.x -= dx * perPixel;
+  zoomDrag.y += dy * perPixel;
+  aimZoom();
+}
+
 function applyCamera() {
   camera.position.set(view.x, ROTONDE.eye, view.z);
   camera.rotation.order = "YXZ";
   camera.rotation.y = view.yaw;
   camera.rotation.x = view.pitch;
   camera.rotation.z = 0;
+  const fov = fovOverride ?? zoomFov(BASE_FOV, zoomShown);
+  const sx = lens.x + shiftShown.x;
+  const sy = lens.y + shiftShown.y;
+  if (Math.abs(lensApplied.fov - fov) < 0.005 && Math.abs(lensApplied.x - sx) < 1e-5 && Math.abs(lensApplied.y - sy) < 1e-5 && lensApplied.aspect === camera.aspect) return;
+  Object.assign(lensApplied, {fov, x: sx, y: sy, aspect: camera.aspect});
+  camera.fov = fov;
+  if (Math.abs(sx) > 1e-5 || Math.abs(sy) > 1e-5) {
+    // Fenêtre décalée dans l’image : même champ, autre centre.
+    const span = 2 * Math.tan(fov * Math.PI / 360);
+    camera.setViewOffset(camera.aspect, 1, sx / span, -sy / span, camera.aspect, 1);
+  } else if (camera.view?.enabled) camera.clearViewOffset();
+  else camera.updateProjectionMatrix();
 }
 
+/* ---------- Regard au gyroscope ---------- */
+function onOrientation(event) {
+  if (event.alpha === null || event.beta === null || event.gamma === null) return;
+  const rad = Math.PI / 180;
+  const angle = (screen.orientation?.angle ?? window.orientation ?? 0) * rad;
+  gyro.pose = devicePose(event.alpha * rad, event.beta * rad, event.gamma * rad, angle);
+}
+
+async function setGyro(next) {
+  if (next === gyro.on) return;
+  if (!next) {
+    gyro.on = false;
+    removeEventListener("deviceorientation", onOrientation);
+    gyroButton.setAttribute("aria-pressed", "false");
+    say(t("gyro.off"), 2600);
+    return;
+  }
+  if (typeof DeviceOrientationEvent === "undefined") {
+    say(t("gyro.missing"));
+    return;
+  }
+  try {
+    // iPhone : l’autorisation se demande sur un geste du visiteur.
+    if (typeof DeviceOrientationEvent.requestPermission === "function" && (await DeviceOrientationEvent.requestPermission()) !== "granted") {
+      say(t("gyro.refused"));
+      return;
+    }
+  } catch {
+    say(t("gyro.refused"));
+    return;
+  }
+  gyro.on = true;
+  gyro.pose = null;
+  gyro.sync = true;
+  addEventListener("deviceorientation", onOrientation);
+  gyroButton.setAttribute("aria-pressed", "true");
+  say(t("gyro.on"));
+}
+
+function tickGyro() {
+  if (!gyro.on || !gyro.pose) return;
+  if (gyro.sync) {
+    gyro.yaw0 = view.yaw - gyro.pose.yaw;
+    gyro.pitch0 = view.pitch - gyro.pose.pitch;
+    gyro.sync = false;
+    return;
+  }
+  let diff = gyro.pose.yaw + gyro.yaw0 - view.yaw;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  view.yaw += diff * 0.35;
+  const pitch = gyro.pose.pitch + gyro.pitch0;
+  view.pitch = Math.max(-0.7, Math.min(0.55, view.pitch + (pitch - view.pitch) * 0.35));
+}
+
+/* ---------- Apprentissage en trois gestes ---------- */
+const coach = {active: false, done: [], shown: "", endAt: 0};
+function renderCoach() {
+  const step = coachCurrent(coach.done);
+  const key = step ? `coach.${step}${mobile ? "" : "Desk"}` : "coach.done";
+  if (coach.shown === key) return;
+  coach.shown = key;
+  coachBox.dataset.step = step || "done";
+  coachBox.querySelector("p").textContent = t(key);
+  coachBox.querySelector(".rotonde-coach-step").textContent = step ? t("coach.step", {n: coach.done.length + 1}) : "";
+}
+function endCoach() {
+  coach.active = false;
+  coachBox.hidden = true;
+  writeStore(localStorage, COACH_KEY, "1");
+}
+function coachEvent(gesture) {
+  if (!coach.active || coach.endAt) return;
+  coach.done = coachAdvance(coach.done, gesture);
+  renderCoach();
+  if (!coachCurrent(coach.done)) coach.endAt = performance.now() + 2600;
+}
+function tickCoach(now) {
+  if (!coach.active) return;
+  if (coach.endAt && now >= coach.endAt) {
+    endCoach();
+    return;
+  }
+  // Le guide s’efface pendant l’entrée, une vidéo, un zoom ou un arrêt devant une œuvre.
+  const free = !entrance && !intro && !clip && sharePanel.hidden && zoom <= 1.01 && (!focused || coach.endAt);
+  coachBox.hidden = !free;
+}
+
+/* ---------- Plan de la salle : on y lit sa position, on y touche une œuvre pour y aller ---------- */
+const MAP_RANGE = 10.2;
+let mapInk = null;
 function drawMap() {
   if (mapCanvas.hidden) return;
+  if (!mapInk) {
+    const css = getComputedStyle(hud);
+    mapInk = {ink: css.getPropertyValue("--rh-ink").trim() || "#2a2118", brass: css.getPropertyValue("--rh-brass").trim() || "#9a7630"};
+  }
   const ctx = mapCanvas.getContext("2d");
   const s = mapCanvas.width;
+  const c = s / 2;
+  const u = c / MAP_RANGE;
   ctx.clearRect(0, 0, s, s);
-  ctx.strokeStyle = "rgba(232,214,176,.7)";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = mapInk.brass;
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(s / 2, s / 2, 52, 0, Math.PI * 2);
+  for (let i = 0; i <= 8; i++) {
+    const a = i * Math.PI / 4;
+    ctx.lineTo(c + Math.sin(a) * ROTONDE.radius * u, c + Math.cos(a) * ROTONDE.radius * u);
+  }
   ctx.stroke();
-  ctx.fillStyle = "#d4b87a";
+  ctx.globalAlpha = 0.45;
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(s / 2 + view.x * 5.4, s / 2 + view.z * 5.4, 3.2, 0, Math.PI * 2);
+  ctx.arc(c, c, 1.4 * u, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = mapInk.brass;
+  for (const column of columnPositions()) {
+    ctx.beginPath();
+    ctx.arc(c + column.x * u, c + column.z * u, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const exhibit of exhibits.values()) {
+    const x = c + exhibit.x * u;
+    const y = c + exhibit.z * u;
+    const here = focused?.id === exhibit.id;
+    ctx.beginPath();
+    ctx.arc(x, y, here ? 9 : 6.5, 0, Math.PI * 2);
+    if (exhibit.kind === "free" || exhibit.kind === "plinth") {
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = mapInk.brass;
+      ctx.stroke();
+      if (exhibit.filled) {
+        ctx.fillStyle = mapInk.brass;
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = exhibit.kind === "neon" ? "#e8589c" : mapInk.brass;
+      ctx.fill();
+    }
+    if (here) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = mapInk.ink;
+      ctx.stroke();
+    }
+  }
+  // Le visiteur : une pointe tournée vers son regard.
+  const vx = c + view.x * u;
+  const vy = c + view.z * u;
+  const fx = -Math.sin(view.yaw);
+  const fy = -Math.cos(view.yaw);
+  ctx.fillStyle = mapInk.ink;
+  ctx.beginPath();
+  ctx.moveTo(vx + fx * 13, vy + fy * 13);
+  ctx.lineTo(vx - fx * 7 - fy * 7, vy - fy * 7 + fx * 7);
+  ctx.lineTo(vx - fx * 7 + fy * 7, vy - fy * 7 - fx * 7);
+  ctx.closePath();
   ctx.fill();
 }
 
-/* ---------- Partage : lien, photo verticale, vidéo verticale ---------- */
+mapCanvas.addEventListener("click", event => {
+  const rect = mapCanvas.getBoundingClientRect();
+  const x = ((event.clientX - rect.left) / rect.width * 2 - 1) * MAP_RANGE;
+  const z = ((event.clientY - rect.top) / rect.height * 2 - 1) * MAP_RANGE;
+  let best = null;
+  let bestDist = 1.35;
+  for (const exhibit of exhibits.values()) {
+    const dist = Math.hypot(exhibit.x - x, exhibit.z - z);
+    if (dist < bestDist) {
+      best = exhibit;
+      bestDist = dist;
+    }
+  }
+  setAuto(false, true);
+  if (best) {
+    travelTo(best);
+    return;
+  }
+  const spot = clampToWalkable(x, z);
+  if (Math.hypot(spot.x - x, spot.z - z) > 1.2 || !insideWalkable(spot.x, spot.z)) return;
+  if (entrance) finishEntrance();
+  resumeWalk();
+  walkTarget = spot;
+});
+
+/* ---------- Partage : lien, photo verticale, vidéo verticale, carte de score ---------- */
 function shareLink(url, title, copied) {
   const done = () => say(copied);
-  const manual = () => say(`Copiez ce lien : ${url}`, 12000);
+  const manual = () => say(t("link.manual", {url}), 12000);
   if (mobile && typeof navigator.share === "function") {
     navigator.share({title: "THE UNREAL MUSEUM", text: title, url}).catch(() => {});
     return;
@@ -1383,7 +1968,7 @@ function applyQuality(tier) {
   const high = tier === "haute";
   baseRatio = Math.min(devicePixelRatio || 1, high ? 1.55 : light ? 1 : 1.2);
   if (world.mirror) {
-    world.mirror.visible = !light;
+    world.mirror.visible = !light && !entrance;
     if (!light) {
       const size = high ? 1024 : 384;
       world.mirror.getRenderTarget().setSize(size, size);
@@ -1399,11 +1984,12 @@ function applyQuality(tier) {
   if (world.sun) world.sun.castShadow = !light;
   if (world.oculus) world.oculus.castShadow = high;
   overlay.dataset.rotondeQualite = tier;
+  emit("quality", tier);
   if (!clip) resize();
 }
 
 function tickQuality(now, gapMs) {
-  if (!qualityChoice.auto || clip || document.hidden) {
+  if (!qualityChoice.auto || clip || entrance || document.hidden) {
     qualityWindow = null;
     return;
   }
@@ -1419,6 +2005,7 @@ function tickQuality(now, gapMs) {
   qualityWindows.length = 0;
   if (next) applyQuality(next);
 }
+
 function setRenderSize(width, height, ratio) {
   renderer.setPixelRatio(ratio);
   composer.setPixelRatio(ratio);
@@ -1489,7 +2076,7 @@ const signature = (() => {
       ctx.fillText("THE UNREAL MUSEUM", 512, 110);
       ctx.fillStyle = "rgba(239,231,216,0.86)";
       ctx.font = '400 46px Inter, "Helvetica Neue", sans-serif';
-      ctx.fillText(`${String(title || "Rotonde").slice(0, 34)} · gbostudio.fr`, 512, 196);
+      ctx.fillText(`${String(title || t("title.name")).slice(0, 34)} · gbostudio.fr`, 512, 196);
       map.needsUpdate = true;
     }
   };
@@ -1503,7 +2090,7 @@ function closeShare() {
   overlay.dataset.rotondeShare = "";
 }
 
-function openShare({blob, kind, name, title, url}) {
+function openShare({blob, kind, name, title, url, note}) {
   closeShare();
   const objectUrl = URL.createObjectURL(blob);
   let file = null;
@@ -1524,13 +2111,11 @@ function openShare({blob, kind, name, title, url}) {
     shareMedia.append(video);
   } else {
     const image = new Image();
-    image.alt = `Photo verticale de la rotonde : ${title}`;
+    image.alt = t("share.alt", {title});
     image.src = objectUrl;
     shareMedia.append(image);
   }
-  sharePanel.querySelector("p").textContent = kind === "video"
-    ? "Votre vidéo verticale est prête. Elle reste sur cet appareil tant que vous ne la partagez pas."
-    : "Votre photo verticale est prête. Elle reste sur cet appareil tant que vous ne la partagez pas.";
+  sharePanel.querySelector("p").textContent = note || t(kind === "video" ? "share.video" : "share.photo");
   shareDownload.href = objectUrl;
   shareDownload.download = name;
   let canNative = false;
@@ -1542,39 +2127,227 @@ function openShare({blob, kind, name, title, url}) {
   shareNative.hidden = !canNative;
   cartel.hidden = true;
   neonPanel.hidden = true;
+  togglePopover(null);
   sharePanel.hidden = false;
   overlay.dataset.rotondeShare = kind;
 }
 
-async function capturePhoto() {
-  if (clip) return null;
-  const subject = focused;
-  const fov = camera.fov;
+/**
+ * Rend une image au format vertical et renvoie le canevas, sans signature : un point de vue
+ * imposé s’il est donné, sinon l’œuvre devant soi, sinon la vue courante.
+ */
+function renderPortrait(hero = null) {
+  setZoom(1);
+  zoomShown = 1;
+  shiftShown.x = 0;
+  shiftShown.y = 0;
+  fovOverride = 62;
+  // Devant une œuvre, la photo la recadre pour le format vertical ; la vue revient ensuite.
+  const keep = {...view};
+  const keepLens = {...lens};
+  if (hero) {
+    Object.assign(view, hero);
+    lens.x = 0;
+    lens.y = 0;
+  } else if (focused && travelling?.done) {
+    const pose = standPose(focused, 62, PHOTO_SIZE.width / PHOTO_SIZE.height);
+    Object.assign(view, {x: pose.x, z: pose.z, yaw: pose.yaw, pitch: pose.pitch});
+    Object.assign(lens, pose.lens);
+  }
   setRenderSize(PHOTO_SIZE.width, PHOTO_SIZE.height, 1);
-  camera.fov = 62;
-  camera.updateProjectionMatrix();
   applyCamera();
   finalPass.uniforms.focus.value = 0;
+  const flash = finalPass.uniforms.flash.value;
+  finalPass.uniforms.flash.value = 0;
   composer.render();
   const out = document.createElement("canvas");
   out.width = PHOTO_SIZE.width;
   out.height = PHOTO_SIZE.height;
-  const ctx = out.getContext("2d");
-  ctx.drawImage(canvas, 0, 0, out.width, out.height);
-  signatureText(ctx, out.width, out.height, subject?.title || "");
-  camera.fov = fov;
+  out.getContext("2d").drawImage(canvas, 0, 0, out.width, out.height);
+  finalPass.uniforms.flash.value = flash;
+  Object.assign(view, keep);
+  Object.assign(lens, keepLens);
+  fovOverride = null;
   resize();
+  applyCamera();
   composer.render();
+  return out;
+}
+
+async function capturePhoto() {
+  if (clip) return null;
+  if (entrance) finishEntrance();
+  const subject = focused;
+  const out = renderPortrait();
+  signatureText(out.getContext("2d"), out.width, out.height, subject?.title || "");
   const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
   if (!blob) {
-    say("La photo n’a pas pu être créée sur ce navigateur.");
+    say(t("photo.failed"));
     return null;
   }
   const id = subject?.id || "rotonde";
-  openShare({blob, kind: "image", name: `the-unreal-museum-${id}.jpg`, title: subject?.title || "Rotonde", url: workLink(id, location.href)});
+  openShare({blob, kind: "image", name: `the-unreal-museum-${id}.jpg`, title: subject?.title || t("title.name"), url: workLink(id, location.href)});
   return {width: out.width, height: out.height, size: blob.size};
 }
 
+/** Carte de score de la chasse : la salle en fond, le temps en grand. */
+async function shareScore() {
+  if (clip || !hunt.finishedMs) return null;
+  // Toujours la même vue de la salle, depuis l’entrée, le regard levé vers la voûte.
+  const out = renderPortrait({x: start.x, z: start.z, yaw: start.yaw, pitch: 0.2});
+  const ctx = out.getContext("2d");
+  const w = out.width;
+  const h = out.height;
+  const veilTop = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+  veilTop.addColorStop(0, "rgba(14,12,10,0.74)");
+  veilTop.addColorStop(1, "rgba(14,12,10,0)");
+  ctx.fillStyle = veilTop;
+  ctx.fillRect(0, 0, w, h * 0.62);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e3c27a";
+  ctx.font = `500 ${Math.round(w * 0.036)}px Inter, "Helvetica Neue", sans-serif`;
+  try {
+    ctx.letterSpacing = `${Math.round(w * 0.012)}px`;
+  } catch {
+    /* Interlettrage absent : la carte reste lisible. */
+  }
+  ctx.fillText(t("hunt.card").toUpperCase(), w / 2, h * 0.115);
+  try {
+    ctx.letterSpacing = "0px";
+  } catch {
+    /* idem */
+  }
+  ctx.fillStyle = "#fbf6ec";
+  ctx.font = `500 ${Math.round(w * 0.24)}px "Cormorant Garamond", Georgia, serif`;
+  ctx.fillText(formatChrono(hunt.finishedMs), w / 2, h * 0.265);
+  ctx.fillStyle = "rgba(251,246,236,0.86)";
+  ctx.font = `400 ${Math.round(w * 0.034)}px Inter, "Helvetica Neue", sans-serif`;
+  const when = new Date().toLocaleDateString(lang === "en" ? "en-GB" : "fr-FR", {day: "numeric", month: "long", year: "numeric"});
+  ctx.fillText(`${t("hunt.cardLine", {time: formatChrono(hunt.finishedMs)})} · ${when}`, w / 2, h * 0.312);
+  signatureText(ctx, w, h, "");
+  const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
+  if (!blob) {
+    say(t("photo.failed"));
+    return null;
+  }
+  const url = new URL(workLink("", location.href));
+  openShare({blob, kind: "image", name: `the-unreal-museum-defi-${hunt.day}.jpg`, title: t("hunt.cardLine", {time: formatChrono(hunt.finishedMs)}), url: url.toString(), note: t("share.score")});
+  return {size: blob.size};
+}
+
+/* ---------- Accrochage : l’image se pose dans le cadre, sous une pluie d’or ---------- */
+function frameGroupOf(id) {
+  return clickables.find(item => item.userData.exhibit?.id === id) || null;
+}
+
+/** Poussière d’or qui tombe devant un cadre ou un socle. Renvoie de quoi l’animer et la retirer. */
+function goldDust(parent, width, height, depth = 0.16) {
+  const count = mobile ? 90 : 150;
+  const origin = new Float32Array(count * 3);
+  const seeds = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const fromTop = i % 5 !== 0;
+    origin[i * 3] = (Math.random() - 0.5) * (width + 0.2);
+    origin[i * 3 + 1] = fromTop ? height / 2 + Math.random() * 0.3 : (Math.random() - 0.5) * height;
+    origin[i * 3 + 2] = depth + Math.random() * 0.14;
+    seeds[i * 4] = (Math.random() - 0.5) * 0.3;
+    seeds[i * 4 + 1] = -(0.25 + Math.random() * 0.7);
+    seeds[i * 4 + 2] = Math.random() * 0.7;
+    seeds[i * 4 + 3] = 1.1 + Math.random() * 1.2;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(origin.slice(), 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  const points = new THREE.Points(geometry, new THREE.PointsMaterial({map: softGlowMap(), size: 0.06, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+  points.frustumCulled = false;
+  parent.add(points);
+  return {
+    update(seconds) {
+      const pos = geometry.attributes.position;
+      const col = geometry.attributes.color;
+      for (let i = 0; i < count; i++) {
+        const age = seconds - seeds[i * 4 + 2];
+        const life = seeds[i * 4 + 3];
+        if (age <= 0 || age >= life) {
+          col.setXYZ(i, 0, 0, 0);
+          continue;
+        }
+        const glow = Math.pow(Math.sin(Math.PI * age / life), 0.7);
+        pos.setXYZ(i, origin[i * 3] + seeds[i * 4] * age + Math.sin(age * 5 + i) * 0.015, origin[i * 3 + 1] + seeds[i * 4 + 1] * age - 0.3 * age * age, origin[i * 3 + 2]);
+        col.setXYZ(i, glow, glow * 0.78, glow * 0.36);
+      }
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+    },
+    remove() {
+      parent.remove(points);
+      geometry.dispose();
+      points.material.dispose();
+    }
+  };
+}
+
+function settleHang() {
+  if (!hang) return;
+  const item = hang;
+  hang = null;
+  item.dust?.remove();
+  item.art.material.opacity = 1;
+  item.art.scale.set(item.base.x, item.base.y, 1);
+  if (item.halo) item.halo.mesh.visible = false;
+}
+
+function startHang(id) {
+  const group = frameGroupOf(id);
+  const exhibit = group?.userData.exhibit;
+  if (!group || !exhibit?.filled) return false;
+  settleHang();
+  const art = group.userData.art;
+  const base = group.userData.artScale || {x: 1, y: 1};
+  const halo = freeHalos.find(item => item.id === id) || null;
+  hang = {id, art, base, halo, dust: null, started: performance.now()};
+  if (reducedMotion) {
+    settleHang();
+    return true;
+  }
+  const frame = group.userData.frame;
+  hang.dust = goldDust(group, frame.w, frame.h);
+  if (halo) halo.mesh.visible = true;
+  art.material.opacity = 0;
+  emit("hang", exhibit);
+  return true;
+}
+
+function tickHang(now) {
+  if (!hang) return;
+  const seconds = hang.hold ?? (now - hang.started) / 1000;
+  const state = hangState(seconds);
+  hang.art.material.opacity = state.opacity;
+  hang.art.scale.set(hang.base.x * state.scale, hang.base.y * state.scale, 1);
+  if (hang.halo) hang.halo.mesh.material.opacity = 0.12 + 0.72 * state.flare;
+  hang.dust?.update(seconds);
+  if (state.done) settleHang();
+}
+
+/** Remplace la plaque d’un cadre libre : « LIBRE » devient « ESSAI ». */
+function setFreePlate(group, text) {
+  const old = group.userData.plate;
+  if (!old) return;
+  const next = plaque(text);
+  next.scale.copy(old.scale);
+  next.position.copy(old.position);
+  group.remove(old);
+  const at = nightGlow.findIndex(item => item.material === old.material);
+  if (at >= 0) nightGlow.splice(at, 1);
+  old.material.map?.dispose();
+  old.material.dispose();
+  old.geometry.dispose();
+  group.add(next);
+  group.userData.plate = next;
+  phaseApplied = -1;
+}
+
+/* ---------- Vidéo verticale ---------- */
 function stopClipCapture(item) {
   item.stream?.getTracks?.().forEach(track => track.stop());
   canvas.style.objectFit = "";
@@ -1582,7 +2355,6 @@ function stopClipCapture(item) {
   recPill.hidden = true;
   signature.mesh.visible = false;
   signature.material.opacity = 0;
-  camera.fov = item.fov;
 }
 
 function finishClip() {
@@ -1590,26 +2362,31 @@ function finishClip() {
   if (!item) return;
   stopClipCapture(item);
   clip = null;
+  if (item.reveal && !item.revealed) {
+    const art = frameGroupOf(item.exhibit.id)?.userData.art;
+    if (art) art.material.opacity = 1;
+  }
   resize();
+  // Filmée ou annulée, la visite reprend devant l’œuvre, cadrée à côté de son cartel.
+  const shown = exhibits.get(item.exhibit.id) || item.exhibit;
+  focused = shown;
+  showCartel(shown);
+  neonPanel.hidden = shown.kind !== "neon";
+  if (shown.kind === "neon") cartel.hidden = true;
+  const pose = standPose(shown, BASE_FOV, camera.aspect, freeArea());
+  Object.assign(view, {x: pose.x, z: pose.z, yaw: pose.yaw, pitch: pose.pitch});
+  Object.assign(lens, pose.lens);
+  settle = null;
+  travelling = {done: true, to: pose};
+  applyCamera();
   if (item.cancelled) {
-    Object.assign(view, item.back);
-    applyCamera();
-    say("Vidéo annulée.");
+    say(t("rec.cancelled"));
     return;
   }
-  // La visite reprend devant l’œuvre filmée.
-  view.x = item.end.x;
-  view.z = item.end.z;
-  view.yaw = item.end.yaw;
-  view.pitch = item.end.pitch;
-  travelling = {done: true, to: item.end};
-  focused = item.exhibit;
-  applyCamera();
   const type = item.mime.split(";")[0];
   const blob = new Blob(item.chunks, {type});
   if (!blob.size) {
-    showCartel(item.exhibit);
-    say("La vidéo n’a pas pu être enregistrée sur ce navigateur. Essayez Photo.");
+    say(t("rec.failed"));
     return;
   }
   openShare({blob, kind: "video", name: clipFileName(item.exhibit.id, type), title: item.exhibit.title, url: workLink(item.exhibit.id, location.href)});
@@ -1617,21 +2394,26 @@ function finishClip() {
 
 function startClip(exhibit) {
   if (clip || !exhibit) return false;
+  if (entrance) finishEntrance();
   if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
-    say("La vidéo n’est pas disponible sur ce navigateur. Utilisez Photo.");
+    say(t("rec.unavailable"));
     return false;
   }
   const mime = pickClipMime(type => MediaRecorder.isTypeSupported(type));
   if (!mime) {
-    say("La vidéo n’est pas disponible sur ce navigateur. Utilisez Photo.");
+    say(t("rec.unavailable"));
     return false;
   }
   closeShare();
+  setAuto(false, true);
+  setZoom(1);
+  zoomShown = 1;
+  shiftShown.x = 0;
+  shiftShown.y = 0;
   const end = standPose(exhibit, 58, CLIP_SIZE.width / CLIP_SIZE.height);
-  const back = {...view};
-  const fov = camera.fov;
   // La taille de rendu change avant la capture : le flux prend le format vertical.
   setRenderSize(CLIP_SIZE.width, CLIP_SIZE.height, 1);
+  clearLens();
   camera.fov = 58;
   camera.updateProjectionMatrix();
   let stream = null;
@@ -1642,12 +2424,19 @@ function startClip(exhibit) {
   } catch (error) {
     console.warn("[Rotonde] recorder unavailable", error);
     stream?.getTracks?.().forEach(track => track.stop());
-    camera.fov = fov;
     resize();
-    say("La vidéo n’est pas disponible sur ce navigateur. Utilisez Photo.");
+    applyCamera();
+    say(t("rec.unavailable"));
     return false;
   }
-  clip = {exhibit, end, back, fov, mime, stream, recorder, chunks: [], started: performance.now(), stopping: false, cancelled: false};
+  // Un cadre libre rempli se filme vide, puis l’image y apparaît sous la pluie d’or.
+  const reveal = (exhibit.kind === "free") && Boolean(exhibit.filled) && !reducedMotion;
+  if (reveal) {
+    settleHang();
+    const art = frameGroupOf(exhibit.id)?.userData.art;
+    if (art) art.material.opacity = 0;
+  }
+  clip = {exhibit, end, mime, stream, recorder, chunks: [], started: performance.now(), stopping: false, cancelled: false, reveal, revealed: false};
   recorder.addEventListener("dataavailable", event => {
     if (event.data && event.data.size) clip?.chunks.push(event.data);
   });
@@ -1661,12 +2450,14 @@ function startClip(exhibit) {
   walkTarget = null;
   cartel.hidden = true;
   neonPanel.hidden = true;
+  togglePopover(null);
   canvas.style.objectFit = "contain";
   overlay.classList.add("is-recording");
   recPill.hidden = false;
   signature.write(exhibit.title);
   signature.mesh.visible = true;
   recorder.start();
+  emit("clip", exhibit);
   return true;
 }
 
@@ -1682,13 +2473,17 @@ function cancelClip() {
 }
 
 function tickClip(now) {
-  const t = Math.min(1, (now - clip.started) / (CLIP_SECONDS * 1000));
-  const cam = clipCamera(t, clip.end, clip.exhibit);
+  const k = Math.min(1, (now - clip.started) / (CLIP_SECONDS * 1000));
+  const cam = clipCamera(k, clip.end, clip.exhibit);
   camera.position.set(cam.x, cam.y, cam.z);
   camera.rotation.order = "YXZ";
   camera.lookAt(cam.lookX, cam.lookY, cam.lookZ);
   signature.material.opacity = cam.signature * 0.94;
-  if (t >= 1 && !clip.stopping) {
+  if (clip.reveal && !clip.revealed && k >= CLIP_REVEAL_AT) {
+    clip.revealed = true;
+    startHang(clip.exhibit.id);
+  }
+  if (k >= 1 && !clip.stopping) {
     clip.stopping = true;
     try {
       clip.recorder.stop();
@@ -1698,29 +2493,138 @@ function tickClip(now) {
   }
 }
 
+/* ---------- Entrée : parvis, portail, traversée de la lumière ---------- */
+function startEntrance() {
+  const stage = buildEntrance(THREE, {
+    mergeGeometries,
+    marble,
+    polished,
+    travertine,
+    brass,
+    gilt,
+    glowMap: softGlowMap(),
+    friezeMap: world.friezeMap,
+    mobile,
+    columnParts,
+    hewnBlockGeometry
+  });
+  scene.add(stage.group);
+  entrance = {stage, started: performance.now(), hold: null};
+  clearLens();
+  overlay.classList.add("is-entering");
+  overlay.dataset.rotondeEntree = "portail";
+  skipButton.hidden = false;
+  if (world.mirror) world.mirror.visible = false;
+  emit("entrance", true);
+}
+
+function finishEntrance() {
+  if (!entrance) return;
+  const item = entrance;
+  entrance = null;
+  scene.remove(item.stage.group);
+  item.stage.dispose();
+  writeStore(sessionStorage, ENTRANCE_SEEN_KEY, "1");
+  overlay.classList.remove("is-entering");
+  overlay.dataset.rotondeEntree = "dedans";
+  skipButton.hidden = true;
+  applyQuality(quality);
+  view.x = start.x;
+  view.z = start.z;
+  view.yaw = start.yaw;
+  view.pitch = start.pitch;
+  travelling = null;
+  settle = null;
+  lens.x = 0;
+  lens.y = 0;
+  walkTarget = null;
+  gyro.sync = true;
+  if (!reducedMotion) {
+    intro = {t: 0, from: 0.5, to: start.pitch};
+    view.pitch = 0.5;
+  }
+  applyCamera();
+  // La première image de la salle reste voilée de lumière, puis le voile se lève.
+  finalPass.uniforms.flash.value = 1;
+  flashOut = {from: 0};
+  readyAt = performance.now();
+  qualityWindows.length = 0;
+  qualityWindow = null;
+  emit("entrance", false);
+}
+
+function tickEntrance(now) {
+  const p = entrance.hold ?? Math.min(1, (now - entrance.started) / (ENTRANCE.seconds * 1000));
+  const cam = entranceCamera(p, camera.aspect);
+  camera.position.set(ENTRANCE.x + cam.x, ENTRANCE.y + cam.y, ENTRANCE.z + cam.z);
+  camera.rotation.order = "YXZ";
+  camera.lookAt(ENTRANCE.x + cam.lookX, ENTRANCE.y + cam.lookY, ENTRANCE.z + cam.lookZ);
+  if (Math.abs(camera.fov - BASE_FOV) > 0.01) {
+    camera.fov = BASE_FOV;
+    camera.updateProjectionMatrix();
+  }
+  entrance.stage.update(now / 1000, cam.doors, phaseK);
+  finalPass.uniforms.flash.value = cam.flash;
+  if (p >= 1 && entrance.hold === null) finishEntrance();
+}
+
+function tickFlash(now) {
+  if (!flashOut) return;
+  if (!flashOut.from) {
+    flashOut.from = now;
+    return;
+  }
+  const k = Math.min(1, (now - flashOut.from) / (ENTRANCE.flashOutSeconds * 1000));
+  finalPass.uniforms.flash.value = 1 - k * k * (3 - 2 * k);
+  if (k >= 1) flashOut = null;
+}
+
 /* ---------- Boutons ---------- */
-hud.querySelector("[data-rotonde-map]").addEventListener("click", () => {
-  mapCanvas.hidden = !mapCanvas.hidden;
+$("[data-rotonde-map]").addEventListener("click", () => togglePopover(mapCanvas));
+$("[data-rotonde-help]").addEventListener("click", () => togglePopover(helpCard));
+$("[data-rotonde-help-close]").addEventListener("click", () => togglePopover(null));
+huntButton.addEventListener("click", () => togglePopover(huntCard));
+$("[data-rotonde-hunt-close]").addEventListener("click", () => togglePopover(null));
+$("[data-rotonde-hunt-replay]").addEventListener("click", replayHunt);
+huntShare.addEventListener("click", () => {
+  shareScore();
 });
-hud.querySelector("[data-rotonde-help]").addEventListener("click", () => {
-  say("Touchez une œuvre ou le sol pour avancer. Glissez pour regarder. « Œuvre suivante » fait le tour de la salle.", 9000);
-});
-hud.querySelector("[data-rotonde-classic]").addEventListener("click", () => {
+$("[data-rotonde-classic]").addEventListener("click", () => {
   location.href = "./?visit=immersive";
 });
-hud.querySelector("[data-rotonde-resume]").addEventListener("click", resumeWalk);
-hud.querySelector("[data-rotonde-next]").addEventListener("click", () => tourGo(1));
-hud.querySelector("[data-rotonde-prev]").addEventListener("click", () => tourGo(-1));
-hud.querySelector("[data-rotonde-photo]").addEventListener("click", () => {
+for (const button of hud.querySelectorAll("[data-rotonde-resume]")) {
+  button.addEventListener("click", () => {
+    setAuto(false, true);
+    resumeWalk();
+  });
+}
+$("[data-rotonde-next]").addEventListener("click", () => {
+  setAuto(false, true);
+  tourGo(1);
+});
+$("[data-rotonde-prev]").addEventListener("click", () => {
+  setAuto(false, true);
+  tourGo(-1);
+});
+autoButton.addEventListener("click", () => setAuto(!auto.on));
+$("[data-rotonde-photo]").addEventListener("click", () => {
   capturePhoto();
 });
 phaseButton.addEventListener("click", () => setPhase(phase === "nuit" ? "jour" : "nuit"));
-huntButton.addEventListener("click", () => {
-  say(huntComplete(found)
-    ? "Les cinq éclats sont réunis. Le néon d’or est débloqué sur cet appareil."
-    : "Cinq éclats d’or sont cachés dans la rotonde. Approchez-vous et touchez-les : les cinq débloquent le néon d’or.", 9000);
+gyroButton.addEventListener("click", () => {
+  setGyro(!gyro.on);
 });
-hud.querySelector("[data-rotonde-share-close]").addEventListener("click", () => {
+$("[data-rotonde-lang]").addEventListener("click", () => {
+  const next = lang === "en" ? "fr" : "en";
+  writeStore(localStorage, LANG_STORAGE_KEY, next);
+  // La page se recharge dans l’autre langue, sans rejouer l’entrée.
+  writeStore(sessionStorage, ENTRANCE_SEEN_KEY, "1");
+  location.replace(langLink(next, location.href));
+});
+zoomExit.addEventListener("click", () => setZoom(1));
+skipButton.addEventListener("click", finishEntrance);
+$("[data-rotonde-coach-skip]").addEventListener("click", endCoach);
+$("[data-rotonde-share-close]").addEventListener("click", () => {
   const back = focused;
   closeShare();
   if (back) {
@@ -1732,43 +2636,54 @@ shareNative.addEventListener("click", () => {
   if (!shareItem?.file) return;
   navigator.share({files: [shareItem.file], title: "THE UNREAL MUSEUM", text: `${shareItem.title} · ${shareItem.url}`}).catch(() => {});
 });
-hud.querySelector("[data-rotonde-rec-cancel]").addEventListener("click", cancelClip);
+$("[data-rotonde-rec-cancel]").addEventListener("click", cancelClip);
 neonPanel.addEventListener("submit", event => {
   event.preventDefault();
   buildNeon(neonInput.value);
+  emit("neon", neonColor);
 });
 neonInput.addEventListener("input", () => buildNeon(neonInput.value));
 
-const neonSwatches = hud.querySelector(".rotonde-neon-colors");
+const neonSwatches = $(".rotonde-neon-colors");
+function goldUnlocked() {
+  return hunt.gold || (neonArrival.state === "allume" && neonArrival.color === "or");
+}
 function setNeonColor(id) {
-  neonColor = neonColorId(id, huntComplete(found) || (neonArrival.state === "allume" && neonArrival.color === "or"));
+  neonColor = neonColorId(id, goldUnlocked());
   markNeonSwatch();
   buildNeon(neonInput.value);
+  emit("neon", neonColor);
 }
 function markNeonSwatch() {
-  for (const swatch of neonSwatches.children) swatch.setAttribute("aria-pressed", swatch.dataset.color === neonColor ? "true" : "false");
+  for (const swatch of neonSwatches.children) {
+    swatch.setAttribute("aria-pressed", swatch.dataset.color === neonColor ? "true" : "false");
+    const tint = NEON_COLORS[swatch.dataset.color];
+    const label = t(`neon.color.${swatch.dataset.color}`);
+    const locked = tint.locked && !goldUnlocked();
+    swatch.classList.toggle("is-locked", Boolean(locked));
+    swatch.setAttribute("aria-label", locked ? t("neon.lockedAria", {label}) : label);
+    swatch.title = label;
+  }
 }
 for (const [id, tint] of Object.entries(NEON_COLORS)) {
   const swatch = document.createElement("button");
   swatch.type = "button";
   swatch.dataset.color = id;
   swatch.style.setProperty("--tube", "#" + tint.tube.toString(16).padStart(6, "0"));
-  swatch.setAttribute("aria-label", tint.locked ? `${tint.label}, à débloquer avec les cinq éclats` : tint.label);
-  swatch.setAttribute("aria-pressed", "false");
   swatch.addEventListener("click", () => {
-    if (tint.locked && neonColorId(id, huntComplete(found)) !== id) {
-      say("Le néon d’or se débloque en réunissant les cinq éclats cachés dans la rotonde.", 7000);
+    if (tint.locked && !goldUnlocked()) {
+      say(t("neon.locked"), 7000);
       return;
     }
     setNeonColor(id);
   });
   neonSwatches.append(swatch);
 }
-hud.querySelector("[data-rotonde-neon-share]").addEventListener("click", () => {
+$("[data-rotonde-neon-share]").addEventListener("click", () => {
   const text = rotondeNeonText(neonInput.value) || NEON_PLINTH.text;
-  shareLink(neonLink(text, {color: neonColor}, location.href), `Mon néon : ${text}`, "Lien copié. Votre néon reste allumé 24 h pour les personnes qui l’ouvrent.");
+  shareLink(neonLink(text, {color: neonColor}, location.href), t("neon.shareText", {text}), t("neon.copied"));
 });
-hud.querySelector("[data-rotonde-neon-clip]").addEventListener("click", () => {
+$("[data-rotonde-neon-clip]").addEventListener("click", () => {
   const neon = exhibits.get("neon");
   if (neon) startClip({...neon, title: rotondeNeonText(neonInput.value) || neon.title});
 });
@@ -1778,69 +2693,125 @@ fileInput.addEventListener("change", () => {
   fileInput.value = "";
   if (!file || !target) return;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024) {
-    say("Image refusée : JPG, PNG ou WebP, 15 Mo au plus.");
+    say(t("free.refused"));
     return;
   }
   const url = URL.createObjectURL(file);
   new THREE.TextureLoader().load(url, texture => {
     clampArtTexture(texture);
-    const group = clickables.find(item => item.userData.exhibit?.id === target);
+    const group = frameGroupOf(target);
     if (group?.userData.art) {
-      // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
-      const previous = group.userData.art.material;
+      settleHang();
+      const art = group.userData.art;
+      const previous = art.material;
       const kept = nightGlow.findIndex(item => item.material === previous);
       if (kept >= 0) nightGlow.splice(kept, 1);
       previous.map?.dispose?.();
       previous.dispose();
-      group.userData.art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide});
+      // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
+      art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide, transparent: true, opacity: 0});
+      // L’image garde ses proportions : elle tient entière dans le cadre, le lin fait passe-partout.
+      const frame = group.userData.frame;
+      const fit = containSize(texture.image?.width, texture.image?.height, frame.w - 0.14, frame.h - 0.14);
+      group.userData.artScale = {x: fit.w / (frame.w - 0.3), y: fit.h / (frame.h - 0.3)};
       const exhibit = group.userData.exhibit;
       exhibit.filled = true;
-      exhibit.title = `Votre création · N° ${exhibit.number}`;
-      exhibit.artist = "Visible sur cet appareil seulement. Filmez-la, puis pré-réservez la place.";
-      const halo = freeHalos.find(item => item.id === target);
-      if (halo) halo.mesh.visible = false;
-      if (focused?.id === target) showCartel(exhibit);
+      exhibit.title = t("free.filledTitle", {n: exhibit.number});
+      exhibit.artist = t("free.filledText");
+      setFreePlate(group, t("free.plateTry", {n: exhibit.number}));
+      startHang(target);
+      if (focused?.id === target) {
+        showCartel(exhibit);
+        reframe();
+      }
       overlay.dataset.rotondeFilled = target;
+      say(t("free.hung"));
     }
     URL.revokeObjectURL(url);
   }, undefined, () => {
     URL.revokeObjectURL(url);
-    say("Cette image n’a pas pu être lue.");
+    say(t("free.unreadable"));
   });
 });
 
+/* ---------- Souris, doigts, molette ---------- */
+function pointerSpread() {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+}
+
 canvas.addEventListener("pointerdown", event => {
   if (event.target !== canvas || clip) return;
+  if (entrance) {
+    finishEntrance();
+    return;
+  }
   intro = null;
+  setAuto(false);
+  pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+  canvas.setPointerCapture(event.pointerId);
+  if (pointers.size === 2) {
+    // Deux doigts : on pince pour zoomer, le regard ne bouge plus.
+    pinch = {spread: pointerSpread(), zoom};
+    looking = false;
+    lastPointer = null;
+    return;
+  }
   looking = true;
   lastPointer = {x: event.clientX, y: event.clientY, t: performance.now(), moved: false};
-  canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener("pointermove", event => {
-  if (clip) return;
-  const floor = hitFloor(event);
-  if (floor && !focused) {
-    const clamped = clampToWalkable(floor.point.x, floor.point.z);
-    floorRing.position.set(clamped.x, 0.02, clamped.z);
-    floorRing.visible = true;
+  if (clip || entrance) return;
+  if (pointers.has(event.pointerId)) pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+  if (pinch && pointers.size >= 2) {
+    setZoom(pinch.zoom * pointerSpread() / pinch.spread);
+    return;
+  }
+  if (!mobile && !focused) {
+    const floor = hitFloor(event);
+    if (floor) {
+      const clamped = clampToWalkable(floor.point.x, floor.point.z);
+      floorRing.position.set(clamped.x, 0.02, clamped.z);
+      floorRing.visible = true;
+    }
   }
   if (!looking || !lastPointer) return;
   const dx = event.clientX - lastPointer.x;
   const dy = event.clientY - lastPointer.y;
   if (Math.hypot(dx, dy) > 4) lastPointer.moved = true;
-  if (lastPointer.moved && !travelling) {
+  if (!lastPointer.moved) return;
+  if (zoom > 1.01) panZoom(dx, dy);
+  else if (!travelling) {
     view.yaw -= dx * 0.005;
     view.pitch = Math.max(-0.7, Math.min(0.55, view.pitch - dy * 0.004));
-    lastPointer.x = event.clientX;
-    lastPointer.y = event.clientY;
+    gyro.sync = true;
     movingHud = 1;
+    coachEvent("look");
   }
+  lastPointer.x = event.clientX;
+  lastPointer.y = event.clientY;
+});
+function releasePointer(event) {
+  const wasPinch = Boolean(pinch);
+  pointers.delete(event.pointerId);
+  if (pointers.size < 2) pinch = null;
+  return wasPinch;
+}
+canvas.addEventListener("pointercancel", event => {
+  releasePointer(event);
+  looking = false;
+  lastPointer = null;
 });
 canvas.addEventListener("pointerup", event => {
-  if (clip) return;
+  if (clip || entrance) return;
+  if (releasePointer(event)) {
+    looking = false;
+    lastPointer = null;
+    return;
+  }
   const wasLook = lastPointer?.moved;
   looking = false;
-  if (wasLook) {
+  if (!lastPointer || wasLook) {
     lastPointer = null;
     return;
   }
@@ -1850,7 +2821,20 @@ canvas.addEventListener("pointerup", event => {
     takeShard(exhibit.id);
     return;
   }
+  if (zoom > 1.01) {
+    setZoom(1);
+    return;
+  }
   if (focused) {
+    if (exhibit && exhibit.id === focused.id && travelling?.done) {
+      // Seconde touche sur l’œuvre devant soi : on zoome, ou on choisit ce qu’on y pose.
+      if (exhibit.kind === "free" && !exhibit.filled) {
+        pendingFree = exhibit.id;
+        fileInput.click();
+      } else if (typeof exhibit.pick === "function" && !exhibit.filled) exhibit.pick();
+      else setZoom(ZOOM_TAP);
+      return;
+    }
     resumeWalk();
     return;
   }
@@ -1865,19 +2849,32 @@ canvas.addEventListener("pointerup", event => {
   const floor = hitFloor(event);
   if (floor) {
     walkTarget = clampToWalkable(floor.point.x, floor.point.z);
+    coachEvent("walk");
   }
 });
+canvas.addEventListener("wheel", event => {
+  if (clip || entrance || !focused || !travelling?.done) return;
+  event.preventDefault();
+  setZoom(zoom * Math.exp(-event.deltaY * 0.0016));
+}, {passive: false});
 
 addEventListener("keydown", event => {
-  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
     if (event.key === "Escape") event.target.blur();
+    return;
+  }
+  if (entrance) {
+    finishEntrance();
     return;
   }
   if (event.key === "Escape") {
     if (clip) cancelClip();
+    else if (zoom > 1.01) setZoom(1);
     else if (!sharePanel.hidden) closeShare();
+    else if (popovers.some(item => !item.panel.hidden)) togglePopover(null);
     else resumeWalk();
   }
+  if (event.key !== "Tab" && event.key !== "Enter" && event.key !== " ") setAuto(false);
   intro = null;
   keys.add(event.code);
 });
@@ -1886,7 +2883,7 @@ addEventListener("resize", resize);
 
 function tickMove(dt) {
   if (intro) {
-    // Entrée : le regard descend du ciel de l’oculus vers les œuvres.
+    // Arrivée : le regard descend du ciel de l’oculus vers les œuvres.
     intro.t = Math.min(1, intro.t + dt / 2.8);
     const k = intro.t * intro.t * (3 - 2 * intro.t);
     view.pitch = intro.from + (intro.to - intro.from) * k;
@@ -1900,11 +2897,17 @@ function tickMove(dt) {
     view.z = travelling.from.z + (travelling.to.z - travelling.from.z) * k;
     view.yaw = travelling.from.yaw + (travelling.to.yaw - travelling.from.yaw) * k;
     view.pitch = travelling.from.pitch + (travelling.to.pitch - travelling.from.pitch) * k;
-    if (travelling.t >= 1) travelling = {done: true, to: travelling.to};
+    lens.x = travelling.from.lens.x + (travelling.to.lens.x - travelling.from.lens.x) * k;
+    lens.y = travelling.from.lens.y + (travelling.to.lens.y - travelling.from.lens.y) * k;
+    if (travelling.t >= 1) {
+      travelling = {done: true, to: travelling.to};
+      emit("arrive", focused);
+    }
     movingHud = 1;
     return;
   }
   if (travelling?.done) return;
+  tickGyro();
   let dx = 0;
   let dz = 0;
   const speed = 2.35 * dt;
@@ -1924,6 +2927,7 @@ function tickMove(dt) {
     dx += Math.cos(view.yaw) * speed;
     dz -= Math.sin(view.yaw) * speed;
   }
+  if (dx || dz) coachEvent("walk");
   if (walkTarget) {
     const tx = walkTarget.x - view.x;
     const tz = walkTarget.z - view.z;
@@ -1938,6 +2942,7 @@ function tickMove(dt) {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       view.yaw += diff * Math.min(1, dt * 2.4);
+      gyro.sync = true;
     }
   }
   if (dx || dz) {
@@ -1952,21 +2957,39 @@ let last = performance.now();
 let readyAt = last;
 let frames = 0;
 let fpsStamp = last;
+let chronoStamp = 0;
 function tick(now) {
-  const gapMs = now - last;
+  // L’horodatage d’une image peut précéder l’instant du démarrage : jamais de durée négative.
+  const gapMs = Math.max(0, now - last);
   const dt = Math.min(0.05, gapMs / 1000);
   last = now;
   if (now - readyAt > 4000) tickQuality(now, gapMs);
-  if (clip) tickClip(now);
+  if (entrance) tickEntrance(now);
+  else if (clip) tickClip(now);
   else {
+    tickAuto(now);
+    tickSettle(dt);
     tickMove(dt);
+    const ease = Math.min(1, dt * 12);
+    zoomShown += (zoom - zoomShown) * ease;
+    shiftShown.x += (zoomShift.x - shiftShown.x) * ease;
+    shiftShown.y += (zoomShift.y - shiftShown.y) * ease;
     applyCamera();
   }
+  tickFlash(now);
+  if (world.skyMesh) world.skyMesh.position.copy(camera.position);
   tickPhase(dt);
   tickShards(dt, now);
+  tickHang(now);
   tickDecor(dt, now);
+  tickCoach(now);
+  for (const feature of features) feature.tick?.(dt, now);
+  if (now - chronoStamp > 500) {
+    chronoStamp = now;
+    if (hunt.startedAt && !hunt.finishedMs) renderHunt();
+  }
   movingHud = Math.max(0, movingHud - dt * 0.7);
-  hud.classList.toggle("is-faded", movingHud > 0.05 && !focused && sharePanel.hidden);
+  hud.classList.toggle("is-faded", movingHud > 0.05 && !focused && sharePanel.hidden && popovers.every(item => item.panel.hidden));
   drawMap();
   renderer.info.autoReset = false;
   renderer.info.reset();
@@ -1996,8 +3019,70 @@ function measureWhitePixels() {
   return white;
 }
 
-neonColor = neonArrival.state === "allume" ? neonArrival.color : huntComplete(found) ? "or" : "rose";
-markNeonSwatch();
+/* ---------- Ce que les modules annexes peuvent voir et faire ---------- */
+const app = {
+  THREE,
+  scene,
+  camera,
+  overlay,
+  hud,
+  canvas,
+  mobile,
+  reducedMotion,
+  lang,
+  t,
+  world,
+  view,
+  exhibits,
+  clickables,
+  nightGlow,
+  materials: {marble, polished, travertine, brass, gilt, walnut},
+  on,
+  emit,
+  say,
+  travelTo,
+  showCartel,
+  plaque,
+  plinth,
+  goldDust,
+  softGlowMap,
+  mergeGeometries,
+  iconNode,
+  ambient,
+  openReserve: null,
+  get focused() {
+    return focused;
+  },
+  get phaseK() {
+    return phaseK;
+  },
+  get phase() {
+    return phase;
+  },
+  get quality() {
+    return quality;
+  },
+  get busy() {
+    return Boolean(clip || entrance);
+  },
+  get arrived() {
+    return Boolean(travelling?.done);
+  },
+  get moving() {
+    return Boolean(walkTarget || (travelling && !travelling.done));
+  },
+  nextStop() {
+    return exhibits.get(tourStep(focused?.id ?? lastStop, 1)) || null;
+  },
+  shardsLeft() {
+    return [...shardMeshes.values()].filter(entry => !entry.leaving).map(entry => entry.spot);
+  },
+  refreshPhase() {
+    phaseApplied = -1;
+  }
+};
+
+neonColor = neonArrival.state === "allume" ? neonArrival.color : hunt.gold ? "or" : "rose";
 if (neonArrival.state === "allume") neonInput.value = neonArrival.text;
 
 buildArchitecture();
@@ -2005,14 +3090,16 @@ makeReflector();
 addLights();
 hangFreeFrames();
 placeNeon();
-placeShards(found);
+placeShards(hunt.found);
 setupComposer();
+markNeonSwatch();
 setPhase(phase, true);
 applyPhase(phaseK);
 applyQuality(quality);
-updateHunt();
+renderHunt();
 resize();
 applyCamera();
+gyroButton.hidden = !(mobile && typeof DeviceOrientationEvent !== "undefined");
 
 Promise.all([hangArtworks(), placeSculptures()]).then(() => {
   overlay.dataset.rotondeReady = "1";
@@ -2032,11 +3119,17 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
     measureWhitePixels,
     view,
     setView(next) {
+      if (entrance) finishEntrance();
+      flashOut = null;
+      finalPass.uniforms.flash.value = 0;
       if (Number.isFinite(next.x)) view.x = next.x;
       if (Number.isFinite(next.z)) view.z = next.z;
       if (Number.isFinite(next.yaw)) view.yaw = next.yaw;
       if (Number.isFinite(next.pitch)) view.pitch = next.pitch;
       travelling = null;
+      settle = null;
+      lens.x = 0;
+      lens.y = 0;
       walkTarget = null;
       intro = null;
     },
@@ -2049,31 +3142,71 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
     setNeonColor,
     neonColor: () => neonColor,
     capturePhoto,
+    shareScore,
     startClip(id) {
       return startClip(exhibits.get(id));
     },
     cancelClip,
     takeShard,
-    found: () => [...found],
+    replayHunt,
+    hunt: () => ({...hunt, found: [...hunt.found]}),
+    found: () => [...hunt.found],
     focused: () => focused?.id || null,
+    arrived: () => Boolean(travelling?.done),
+    setZoom,
+    zoom: () => zoom,
+    setAuto,
+    setGyro,
+    startHang,
+    holdHang(seconds) {
+      if (hang) hang.hold = Math.max(0, Number(seconds) || 0);
+    },
+    lang: () => lang,
+    entering: () => Boolean(entrance),
+    holdEntrance(progress) {
+      if (entrance) entrance.hold = Math.max(0, Math.min(1, Number(progress) || 0));
+    },
+    releaseEntrance() {
+      if (!entrance) return;
+      entrance.started = performance.now() - (entrance.hold ?? 0) * ENTRANCE.seconds * 1000;
+      entrance.hold = null;
+    },
+    skipEntrance: finishEntrance,
     shareItem: () => shareItem && {kind: shareItem.kind, name: shareItem.name, size: shareItem.size, type: shareItem.type}
   };
+  // Une image de la salle est rendue sous le voile de chargement : programmes et textures sont prêts
+  // avant l’entrée, et l’arrivée dans la lumière ne se fige pas.
+  try {
+    composer.render();
+  } catch (error) {
+    console.warn("[Rotonde] warm-up", error);
+  }
   if (neonArrival.state === "allume") {
     buildNeon(neonArrival.text);
     travelTo(exhibits.get("neon"));
-    say(`Ce néon reste allumé jusqu’à ${neonUntilLabel(neonArrival.until)}. Écrivez le vôtre pour prendre le relais.`, 10000);
+    say(t("neon.arrival", {time: neonUntilLabel(neonArrival.until, Date.now(), t("neon.tomorrow"))}), 10000);
   } else if (neonArrival.state === "eteint") {
     travelTo(exhibits.get("neon"));
-    say("Ce néon s’est éteint. Allumez le vôtre.", 10000);
+    say(t("neon.expired"), 10000);
   } else if (deepWork) {
     travelTo(exhibits.get(deepWork));
+  } else if (playEntrance) {
+    startEntrance();
   } else if (!reducedMotion) {
     intro = {t: 0, from: 0.5, to: start.pitch};
     view.pitch = 0.5;
   }
+  if (!playEntrance) overlay.dataset.rotondeEntree = "dedans";
+  coach.active = readStore(localStorage, COACH_KEY) !== "1";
+  if (coach.active) renderCoach();
+  veil.classList.add("is-gone");
+  setTimeout(() => {
+    veil.hidden = true;
+  }, 900);
   readyAt = performance.now();
   last = readyAt;
   requestAnimationFrame(tick);
 }).catch(error => {
   console.error("[Rotonde] scene failed", error);
+  veil.hidden = true;
 });
