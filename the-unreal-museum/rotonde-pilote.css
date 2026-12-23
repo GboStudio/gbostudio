@@ -496,3 +496,31 @@
 #walkOverlay.is-recording canvas {
   background: #0d0b09;
 }
+
+/* Couleurs du tube de néon */
+.rotonde-neon-colors {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.rotonde-neon-colors button {
+  pointer-events: auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(244, 239, 230, 0.22);
+  background: var(--tube, #ff6aa8);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--tube, #ff6aa8) 70%, transparent);
+  cursor: pointer;
+}
+
+.rotonde-neon-colors button[aria-pressed="true"] {
+  border-color: #fff8ee;
+  transform: scale(1.12);
+}
+
+.rotonde-neon-colors button[data-color="or"] {
+  background: linear-gradient(135deg, #f6c860, #a87a22);
+}

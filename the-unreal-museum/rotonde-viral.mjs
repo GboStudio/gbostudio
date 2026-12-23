@@ -14,7 +14,7 @@ import {
   wallPose,
   columnPositions,
   octagonApothem
-} from "./rotonde-layout.mjs?v=20261223decor1";
+} from "./rotonde-layout.mjs?v=20261223decor2";
 import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 
 export const NEON_TTL_S = 24 * 60 * 60;
@@ -103,6 +103,25 @@ export function resolvePhase(search, date = new Date()) {
   return phaseForHour(date.getHours());
 }
 
+/** Couleurs de tube proposées. L’or se débloque en réunissant les cinq éclats. */
+export const NEON_COLORS = {
+  rose: {label: "Rose", tube: 0xff6aa8, glow: 0xf0589c},
+  bleu: {label: "Bleu glacier", tube: 0x6fd0ff, glow: 0x3aa8f0},
+  blanc: {label: "Blanc chaud", tube: 0xfff0dc, glow: 0xffd9a8},
+  ambre: {label: "Ambre", tube: 0xffac4a, glow: 0xf08a2a},
+  vert: {label: "Menthe", tube: 0x6ff5b0, glow: 0x2fd088},
+  or: {label: "Or", tube: 0xf6c860, glow: 0xf2b84a, locked: true}
+};
+export const NEON_DEFAULT_COLOR = "rose";
+
+/** Couleur demandée si elle existe ; l’or seulement s’il est débloqué. */
+export function neonColorId(raw, goldUnlocked = false) {
+  const id = String(raw || "").trim().toLowerCase();
+  if (!Object.hasOwn(NEON_COLORS, id)) return NEON_DEFAULT_COLOR;
+  if (NEON_COLORS[id].locked && !goldUnlocked) return NEON_DEFAULT_COLOR;
+  return id;
+}
+
 /** Texte de néon accepté par la rotonde : glyphes de la police, une ligne, 24 signes. */
 export function rotondeNeonText(raw) {
   return sanitizeNeonText(String(raw ?? "").replace(/\n/g, " ")).replace(/\n/g, " ").slice(0, NEON_ROTONDE_MAX).trim();
@@ -112,20 +131,22 @@ export function rotondeNeonText(raw) {
  * Néon éphémère : le lien porte le texte et son heure d’extinction.
  * Seules les personnes qui ouvrent le lien voient ce néon. Rien n’est publié dans la salle.
  */
-export function neonLink(text, {now = Date.now(), gold = false} = {}, href) {
+export function neonLink(text, {now = Date.now(), gold = false, color = NEON_DEFAULT_COLOR} = {}, href) {
   const url = new URL(href);
   url.search = "";
   url.hash = "";
   url.searchParams.set("scene", "rotonde");
   url.searchParams.set("msg", rotondeNeonText(text) || NEON_PLINTH.text);
   url.searchParams.set("fin", String(Math.floor(now / 1000) + NEON_TTL_S));
-  if (gold) url.searchParams.set("or", "1");
+  const tint = gold ? "or" : neonColorId(color, true);
+  if (tint === "or") url.searchParams.set("or", "1");
+  else if (tint !== NEON_DEFAULT_COLOR) url.searchParams.set("c", tint);
   return url.toString();
 }
 
 export function parseNeonLink(search, now = Date.now()) {
   const params = paramsOf(search);
-  if (!params.has("msg")) return {state: null, text: "", until: 0, gold: false};
+  if (!params.has("msg")) return {state: null, text: "", until: 0, gold: false, color: NEON_DEFAULT_COLOR};
   const text = rotondeNeonText(params.get("msg"));
   const fin = Number(params.get("fin"));
   const nowS = Math.floor(now / 1000);
@@ -135,7 +156,9 @@ export function parseNeonLink(search, now = Date.now()) {
     state: valid ? "allume" : "eteint",
     text: valid ? text : "",
     until: valid ? fin * 1000 : 0,
-    gold: valid && params.get("or") === "1"
+    gold: valid && params.get("or") === "1",
+    // Un lien reçu peut montrer un néon d’or : c’est celui de la personne qui l’a débloqué.
+    color: !valid ? NEON_DEFAULT_COLOR : params.get("or") === "1" ? "or" : neonColorId(params.get("c"), false)
   };
 }
 

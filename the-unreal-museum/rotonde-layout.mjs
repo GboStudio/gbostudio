@@ -63,9 +63,9 @@ export function fitDistance(w, fovDeg, aspect, margin = 0.42) {
 }
 
 export const SCULPTURES = [
-  {id: "bust", title: "Buste de marbre", artist: "Poly Haven · CC0", file: "./assets/models/marble-bust-01.glb", x: -3.55, z: 2.35, height: 0.72, yaw: 0.4},
-  {id: "horse", title: "Cheval", artist: "Poly Haven · CC0", file: "./assets/models/horse-statue-01.glb", x: 3.58, z: 2.22, height: 0.66, yaw: -0.55},
-  {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.58, yaw: 0.1}
+  {id: "bust", title: "Buste de marbre", artist: "Poly Haven · CC0", file: "./assets/models/marble-bust-01.glb", x: -3.55, z: 2.35, height: 0.98, yaw: 0.4},
+  {id: "horse", title: "Cheval", artist: "Poly Haven · CC0", file: "./assets/models/horse-statue-01.glb", x: 3.58, z: 2.22, height: 0.9, yaw: -0.55},
+  {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.8, yaw: 0.1}
 ];
 
 export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: -1.72, z: 1.62, text: "ROTONDE"};

@@ -164,8 +164,8 @@ test("the rotunda stays a local demonstration: no network call, no HTML built fr
   assert.match(engine, /cartel\.querySelector\("h2"\)\.textContent/);
   assert.match(engine, /Rien n’est publié dans la salle/);
   assert.match(engine, /15 \* 1024 \* 1024/);
-  assert.match(read("engine-loader.js"), /rotonde-pilote\.js\?v=20261223decor1/);
-  assert.match(read("index.html"), /engine-loader\.js\?v=20261223decor1/);
+  assert.match(read("engine-loader.js"), /rotonde-pilote\.js\?v=20261223decor2/);
+  assert.match(read("index.html"), /engine-loader\.js\?v=20261223decor2/);
 });
 
 test("the decor stays above the visitors and every large work can be seen whole", async () => {
@@ -189,7 +189,7 @@ test("the decor stays above the visitors and every large work can be seen whole"
   }
   const decor = read("rotonde-decor.js");
   assert.doesNotMatch(decor, /\bfetch\s*\(|TextureLoader|GLTFLoader/, "the decor is built in the browser, with no download");
-  assert.match(read("rotonde-pilote.js"), /rotonde-decor\.js\?v=20261223decor1/);
+  assert.match(read("rotonde-pilote.js"), /rotonde-decor\.js\?v=20261223decor2/);
 });
 
 test("quality starts by device, can be forced, and only steps down after two slow windows", async () => {
@@ -213,4 +213,23 @@ test("quality starts by device, can be forced, and only steps down after two slo
   assert.equal(shouldLowerQuality([slow, paused, paused]), false, "a hidden tab is not a slow device");
   assert.equal(shouldLowerQuality([crawling, crawling]), true, "a device at one frame per second still steps down");
   assert.equal(shouldLowerQuality(null), false);
+});
+
+test("neon colours: five free tubes, gold only once unlocked, and links carry the colour", async () => {
+  const {NEON_COLORS, neonColorId, neonLink: link, parseNeonLink: parse} = await import("../rotonde-viral.mjs");
+  assert.deepEqual(Object.keys(NEON_COLORS), ["rose", "bleu", "blanc", "ambre", "vert", "or"]);
+  assert.equal(neonColorId("BLEU"), "bleu");
+  assert.equal(neonColorId("fuchsia"), "rose");
+  assert.equal(neonColorId("__proto__"), "rose");
+  assert.equal(neonColorId("or", false), "rose", "gold stays locked until the hunt is complete");
+  assert.equal(neonColorId("or", true), "or");
+  const now = Date.UTC(2026, 11, 23, 12);
+  const blue = new URL(link("SALUT", {now, color: "bleu"}, HOME));
+  assert.equal(blue.searchParams.get("c"), "bleu");
+  assert.equal(parse(blue.search, now).color, "bleu");
+  assert.equal(new URL(link("SALUT", {now}, HOME)).searchParams.has("c"), false);
+  assert.equal(parse(link("SALUT", {now, color: "or"}, HOME).split("?")[1], now).color, "or");
+  assert.equal(parse(`?msg=SALUT&fin=${now / 1000 + 60}&c=or`, now).color, "rose", "c=or alone does not unlock gold");
+  assert.equal(parse(`?msg=SALUT&fin=${now / 1000 + 60}&c=<x>`, now).color, "rose");
+  assert.equal(parse(`?msg=SALUT&fin=1&c=bleu`, now).color, "rose", "an expired link carries no colour");
 });

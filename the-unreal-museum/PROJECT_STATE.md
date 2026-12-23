@@ -768,3 +768,13 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Vérifié en local, sans carte graphique : descente `haute` → `moyenne` → `legere` sans erreur, vidéo et zéro pixel blanc pur en `legere`. 79 tests unitaires et le contrôle de cohérence passent.
 - Non vérifié : le niveau réellement atteint sur iPhone et Android. Le seuil de 24 images par seconde est un choix, à ajuster après essai.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, néons et décor, seconde passe — 23 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Guillaume : « pour l’instant on continue à optimiser les designs, les décors, les néons ». Le volet serveur (Supabase, pré-réservation directe, visiteurs en direct) est mis de côté sur sa décision : rien n’a été créé.
+- Néon refait en tubes : chaque contour de lettre de la police CC0 devient un tube de verre, sur une plaque d’acrylique fumé tenue par deux entretoises de laiton. L’enseigne ne tourne plus sur elle-même : elle fait face à l’endroit où l’on s’arrête et se balance légèrement. À l’allumage, le tube hésite une seconde (pas avec `prefers-reduced-motion`).
+- Six couleurs de tube : rose, bleu glacier, blanc chaud, ambre, menthe et or. L’or reste verrouillé tant que les cinq éclats ne sont pas réunis. Le lien de partage porte la couleur (`c=`), l’or garde `or=1`. `c=or` seul ne débloque rien.
+- Décor : frise gravée « THE UNREAL MUSEUM » sous la corniche, rampe lumineuse de corniche et voile chaud à la base de la voûte (marqué la nuit), bandeau de marbre sombre au sol entre colonnes et murs, tache de lumière sous l’oculus, lune dans le ciel de nuit, sculptures agrandies d’un tiers.
+- Chaîne `?v=20261223decor2`.
+- Vérifié en local, sans carte graphique, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur, tour, lien direct, chasse, néon par lien, photo et vidéo. 80 tests unitaires et le contrôle de cohérence passent. Appels de dessin mesurés : 112 à 150 au téléphone en `moyenne`, 215 à 225 au bureau.
+- Non vérifié : rendu et fluidité sur appareils réels, validation visuelle de Guillaume. La lune n’a pas été contrôlée à l’image.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.

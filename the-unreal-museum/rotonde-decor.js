@@ -4,7 +4,7 @@
  * Aucune texture ni modèle téléchargé : tout est construit dans le navigateur.
  * Chargé seulement avec ?scene=rotonde.
  */
-import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261223decor1";
+import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261223decor2";
 
 function seeded(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -307,4 +307,88 @@ export function dustPositions(count, seed = 7) {
     out[i * 3 + 2] = Math.sin(a) * r;
   }
   return out;
+}
+
+function glyphContour(THREE, commands) {
+  const path = new THREE.Path();
+  for (const [op, data] of commands) {
+    if (op === "M") path.moveTo(data[0] / 1000, data[1] / 1000);
+    else if (op === "L") path.lineTo(data[0] / 1000, data[1] / 1000);
+    else if (op === "Q") path.quadraticCurveTo(data[0] / 1000, data[1] / 1000, data[2] / 1000, data[3] / 1000);
+    else if (op === "C") path.bezierCurveTo(data[0] / 1000, data[1] / 1000, data[2] / 1000, data[3] / 1000, data[4] / 1000, data[5] / 1000);
+  }
+  return path;
+}
+
+/**
+ * Néon en tubes : chaque contour de lettre devient un tube de verre cintré.
+ * `font` est la police CC0 déjà livrée avec le musée. Le texte doit être nettoyé avant l’appel.
+ */
+export function neonTubeParts(THREE, font, text, cap, radius) {
+  const parts = [];
+  let cursor = 0;
+  for (const ch of [...String(text).normalize("NFC")]) {
+    const glyph = font.glyphs[ch];
+    if (ch === " " || !glyph) {
+      cursor += (glyph?.a || 0.3) * cap;
+      continue;
+    }
+    for (const commands of glyph.c || []) {
+      const path = glyphContour(THREE, commands);
+      if (!path.curves.length) continue;
+      const length = path.getLength() * cap;
+      if (length < radius * 4) continue;
+      const count = Math.max(8, Math.min(90, Math.round(length / (radius * 1.6))));
+      const flat = path.getSpacedPoints(count);
+      flat.pop();
+      const points = flat.map(point => new THREE.Vector3(point.x * cap + cursor, point.y * cap, 0));
+      if (points.length < 4) continue;
+      const curve = new THREE.CatmullRomCurve3(points, true, "centripetal");
+      parts.push(new THREE.TubeGeometry(curve, points.length * 2, radius, 6, true).toNonIndexed());
+    }
+    cursor += glyph.a * cap;
+  }
+  return {parts, width: cursor};
+}
+
+/** Frise gravée sous la corniche : le nom du musée en lettres dorées, répété sur chaque mur. */
+export function friezeTexture(THREE) {
+  const board = document.createElement("canvas");
+  board.width = 2048;
+  board.height = 128;
+  const ctx = board.getContext("2d");
+  ctx.fillStyle = "#e4dac8";
+  ctx.fillRect(0, 0, board.width, board.height);
+  ctx.fillStyle = "#cdbf9f";
+  ctx.fillRect(0, 0, board.width, 10);
+  ctx.fillRect(0, board.height - 10, board.width, 10);
+  ctx.fillStyle = "#a8853a";
+  ctx.fillRect(0, 12, board.width, 3);
+  ctx.fillRect(0, board.height - 15, board.width, 3);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = '600 62px "Cormorant Garamond", Georgia, "Times New Roman", serif';
+  try {
+    ctx.letterSpacing = "22px";
+  } catch {
+    /* Interlettrage absent : la frise reste lisible. */
+  }
+  // Gravure : une ombre décalée sous l’or.
+  ctx.fillStyle = "rgba(70,52,20,0.55)";
+  ctx.fillText("THE UNREAL MUSEUM", board.width / 2 + 2, board.height / 2 + 5);
+  ctx.fillStyle = "#b8923e";
+  ctx.fillText("THE UNREAL MUSEUM", board.width / 2, board.height / 2 + 2);
+  for (const x of [250, board.width - 250]) {
+    ctx.beginPath();
+    ctx.moveTo(x, board.height / 2 - 14);
+    ctx.lineTo(x + 14, board.height / 2);
+    ctx.lineTo(x, board.height / 2 + 14);
+    ctx.lineTo(x - 14, board.height / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const map = new THREE.CanvasTexture(board);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return map;
 }
