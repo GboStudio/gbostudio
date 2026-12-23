@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {
+  ARTWORKS,
+  FREE_FRAMES,
+  SCULPTURES,
+  NEON_PLINTH,
+  insideWalkable,
+  clampToWalkable,
+  slideMove,
+  startPose,
+  wallPose,
+  columnPositions
+} from "../rotonde-layout.mjs";
+
+const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
+
+test("the dedicated rotunda URL loads a separate module and keeps the classic engine", () => {
+  const loader = read("engine-loader.js");
+  const index = read("index.html");
+  assert.match(loader, /get\("scene"\)==="rotonde"/);
+  assert.match(loader, /import\("\.\/rotonde-pilote\.js\?v=/);
+  assert.match(loader, /import\("\.\/engine3d\.js\?v=/);
+  assert.match(index, /visitParams\.get\('scene'\)==='rotonde'/);
+  assert.match(index, /\?visit=immersive/);
+  assert.match(index, /VERSION DÉMONSTRATION/);
+});
+
+test("the rotunda catalog reuses the museum demo artworks and CC0 sculptures", () => {
+  assert.equal(ARTWORKS.length, 5);
+  assert.equal(FREE_FRAMES.length, 3);
+  assert.equal(SCULPTURES.length, 3);
+  assert.equal(NEON_PLINTH.text, "ROTONDE");
+  assert.ok(Math.abs(NEON_PLINTH.x) > 1.6, "neon plinth must sit off the central axis");
+  for (const art of ARTWORKS) {
+    assert.ok(readFileSync(new URL("../" + art.file.replace("./", ""), import.meta.url)).byteLength > 1000);
+  }
+  for (const item of SCULPTURES) {
+    assert.equal(readFileSync(new URL("../" + item.file.replace("./", ""), import.meta.url)).toString("ascii", 0, 4), "glTF");
+  }
+});
+
+test("the start pose is walkable and the bench, columns and walls stay solid", () => {
+  const start = startPose();
+  assert.equal(insideWalkable(start.x, start.z), true);
+  assert.equal(insideWalkable(0, 0), false);
+  assert.equal(insideWalkable(0, 8.4), false);
+  const column = columnPositions()[0];
+  assert.equal(insideWalkable(column.x, column.z), false);
+  const pushed = clampToWalkable(0, 0);
+  assert.equal(insideWalkable(pushed.x, pushed.z), true);
+  const slid = slideMove(start.x, start.z, 0, -0.4);
+  assert.equal(insideWalkable(slid.x, slid.z), true);
+  const wall = wallPose(1);
+  assert.ok(Math.hypot(wall.x, wall.z) > 7);
+});

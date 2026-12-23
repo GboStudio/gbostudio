@@ -721,4 +721,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Partant de `main` `8fb7bf0` après #120. Une passe visuelle sur la visite 3D : lumière ivoire plus chaude, ciel moins lavé, brume chaude légère, cadres vides en passe-partout de lin, cinq œuvres originales dans `assets/demo-artworks/`, cartels de socle en laiton, HUD plus compact.
 - Les textes marketing de `index.html` ne changent pas. Seuls les `?v=` moteur et CSS de visite passent à `20261220da3d`. `renderer.toneMappingExposure = .91` et `ORIGIN_ROOM_LOOK_ENABLED` restent. Le néon `VEUX-TU M’ÉPOUSER, LÉA` reste. Les 116 cadres, `galleryPose` et le contrôle de chevauchement restent.
 - Les cinq WebP sont des créations originales du musée, créditées dans `CREDITS.md`. Chair 04 et les autres images se lisent en `cover` dans le cadre 3D, la galerie 2D et la fiche. `Nocturne` garde son texte, avec une composition plus éditoriale.
-- État : proposé dans une PR brouillon. Ni fusionné, ni déployé.
+- État : fusionné dans `main` (`7496fe3`, #121). Le déploiement GitHub Pages de cette révision n’est pas revérifié par la passe suivante.
+
+## Rotonde Pilote — 23 décembre 2026 (PR brouillon, non fusionnée, non déployée)
+- Partant de `main` `7496fe3` après #121. Salle vitrine séparée, ouverte uniquement par `?scene=rotonde` (exemple : `/the-unreal-museum/?scene=rotonde`). `engine-loader.js` charge `rotonde-pilote.js` à la demande. `?visit=immersive` continue d’ouvrir la visite classique, sans changement de parcours, HUD, cadres ni commerce.
+- Les textes marketing de `index.html` ne changent pas. Seul le script d’entrée démarre aussi la visite quand `scene=rotonde`, et `engine-loader.js?v=` passe à `20261223rotonde2`.
+- Architecture octogonale, oculus, faisceaux additifs, sol réfléchissant, cinq œuvres de démo, trois sculptures CC0, trois cadres libres et un néon 3D prévisualisable. Clic au sol, ZQSD/WASD, travelling et cartel. Prix et réservations restent en démonstration.
+- Finition visuelle du 23 décembre 2026 : faisceaux plus transparents avec fondu haut/bas, travelling reculé pour cadrer tout le cadre biseauté, socle néon décalé hors de l’axe d’entrée avec rail laiton et halo, titre HUD plus lisible. Le champ de prévisualisation néon n’utilise plus de blanc pur.
+- État : proposé dans une PR brouillon. Ni fusionné, ni déployé. La validation visuelle de Guillaume reste ouverte.
