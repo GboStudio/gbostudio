@@ -28,7 +28,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261223rotonde";
+} from "./rotonde-layout.mjs?v=20261223rotonde2";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -37,7 +37,7 @@ if (!overlay || !canvas) throw new Error("Rotonde canvas missing");
 const mobile = matchMedia("(pointer:coarse)").matches || matchMedia("(max-width:800px)").matches;
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261223rotonde";
+style.href = "./rotonde-pilote.css?v=20261223rotonde2";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -259,16 +259,20 @@ function buildArchitecture() {
   );
   scene.add(sky);
 
-  const rayMat = new THREE.MeshBasicMaterial({
-    color: 0xffe6c2,
+  const rayMat = new THREE.ShaderMaterial({
     transparent: true,
-    opacity: 0.038,
-    blending: THREE.AdditiveBlending,
     depthWrite: false,
-    side: THREE.DoubleSide
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      tint: {value: new THREE.Color(0xf3e0c0)},
+      opacity: {value: 0.014}
+    },
+    vertexShader: "varying float vH; void main(){ vH = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: "varying float vH; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); gl_FragColor = vec4(tint, opacity * fade); }"
   });
   for (let i = 0; i < 6; i++) {
-    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 1.55, 6.6, 10, 1, true), rayMat);
+    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 1.35, 6.4, 10, 1, true), rayMat);
     const a = i * Math.PI / 3;
     ray.position.set(Math.sin(a) * 0.55, 4.55, Math.cos(a) * 0.55);
     ray.rotation.z = Math.sin(a) * 0.08;
@@ -500,8 +504,15 @@ function buildNeon(text) {
     const mesh = new THREE.Mesh(merged, material);
     mesh.castShadow = false;
     neonGroup.add(mesh);
+    const rail = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(0.42, total + 0.08), 0.018, 0.028),
+      brass
+    );
+    rail.position.set(0, -0.035, 0.01);
+    rail.castShadow = false;
+    neonGroup.add(rail);
   }
-  neonGroup.position.set(NEON_PLINTH.x, 1.22, NEON_PLINTH.z);
+  neonGroup.position.set(NEON_PLINTH.x, 1.09, NEON_PLINTH.z);
 }
 
 function placeNeon() {
@@ -512,7 +523,7 @@ function placeNeon() {
   plate.position.set(NEON_PLINTH.x, 0.64, NEON_PLINTH.z + 0.38);
   scene.add(plate);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 0.7), new THREE.MeshBasicMaterial({visible: false}));
-  hit.position.set(NEON_PLINTH.x, 1.15, NEON_PLINTH.z);
+  hit.position.set(NEON_PLINTH.x, 1.12, NEON_PLINTH.z);
   scene.add(hit);
   hit.userData.exhibit = {
     id: "neon",
@@ -520,16 +531,19 @@ function placeNeon() {
     artist: "Prévisualisation locale",
     kind: "neon",
     x: NEON_PLINTH.x,
-    y: 1.45,
+    y: 1.12,
     z: NEON_PLINTH.z,
-    lookX: 0,
-    lookZ: 1
+    lookX: NEON_PLINTH.x,
+    lookZ: NEON_PLINTH.z + 2.4
   };
   clickables.push(hit);
   exhibits.set("neon", hit.userData.exhibit);
-  const glow = new THREE.PointLight(0xe85696, 1.4, 5.5, 2);
-  glow.position.set(NEON_PLINTH.x, 1.55, NEON_PLINTH.z);
+  const glow = new THREE.PointLight(0xf06aa8, 2.15, 6.2, 1.7);
+  glow.position.set(NEON_PLINTH.x, 1.22, NEON_PLINTH.z);
   scene.add(glow);
+  const halo = new THREE.PointLight(0xffd0e4, 0.55, 3.4, 2);
+  halo.position.set(NEON_PLINTH.x, 1.12, NEON_PLINTH.z + 0.12);
+  scene.add(halo);
 }
 
 function addLights() {
@@ -679,9 +693,11 @@ function travelTo(exhibit) {
     y: exhibit.y,
     lookX: exhibit.lookX,
     lookZ: exhibit.lookZ,
-    stand: exhibit.kind === "sculpture" || exhibit.kind === "neon" ? 2.35 : 2.2,
-    pitch: exhibit.kind === "artwork" || exhibit.kind === "free" ? 0.06 : 0.02
+    stand: exhibit.kind === "neon" ? 3.05 : exhibit.kind === "sculpture" ? 2.35 : 2.85,
+    pitch: 0.02
   });
+  const dist = Math.hypot(pose.x - exhibit.x, pose.z - exhibit.z) || 1;
+  pose.pitch = Math.atan2((exhibit.y ?? 1.7) - ROTONDE.eye, dist);
   travelling = {
     t: 0,
     from: {...view},

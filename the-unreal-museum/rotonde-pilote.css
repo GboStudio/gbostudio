@@ -48,7 +48,12 @@
   letter-spacing: 0.16em;
   font-size: 11px;
   text-transform: uppercase;
-  color: rgba(244, 239, 230, 0.78);
+  color: rgba(255, 248, 238, 0.94);
+  padding: 8px 12px 9px;
+  border-radius: 12px;
+  background: rgba(22, 18, 14, 0.42);
+  box-shadow: 0 8px 22px rgba(16, 12, 8, 0.18);
+  text-shadow: 0 1px 10px rgba(12, 10, 8, 0.55);
 }
 
 .rotonde-title strong {
@@ -59,7 +64,7 @@
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: none;
-  color: #f7f1e6;
+  color: #fff8ee;
 }
 
 .rotonde-tools {
@@ -190,8 +195,8 @@
   margin-bottom: 10px;
   padding: 8px 10px;
   border: 1px solid rgba(244, 239, 230, 0.2);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: rgba(244, 239, 230, 0.06);
+  color: #f6f0e6;
 }
 
 .rotonde-file {

@@ -725,6 +725,7 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 
 ## Rotonde Pilote — 23 décembre 2026 (PR brouillon, non fusionnée, non déployée)
 - Partant de `main` `7496fe3` après #121. Salle vitrine séparée, ouverte uniquement par `?scene=rotonde` (exemple : `/the-unreal-museum/?scene=rotonde`). `engine-loader.js` charge `rotonde-pilote.js` à la demande. `?visit=immersive` continue d’ouvrir la visite classique, sans changement de parcours, HUD, cadres ni commerce.
-- Les textes marketing de `index.html` ne changent pas. Seul le script d’entrée démarre aussi la visite quand `scene=rotonde`, et `engine-loader.js?v=` passe à `20261223rotonde`.
+- Les textes marketing de `index.html` ne changent pas. Seul le script d’entrée démarre aussi la visite quand `scene=rotonde`, et `engine-loader.js?v=` passe à `20261223rotonde2`.
 - Architecture octogonale, oculus, faisceaux additifs, sol réfléchissant, cinq œuvres de démo, trois sculptures CC0, trois cadres libres et un néon 3D prévisualisable. Clic au sol, ZQSD/WASD, travelling et cartel. Prix et réservations restent en démonstration.
+- Finition visuelle du 23 décembre 2026 : faisceaux plus transparents avec fondu haut/bas, travelling reculé pour cadrer tout le cadre biseauté, socle néon décalé hors de l’axe d’entrée avec rail laiton et halo, titre HUD plus lisible. Le champ de prévisualisation néon n’utilise plus de blanc pur.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. La validation visuelle de Guillaume reste ouverte.

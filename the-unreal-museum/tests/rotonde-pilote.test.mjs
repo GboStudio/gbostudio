@@ -32,6 +32,7 @@ test("the rotunda catalog reuses the museum demo artworks and CC0 sculptures", (
   assert.equal(FREE_FRAMES.length, 3);
   assert.equal(SCULPTURES.length, 3);
   assert.equal(NEON_PLINTH.text, "ROTONDE");
+  assert.ok(Math.abs(NEON_PLINTH.x) > 1.6, "neon plinth must sit off the central axis");
   for (const art of ARTWORKS) {
     assert.ok(readFileSync(new URL("../" + art.file.replace("./", ""), import.meta.url)).byteLength > 1000);
   }

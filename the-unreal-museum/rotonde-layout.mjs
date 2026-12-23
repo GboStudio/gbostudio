@@ -37,7 +37,7 @@ export const SCULPTURES = [
   {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.58, yaw: 0.1}
 ];
 
-export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: 0, z: 3.25, text: "ROTONDE"};
+export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: -1.72, z: 1.62, text: "ROTONDE"};
 
 export function wallAngle(index) {
   return (index + 0.5) * Math.PI / 4;
