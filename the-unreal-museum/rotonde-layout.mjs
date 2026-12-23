@@ -136,8 +136,9 @@ export function slideMove(x, z, dx, dz) {
   return {x, z};
 }
 
+/** Départ face à une œuvre, entre deux colonnes, le néon au premier plan. */
 export function startPose() {
-  return {x: 0, z: 5.18, yaw: 0, pitch: 0.11};
+  return {x: -2.45, z: 5.92, yaw: -Math.PI / 8, pitch: 0.08};
 }
 
 export function approachPose(target) {
