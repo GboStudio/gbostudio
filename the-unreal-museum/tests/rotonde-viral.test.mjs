@@ -191,3 +191,26 @@ test("the decor stays above the visitors and every large work can be seen whole"
   assert.doesNotMatch(decor, /\bfetch\s*\(|TextureLoader|GLTFLoader/, "the decor is built in the browser, with no download");
   assert.match(read("rotonde-pilote.js"), /rotonde-decor\.js\?v=20261223decor1/);
 });
+
+test("quality starts by device, can be forced, and only steps down after two slow windows", async () => {
+  const {QUALITY_TIERS, lowerQuality, resolveQuality, shouldLowerQuality} = await import("../rotonde-viral.mjs");
+  assert.deepEqual(QUALITY_TIERS, ["haute", "moyenne", "legere"]);
+  assert.deepEqual(resolveQuality("", true), {tier: "moyenne", auto: true});
+  assert.deepEqual(resolveQuality("", false), {tier: "haute", auto: true});
+  assert.deepEqual(resolveQuality("?qualite=LEGERE", false), {tier: "legere", auto: false});
+  assert.deepEqual(resolveQuality("?qualite=ultra", true), {tier: "moyenne", auto: true});
+  assert.equal(lowerQuality("haute"), "moyenne");
+  assert.equal(lowerQuality("moyenne"), "legere");
+  assert.equal(lowerQuality("legere"), null);
+  const slow = {frames: 30, spanMs: 2000, longestGapMs: 90};
+  const fast = {frames: 110, spanMs: 2000, longestGapMs: 30};
+  const paused = {frames: 2, spanMs: 6000, longestGapMs: 5200};
+  const crawling = {frames: 2, spanMs: 2600, longestGapMs: 1400};
+  assert.equal(shouldLowerQuality([slow]), false);
+  assert.equal(shouldLowerQuality([slow, slow]), true);
+  assert.equal(shouldLowerQuality([slow, fast]), false);
+  assert.equal(shouldLowerQuality([fast, slow, slow]), true);
+  assert.equal(shouldLowerQuality([slow, paused, paused]), false, "a hidden tab is not a slow device");
+  assert.equal(shouldLowerQuality([crawling, crawling]), true, "a device at one frame per second still steps down");
+  assert.equal(shouldLowerQuality(null), false);
+});

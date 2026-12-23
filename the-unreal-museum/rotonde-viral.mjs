@@ -199,6 +199,32 @@ export function shardInReach(spot, x, z) {
   return Math.hypot(spot.x - x, spot.z - z) <= SHARD_REACH_M;
 }
 
+/* ---------- Qualité adaptée à l’appareil ---------- */
+export const QUALITY_TIERS = ["haute", "moyenne", "legere"];
+export const QUALITY_FLOOR_FPS = 24;
+
+/** `?qualite=` impose un niveau ; sinon le téléphone part en « moyenne », l’ordinateur en « haute ». */
+export function resolveQuality(search, mobile) {
+  const forced = String(paramsOf(search).get("qualite") || "").trim().toLowerCase();
+  if (QUALITY_TIERS.includes(forced)) return {tier: forced, auto: false};
+  return {tier: mobile ? "moyenne" : "haute", auto: true};
+}
+
+export function lowerQuality(tier) {
+  const index = QUALITY_TIERS.indexOf(tier);
+  return index < 0 || index >= QUALITY_TIERS.length - 1 ? null : QUALITY_TIERS[index + 1];
+}
+
+/**
+ * Deux fenêtres de mesure de suite sous le plancher : on descend d’un niveau.
+ * Une fenêtre qui contient une longue pause (onglet masqué, chargement) ne compte pas.
+ */
+export function shouldLowerQuality(windows) {
+  const usable = (Array.isArray(windows) ? windows : []).filter(item => item && item.longestGapMs < 2500 && item.frames > 0);
+  if (usable.length < 2) return false;
+  return usable.slice(-2).every(item => item.frames * 1000 / item.spanMs < QUALITY_FLOOR_FPS);
+}
+
 function smooth(t) {
   const k = Math.max(0, Math.min(1, t));
   return k * k * (3 - 2 * k);

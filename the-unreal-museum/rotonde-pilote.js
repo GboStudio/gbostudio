@@ -45,6 +45,9 @@ import {
   collectShard,
   freeFrameNumber,
   huntComplete,
+  lowerQuality,
+  resolveQuality,
+  shouldLowerQuality,
   neonLink,
   neonUntilLabel,
   normalizeHunt,
@@ -196,7 +199,7 @@ const walnut = new THREE.MeshStandardMaterial({
 const clickables = [];
 const exhibits = new Map();
 // Références gardées pour le passage du jour à la nuit.
-const world = {sky: null, rays: null, hemi: null, sun: null, oculus: null, neonGlow: null, neonHalo: null, neonMaterial: null, dome: null, dust: null, pools: null, neonFloor: null, neonSprite: null, ring: null};
+const world = {mirror: null, bloom: null, spots: [], sky: null, rays: null, hemi: null, sun: null, oculus: null, neonGlow: null, neonHalo: null, neonMaterial: null, dome: null, dust: null, pools: null, neonFloor: null, neonSprite: null, ring: null};
 const floaters = [];
 const freeHalos = [];
 // Matériaux qui s’éclairent d’eux-mêmes la nuit : plaques et toiles vides restent lisibles.
@@ -456,6 +459,7 @@ function makeReflector() {
   mirror.renderOrder = 2;
   mirror.userData.floor = true;
   scene.add(mirror);
+  world.mirror = mirror;
   return mirror;
 }
 
@@ -575,6 +579,7 @@ async function hangArtworks() {
     spot.target = group;
     spot.castShadow = !mobile;
     scene.add(spot, spot.target);
+    world.spots.push(spot);
   }
 }
 
@@ -678,7 +683,9 @@ async function placeSculptures() {
     const spot = new THREE.SpotLight(0xffe6c4, mobile ? 3.6 : 5.2, 7, 0.38, 0.5, 1.1);
     spot.position.set(item.x, 4.6, item.z);
     spot.target.position.set(item.x, 1.1, item.z);
+    spot.userData.shadow = false;
     scene.add(spot, spot.target);
+    world.spots.push(spot);
   }
 }
 
@@ -851,6 +858,7 @@ function setupComposer() {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), mobile ? 0.12 : 0.18, 0.42, 0.82);
   composer.addPass(bloom);
+  world.bloom = bloom;
   composer.addPass(new OutputPass());
   finalPass = new ShaderPass(clampShader);
   composer.addPass(finalPass);
@@ -1097,7 +1105,7 @@ function tickDecor(dt, now) {
   // Mise au point : le flou monte une fois arrêté devant une œuvre, jamais pendant une capture.
   const wanted = !clip && focused && travelling?.done && sharePanel.hidden ? 1 : 0;
   focusK += (wanted - focusK) * Math.min(1, dt * 2.2);
-  if (finalPass) finalPass.uniforms.focus.value = clip ? 0 : focusK;
+  if (finalPass) finalPass.uniforms.focus.value = clip || quality === "legere" ? 0 : focusK;
 }
 
 function tickShards(dt, now) {
@@ -1276,7 +1284,56 @@ function shareLink(url, title, copied) {
   else manual();
 }
 
-const baseRatio = renderer.getPixelRatio();
+let baseRatio = renderer.getPixelRatio();
+
+/* ---------- Qualité : trois niveaux, descente automatique si l’appareil peine ---------- */
+const qualityChoice = resolveQuality(location.search, mobile);
+let quality = qualityChoice.tier;
+const qualityWindows = [];
+let qualityWindow = null;
+
+function applyQuality(tier) {
+  quality = tier;
+  const light = tier === "legere";
+  const high = tier === "haute";
+  baseRatio = Math.min(devicePixelRatio || 1, high ? 1.55 : light ? 1 : 1.2);
+  if (world.mirror) {
+    world.mirror.visible = !light;
+    if (!light) {
+      const size = high ? 1024 : 384;
+      world.mirror.getRenderTarget().setSize(size, size);
+    }
+  }
+  if (world.bloom) world.bloom.enabled = !light;
+  if (world.dust) world.dust.visible = !light;
+  // Les projecteurs coûtent cher par pixel : en « légère », les halos peints prennent le relais.
+  for (const spot of world.spots) {
+    spot.visible = !light;
+    spot.castShadow = high && spot.userData.shadow !== false;
+  }
+  if (world.sun) world.sun.castShadow = !light;
+  if (world.oculus) world.oculus.castShadow = high;
+  overlay.dataset.rotondeQualite = tier;
+  if (!clip) resize();
+}
+
+function tickQuality(now, gapMs) {
+  if (!qualityChoice.auto || clip || document.hidden) {
+    qualityWindow = null;
+    return;
+  }
+  if (!qualityWindow) qualityWindow = {start: now, frames: 0, longestGapMs: 0};
+  qualityWindow.frames++;
+  qualityWindow.longestGapMs = Math.max(qualityWindow.longestGapMs, gapMs);
+  if (now - qualityWindow.start < 2000) return;
+  qualityWindows.push({frames: qualityWindow.frames, spanMs: now - qualityWindow.start, longestGapMs: qualityWindow.longestGapMs});
+  qualityWindow = null;
+  if (qualityWindows.length > 4) qualityWindows.shift();
+  if (!shouldLowerQuality(qualityWindows)) return;
+  const next = lowerQuality(quality);
+  qualityWindows.length = 0;
+  if (next) applyQuality(next);
+}
 function setRenderSize(width, height, ratio) {
   renderer.setPixelRatio(ratio);
   composer.setPixelRatio(ratio);
@@ -1781,11 +1838,14 @@ function tickMove(dt) {
 }
 
 let last = performance.now();
+let readyAt = last;
 let frames = 0;
 let fpsStamp = last;
 function tick(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const gapMs = now - last;
+  const dt = Math.min(0.05, gapMs / 1000);
   last = now;
+  if (now - readyAt > 4000) tickQuality(now, gapMs);
   if (clip) tickClip(now);
   else {
     tickMove(dt);
@@ -1838,6 +1898,7 @@ placeShards(found);
 setupComposer();
 setPhase(phase, true);
 applyPhase(phaseK);
+applyQuality(quality);
 updateHunt();
 resize();
 applyCamera();
@@ -1872,6 +1933,8 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
     previous: () => tourGo(-1),
     setPhase,
     phase: () => phase,
+    quality: () => quality,
+    setQuality: applyQuality,
     capturePhoto,
     startClip(id) {
       return startClip(exhibits.get(id));
@@ -1895,6 +1958,8 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
     intro = {t: 0, from: 0.5, to: start.pitch};
     view.pitch = 0.5;
   }
+  readyAt = performance.now();
+  last = readyAt;
   requestAnimationFrame(tick);
 }).catch(error => {
   console.error("[Rotonde] scene failed", error);

@@ -759,3 +759,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Vérifié en local, Chrome sans carte graphique, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur, tour, lien direct, chasse, néon par lien, photo et vidéo. 78 tests unitaires et le contrôle de cohérence passent. Appels de dessin mesurés : 127 au téléphone, 201 au bureau (94 et 137 avant le chantier).
 - Non vérifié : fluidité sur iPhone et Android réels avec la charge ajoutée, validation visuelle de Guillaume. Aucune carte graphique sur la machine de test : les images par seconde mesurées ne disent rien d’un vrai appareil.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, qualité adaptée à l’appareil — 23 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Guillaume : « On continue ». La passe visuelle alourdit la scène et la fluidité sur téléphone réel n’est pas vérifiée : la rotonde s’adapte donc seule.
+- Trois niveaux : `haute` (ordinateur), `moyenne` (téléphone), `legere`. En `legere` : pas de miroir au sol, pas de halo de bloom, pas de projecteurs ni d’ombres portées, pas de poussière, pas de flou, rendu à la densité 1. Les halos peints, la voûte, les blocs, les cadres et la rosace restent. Mesuré en local au format téléphone : 49 appels de dessin contre 126 en `moyenne`.
+- Descente automatique : deux mesures de 2 s de suite sous 24 images par seconde font descendre d’un niveau. La rotonde ne remonte jamais seule, pour ne pas osciller. Un onglet masqué ou une longue pause ne comptent pas. Rien n’est mesuré pendant l’enregistrement d’une vidéo.
+- `?qualite=haute|moyenne|legere` impose un niveau et coupe la descente automatique. Le niveau courant est dans `data-rotonde-qualite`.
+- Vérifié en local, sans carte graphique : descente `haute` → `moyenne` → `legere` sans erreur, vidéo et zéro pixel blanc pur en `legere`. 79 tests unitaires et le contrôle de cohérence passent.
+- Non vérifié : le niveau réellement atteint sur iPhone et Android. Le seuil de 24 images par seconde est un choix, à ajuster après essai.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
