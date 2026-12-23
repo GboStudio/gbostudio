@@ -61,14 +61,30 @@ import {
 } from "../rotonde-viral.mjs";
 import {LANGS, STRINGS, langLink, makeT, resolveLang} from "../rotonde-i18n.mjs";
 import {ICONS, ICON_NAMES, iconMarkup} from "../rotonde-icons.mjs";
+import {
+  METEOR_FIELD,
+  PLANET,
+  SEASONS,
+  SUN_HIGH,
+  SUN_LOW,
+  beamLanding,
+  clockSun,
+  meteorPath,
+  meteorWait,
+  planetDirection,
+  resolveClock,
+  resolveSeason,
+  seasonForDate,
+  sunVector
+} from "../rotonde-astres.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261223entree1";
+const VERSION = "20261224ciel1";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
-const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs"];
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
@@ -581,4 +597,98 @@ test("every pictogram the rotunda draws exists and is plain line art", () => {
   }
   assert.equal(iconMarkup("inconnu"), "");
   assert.equal(iconMarkup("__proto__"), "");
+});
+
+test("the rotunda only loads files of the museum: no other host appears in its code", () => {
+  for (const name of [...BROWSER_MODULES, ...PURE_MODULES]) {
+    const hosts = (read(name).match(/https?:\/\/[^\s"'`)]+/g) || []).filter(url => !url.startsWith("http://www.w3.org/2000/svg"));
+    assert.deepEqual(hosts, [], name + " must not name another host");
+    assert.doesNotMatch(read(name), /["'`]\/\/[a-z0-9.-]+\.[a-z]{2,}\//i, name + " must not use a protocol-relative address");
+  }
+});
+
+test("the season follows the calendar and what falls through the oculus can be forced", () => {
+  assert.deepEqual(SEASONS, ["hiver", "printemps", "ete", "automne"]);
+  const expected = ["hiver", "hiver", "printemps", "printemps", "printemps", "ete", "ete", "ete", "automne", "automne", "automne", "hiver"];
+  expected.forEach((season, month) => assert.equal(seasonForDate(new Date(2026, month, 15)), season));
+  assert.equal(resolveSeason("?saison=ete", new Date(2026, 11, 24)), "ete");
+  assert.equal(resolveSeason("?saison=Été", new Date(2026, 11, 24)), "ete");
+  assert.equal(resolveSeason("?saison=mousson", new Date(2026, 11, 24)), "hiver");
+  assert.equal(resolveSeason("", new Date(2026, 3, 2)), "printemps");
+});
+
+test("the oculus ray follows the visitor clock and always lands inside the room", () => {
+  const deg = 180 / Math.PI;
+  assert.equal(resolveClock("?soleil=14h30", new Date(2026, 0, 1, 3)), 14.5);
+  assert.equal(resolveClock("?soleil=9:15", new Date(2026, 0, 1, 3)), 9.25);
+  assert.equal(resolveClock("?soleil=7", new Date(2026, 0, 1, 3)), 7);
+  assert.equal(resolveClock("?soleil=25h", new Date(2026, 0, 1, 3, 30)), 3.5, "an impossible hour is ignored");
+  assert.equal(resolveClock("?soleil=<x>", new Date(2026, 0, 1, 3, 30)), 3.5);
+  // À midi le soleil est au sud, au plus haut : le rayon tombe au sol, côté nord, devant le visiteur qui entre.
+  const noon = clockSun(12);
+  assert.ok(Math.abs(noon.azimuth * deg - 180) < 1e-9 && Math.abs(noon.elevation - SUN_HIGH) < 1e-9);
+  const noonLanding = beamLanding(sunVector(noon));
+  assert.equal(noonLanding.onFloor, true);
+  assert.ok(noonLanding.z < -4 && Math.abs(noonLanding.x) < 1e-9);
+  // Le matin il est à l’est : le rayon se pose à l’ouest, sur le mur. Le soir, l’inverse.
+  const morning = beamLanding(sunVector(clockSun(8)));
+  const evening = beamLanding(sunVector(clockSun(16)));
+  assert.ok(morning.x < -3 && evening.x > 3);
+  assert.equal(morning.onFloor, false);
+  assert.ok(Math.abs(morning.x + evening.x) < 1e-9 && Math.abs(morning.y - evening.y) < 1e-9, "morning and evening mirror each other");
+  // La lune suit la même course, douze heures plus tard.
+  assert.deepEqual(clockSun(0, true), clockSun(12));
+  const reach = octagonApothem(undefined, 0);
+  let previous = null;
+  for (const night of [false, true]) {
+    for (let h = 0; h <= 24; h += 0.05) {
+      const sun = clockSun(h, night);
+      assert.ok(sun.elevation >= SUN_LOW - 1e-9 && sun.elevation <= SUN_HIGH + 1e-9);
+      const vector = sunVector(sun);
+      assert.ok(Math.abs(Math.hypot(vector.x, vector.y, vector.z) - 1) < 1e-9);
+      const landing = beamLanding(vector);
+      assert.ok(Math.hypot(landing.x, landing.z) < reach, "the ray stays inside the walls");
+      assert.ok(landing.y >= 0 && landing.y < 6, "the ray lands on the floor or on the wall, below the vault");
+      assert.equal(landing.onFloor, landing.y === 0);
+      // Le rayon glisse : trois minutes ne le déplacent jamais de plus d’un pas.
+      if (previous && !night) assert.ok(Math.hypot(landing.x - previous.x, landing.y - previous.y, landing.z - previous.z) < 0.6, "jump at " + h.toFixed(2));
+      previous = night ? null : landing;
+    }
+    previous = null;
+  }
+  assert.deepEqual(beamLanding({x: 0, y: 1, z: 0}), {x: 0, y: 0, z: 0, onFloor: true});
+});
+
+test("meteors cross the visible sky, a few are fireballs, and nights get more of them", () => {
+  let big = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    const path = meteorPath(seed);
+    assert.deepEqual(path, meteorPath(seed), "a seed always gives the same meteor");
+    for (const end of [path.from, path.to]) assert.ok(Math.abs(end.u) <= METEOR_FIELD && Math.abs(end.v) <= METEOR_FIELD);
+    assert.ok(Math.hypot(path.to.u - path.from.u, path.to.v - path.from.v) > 0.02);
+    assert.ok(path.seconds >= 0.6 && path.seconds <= 2.3);
+    assert.ok(path.glow > 0.5 && path.glow <= 1);
+    if (path.big) big++;
+    assert.ok(meteorWait(seed, true) < meteorWait(seed, false));
+    assert.ok(meteorWait(seed, true) >= 3.5 && meteorWait(seed, false) <= 20);
+  }
+  assert.ok(big > 20 && big < 110, "about one meteor in seven is a fireball");
+});
+
+test("the ringed planet fills the oculus seen from the entrance and rises beside the pediment outside", () => {
+  const room = planetDirection("salle");
+  assert.ok(Math.abs(Math.hypot(room.x, room.y, room.z) - 1) < 1e-9);
+  // Depuis l’entrée, la planète est dans l’axe du centre de l’oculus.
+  const start = startPose();
+  const toOculus = {x: -start.x, y: 11.4 - ROTONDE.eye, z: -start.z};
+  const length = Math.hypot(toOculus.x, toOculus.y, toOculus.z);
+  assert.ok(Math.abs(room.x - toOculus.x / length) < 1e-6 && Math.abs(room.y - toOculus.y / length) < 1e-6);
+  for (const aspect of [1.6, 390 / 844]) {
+    const outside = planetDirection("parvis", aspect);
+    assert.ok(Math.abs(Math.hypot(outside.x, outside.y, outside.z) - 1) < 1e-9);
+    assert.ok(outside.z < 0 && outside.y > 0.4, "the planet stands ahead of the visitor, above the horizon");
+  }
+  assert.ok(planetDirection("parvis", 0.46).y > planetDirection("parvis", 1.6).y, "on a tall screen it stands higher, above the pediment");
+  assert.ok(PLANET.ringInner > 1.1 && PLANET.ringOuter > PLANET.ringInner + 0.6);
+  assert.ok(PLANET.forecourtRadius > PLANET.roomRadius);
 });

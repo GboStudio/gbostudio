@@ -21,3 +21,10 @@ Fichiers WebP 960 × 720, faits pour le musée, canaux source plafonnés. Le ren
 ## Rotonde Pilote
 
 La salle `?scene=rotonde` réutilise les cinq WebP ci-dessus, le marbre Marble005 (`assets/marble/CREDITS.md`) et trois GLB CC0 Poly Haven (`assets/models/CREDITS.md` : buste, cheval, vase). Aucun fichier tiers nouveau.
+
+Depuis le 24 décembre 2026, son ciel réutilise deux autres fichiers déjà présents dans le dépôt, sans en ajouter :
+
+- la photo de ciel `assets/sky/kloofendal-38d-2k.jpg` (ordinateur) et `-1k.jpg` (téléphone), Kloofendal 38d Partly Cloudy, Poly Haven, CC0 selon le registre du projet. Seule la moitié haute est montrée, au-dessus d’une brume ; elle tourne avec l’heure. **À compléter :** `assets/sky/CREDITS.md` ne porte plus la ligne d’auteur de ce fichier ;
+- le scan de roche `assets/rocks/ph-b` (rock_09, Poly Haven, CC0, `assets/rocks/CREDITS.md`), instancié au-dessus de la voûte et autour du parvis.
+
+La planète aux anneaux, les météores, la neige, les pétales, le pollen et les feuilles sont calculés dans le navigateur. Les sons (pas, néon, carillons) sont synthétisés : aucun fichier audio.

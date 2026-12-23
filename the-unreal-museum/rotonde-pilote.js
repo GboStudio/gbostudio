@@ -34,7 +34,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261223entree1";
+} from "./rotonde-layout.mjs?v=20261224ciel1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -83,7 +83,7 @@ import {
   workLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261223entree1";
+} from "./rotonde-viral.mjs?v=20261224ciel1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -96,11 +96,14 @@ import {
   neonTubeParts,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261223entree1";
+} from "./rotonde-decor.js?v=20261224ciel1";
 import {CC0_FONT} from "./assets/fonts/dream-orphans.js?v=20261218cc0";
-import {buildEntrance} from "./rotonde-entree.js?v=20261223entree1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261223entree1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261223entree1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224ciel1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224ciel1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224ciel1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224ciel1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224ciel1";
+import {initSons} from "./rotonde-sons.js?v=20261224ciel1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -125,7 +128,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261223entree1";
+style.href = "./rotonde-pilote.css?v=20261224ciel1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -1033,6 +1036,7 @@ hud.innerHTML = `
       <li>${iconMarkup("cadre")}<span>${tx("help.work")}</span></li>
       <li>${iconMarkup("loupe")}<span>${tx("help.zoom")}</span></li>
       <li>${iconMarkup("eclat")}<span>${tx("help.shards")}</span></li>
+      <li>${iconMarkup("soleil")}<span>${tx("help.sun")}</span></li>
     </ul>
     <p class="rotonde-help-keys">${tx("help.keys")}</p>
     <div class="rotonde-actions">
@@ -3071,6 +3075,19 @@ const app = {
   get moving() {
     return Boolean(walkTarget || (travelling && !travelling.done));
   },
+  get entering() {
+    return Boolean(entrance);
+  },
+  /** Chasse en cours : un premier éclat est trouvé, pas encore le dernier. */
+  get hunting() {
+    return Boolean(hunt.startedAt && !hunt.finishedMs);
+  },
+  /** Charge un modèle du musée (glTF ou GLB, compression meshopt comprise). */
+  loadModel(url) {
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    return loader.loadAsync(url);
+  },
   nextStop() {
     return exhibits.get(tourStep(focused?.id ?? lastStop, 1)) || null;
   },
@@ -3088,6 +3105,8 @@ if (neonArrival.state === "allume") neonInput.value = neonArrival.text;
 buildArchitecture();
 makeReflector();
 addLights();
+// Modules annexes : chacun reçoit ce que la salle veut bien lui montrer, et rend de quoi s’animer.
+features.push(initCiel(app), initLuciole(app), initSons(app));
 hangFreeFrames();
 placeNeon();
 placeShards(hunt.found);
@@ -3172,6 +3191,7 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
       entrance.hold = null;
     },
     skipEntrance: finishEntrance,
+    feature: name => features.find(item => item.name === name) || null,
     shareItem: () => shareItem && {kind: shareItem.kind, name: shareItem.name, size: shareItem.size, type: shareItem.type}
   };
   // Une image de la salle est rendue sous le voile de chargement : programmes et textures sont prêts
