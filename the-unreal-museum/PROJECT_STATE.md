@@ -863,3 +863,9 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 ## Crédit de la photo de ciel de la Rotonde — 24 décembre 2026 (PR brouillon #123)
 - Guillaume : « Oui mets la ligne ». `assets/sky/CREDITS.md` porte maintenant l’entrée Kloofendal 38d Partly Cloudy : Greg Zaal, Poly Haven, CC0, relue sur la fiche source ce jour. Le point ouvert noté plus haut est levé.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, décision de mise en ligne — 24 décembre 2026
+- Guillaume, 9 h 56 : « En ligne directement ». Il choisit de fusionner la PR #123 dans `main` plutôt que de passer par une copie d’essai : il regardera le résultat sur le site en ligne.
+- Fusion décidée **sans** essai sur appareil réel. Restent non vérifiés au moment de la décision : fluidité sur téléphone, gyroscope, pincement, partage natif, vidéo sous Safari, ouverture du courrier, écoute des sons, relecture de l’anglais.
+- Prix et pré-réservation restent en DÉMO ; rien de serveur n’est ajouté.
+- État : **approuvé pour fusion** par Guillaume. La fusion et le déploiement se constatent dans l’historique de `main` et sur le site, pas dans cette note.
