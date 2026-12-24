@@ -468,7 +468,7 @@ export const STRINGS = {
     "finale.share": "Share the room",
     "finale.reserve": "Pre-reserve a place",
     "finale.again": "Keep visiting",
-    "kind.wall": "Place",
+    "kind.wall": "Space",
     "kind.partner": "Partner module",
     "kind.portal": "Portal",
     "portal.cross": "Step through the portal",

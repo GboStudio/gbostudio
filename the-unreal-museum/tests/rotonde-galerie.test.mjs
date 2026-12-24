@@ -23,6 +23,7 @@ import {
   DISPLAY,
   GALLERY_FORMAT_IDS,
   GALLERY_PORTAL_ID,
+  cloudPassing,
   galleryClipCamera,
   GALLERY_EXAMPLES,
   galleryCount,
@@ -582,4 +583,28 @@ test("in the gallery the planet rises in the axis of the nave, behind the round 
   assert.match(sky, /const here = outside \? "parvis" : app\.room === "galerie" \? "galerie" : "salle";/);
   assert.match(sky, /if \(here !== placed\) placePlanet\(here\);/);
   assert.match(sky, /planet\.scale\.setScalar\(FAR \* Math\.tan\(planetRadius\(where\)\)\);/);
+});
+
+test("clouds pass in front of the sun: slowly, smoothly, and it is sunny most of the time", () => {
+  let sunny = 0;
+  let veiled = 0;
+  let count = 0;
+  let previous = cloudPassing(0);
+  assert.equal(previous, 0, "the visit opens in full sun");
+  for (let t = 0; t <= 3600; t += 0.1) {
+    const value = cloudPassing(t);
+    assert.ok(value >= 0 && value <= 1);
+    // Aucun à-coup : moins de deux centièmes par dixième de seconde.
+    assert.ok(Math.abs(value - previous) < 0.02, `no jump at ${t.toFixed(1)} s`);
+    previous = value;
+    count++;
+    if (value < 0.05) sunny++;
+    if (value > 0.9) veiled++;
+  }
+  assert.ok(sunny / count > 0.6, "full sun more than half of the time");
+  assert.ok(veiled > 0, "a cloud does veil the sun now and then");
+  assert.equal(cloudPassing(1234.5), cloudPassing(1234.5));
+  // La galerie ne fait passer les nuages que si l’appareil accepte le mouvement, et jamais la nuit.
+  const gallery = read("rotonde-galerie.js");
+  assert.match(gallery, /const cloud = app\.reducedMotion \? 0 : cloudPassing\(now \/ 1000\) \* \(1 - night\);/);
 });

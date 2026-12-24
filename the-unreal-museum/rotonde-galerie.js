@@ -8,11 +8,12 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie4";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie5";
 import {
   DISPLAY,
   GALLERY_FORMAT_IDS,
   GALLERY_PORTAL_ID,
+  cloudPassing,
   galleryExample,
   galleryModules,
   galleryOffer,
@@ -20,12 +21,12 @@ import {
   gallerySlots,
   galleryWallOfFormat,
   skylightPatch
-} from "./rotonde-galerie.mjs?v=20261224galerie4";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie4";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie4";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie4";
-import {WALL} from "./rotonde-murs.js?v=20261224galerie4";
-import {containSize} from "./rotonde-viral.mjs?v=20261224galerie4";
+} from "./rotonde-galerie.mjs?v=20261224galerie5";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie5";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie5";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie5";
+import {WALL} from "./rotonde-murs.js?v=20261224galerie5";
+import {containSize} from "./rotonde-viral.mjs?v=20261224galerie5";
 
 /** Largeur des moulures d’un cadre, selon son format. */
 const BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small: 0.044};
@@ -131,6 +132,7 @@ export function initGalerie(app) {
     lightMap.needsUpdate = true;
   }
   let paintedAt = -1;
+  let levelAt = -1;
   /** Coordonnées de lumière d’une pièce, d’après la place de chacun de ses points dans la nef. */
   function lightUv(geometry, kind) {
     const position = geometry.attributes.position;
@@ -268,6 +270,16 @@ export function initGalerie(app) {
   merged(trims, trimStone, "galerie-trims", {light: "wall"});
   merged(fillets, brass, "galerie-fillets");
   merged(pilasters, stone, "galerie-pilasters", {light: "wall"});
+  // Vitre de la fenêtre ronde : un verre à peine bleuté, qui retient l’éclat du ciel bas et laisse la planète
+  // se détacher en plein jour.
+  const pane = new THREE.Mesh(
+    new THREE.CircleGeometry(GALLERY.window.radius + 0.01, 64),
+    new THREE.MeshBasicMaterial({color: new THREE.Color(0.7, 0.8, 0.93), transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, fog: false, toneMapped: false})
+  );
+  pane.name = "galerie-window-pane";
+  pane.position.set(0, GALLERY.window.y, GALLERY.farZ - 0.03);
+  pane.renderOrder = 1;
+  scene.add(pane);
 
   /* ---------- Voûte surbaissée, ouverte au sommet par une longue verrière ---------- */
   const rise = GALLERY.vaultRise;
@@ -1095,13 +1107,19 @@ export function initGalerie(app) {
     twin.tick(app.reducedMotion ? -1 : ringOpeningEnd() + 2 + seconds, app.reducedMotion ? 0 : now / 1000, night);
     aimSun(now);
     tickDust(now / 1000, night);
-    // Soleil chaud le jour, clair de lune la nuit.
-    sunMaterial.opacity = 0.2 * (1 - night) + 0.06 * night;
+    // Soleil chaud le jour, clair de lune la nuit. De jour, les nuages passent : la bande de soleil pâlit puis
+    // revient, et toute la nef respire un peu avec elle.
+    const cloud = app.reducedMotion ? 0 : cloudPassing(now / 1000) * (1 - night);
+    sunMaterial.opacity = 0.2 * (1 - 0.62 * cloud) * (1 - night) + 0.06 * night;
+    const level = (LIGHT.day + (LIGHT.night - LIGHT.day) * night) * (1 - 0.07 * cloud);
+    if (Math.abs(level - levelAt) > 0.002) {
+      levelAt = level;
+      for (const material of lit) material.lightMapIntensity = level;
+    }
     sunMaterial.color.setRGB(1 - 0.38 * night, 0.886 - 0.17 * night, 0.706 + 0.29 * night);
     if (Math.abs(night - paintedAt) > 0.01) {
       paintedAt = night;
       paintLight(night);
-      for (const material of lit) material.lightMapIntensity = LIGHT.day + (LIGHT.night - LIGHT.day) * night;
       for (const material of glowing) material.emissiveIntensity = 0.2 - 0.1 * night;
       for (const item of mirrored) item.material.envMapIntensity = item.share * (1 - 0.7 * night);
     }
