@@ -969,3 +969,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : appareils réels, relecture de l’anglais, validation visuelle de Guillaume.
 - **Relecture critique après la passe** : *réalité* — les ombres sont peintes et ne suivent pas le soleil ; 107 cadres sur 116 restent vides, faute d’images libres de droits ou fournies par Guillaume ; *beauté* — de jour la planète du fond est pâle ; *vitalité* — peu de mouvement dans la nef hors poussière, soleil et ciel ; *simplicité* — pré-réservation par e-mail, accueil sur la visite classique (question toujours ouverte).
 - État : construit sur la branche `feat/galerie-passe3-20261224` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Rotonde Pilote, galerie, passe 4 — 24 décembre 2026
+- **Mise en ligne de la passe 3** : PR #127 fusionnée (`main` `58e5c66`), déploiement GitHub Pages constaté sur cette révision à 16 h 28 (heure de Paris), contrôle de santé du site public réussi.
+- **Livré**
+  1. **Vitalité — les nuages passent** : de jour, la bande de soleil qui tombe de la verrière pâlit puis revient, et la lumière de toute la nef baisse un peu avec elle (`cloudPassing` : lent, continu, plein soleil la plupart du temps). Rien ne bouge si l’appareil demande moins de mouvement, ni la nuit.
+  2. **Beauté — vitre de la fenêtre ronde** : un verre à peine bleuté retient l’éclat du ciel bas ; en plein jour, les bandes de la planète se lisent enfin.
+  3. **Anglais** : « Space » au lieu de « Place » pour un emplacement.
+- **Invariants et tests** : `cloudPassing` (bornes, absence d’à-coup, plein soleil plus de la moitié du temps, respect du mouvement réduit). 130 tests passent, dont un nouveau. Chaîne `?v=20261224galerie5`.
+- **Vérifié en local** (sans carte graphique, ordinateur et téléphone simulé, jour et nuit) : aucune erreur console, zéro pixel blanc pur ; parcours complet rejoué sur ordinateur ; lien direct en anglais, qualité légère, plan, traversée sans animation.
+- **Non vérifié** : appareils réels, relecture de l’anglais par un anglophone, validation visuelle de Guillaume.
+- **Ce qui reste hors de portée des passes** (décisions de Guillaume) : images à accrocher dans les cadres (107 sur 116 sont vides) ; ouverture de la Rotonde depuis l’accueil ; essai sur appareils réels ; mesure d’audience ; puis le serveur (réservations réelles, stock, modération, paiement).
+- État : construit sur la branche `feat/galerie-passe4-20261224` ; fusion et déploiement à constater dans l’historique de `main`.

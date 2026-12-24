@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261224galerie4";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224galerie4";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224galerie4";
+import "./gallery-mix.js?v=20261224galerie5";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224galerie5";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224galerie5";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -208,6 +208,17 @@ export function skylightPatch(vector) {
     if (high - low > 0.08) wall = {side, y0: low, y1: high, shift0: -slopeZ * (top - low), shift1: -slopeZ * (top - high)};
   }
   return {floor, wall};
+}
+
+/* ---------- Nuages devant le soleil ---------- */
+/**
+ * Passage des nuages devant le soleil : 0 (plein soleil) à 1 (voilé). Lent et continu ; le même instant
+ * donne toujours la même valeur, et il fait plein soleil la plupart du temps.
+ */
+export function cloudPassing(seconds) {
+  const wave = 0.5 - 0.5 * Math.sin(seconds * 0.071) * Math.sin(seconds * 0.043);
+  const k = Math.max(0, Math.min(1, (wave - 0.6) / 0.35));
+  return k * k * (3 - 2 * k);
 }
 
 /* ---------- Choisir un cadre ---------- */
