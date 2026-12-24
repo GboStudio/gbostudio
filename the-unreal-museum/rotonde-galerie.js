@@ -626,7 +626,8 @@ export function initGalerie(app) {
         const entry = entries.get(module.id);
         const slot = entry.slots[entry.chosen - 1];
         const distance = Math.min(half * 2 - 1.6, Math.max(1.3, slot.w * 2.15, slot.h * 1.9));
-        return {x: module.x + module.nx * distance, z: slot.z, yaw: module.nx * Math.PI / 2, pitch: Math.atan2(slot.y - EYE, distance)};
+        // À hauteur du cadre et bien de face : pas de perspective fuyante sur l’affiche.
+        return {x: module.x + module.nx * distance, z: slot.z, yaw: module.nx * Math.PI / 2, pitch: 0, lift: slot.y - EYE};
       };
       exhibit.actions = () => {
         const entry = entries.get(module.id);
@@ -681,17 +682,24 @@ export function initGalerie(app) {
   const glows = [];
   const LAMP = {above: 0.13, out: PANEL + 0.21, radius: 0.017, below: 0.6, wide: 0.9};
   for (const module of modules) {
+    // Une applique par colonne de cadres, au-dessus du plus haut : sa lumière descend sur toute la colonne.
+    const columns = new Map();
     for (const slot of gallerySlots(module)) {
-      const along = (slot.z - module.z) * module.uz;
-      const top = slot.y + slot.h / 2 + LAMP.above;
-      const bottom = slot.y - slot.h / 2 - LAMP.below;
-      pools.push(onWall(module, slot.w + LAMP.wide, top - bottom, along, (top + bottom) / 2, PANEL + 0.125));
-      const tube = Math.max(0.2, Math.min(1.2, slot.w * 0.45));
+      const key = slot.z.toFixed(3);
+      if (!columns.has(key)) columns.set(key, []);
+      columns.get(key).push(slot);
+    }
+    for (const column of columns.values()) {
+      const head = column.reduce((best, slot) => (slot.y > best.y ? slot : best));
+      const top = head.y + head.h / 2 + LAMP.above;
+      const bottom = Math.min(...column.map(slot => slot.y - slot.h / 2)) - LAMP.below;
+      pools.push(onWall(module, head.w + LAMP.wide, top - bottom, (head.z - module.z) * module.uz, (top + bottom) / 2, PANEL + 0.125));
+      const tube = Math.max(0.2, Math.min(1.2, head.w * 0.45));
       const x = module.x + module.nx * LAMP.out;
-      lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, tube, 10).rotateX(Math.PI / 2).translate(x, top, slot.z)));
-      for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, slot.z + side * tube * 0.3));
+      lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, tube, 10).rotateX(Math.PI / 2).translate(x, top, head.z)));
+      for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, head.z + side * tube * 0.3));
       // Le dessous de la lampe : la fente d’où sort la lumière.
-      glows.push(box(0.016, 0.004, tube * 0.9, x, top - LAMP.radius - 0.001, slot.z));
+      glows.push(box(0.016, 0.004, tube * 0.9, x, top - LAMP.radius - 0.001, head.z));
     }
   }
   merged(lamps, brass, "galerie-lamps");
@@ -785,6 +793,11 @@ export function initGalerie(app) {
   outline.frustumCulled = false;
   scene.add(outline);
   let outlined = "";
+  // Le temps d’une photo ou d’une affiche, les équerres s’effacent ; elles reviennent à l’image suivante.
+  app.on("capture", () => {
+    outline.visible = false;
+    outlined = "";
+  });
   /** Équerres de lumière aux angles du cadre choisi, quand on est devant son mur. */
   function showOutline(entry) {
     const key = entry ? entry.module.id + ":" + entry.chosen : "";

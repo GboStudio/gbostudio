@@ -2601,6 +2601,8 @@ function openShare({blob, kind, name, title, url, note}) {
  * imposé s’il est donné, sinon l’œuvre devant soi, sinon la vue courante.
  */
 function renderPortrait(hero = null) {
+  // Les repères de l’interface dessinés dans la scène (cadre choisi…) s’effacent le temps de la prise.
+  emit("capture");
   setZoom(1);
   zoomShown = 1;
   shiftShown.x = 0;
