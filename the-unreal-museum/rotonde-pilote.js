@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224reel1";
+} from "./rotonde-layout.mjs?v=20261224reel2";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -96,7 +96,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224reel1";
+} from "./rotonde-viral.mjs?v=20261224reel2";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -110,24 +110,25 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224reel1";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224reel1";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224reel1";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224reel1";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224reel1";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224reel1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224reel1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224reel1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224reel1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224reel1";
-import {initSons} from "./rotonde-sons.js?v=20261224reel1";
-import {initSocle} from "./rotonde-socle.js?v=20261224reel1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224reel1";
-import {initReel} from "./rotonde-reel.js?v=20261224reel1";
-import {initMurs} from "./rotonde-murs.js?v=20261224reel1";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224reel1";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224reel1";
-import {initPassage} from "./rotonde-passage.js?v=20261224reel1";
+} from "./rotonde-decor.js?v=20261224reel2";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224reel2";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224reel2";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224reel2";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224reel2";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224reel2";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224reel2";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224reel2";
+import {initCiel} from "./rotonde-ciel.js?v=20261224reel2";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224reel2";
+import {initSons} from "./rotonde-sons.js?v=20261224reel2";
+import {initSocle} from "./rotonde-socle.js?v=20261224reel2";
+import {initReserve} from "./rotonde-reserve.js?v=20261224reel2";
+import {initReel} from "./rotonde-reel.js?v=20261224reel2";
+import {initMurs} from "./rotonde-murs.js?v=20261224reel2";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224reel2";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224reel2";
+import {initPassage} from "./rotonde-passage.js?v=20261224reel2";
+import {initPrenom} from "./rotonde-prenom.js?v=20261224reel2";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -152,7 +153,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224reel1";
+style.href = "./rotonde-pilote.css?v=20261224reel2";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -901,7 +902,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224reel1`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224reel2`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1705,7 +1706,27 @@ function reserveLink(what, kind = "") {
   return link;
 }
 
+/** Sur téléphone, le cartel laisse voir l’œuvre : deux actions, puis « Plus » pour les autres. */
+const moreActions = actionButton(t("action.more"), () => {
+  const open = cartel.classList.toggle("is-open");
+  moreActions.lastChild.textContent = t(open ? "action.less" : "action.more");
+  moreActions.setAttribute("aria-expanded", open ? "true" : "false");
+  reframe();
+}, "menu", "rotonde-more");
 function showCartel(exhibit) {
+  fillCartel(exhibit);
+  cartel.classList.remove("is-open");
+  moreActions.lastChild.textContent = t("action.more");
+  moreActions.setAttribute("aria-expanded", "false");
+  const items = [...cartelActions.children].filter(node => node !== moreActions);
+  const fold = mobile && items.length > 3;
+  items.forEach((node, index) => node.classList.toggle("is-more", fold && index >= 2));
+  cartel.classList.toggle("is-folded", fold);
+  if (fold) cartelActions.append(moreActions);
+  else moreActions.remove();
+}
+
+function fillCartel(exhibit) {
   cartel.hidden = false;
   if (captionFor && captionFor !== exhibit) closeCaption();
   const order = tourOrder(roomOfStop(exhibit.id));
@@ -2604,7 +2625,7 @@ function renderPortrait(hero = null) {
 }
 
 /** Texte de l’affiche : bandeau du haut (avant-première, nom), bandeau du bas (titre, musée, adresse). */
-function posterText(ctx, w, h, {name, title}) {
+function posterText(ctx, w, h, {name, title, kicker = t("poster.preview"), foot = t("poster.free")}) {
   const spaced = value => {
     try {
       ctx.letterSpacing = value;
@@ -2637,7 +2658,7 @@ function posterText(ctx, w, h, {name, title}) {
   ctx.fillStyle = "#e3c27a";
   spaced(`${Math.round(w * 0.014)}px`);
   ctx.font = `500 ${Math.round(w * 0.034)}px ${sans}`;
-  ctx.fillText(t("poster.preview").toUpperCase(), w / 2, h * 0.075);
+  ctx.fillText(kicker.toUpperCase(), w / 2, h * 0.075);
   spaced("0px");
   ctx.fillStyle = "#fbf6ec";
   fit(name, 600, serif, w * 0.12, w * 0.86);
@@ -2654,7 +2675,7 @@ function posterText(ctx, w, h, {name, title}) {
   spaced("0px");
   ctx.fillStyle = "rgba(244,239,230,0.86)";
   ctx.font = `400 ${Math.round(w * 0.027)}px ${sans}`;
-  ctx.fillText(`gbostudio.fr/the-unreal-museum · ${t("poster.free")}`, w / 2, h * 0.957);
+  ctx.fillText(`gbostudio.fr/the-unreal-museum · ${foot}`, w / 2, h * 0.957);
 }
 
 /**
@@ -2663,7 +2684,9 @@ function posterText(ctx, w, h, {name, title}) {
  */
 async function capturePoster(exhibit) {
   if (clip || !exhibit) return null;
-  if (!exhibit.caption?.text) {
+  // Une œuvre qui apporte ses propres mots (un tableau de prénom) n’a pas à être signée.
+  const words = exhibit.poster || null;
+  if (!words && !exhibit.caption?.text) {
     // Pas encore signée : on demande le nom, puis l’affiche se fait toute seule.
     say(t("poster.sign"), 6000);
     openCaption(exhibit);
@@ -2672,14 +2695,14 @@ async function capturePoster(exhibit) {
   }
   const hero = typeof exhibit.posterView === "function" ? exhibit.posterView() : null;
   const out = renderPortrait(hero);
-  posterText(out.getContext("2d"), out.width, out.height, {name: exhibit.caption.text, title: exhibit.caption.title || ""});
+  posterText(out.getContext("2d"), out.width, out.height, words || {name: exhibit.caption.text, title: exhibit.caption.title || ""});
   const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
   if (!blob) {
     say(t("photo.failed"));
     return null;
   }
   overlay.dataset.rotondeAffiche = exhibit.id;
-  openShare({blob, kind: "image", name: "affiche-the-unreal-museum.jpg", title: exhibit.caption.title || t("title.name"), url: workLink(exhibit.id, location.href), note: t("poster.note")});
+  openShare({blob, kind: "image", name: "affiche-the-unreal-museum.jpg", title: words?.name || exhibit.caption.title || t("title.name"), url: words?.url || workLink(exhibit.id, location.href), note: words?.note || t("poster.note")});
   return {width: out.width, height: out.height, size: blob.size};
 }
 
@@ -2804,6 +2827,44 @@ function settleHang() {
   item.art.material.opacity = 1;
   item.art.scale.set(item.base.x, item.base.y, 1);
   if (item.halo) item.halo.mesh.visible = false;
+}
+
+/**
+ * Pose une image dans un cadre libre de la Rotonde : le cadre prend ses proportions (portrait, paysage ou
+ * carré). `margin` : lin laissé autour de l’image — aucun pour un tableau, qui remplit son cadre.
+ * `title`, `text`, `plate` : ce que disent le cartel et la plaque. Renvoie l’arrêt du cadre, ou rien.
+ */
+function hangInFree(target, texture, {margin = FREE_MAT, title, text, plate, opaque = false} = {}) {
+  const group = frameGroupOf(target);
+  const origin = FREE_FRAMES.find(item => item.id === target);
+  if (!group?.userData.art || !origin) return null;
+  settleHang();
+  const art = group.userData.art;
+  const previous = art.material;
+  const kept = nightGlow.findIndex(item => item.material === previous);
+  if (kept >= 0) nightGlow.splice(kept, 1);
+  previous.map?.dispose?.();
+  previous.dispose();
+  // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
+  art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide, transparent: true, opacity: opaque ? 1 : 0});
+  for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = true;
+  const fit = frameFit(texture.image?.width, texture.image?.height, {w: origin.w - margin, h: origin.h - margin});
+  resizeFrame(group, fit.w + margin, fit.h + margin, margin);
+  group.userData.artScale = {x: 1, y: 1};
+  const exhibit = group.userData.exhibit;
+  exhibit.filled = true;
+  // Nouvelle image : le titre et la description précédents ne la concernent plus.
+  exhibit.caption = null;
+  exhibit.title = title || t("free.filledTitle", {n: exhibit.number});
+  exhibit.artist = text || t("free.filledText");
+  setFreePlate(group, plate || t("free.plateTry", {n: exhibit.number}));
+  if (focused?.id === target) {
+    showCartel(exhibit);
+    reframe();
+  }
+  overlay.dataset.rotondeFilled = target;
+  emit("fill", {id: target, own: !title});
+  return exhibit;
 }
 
 function startHang(id) {
@@ -3326,36 +3387,8 @@ fileInput.addEventListener("change", () => {
       URL.revokeObjectURL(url);
       return;
     }
-    const group = frameGroupOf(target);
-    if (group?.userData.art) {
-      settleHang();
-      const art = group.userData.art;
-      const previous = art.material;
-      const kept = nightGlow.findIndex(item => item.material === previous);
-      if (kept >= 0) nightGlow.splice(kept, 1);
-      previous.map?.dispose?.();
-      previous.dispose();
-      // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
-      art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide, transparent: true, opacity: 0});
-      for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = true;
-      // Le cadre prend les proportions de l’image : portrait, paysage ou carré, un mince lin autour.
-      const origin = FREE_FRAMES.find(item => item.id === target);
-      const fit = frameFit(texture.image?.width, texture.image?.height, {w: origin.w - FREE_MAT, h: origin.h - FREE_MAT});
-      resizeFrame(group, fit.w + FREE_MAT, fit.h + FREE_MAT, FREE_MAT);
-      group.userData.artScale = {x: 1, y: 1};
-      const exhibit = group.userData.exhibit;
-      exhibit.filled = true;
-      // Nouvelle image : le titre et la description précédents ne la concernent plus.
-      exhibit.caption = null;
-      exhibit.title = t("free.filledTitle", {n: exhibit.number});
-      exhibit.artist = t("free.filledText");
-      setFreePlate(group, t("free.plateTry", {n: exhibit.number}));
+    if (hangInFree(target, texture)) {
       startHang(target);
-      if (focused?.id === target) {
-        showCartel(exhibit);
-        reframe();
-      }
-      overlay.dataset.rotondeFilled = target;
       say(t("free.hung"));
     }
     URL.revokeObjectURL(url);
@@ -3664,6 +3697,17 @@ const app = {
   polishFloor,
   openCaption,
   sharePoster: capturePoster,
+  hangInFree,
+  shareLink,
+  /** Ouvre le choix d’une image pour un cadre libre de la Rotonde. */
+  chooseFor(id) {
+    pendingFree = id;
+    fileInput.click();
+  },
+  /** Vrai tant que l’entrée (parvis, portes) se joue. */
+  get entering() {
+    return Boolean(entrance);
+  },
   THREE,
   scene,
   camera,
@@ -3785,6 +3829,8 @@ addLights();
 // Modules annexes : chacun reçoit ce que la salle veut bien lui montrer, et rend de quoi s’animer.
 features.push(initCiel(app), initLuciole(app), initSons(app), initSocle(app), initReserve(app), initReel(app), initMurs(app), initGalerie(app), initPassage(app));
 hangFreeFrames();
+// Le tableau de prénom s’accroche dans un cadre libre : il lui faut les cadres.
+features.push(initPrenom(app));
 placeNeon();
 placeShards(hunt.found);
 setupComposer();

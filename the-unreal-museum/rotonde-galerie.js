@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224reel1";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224reel2";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -24,12 +24,12 @@ import {
   galleryWallOfFormat,
   skylightHeight,
   skylightPatch
-} from "./rotonde-galerie.mjs?v=20261224reel1";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224reel1";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224reel1";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224reel1";
-import {WALL} from "./rotonde-murs.js?v=20261224reel1";
-import {DAMASK, damaskTexture} from "./rotonde-decor.js?v=20261224reel1";
+} from "./rotonde-galerie.mjs?v=20261224reel2";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224reel2";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224reel2";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224reel2";
+import {WALL} from "./rotonde-murs.js?v=20261224reel2";
+import {DAMASK, damaskTexture} from "./rotonde-decor.js?v=20261224reel2";
 
 /**
  * Profil de la moulure, du bord extérieur (0) au bord de la toile (1) : un filet haut, une gorge qui descend,

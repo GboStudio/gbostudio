@@ -103,11 +103,11 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224reel1";
+const VERSION = "20261224reel2";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
-const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs", "rotonde-polices.mjs", "rotonde-mots.mjs", "rotonde-claveaux.mjs", "rotonde-galerie.mjs"];
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs", "rotonde-polices.mjs", "rotonde-mots.mjs", "rotonde-claveaux.mjs", "rotonde-galerie.mjs", "rotonde-peintre.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
@@ -570,7 +570,7 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...NEON_FONT_IDS.map(id => `neon.font.${id}`),
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
-    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title", "reserve.next1", "reserve.next2", "reserve.next3", "reserve.place", "reserve.tried",
+    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title", "reserve.next1", "reserve.next2", "reserve.next3", "reserve.place", "reserve.tried", "name.cartelGuest", "name.cartelText", "name.doneGuest", "name.done", "name.refused", "name.empty", "action.more", "action.less",
     ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat"
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
@@ -1083,7 +1083,9 @@ test("a free frame takes the proportions of the image and never leaves its panel
     assert.deepEqual(frameFit("x", null, frame), {w: frame.w, h: frame.h, ratio: frame.w / frame.h});
   }
   const engine = read("rotonde-pilote.js");
-  assert.match(engine, /resizeFrame\(group, fit\.w \+ FREE_MAT, fit\.h \+ FREE_MAT, FREE_MAT\)/);
+  // Le cadre épouse l’image, avec la marge de lin demandée (celle d’un cadre libre par défaut, aucune pour un tableau).
+  assert.match(engine, /function hangInFree\(target, texture, \{margin = FREE_MAT, /);
+  assert.match(engine, /resizeFrame\(group, fit\.w \+ margin, fit\.h \+ margin, margin\)/);
   // Un cadre libre est un cadre vide : la tenture se voit au travers, la toile et sa vitre n’arrivent qu’avec l’image.
   assert.match(engine, /for \(const part of \["mat", "art", "pane"\]\) group\.userData\.parts\[part\]\.visible = false;/, "an empty frame is empty: the wall hanging shows through");
   assert.match(engine, /for \(const part of \["mat", "art", "pane"\]\) group\.userData\.parts\[part\]\.visible = true;/, "the canvas arrives with the image");
