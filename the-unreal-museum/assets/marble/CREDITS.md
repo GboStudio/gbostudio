@@ -10,3 +10,7 @@ Texture PBR utilisée par l’essai visuel de la pièce d’origine (`origin-roo
 - Choix : blanc froid, veines grises plus longues que le mouchetis de Marble019. Marble012 est trop gris. Marble021 tire vers le beige.
 
 Le kit d’architecture (`empty-museum/assets/kit/origin-kit.glb`) n’est pas une ressource tierce : il est produit par `empty-museum/tools/build_kit.py`. Les cloisons et le plafond à caissons (`origin-partitions.glb`) sont produits par `empty-museum/tools/build_partitions.py` et reçoivent ce même marbre au chargement. Aucune texture payante.
+
+## Versions WebP pour la Rotonde
+
+`marble005-color-2k.webp`, `marble005-color-1k.webp`, `marble005-normal-1k.webp` et `marble005-rough-1k.webp` sont les mêmes images recompressées en WebP (24 décembre 2026) pour alléger l’ouverture de la Rotonde. Même source, même licence.

@@ -3,7 +3,7 @@
  * du néon, carillon des éclats, souffle doré de l’accrochage. Aucun fichier audio n’est téléchargé.
  * Tout reste muet tant que le visiteur n’a pas activé le son avec le bouton de la salle.
  */
-import {NEON_PLINTH} from "./rotonde-layout.mjs?v=20261224reel1";
+import {NEON_SIGN} from "./rotonde-layout.mjs?v=20261224portail1";
 
 const STEP_EVERY_M = 0.74;
 
@@ -162,6 +162,21 @@ export function initSons(app) {
     chime([523.25, 659.25, 783.99, 1046.5], {gap: 0.14, gain: 0.05, length: 2});
     if (live()) burst({length: 1.1, type: "highpass", frequency: 5200, q: 0.5, gain: 0.02});
   });
+  // Un claveau se cale dans le portail : un choc de pierre, sourd et bref. On ne l’entend que dans la Rotonde.
+  app.on("claveau", () => {
+    if (!live() || app.room !== "rotonde") return;
+    burst({from: Math.random() * 0.8, length: 0.05, frequency: 900 + Math.random() * 300, q: 1.1, gain: 0.05});
+    burst({from: Math.random() * 0.8, length: 0.16, type: "lowpass", frequency: 170, q: 0.8, gain: 0.12, at: 0.01});
+  });
+  // Traversée du portail : un souffle qui monte, puis deux notes de l’autre côté.
+  app.on("passage", () => {
+    if (!live()) return;
+    burst({length: 0.95, type: "bandpass", frequency: 620, q: 0.6, gain: 0.05});
+    burst({length: 0.9, type: "highpass", frequency: 4200, q: 0.5, gain: 0.018, at: 0.7});
+    chime([659.25, 987.77], {gap: 0.22, gain: 0.04, length: 2.2});
+  });
+  // Une image essayée dans un cadre de la galerie.
+  app.on("essai", () => chime([523.25, 659.25, 783.99], {gap: 0.13, gain: 0.05, length: 1.8}));
   app.on("neon", () => {
     // Le tube se rallume : trois petits claquements.
     if (!live()) return;
@@ -184,7 +199,7 @@ export function initSons(app) {
         }
       }
       if (hum && ctx) {
-        const far = Math.hypot(app.view.x - NEON_PLINTH.x, app.view.z - NEON_PLINTH.z);
+        const far = Math.hypot(app.view.x - NEON_SIGN.x, app.view.z - NEON_SIGN.z);
         const near = Math.max(0, 1 - far / 5);
         hum.gain.setTargetAtTime(live() && !app.busy ? near * near * 0.035 : 0, ctx.currentTime, 0.3);
       }

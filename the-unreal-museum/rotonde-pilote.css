@@ -102,6 +102,8 @@
 .rotonde-cartel,
 .rotonde-neon-panel,
 .rotonde-share,
+.rotonde-sharing,
+.rotonde-finale,
 .rotonde-menu-card,
 .rotonde-help-card,
 .rotonde-hunt-card,
@@ -122,6 +124,8 @@
 .rotonde-cartel,
 .rotonde-neon-panel,
 .rotonde-share,
+.rotonde-sharing,
+.rotonde-finale,
 .rotonde-menu-card,
 .rotonde-help-card,
 .rotonde-hunt-card,
@@ -654,24 +658,177 @@
   filter: brightness(1.05);
 }
 
+/* « Reprendre la visite » : un vrai bouton, pleine largeur, qu’on ne peut pas manquer. */
 .rotonde-resume {
   pointer-events: auto;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
   width: 100%;
+  min-height: 46px;
   margin: 14px 0 0;
-  padding: 12px 0 2px;
-  border: 0;
-  border-top: 1px solid var(--rh-line-soft);
-  background: transparent;
-  color: var(--rh-muted);
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  padding: 0 16px;
+  border: 1.5px solid var(--rh-brass);
+  border-radius: 999px;
+  background: var(--rh-control);
+  color: var(--rh-ink);
+  font-family: var(--rh-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-align: center;
+  cursor: pointer;
+  box-shadow: var(--rh-shadow-small);
+}
+
+.rotonde-resume svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.rotonde-resume:hover,
+.rotonde-resume:focus-visible {
+  background: var(--rh-primary);
+  border-color: #b9933f;
+  color: var(--rh-primary-ink);
+}
+
+/* ---------- Titre et description d’une image accrochée ---------- */
+.rotonde-caption {
+  margin: 12px 0 0;
+}
+
+.rotonde-caption label {
+  display: block;
+  margin: 10px 0 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rh-brass);
+}
+
+.rotonde-caption input {
+  pointer-events: auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--rh-line);
+  border-radius: 10px;
+  background: var(--rh-field);
+  color: var(--rh-ink);
+  font: 500 15px var(--rh-sans);
+}
+
+.rotonde-caption-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.rotonde-caption-actions button {
+  pointer-events: auto;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid #b9933f;
+  border-radius: 999px;
+  font: 600 13px var(--rh-sans);
   cursor: pointer;
 }
 
-.rotonde-resume:hover {
+.rotonde-caption-actions small {
+  font-size: 11.5px;
+  color: var(--rh-muted);
+}
+
+.rotonde-cartel.is-captioning .rotonde-actions {
+  display: none;
+}
+
+/* ---------- Partager : le choix, à la place du cartel ---------- */
+.rotonde-sharing,
+.rotonde-finale {
+  position: absolute;
+  top: 22%;
+  right: 22px;
+  width: min(304px, calc(100vw - 36px));
+  padding: 20px 20px 14px;
+}
+
+.rotonde-sharing small,
+.rotonde-finale small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--rh-brass);
+}
+
+.rotonde-sharing-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.rotonde-sharing-actions button {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--rh-line);
+  border-radius: 14px;
+  background: transparent;
   color: var(--rh-ink);
+  font: 600 14px var(--rh-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rotonde-sharing-actions button:hover,
+.rotonde-sharing-actions button:focus-visible {
+  background: var(--rh-field);
+  border-color: var(--rh-brass);
+}
+
+.rotonde-sharing-actions svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--rh-brass);
+}
+
+.rotonde-hud.has-sharing .rotonde-cartel,
+.rotonde-hud.has-finale .rotonde-cartel,
+.rotonde-hud.has-finale .rotonde-neon-panel,
+.rotonde-hud.has-popover .rotonde-sharing,
+.rotonde-hud.has-popover .rotonde-finale {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------- Fin de visite ---------- */
+.rotonde-finale h2 {
+  margin: 8px 0 6px;
+  font-family: var(--rh-serif);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--rh-ink);
+}
+
+.rotonde-finale p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--rh-muted);
 }
 
 /* ---------- Néon ---------- */
@@ -685,6 +842,47 @@
 
 .rotonde-neon-panel label {
   margin-bottom: 8px;
+}
+
+/* « Traverser le portail » : bouton flottant quand on arrive à pied devant un portail. */
+.rotonde-passage {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-family: var(--rh-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: var(--rh-shadow-small);
+}
+
+/* Au-dessus du guide des gestes, qui occupe la ligne juste au-dessus des flèches. */
+.rotonde-passage {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 124px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.rotonde-passage[hidden] {
+  display: none;
+}
+
+.rotonde-hud.has-popover .rotonde-passage,
+.rotonde-hud.has-sheet .rotonde-passage,
+.rotonde-hud.has-sharing .rotonde-passage,
+.rotonde-hud.has-finale .rotonde-passage {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .rotonde-neon-panel input,
@@ -706,6 +904,43 @@
   display: flex;
   gap: 10px;
   margin: 12px 0;
+}
+
+.rotonde-neon-fonts {
+  display: flex;
+  gap: 6px;
+  margin: 0 -18px 12px;
+  padding: 2px 18px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rotonde-neon-fonts::-webkit-scrollbar {
+  display: none;
+}
+
+.rotonde-neon-fonts button {
+  pointer-events: auto;
+  flex: none;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--rh-line-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rh-ink);
+  font: 500 12.5px var(--rh-sans);
+  cursor: pointer;
+}
+
+.rotonde-neon-fonts button[aria-pressed="true"] {
+  border-color: var(--rh-brass);
+  background: var(--rh-field);
+  font-weight: 700;
+}
+
+.rotonde-neon-panel.is-refused input {
+  border-color: #b4472f;
 }
 
 .rotonde-neon-colors button {
@@ -985,8 +1220,9 @@
   to { background-position: -100% 0; }
 }
 
-/* Pendant l’entrée, l’enregistrement et le zoom, l’interface se retire. */
+/* Pendant l’entrée, l’enregistrement, le zoom et la traversée d’un portail, l’interface se retire. */
 #walkOverlay.is-entering .rotonde-hud > :not(.rotonde-skip):not(.rotonde-veil),
+#walkOverlay.is-directed .rotonde-hud > :not(.rotonde-status),
 #walkOverlay.is-contemplating .rotonde-hud > :not(.rotonde-zoom-exit):not(.rotonde-status) {
   opacity: 0;
   visibility: hidden;
@@ -1009,6 +1245,7 @@
 #walkOverlay.is-recording .rotonde-hud,
 #walkOverlay.is-recording .rotonde-hud.is-faded,
 #walkOverlay.is-entering .rotonde-hud.is-faded,
+#walkOverlay.is-directed .rotonde-hud.is-faded,
 #walkOverlay.is-contemplating .rotonde-hud.is-faded {
   opacity: 1;
 }
@@ -1096,6 +1333,8 @@
   }
   .rotonde-cartel,
   .rotonde-neon-panel,
+  .rotonde-sharing,
+  .rotonde-finale,
   .rotonde-share {
     top: auto;
     left: 12px;

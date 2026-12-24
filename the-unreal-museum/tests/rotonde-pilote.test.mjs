@@ -5,7 +5,8 @@ import {
   ARTWORKS,
   FREE_FRAMES,
   SCULPTURES,
-  NEON_PLINTH,
+  NEON_SIGN,
+  RING,
   insideWalkable,
   clampToWalkable,
   slideMove,
@@ -31,8 +32,11 @@ test("the rotunda catalog reuses the museum demo artworks and CC0 sculptures", (
   assert.equal(ARTWORKS.length, 5);
   assert.equal(FREE_FRAMES.length, 3);
   assert.equal(SCULPTURES.length, 3);
-  assert.equal(NEON_PLINTH.text, "ROTONDE");
-  assert.ok(Math.abs(NEON_PLINTH.x) > 1.6, "neon plinth must sit off the central axis");
+  assert.equal(NEON_SIGN.text, "Rotonde");
+  assert.ok(Math.hypot(NEON_SIGN.x, NEON_SIGN.z) < 0.01, "the neon hangs in the axis of the portal");
+  assert.ok(NEON_SIGN.y > RING.y + 0.5 && NEON_SIGN.y + NEON_SIGN.cap < RING.y + RING.inner, "the neon hangs in the upper part of the portal, under the keystone");
+  const chord = 2 * Math.sqrt(RING.inner ** 2 - (NEON_SIGN.y - RING.y) ** 2);
+  assert.ok(NEON_SIGN.width < chord - 0.3, "the neon fits inside the ring at the height where it hangs");
   for (const art of ARTWORKS) {
     assert.ok(readFileSync(new URL("../" + art.file.replace("./", ""), import.meta.url)).byteLength > 1000);
   }

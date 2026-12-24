@@ -6,7 +6,7 @@
  * l’ombre des anneaux sur le globe et celle du globe sur les anneaux sont calculés, pas peints.
  * Seuls des fichiers du musée sont chargés : aucun autre serveur n’est appelé.
  */
-import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261224reel1";
+import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261224portail1";
 import {
   PLANET,
   beamLanding,
@@ -17,7 +17,7 @@ import {
   resolveClock,
   resolveSeason,
   sunVector
-} from "./rotonde-astres.mjs?v=20261224reel1";
+} from "./rotonde-astres.mjs?v=20261224portail1";
 
 const NOISE = `
 float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -332,6 +332,8 @@ export function initCiel(app) {
     if (!slot) return;
     // Milieu du ciel visible : l’oculus dans la salle, le ciel au-dessus du fronton sur le parvis.
     if (app.entering) centre.set(0, 0.62, -0.78).normalize();
+    // Dans la galerie, le ciel se voit par la verrière : les météores passent au zénith.
+    else if (app.room === "galerie") centre.set(0, 0.995, -0.1).normalize();
     else centre.set(-camera.position.x, DOME.topY + 4 - camera.position.y, -camera.position.z).normalize();
     axisU.crossVectors(Math.abs(centre.y) > 0.96 ? tmpA.set(0, 0, 1) : up, centre).normalize();
     axisV.crossVectors(centre, axisU).normalize();
@@ -401,7 +403,7 @@ export function initCiel(app) {
     set.mesh.instanceMatrix.needsUpdate = true;
   }
   if (app.quality !== "legere") {
-    app.loadModel("./assets/rocks/ph-b/model.gltf").then(gltf => {
+    app.loadModel("./assets/rocks/ph-b/rotonde.gltf").then(gltf => {
       let source = null;
       gltf.scene.traverse(node => {
         if (node.isMesh && !source) source = node;

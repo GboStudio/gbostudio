@@ -10,11 +10,10 @@ import {
   FREE_FRAMES,
   FREE_PLINTH,
   FREE_Y,
-  NEON_PLINTH,
   ROTONDE,
   SCULPTURES,
   wallPose
-} from "./rotonde-layout.mjs?v=20261224reel1";
+} from "./rotonde-layout.mjs?v=20261224portail1";
 
 /** Atlas carré. Rectangles en fractions de l’image, origine en haut à gauche. */
 export const ATLAS = {
@@ -78,7 +77,7 @@ export function domeUv(x, z) {
  */
 export const BAKE = {
   white: 0.92,
-  open: {floor: 0.77, walls: 0.68, dome: 0.58},
+  open: {floor: 0.77, walls: 0.7, dome: 0.59},
   depth: {floor: 0.9, walls: 0.9, dome: 0.5},
   ceiling: 1.12,
   lampPeak: 1.55,
@@ -118,6 +117,6 @@ export function lightmapSpec() {
       const pose = wallPose(item.wall);
       return {x: pose.x, z: pose.z, nx: pose.nx, nz: pose.nz, y: item.y};
     }),
-    plinths: [...SCULPTURES, NEON_PLINTH, FREE_PLINTH].map(item => ({x: item.x, z: item.z}))
+    plinths: [...SCULPTURES, FREE_PLINTH].map(item => ({x: item.x, z: item.z}))
   };
 }

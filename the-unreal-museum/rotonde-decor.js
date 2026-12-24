@@ -4,7 +4,7 @@
  * Aucune texture ni modèle téléchargé : tout est construit dans le navigateur.
  * Chargé seulement avec ?scene=rotonde.
  */
-import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261224reel1";
+import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261224portail1";
 
 function seeded(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -307,48 +307,6 @@ export function dustPositions(count, seed = 7) {
     out[i * 3 + 2] = Math.sin(a) * r;
   }
   return out;
-}
-
-function glyphContour(THREE, commands) {
-  const path = new THREE.Path();
-  for (const [op, data] of commands) {
-    if (op === "M") path.moveTo(data[0] / 1000, data[1] / 1000);
-    else if (op === "L") path.lineTo(data[0] / 1000, data[1] / 1000);
-    else if (op === "Q") path.quadraticCurveTo(data[0] / 1000, data[1] / 1000, data[2] / 1000, data[3] / 1000);
-    else if (op === "C") path.bezierCurveTo(data[0] / 1000, data[1] / 1000, data[2] / 1000, data[3] / 1000, data[4] / 1000, data[5] / 1000);
-  }
-  return path;
-}
-
-/**
- * Néon en tubes : chaque contour de lettre devient un tube de verre cintré.
- * `font` est la police CC0 déjà livrée avec le musée. Le texte doit être nettoyé avant l’appel.
- */
-export function neonTubeParts(THREE, font, text, cap, radius) {
-  const parts = [];
-  let cursor = 0;
-  for (const ch of [...String(text).normalize("NFC")]) {
-    const glyph = font.glyphs[ch];
-    if (ch === " " || !glyph) {
-      cursor += (glyph?.a || 0.3) * cap;
-      continue;
-    }
-    for (const commands of glyph.c || []) {
-      const path = glyphContour(THREE, commands);
-      if (!path.curves.length) continue;
-      const length = path.getLength() * cap;
-      if (length < radius * 4) continue;
-      const count = Math.max(8, Math.min(90, Math.round(length / (radius * 1.6))));
-      const flat = path.getSpacedPoints(count);
-      flat.pop();
-      const points = flat.map(point => new THREE.Vector3(point.x * cap + cursor, point.y * cap, 0));
-      if (points.length < 4) continue;
-      const curve = new THREE.CatmullRomCurve3(points, true, "centripetal");
-      parts.push(new THREE.TubeGeometry(curve, points.length * 2, radius, 6, true).toNonIndexed());
-    }
-    cursor += glyph.a * cap;
-  }
-  return {parts, width: cursor};
 }
 
 /** Frise gravée sous la corniche : le nom du musée en lettres dorées, répété sur chaque mur. */
