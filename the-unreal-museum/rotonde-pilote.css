@@ -110,6 +110,7 @@
 .rotonde-status,
 .rotonde-coach,
 .rotonde-formats,
+.rotonde-prenom,
 .rotonde-reserve {
   background:
     linear-gradient(118deg, var(--rh-veil) 0%, transparent 44%),
@@ -603,6 +604,23 @@
   font-size: 13px;
 }
 
+/* Cartel replié (téléphone) : deux lignes de texte, deux actions, et « Plus » pour le reste. */
+.rotonde-cartel.is-folded:not(.is-open) p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.rotonde-cartel.is-folded:not(.is-open) .rotonde-actions .is-more {
+  display: none;
+}
+
+.rotonde-cartel .rotonde-more {
+  border-style: dashed;
+}
+
 /* Devant un mur de la galerie : le titre tient sur une ligne. */
 .rotonde-cartel[data-kind="wall"] h2 {
   font-size: 23px;
@@ -942,6 +960,114 @@
 .rotonde-hud.has-sheet .rotonde-formats,
 .rotonde-hud.has-sharing .rotonde-formats,
 .rotonde-hud.has-finale .rotonde-formats {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------- Le tableau de votre prénom : un champ, un bouton ---------- */
+.rotonde-prenom {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 70px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(430px, calc(100vw - 24px));
+  padding: 14px 16px 12px;
+  border-radius: 18px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.rotonde-prenom[hidden] {
+  display: none;
+}
+
+.rotonde-prenom strong {
+  display: block;
+  padding: 0 26px;
+  font-family: var(--rh-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.rotonde-prenom > div {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+
+.rotonde-prenom input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--rh-line);
+  border-radius: 12px;
+  background: var(--rh-control);
+  color: var(--rh-ink);
+  /* 16 px au moins : en dessous, le téléphone zoome sur le champ. */
+  font: 500 17px var(--rh-sans);
+}
+
+.rotonde-prenom input:focus-visible {
+  outline: 2px solid var(--rh-brass);
+  outline-offset: 1px;
+}
+
+.rotonde-prenom button[type="submit"] {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #e9c877, #c79c45);
+  color: #1c1408;
+  font: 600 15px var(--rh-sans);
+  cursor: pointer;
+}
+
+.rotonde-prenom small {
+  display: block;
+  font-family: var(--rh-sans);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--rh-muted);
+}
+
+.rotonde-prenom-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--rh-muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* La carte du prénom prend la place du conseil de visite, et s’efface devant un volet ou un message. */
+.rotonde-hud.has-prenom .rotonde-coach,
+.rotonde-hud.has-prenom .rotonde-cartel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.rotonde-hud.has-popover .rotonde-prenom,
+.rotonde-hud.has-sheet .rotonde-prenom,
+.rotonde-hud.has-sharing .rotonde-prenom,
+.rotonde-hud.has-finale .rotonde-prenom {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

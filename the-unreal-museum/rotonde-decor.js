@@ -4,7 +4,7 @@
  * Aucune texture ni modèle téléchargé : tout est construit dans le navigateur.
  * Chargé seulement avec ?scene=rotonde.
  */
-import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261224reel1";
+import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261224reel2";
 
 function seeded(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -231,27 +231,32 @@ export function damaskTexture(THREE) {
     ctx.bezierCurveTo(-s * 0.16, s * 0.62, -s * 0.66, s * 0.5, -s * 0.6, 0);
     ctx.bezierCurveTo(-s * 0.66, -s * 0.5, -s * 0.16, -s * 0.62, 0, -s);
     ctx.stroke();
-    // Palmette : une feuille droite, deux paires de feuilles ouvertes, un bouton.
-    const leaf = (angle, length, width, lift) => {
+    // Rosace : huit pétales ronds autour d’un bouton, puis un fleuron en losange au-dessus et au-dessous.
+    for (let i = 0; i < 8; i++) {
       ctx.save();
-      ctx.translate(0, s * lift);
-      ctx.rotate(angle);
+      ctx.rotate(i * Math.PI / 4);
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(width, -length * 0.3, width * 0.7, -length * 0.8, 0, -length);
-      ctx.bezierCurveTo(-width * 0.7, -length * 0.8, -width, -length * 0.3, 0, 0);
+      ctx.ellipse(0, -s * 0.2, s * 0.07, s * 0.13, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    };
-    leaf(0, s * 0.74, s * 0.15, 0.36);
-    for (const side of [-1, 1]) {
-      leaf(side * 0.62, s * 0.5, s * 0.12, 0.32);
-      leaf(side * 1.18, s * 0.36, s * 0.1, 0.34);
-      leaf(side * 2.3, s * 0.3, s * 0.09, 0.44);
     }
     ctx.beginPath();
-    ctx.arc(0, s * 0.44, s * 0.075, 0, Math.PI * 2);
+    ctx.arc(0, 0, s * 0.06, 0, Math.PI * 2);
     ctx.fill();
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, side * s * 0.5);
+      ctx.lineTo(s * 0.07, side * s * 0.62);
+      ctx.lineTo(0, side * s * 0.76);
+      ctx.lineTo(-s * 0.07, side * s * 0.62);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Un filet intérieur, parallèle à la mandorle.
+    ctx.lineWidth = s * 0.018;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.4, s * 0.44, 0, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   };
   // Rapport quinconce : un motif au centre, un quart à chaque angle.
