@@ -3704,10 +3704,6 @@ const app = {
     pendingFree = id;
     fileInput.click();
   },
-  /** Vrai tant que l’entrée (parvis, portes) se joue. */
-  get entering() {
-    return Boolean(entrance);
-  },
   THREE,
   scene,
   camera,
