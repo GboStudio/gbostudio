@@ -859,3 +859,7 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Vérifié en local, sans carte graphique, ordinateur et téléphone, jour et nuit, qualité haute, moyenne et légère : aucune erreur console, zéro pixel blanc pur, comparaison avant/après aux mêmes points de vue, repérage des quatre pièces murales contrôlé triangle par triangle (aucun écart).
 - Non vérifié : appareils réels (coût des deux cartes sur un téléphone d’entrée de gamme), validation visuelle de Guillaume.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Crédit de la photo de ciel de la Rotonde — 24 décembre 2026 (PR brouillon #123)
+- Guillaume : « Oui mets la ligne ». `assets/sky/CREDITS.md` porte maintenant l’entrée Kloofendal 38d Partly Cloudy : Greg Zaal, Poly Haven, CC0, relue sur la fiche source ce jour. Le point ouvert noté plus haut est levé.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
