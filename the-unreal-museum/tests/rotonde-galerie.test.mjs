@@ -37,7 +37,7 @@ import {
   skylightHeight,
   skylightPatch
 } from "../rotonde-galerie.mjs";
-import {clockSun, sunVector} from "../rotonde-astres.mjs";
+import {PLANET, clockSun, galleryVantage, planetDirection, planetRadius, sunVector} from "../rotonde-astres.mjs";
 import {existsSync} from "node:fs";
 import {knownStopIds, parseWorkParam, roomOfStop, tourComplete, tourOrder, tourStep, workLink} from "../rotonde-viral.mjs";
 import {PASSAGE, approachPath, walkToward} from "../rotonde-passage.js";
@@ -539,4 +539,47 @@ test("touching a frame chooses that frame, and the pre-reservation names it", ()
   assert.match(gallery, /app\.openReserve\(\{what, kind: "wall"\}\)/);
   assert.match(STRINGS.fr["gallery.frameChosen"], /démonstration/);
   assert.match(STRINGS.en["gallery.frameChosen"], /demonstration/);
+});
+
+test("in the gallery the planet rises in the axis of the nave, behind the round window of the far wall", () => {
+  const DEG = Math.PI / 180;
+  const dir = planetDirection("galerie");
+  assert.ok(Math.abs(Math.hypot(dir.x, dir.y, dir.z) - 1) < 1e-9);
+  assert.ok(Math.abs(dir.x) < 1e-9 && dir.z < -0.99, "straight down the nave");
+  const elevation = Math.asin(dir.y);
+  const radius = planetRadius("galerie");
+  assert.ok(elevation - radius > 0, "the whole globe stands above the horizon");
+  // Du second banc, dans l’axe : elle est au centre de la fenêtre et l’emplit presque.
+  const vantage = galleryVantage();
+  assert.equal(vantage.z, GALLERY.benches[GALLERY.benches.length - 1]);
+  assert.equal(roomAt(vantage.x, vantage.z), "galerie");
+  const windowAt = (z, eye = ROTONDE.eye) => {
+    const distance = Math.abs(GALLERY.farZ - z);
+    return {centre: Math.atan2(GALLERY.window.y - eye, distance), radius: Math.atan(GALLERY.window.radius / distance), distance};
+  };
+  const seen = windowAt(vantage.z);
+  assert.ok(Math.abs(seen.centre - elevation) < 0.2 * DEG, "centred in the window from the second bench");
+  assert.ok(radius < seen.radius && radius > seen.radius * 0.85, "it nearly fills the window, with a rim of sky");
+  // Partout dans l’axe de la nef, du seuil jusqu’au pied du mur du fond, on en voit une part par la fenêtre.
+  const threshold = GALLERY.portal.z + galleryFront().z * 3.4;
+  for (let z = threshold; z > GALLERY.farZ + 2; z -= 0.5) {
+    const view = windowAt(z);
+    assert.ok(Math.abs(view.centre - elevation) < view.radius + radius, `some of it shows from z = ${z}`);
+    // Du second banc au mur, son centre reste dans la fenêtre : on la voit entière, puis ses anneaux.
+    if (z <= vantage.z) {
+      const height = ROTONDE.eye + view.distance * Math.tan(elevation);
+      assert.ok(Math.abs(height - GALLERY.window.y) < GALLERY.window.radius, `its centre is in the window from z = ${z}`);
+    }
+  }
+  // Du seuil, la fenêtre n’en montre qu’un éclat : son centre de fenêtre tombe sur le globe.
+  const first = windowAt(threshold);
+  assert.ok(Math.abs(first.centre - elevation) < radius);
+  // Ailleurs, rien ne change : oculus de la Rotonde, parvis.
+  assert.equal(planetRadius("salle"), PLANET.roomRadius);
+  assert.equal(planetRadius("parvis"), PLANET.forecourtRadius);
+  assert.ok(planetDirection("salle").y > 0.5);
+  const sky = read("rotonde-ciel.js");
+  assert.match(sky, /const here = outside \? "parvis" : app\.room === "galerie" \? "galerie" : "salle";/);
+  assert.match(sky, /if \(here !== placed\) placePlanet\(here\);/);
+  assert.match(sky, /planet\.scale\.setScalar\(FAR \* Math\.tan\(planetRadius\(where\)\)\);/);
 });

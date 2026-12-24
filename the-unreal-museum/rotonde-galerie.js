@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie3";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie4";
 import {
   DISPLAY,
   GALLERY_FORMAT_IDS,
@@ -20,12 +20,12 @@ import {
   gallerySlots,
   galleryWallOfFormat,
   skylightPatch
-} from "./rotonde-galerie.mjs?v=20261224galerie3";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie3";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie3";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie3";
-import {WALL} from "./rotonde-murs.js?v=20261224galerie3";
-import {containSize} from "./rotonde-viral.mjs?v=20261224galerie3";
+} from "./rotonde-galerie.mjs?v=20261224galerie4";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie4";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie4";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie4";
+import {WALL} from "./rotonde-murs.js?v=20261224galerie4";
+import {containSize} from "./rotonde-viral.mjs?v=20261224galerie4";
 
 /** Largeur des moulures d’un cadre, selon son format. */
 const BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small: 0.044};
@@ -114,11 +114,11 @@ export function initGalerie(app) {
     for (let px = 0; px < LIGHT.size; px++) {
       const u = px / (LIGHT.size - 1);
       // Sol : `u` est la distance à l’axe de la nef. Clair sous la verrière, sombre au pied des murs.
-      const foot = 1 - 0.42 * ramp(u, 0.8, 1);
+      const foot = 1 - 0.5 * ramp(u, 0.7, 1);
       const under = 1 - ramp(u, 0.18, 0.72);
       // Murs : `u` est la hauteur. Voûte : `u` va de la corniche à la verrière.
       const rows = [
-        {sun: (0.56 + 0.44 * under) * foot, lamp: 0.34 * ramp(u, 0.4, 0.95) * foot, sky: 0.2 * under},
+        {sun: (0.5 + 0.38 * under) * foot, lamp: 0.34 * ramp(u, 0.4, 0.95) * foot, sky: 0.2 * under},
         {sun: (0.52 + 0.48 * ramp(u, 0, 0.3)) * (1 - 0.08 * ramp(u, 0.86, 1)), lamp: (0.16 + 0.84 * ramp(u, 0.3, 0.97)) * (0.6 + 0.4 * ramp(u, 0, 0.2)), sky: 0.06},
         {sun: 0.62 + 0.3 * u, lamp: 1 - 0.74 * ramp(u, 0, 0.8), sky: 0.05 + 0.1 * u}
       ];
@@ -177,7 +177,7 @@ export function initGalerie(app) {
   const wallStone = own(marble, {roughness: 0.84, env: 0.45});
   const stone = own(marble, {env: 0.45});
   // Le sol poli reflète la verrière : une longue clarté dans l’axe de la nef.
-  const floorStone = own(polished, {roughness: 0.3, env: 0.4});
+  const floorStone = own(polished, {roughness: 0.3, env: 0.3});
   const runnerStone = own(travertine, {color: new THREE.Color(0xd8c6a8), roughness: 0.34, env: 0.4});
   const trimStone = own(travertine, {env: 0.45});
   const panelStone = own(panelPlaster, {env: 0.45});
@@ -601,6 +601,37 @@ export function initGalerie(app) {
   });
   const shade = new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.5, depthWrite: false});
   merged(shadows, shade, "galerie-shadows");
+
+  /* ---------- Ombres de l’architecture : sous la corniche, sous la cimaise, au pied des murs, le long des pilastres ---------- */
+  const occlusion = [];
+  /** Bande d’ombre posée sur un mur : pleine du côté `full`, estompée de l’autre. */
+  const wallShade = (nx, w, h, z, y, out, full) => {
+    const geometry = onWall({x: -nx * half, nx, z, uz: -nx}, w, h, 0, y, out);
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      const x = uv.getX(i);
+      const v = uv.getY(i);
+      const k = full === "top" ? v : full === "bottom" ? 1 - v : full === "left" ? 1 - x : x;
+      uv.setXY(i, 0.5, k * 0.5);
+    }
+    return geometry;
+  };
+  const shaftBottom = WALL.dadoTop + 0.04;
+  const shaftTop = top - 0.3;
+  for (const nx of [1, -1]) {
+    occlusion.push(
+      wallShade(nx, length, 0.42, midZ, top - 0.31 - 0.21, 0.004, "top"),
+      wallShade(nx, length, 0.11, midZ, WALL.dadoTop - WALL.railHeight / 2 - 0.055, 0.004, "top"),
+      wallShade(nx, length, 0.3, midZ, 0.15, 0.004, "bottom")
+    );
+    for (let k = 0; k <= GALLERY.perSide; k++) {
+      const z = GALLERY.firstZ + GALLERY.module / 2 - k * GALLERY.module;
+      for (const sign of [-1, 1]) {
+        occlusion.push(wallShade(nx, 0.14, shaftTop - shaftBottom, z + sign * 0.15, (shaftTop + shaftBottom) / 2, PANEL + 0.004, sign * nx > 0 ? "right" : "left"));
+      }
+    }
+  }
+  merged(occlusion, new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.34, depthWrite: false}), "galerie-occlusion");
   // Toile de lin des cadres vides : un « + » discret et « Votre image ici ».
   const linenMap = gradient(256, 256, (ctx, w, h) => {
     ctx.fillStyle = "#efe6d4";

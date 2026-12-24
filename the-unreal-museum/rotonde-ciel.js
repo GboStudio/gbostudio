@@ -6,7 +6,7 @@
  * l’ombre des anneaux sur le globe et celle du globe sur les anneaux sont calculés, pas peints.
  * Seuls des fichiers du musée sont chargés : aucun autre serveur n’est appelé.
  */
-import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261224galerie3";
+import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261224galerie4";
 import {
   PLANET,
   beamLanding,
@@ -14,10 +14,11 @@ import {
   meteorPath,
   meteorWait,
   planetDirection,
+  planetRadius,
   resolveClock,
   resolveSeason,
   sunVector
-} from "./rotonde-astres.mjs?v=20261224galerie3";
+} from "./rotonde-astres.mjs?v=20261224galerie4";
 
 const NOISE = `
 float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -284,11 +285,14 @@ export function initCiel(app) {
   const planetSide = new THREE.Vector3();
   const planetUp = new THREE.Vector3();
 
+  let placed = "";
+  let outside = false;
   function placePlanet(where) {
+    placed = where;
     const dir = planetDirection(where, camera.aspect);
     planetAt.set(dir.x, dir.y, dir.z);
     planet.position.copy(planetAt).multiplyScalar(FAR);
-    planet.scale.setScalar(FAR * Math.tan(where === "parvis" ? PLANET.forecourtRadius : PLANET.roomRadius));
+    planet.scale.setScalar(FAR * Math.tan(planetRadius(where)));
     // L’axe de la planète penche vers le visiteur : les anneaux s’ouvrent en ellipse.
     planetSide.crossVectors(Math.abs(planetAt.y) > 0.96 ? tmpA.set(1, 0, 0) : up, planetAt).normalize();
     planetUp.crossVectors(planetAt, planetSide).normalize();
@@ -298,7 +302,10 @@ export function initCiel(app) {
     app.overlay.dataset.rotondePlanete = where;
   }
   placePlanet("salle");
-  app.on("entrance", active => placePlanet(active ? "parvis" : "salle"));
+  app.on("entrance", active => {
+    outside = active;
+    placePlanet(active ? "parvis" : "salle");
+  });
 
   /* ---------- Météores ---------- */
   const streakMap = streakTexture(THREE);
@@ -513,6 +520,9 @@ export function initCiel(app) {
       const time = now / 1000;
       const night = app.phaseK;
       skyGroup.position.copy(camera.position);
+      // Dans la galerie, la planète se lève dans l’axe de la nef, derrière la fenêtre ronde du fond.
+      const here = outside ? "parvis" : app.room === "galerie" ? "galerie" : "salle";
+      if (here !== placed) placePlanet(here);
       shared.cloudMix.value += (cloudGoal - shared.cloudMix.value) * Math.min(1, dt * 1.2);
       // Le rayon bouge peu : il est recalé chaque demi-minute, et dès que le jour ou la nuit bascule.
       if (now - aimedAt > 30000 || (night > 0.5 ? 1 : 0) !== aimedPhase) aim(now);
