@@ -20,6 +20,7 @@ import {
   gallerySlotAt,
   gallerySlots,
   galleryWallOfFormat,
+  skylightHeight,
   skylightPatch
 } from "./rotonde-galerie.mjs?v=20261224interne1";
 import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224interne1";
@@ -662,12 +663,12 @@ export function initGalerie(app) {
       const top = slot.y + slot.h / 2 + LAMP.above;
       const bottom = slot.y - slot.h / 2 - LAMP.below;
       pools.push(onWall(module, slot.w + LAMP.wide, top - bottom, along, (top + bottom) / 2, PANEL + 0.125));
-      const length = Math.max(0.2, Math.min(1.2, slot.w * 0.45));
+      const tube = Math.max(0.2, Math.min(1.2, slot.w * 0.45));
       const x = module.x + module.nx * LAMP.out;
-      lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, length, 10).rotateX(Math.PI / 2).translate(x, top, slot.z)));
-      for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, slot.z + side * length * 0.3));
+      lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, tube, 10).rotateX(Math.PI / 2).translate(x, top, slot.z)));
+      for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, slot.z + side * tube * 0.3));
       // Le dessous de la lampe : la fente d’où sort la lumière.
-      glows.push(box(0.016, 0.004, length * 0.9, x, top - LAMP.radius - 0.001, slot.z));
+      glows.push(box(0.016, 0.004, tube * 0.9, x, top - LAMP.radius - 0.001, slot.z));
     }
   }
   merged(lamps, brass, "galerie-lamps");
@@ -1002,6 +1003,55 @@ export function initGalerie(app) {
     uv.needsUpdate = true;
     mesh.visible = true;
   }
+  /* ---------- Rayons visibles : l’air de la nef, éclairé par le soleil qui tombe de la verrière ---------- */
+  // Des voiles de lumière en travers de la nef, de la verrière à la tache de soleil : vus dans l’axe, ils
+  // s’additionnent avec la distance, comme l’air éclairé d’une vraie nef.
+  const SHAFTS = {count: mobile ? 16 : 28, top: skylightHeight()};
+  const shaftGeometry = new THREE.BufferGeometry();
+  shaftGeometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(SHAFTS.count * 12), 3));
+  const shaftUv = new Float32Array(SHAFTS.count * 8);
+  const shaftIndex = [];
+  for (let k = 0; k < SHAFTS.count; k++) {
+    shaftUv.set([0, 1, 1, 1, 1, 0, 0, 0], k * 8);
+    shaftIndex.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+  }
+  shaftGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(shaftUv, 2));
+  shaftGeometry.setIndex(shaftIndex);
+  const shaftMaterial = new THREE.ShaderMaterial({
+    uniforms: {tint: {value: new THREE.Color(1, 0.9, 0.72)}, strength: {value: 0}},
+    vertexShader: "varying vec2 vUv; varying float vNear; void main(){ vUv = uv; vec4 world = modelMatrix * vec4(position, 1.0); vNear = distance(world.xyz, cameraPosition); gl_Position = projectionMatrix * viewMatrix * world; }",
+    // Bords fondus, plus dense en haut ; un voile s’efface quand on s’en approche, pour qu’on le traverse sans à-coup.
+    fragmentShader: "uniform vec3 tint; uniform float strength; varying vec2 vUv; varying float vNear; void main(){ float edge = smoothstep(0.0, 0.32, vUv.x) * smoothstep(1.0, 0.68, vUv.x); float body = smoothstep(0.0, 0.12, vUv.y) * (0.4 + 0.6 * vUv.y); gl_FragColor = vec4(tint, strength * edge * body * smoothstep(1.5, 6.0, vNear)); }",
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    fog: false
+  });
+  const shafts = new THREE.Mesh(shaftGeometry, shaftMaterial);
+  shafts.name = "galerie-shafts";
+  shafts.frustumCulled = false;
+  shafts.visible = false;
+  shafts.renderOrder = 5;
+  scene.add(shafts);
+  let shaftsLit = false;
+  /** Tend les voiles entre la verrière et l’endroit où le soleil se pose (sol, mur, ou les deux). */
+  function setShafts(patch) {
+    const {floor: onFloor, wall: onWall_} = patch;
+    shaftsLit = Boolean(onFloor || onWall_);
+    if (!shaftsLit) return;
+    const left = onWall_ && onWall_.side < 0 ? [-half, onWall_.y1] : onFloor ? [onFloor.x0, 0] : [half, onWall_.y0];
+    const right = onWall_ && onWall_.side > 0 ? [half, onWall_.y1] : onFloor ? [onFloor.x1, 0] : [-half, onWall_.y0];
+    const position = shaftGeometry.attributes.position;
+    for (let k = 0; k < SHAFTS.count; k++) {
+      const z = GALLERY.farZ + (k + 0.5) * length / SHAFTS.count;
+      position.setXYZ(k * 4, -lane, SHAFTS.top, z);
+      position.setXYZ(k * 4 + 1, lane, SHAFTS.top, z);
+      position.setXYZ(k * 4 + 2, right[0], right[1], z);
+      position.setXYZ(k * 4 + 3, left[0], left[1], z);
+    }
+    position.needsUpdate = true;
+  }
   let sunAt = -Infinity;
   let sunNight = null;
   function aimSun(now) {
@@ -1012,6 +1062,7 @@ export function initGalerie(app) {
     const patch = skylightPatch(sunVector(clockSun(resolveClock(location.search, new Date()), night)));
     sunFloor.visible = false;
     sunWall.visible = false;
+    setShafts(patch);
     const along = (z, shift) => (GALLERY.nearZ - 0.75 - (z - shift)) / BARS;
     const span = shift => [Math.max(GALLERY.farZ + 0.05, GALLERY.farZ + shift), Math.min(GALLERY.nearZ - 0.05, GALLERY.nearZ + shift)];
     if (patch.floor) {
@@ -1186,6 +1237,10 @@ export function initGalerie(app) {
     const cloud = app.reducedMotion ? 0 : cloudPassing(now / 1000) * (1 - night);
     sunMaterial.color.setRGB(1, 0.86, 0.66).multiplyScalar(1.7 * (1 - 0.62 * cloud) * (1 - night)).add(scratch.setRGB(0.55, 0.66, 0.9).multiplyScalar(0.07 * night));
     lampGlow.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.3 + 1.9 * night);
+    // Rayons : chauds et francs le jour, un souffle bleuté sous la lune ; ils pâlissent quand un nuage passe.
+    shafts.visible = shaftsLit && app.quality !== "legere";
+    shaftMaterial.uniforms.strength.value = 0.038 * (1 - 0.62 * cloud) * (1 - night) + 0.012 * night;
+    shaftMaterial.uniforms.tint.value.setRGB(1, 0.9, 0.72).lerp(scratch.setRGB(0.6, 0.72, 1), night);
     // Les appliques : discrètes le jour, elles font la salle la nuit.
     poolMaterial.color.setRGB(1, 0.8, 0.54).multiplyScalar(0.4 + 2.7 * night);
     // Tableaux et images essayées reçoivent la lumière de la salle, puis celle de leur applique.
