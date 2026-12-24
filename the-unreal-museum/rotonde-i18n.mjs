@@ -9,7 +9,7 @@ export const LANGS = ["fr", "en"];
 
 export const STRINGS = {
   fr: {
-    "title.kicker": "Salle vitrine pilote",
+    "title.kicker": "The Unreal Museum",
     "title.name": "Rotonde",
     "title.gallery": "Galerie",
     "veil.doors": "Les portes vont s’ouvrir",
@@ -284,7 +284,7 @@ export const STRINGS = {
     "format.small": "Petit format"
   },
   en: {
-    "title.kicker": "Pilot showcase room",
+    "title.kicker": "The Unreal Museum",
     "title.name": "Rotunda",
     "title.gallery": "Gallery",
     "veil.doors": "The doors are about to open",

@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261224interne1";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224interne1";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224interne1";
+import "./gallery-mix.js?v=20261224reel1";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224reel1";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224reel1";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -93,9 +93,13 @@ export function galleryCount() {
   };
 }
 
-/** Ordre de la visite dans la galerie : un module après l’autre, d’un mur à l’autre en avançant. */
+/**
+ * Ordre de la visite dans la galerie : un module après l’autre, d’un mur à l’autre en avançant. Les murs à
+ * cadres d’abord ; les quatre murs sur mesure, voisins du portail, ferment la marche au retour.
+ */
 export function galleryOrder() {
-  return galleryModules().map(module => module.id);
+  const modules = galleryModules();
+  return [...modules.filter(module => !module.partner), ...modules.filter(module => module.partner)].map(module => module.id);
 }
 
 export const GALLERY_PORTAL_ID = "portail";
@@ -232,4 +236,25 @@ export function gallerySlotAt(module, y, z, margin = 0.02) {
     if (Math.abs(z - slot.z) <= slot.w / 2 + margin && Math.abs(y - slot.y) <= slot.h / 2 + margin) return slot.ordinal;
   }
   return 0;
+}
+
+/* ---------- Le cadre prend la forme de l’image ---------- */
+
+/** Largeur des moulures d’un cadre (m), selon son format. */
+export const GALLERY_BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small: 0.044};
+
+/**
+ * Cadre à la forme d’une image : le plus grand possible dans son emplacement (`slot.w` × `slot.h`), moulure
+ * de largeur `bar` comprise. Renvoie la taille extérieure du cadre ; son ouverture garde exactement les
+ * proportions de l’image, si bien que la toile la remplit sans marge. Sans image lisible, le cadre garde
+ * la taille de l’emplacement.
+ */
+export function galleryFrameFit(slot, bar, imageWidth, imageHeight) {
+  const iw = Number(imageWidth);
+  const ih = Number(imageHeight);
+  const maxW = slot.w - bar * 2;
+  const maxH = slot.h - bar * 2;
+  if (!(iw > 0) || !(ih > 0) || !(maxW > 0) || !(maxH > 0)) return {w: slot.w, h: slot.h};
+  const scale = Math.min(maxW / iw, maxH / ih);
+  return {w: Math.min(slot.w, iw * scale + bar * 2), h: Math.min(slot.h, ih * scale + bar * 2)};
 }

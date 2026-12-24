@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224interne1";
+} from "./rotonde-layout.mjs?v=20261224reel1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -96,7 +96,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224interne1";
+} from "./rotonde-viral.mjs?v=20261224reel1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -110,24 +110,24 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224interne1";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224interne1";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224interne1";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224interne1";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224interne1";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224interne1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224interne1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224interne1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224interne1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224interne1";
-import {initSons} from "./rotonde-sons.js?v=20261224interne1";
-import {initSocle} from "./rotonde-socle.js?v=20261224interne1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224interne1";
-import {initReel} from "./rotonde-reel.js?v=20261224interne1";
-import {initMurs} from "./rotonde-murs.js?v=20261224interne1";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224interne1";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224interne1";
-import {initPassage} from "./rotonde-passage.js?v=20261224interne1";
+} from "./rotonde-decor.js?v=20261224reel1";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224reel1";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224reel1";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224reel1";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224reel1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224reel1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224reel1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224reel1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224reel1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224reel1";
+import {initSons} from "./rotonde-sons.js?v=20261224reel1";
+import {initSocle} from "./rotonde-socle.js?v=20261224reel1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224reel1";
+import {initReel} from "./rotonde-reel.js?v=20261224reel1";
+import {initMurs} from "./rotonde-murs.js?v=20261224reel1";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224reel1";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224reel1";
+import {initPassage} from "./rotonde-passage.js?v=20261224reel1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -152,7 +152,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224interne1";
+style.href = "./rotonde-pilote.css?v=20261224reel1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -901,7 +901,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224interne1`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224reel1`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;

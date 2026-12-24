@@ -260,6 +260,10 @@ test("each room has its own tour, and a link can open the gallery in front of a 
   const gallery = tourOrder("galerie");
   assert.deepEqual(gallery, galleryOrder());
   assert.equal(gallery.length, 38);
+  // La visite commence devant un mur à cadres ; les quatre murs sur mesure viennent en dernier.
+  const partners = new Set(galleryModules().filter(module => module.partner).map(module => module.id));
+  assert.ok(!partners.has(gallery[0]));
+  assert.deepEqual(gallery.slice(-partners.size).sort(), [...partners].sort());
   assert.ok(rotunda.every(id => !gallery.includes(id)));
   for (const id of rotunda) assert.equal(roomOfStop(id), "rotonde");
   for (const id of gallery) assert.equal(roomOfStop(id), "galerie");
