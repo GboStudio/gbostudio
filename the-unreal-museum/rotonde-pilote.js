@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224galerie5";
+} from "./rotonde-layout.mjs?v=20261224interne1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -70,6 +70,7 @@ import {
   lowerQuality,
   neonColorId,
   neonLink,
+  inAppBrowser,
   neonUntilLabel,
   normalizeHuntState,
   parseNeonLink,
@@ -95,7 +96,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224galerie5";
+} from "./rotonde-viral.mjs?v=20261224interne1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -107,24 +108,24 @@ import {
   friezeTexture,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224galerie5";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224galerie5";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224galerie5";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224galerie5";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224galerie5";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224galerie5";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224galerie5";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224galerie5";
-import {initCiel} from "./rotonde-ciel.js?v=20261224galerie5";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224galerie5";
-import {initSons} from "./rotonde-sons.js?v=20261224galerie5";
-import {initSocle} from "./rotonde-socle.js?v=20261224galerie5";
-import {initReserve} from "./rotonde-reserve.js?v=20261224galerie5";
-import {initReel} from "./rotonde-reel.js?v=20261224galerie5";
-import {initMurs} from "./rotonde-murs.js?v=20261224galerie5";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224galerie5";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224galerie5";
-import {initPassage} from "./rotonde-passage.js?v=20261224galerie5";
+} from "./rotonde-decor.js?v=20261224interne1";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224interne1";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224interne1";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224interne1";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224interne1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224interne1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224interne1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224interne1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224interne1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224interne1";
+import {initSons} from "./rotonde-sons.js?v=20261224interne1";
+import {initSocle} from "./rotonde-socle.js?v=20261224interne1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224interne1";
+import {initReel} from "./rotonde-reel.js?v=20261224interne1";
+import {initMurs} from "./rotonde-murs.js?v=20261224interne1";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224interne1";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224interne1";
+import {initPassage} from "./rotonde-passage.js?v=20261224interne1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -149,7 +150,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224galerie5";
+style.href = "./rotonde-pilote.css?v=20261224interne1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -960,7 +961,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224galerie5`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224interne1`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1300,6 +1301,7 @@ hud.innerHTML = `
     <div class="rotonde-share-actions">
       <button type="button" class="is-primary" data-rotonde-share-native hidden>${iconMarkup("partager")}<span>${tx("share.native")}</span></button>
       <a data-rotonde-share-download>${iconMarkup("telecharger")}<span>${tx("share.download")}</span></a>
+      <button type="button" data-rotonde-share-copy hidden>${iconMarkup("lien")}<span>${tx("share.copyLink")}</span></button>
       <button type="button" data-rotonde-share-close>${tx("share.close")}</button>
     </div>
   </aside>
@@ -1334,6 +1336,7 @@ const captionText = $("#rotondeCaptionText");
 const shareMedia = $(".rotonde-share-media");
 const shareNative = $("[data-rotonde-share-native]");
 const shareDownload = $("[data-rotonde-share-download]");
+const shareCopy = $("[data-rotonde-share-copy]");
 const recPill = $(".rotonde-rec");
 const phaseButton = $("[data-rotonde-phase]");
 const huntButton = $("[data-rotonde-hunt]");
@@ -2553,6 +2556,13 @@ function openShare({blob, kind, name, title, url, note}) {
     canNative = false;
   }
   shareNative.hidden = !canNative;
+  // Dans le navigateur interne d’une appli (TikTok, Instagram…), « Télécharger » peut échouer sans rien dire :
+  // on le remplace par une consigne claire et par le lien du musée, à rouvrir dans le vrai navigateur.
+  const host = canNative ? "" : inAppBrowser(navigator.userAgent);
+  shareDownload.hidden = Boolean(host);
+  shareCopy.hidden = !host;
+  if (host) sharePanel.querySelector("p").textContent = t(kind === "video" ? "share.inAppVideo" : "share.inAppPhoto", {app: host === "appli" ? t("share.thisApp") : host});
+  overlay.dataset.rotondeSecours = host;
   cartel.hidden = true;
   neonPanel.hidden = true;
   togglePopover(null);
@@ -3139,6 +3149,9 @@ $("[data-rotonde-share-close]").addEventListener("click", () => {
 shareNative.addEventListener("click", () => {
   if (!shareItem?.file) return;
   navigator.share({files: [shareItem.file], title: "THE UNREAL MUSEUM", text: `${shareItem.title} · ${shareItem.url}`}).catch(() => {});
+});
+shareCopy.addEventListener("click", () => {
+  if (shareItem) shareLink(shareItem.url, shareItem.title, t("link.copied"));
 });
 $("[data-rotonde-rec-cancel]").addEventListener("click", cancelClip);
 /** Texte tapé : s’il est refusé (injure, adresse), on le dit une fois et la salle garde son néon d’origine. */

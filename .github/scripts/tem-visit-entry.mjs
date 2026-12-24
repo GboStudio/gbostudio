@@ -47,6 +47,14 @@ try{
   assert.match(page.url(),/scene=rotonde/,'the landing entry must open the Rotonde');
   assert.equal(await page.evaluate(()=>document.querySelector('#walkOverlay').dataset.rotondeReady),'1','the Rotonde must be the visit that started');
   console.log('PASS normal click uses pushState',page.url());
+  // The browser Back button leaves the visit address: the landing page must come back.
+  await page.goBack();
+  await page.waitForFunction(()=>{
+    const overlay=document.querySelector('#walkOverlay');
+    return !!overlay&&overlay.hidden===true&&!/visit=immersive/.test(location.search);
+  },null,{timeout:45000});
+  await page.locator('#museum-home-title').waitFor({state:'visible',timeout:12000});
+  console.log('PASS back button returns to the landing',page.url());
   await page.close();
 
   const home=await context.newPage();

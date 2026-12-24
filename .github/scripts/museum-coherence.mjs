@@ -14,6 +14,12 @@ const tests=[
   ['Canonical immersive route',()=>assert.equal(config.visitQuery,'visit=immersive')],
   ['Public identity on main entry',()=>assert.match(entry,/THE UNREAL MUSEUM/i)],
   ['Entry leads to immersive museum',()=>assert.ok(entry.includes('?visit=immersive'))],
+  ['3D engine served by the site itself',()=>{
+    assert.ok(entry.includes('"three":"./lib/three-0.186.1/build/three.module.js"'),'the import map points to the local copy of three.js');
+    assert.ok(entry.includes('"three/addons/":"./lib/three-0.186.1/examples/jsm/"'),'the add-ons come from the local copy too');
+    assert.ok(!entry.includes('cdn.jsdelivr.net'),'no third-party CDN on the entry page');
+    for(const file of ['build/three.module.js','build/three.core.js','LICENSE']) assert.ok(existsSync('the-unreal-museum/lib/three-0.186.1/'+file),file+' must be published');
+  }],
   ['Landing entry opens the Rotonde',()=>{
     const links=[...entry.matchAll(/<a\b[^>]*href="([^"]*visit=immersive[^"]*)"/g)].map(match=>match[1]);
     assert.equal(config.landingEntryScene,'rotonde');
