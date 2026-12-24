@@ -24,13 +24,20 @@ import {
   GALLERY_FORMAT_IDS,
   GALLERY_PORTAL_ID,
   galleryClipCamera,
+  GALLERY_EXAMPLES,
   galleryCount,
+  galleryExample,
   galleryModuleId,
   galleryModules,
   galleryOffer,
   galleryOrder,
-  gallerySlots
+  gallerySlots,
+  galleryWallOfFormat,
+  skylightHeight,
+  skylightPatch
 } from "../rotonde-galerie.mjs";
+import {clockSun, sunVector} from "../rotonde-astres.mjs";
+import {existsSync} from "node:fs";
 import {knownStopIds, parseWorkParam, roomOfStop, tourComplete, tourOrder, tourStep, workLink} from "../rotonde-viral.mjs";
 import {PASSAGE, approachPath, walkToward} from "../rotonde-passage.js";
 import {STRINGS} from "../rotonde-i18n.mjs";
@@ -229,11 +236,13 @@ test("the gallery shows the museum's prices, and says they are a demonstration",
   }
   assert.equal(galleryOffer("inconnu"), null);
   assert.equal(contract.commercialState, "demo-no-live-payments");
-  for (const key of ["gallery.one", "gallery.many"]) {
-    assert.match(STRINGS.fr[key], /démonstration/);
-    assert.match(STRINGS.en[key], /demonstration/);
-    assert.match(STRINGS.fr[key], /\{monthly\}.*\{annual\}/);
+  // Partout où un prix s’affiche, il est dit que c’est une démonstration.
+  for (const key of ["gallery.framesOne", "gallery.framesMany", "formats.note"]) {
+    assert.match(STRINGS.fr[key], /démonstration/i);
+    assert.match(STRINGS.en[key], /demonstration/i);
   }
+  assert.match(STRINGS.fr["gallery.price"], /\{monthly\}.*\{annual\}/);
+  assert.match(STRINGS.fr["formats.price"], /\{price\}/);
   assert.match(STRINGS.fr["gallery.tried"], /reste sur votre appareil/);
   const source = read("rotonde-galerie.js");
   // Aucun prix écrit en dur, aucune réservation directe : la salle lit le modèle et renvoie à la pré-réservation.
@@ -354,12 +363,15 @@ test("the engine lends its camera for the crossing and nothing else changes hand
   assert.match(passage, /if \(app\.reducedMotion\) \{[\s\S]{0,200}app\.enterRoom\(to\);/, "without motion, the room simply changes");
   assert.match(passage, /app\.flash\(1\);/);
   assert.match(passage, /app\.flash\(0\);/);
-  for (const key of ["portal.cross", "portal.back", "gallery.arrive", "gallery.back", "title.gallery"]) {
+  for (const key of ["portal.cross", "portal.back", "formats.title", "gallery.back", "title.gallery", "tour.nextWall", "tour.prevWall"]) {
     assert.ok(STRINGS.fr[key] && STRINGS.en[key], key);
   }
-  // La galerie se construit dans la même scène : aucun fichier de plus à charger pour elle.
+  // La galerie se construit dans la même scène. Ses seuls fichiers : les tableaux d’exemple, chargés à la première entrée.
   const gallery = read("rotonde-galerie.js");
-  assert.doesNotMatch(gallery, /TextureLoader|loadAsync|loadModel|\.webp|\.jpg|\.png|\.gltf|\.glb/);
+  assert.doesNotMatch(gallery, /loadAsync|loadModel|\.webp|\.png|\.gltf|\.glb/);
+  assert.deepEqual(gallery.match(/["'`][^"'`]*\.jpg[^"'`]*["'`]/g) || [], [], "no image address written in the gallery module: they come from the list of examples");
+  assert.match(gallery, /loader\.load\("\.\/assets\/paintings\/" \+ example\.file,/);
+  assert.match(gallery, /function loadExamples\(\) \{\n {4}if \(examplesAsked\) return;/);
   assert.match(gallery, /directLight\.color \*= galerieSoleil;/, "the sun of the rotunda does not light the closed nave");
 });
 
@@ -391,4 +403,91 @@ test("the video of a gallery wall is filmed in the gallery, along the nave", () 
   }
   const engine = read("rotonde-pilote.js");
   assert.match(engine, /roomOfStop\(clip\.exhibit\.id\) === "galerie" \? galleryClipCamera\(k, clip\.end, clip\.exhibit\) : clipCamera\(k, clip\.end, clip\.exhibit\)/);
+});
+
+test("the paintings hung as examples are public-domain files of the repository, in frames that exist", () => {
+  const credits = read("assets/paintings/CREDITS.md");
+  assert.match(credits, /domaine public/);
+  const modules = galleryModules();
+  const seenFiles = new Set();
+  const seenModules = new Set();
+  for (const example of GALLERY_EXAMPLES) {
+    assert.match(example.file, /^pd-\d{2}-m\.jpg$/);
+    assert.ok(existsSync(new URL("../assets/paintings/" + example.file, import.meta.url)), example.file + " is in the repository");
+    // La version réduite d’un fichier crédité.
+    assert.ok(credits.includes("`" + example.file.replace("-m.jpg", ".jpg") + "`"), example.file + " is credited");
+    assert.ok(!seenFiles.has(example.file) && !seenModules.has(example.module), "one painting per wall, each painting once");
+    seenFiles.add(example.file);
+    seenModules.add(example.module);
+    assert.ok(example.artist && example.fr && example.en);
+    const module = modules[example.module - 1];
+    assert.ok(!module.partner, "partner walls stay empty");
+    const slots = gallerySlots(module);
+    assert.ok(Number.isInteger(example.slot) && example.slot >= 1 && example.slot <= slots.length);
+    // Le premier cadre reste libre pour l’essai du visiteur, sauf sur un mur à un seul cadre.
+    if (slots.length > 1) assert.ok(example.slot > 1, "wall " + example.module + " keeps its first frame free");
+    assert.deepEqual(galleryExample(example.module), example);
+  }
+  assert.equal(galleryExample(5), null, "the first wall to rent stays empty: it shows the offer");
+  assert.ok(GALLERY_EXAMPLES.length >= 6 && GALLERY_EXAMPLES.length <= 14, "enough to bring the nave to life, few enough to leave the places free");
+  const left = GALLERY_EXAMPLES.filter(item => item.module % 2 === 1).length;
+  assert.ok(Math.abs(left * 2 - GALLERY_EXAMPLES.length) <= 2, "both walls carry paintings");
+  for (const lang of ["fr", "en"]) assert.match(STRINGS[lang]["gallery.example"], /\{title\}.*\{artist\}/);
+  assert.match(STRINGS.fr["gallery.example"], /domaine public/);
+  assert.match(credits, /Rotonde|galerie/i, "the credits say where these files are shown");
+});
+
+test("choosing a format leads to the nearest wall of that format", () => {
+  for (const id of GALLERY_FORMAT_IDS) {
+    const wall = galleryWallOfFormat(id);
+    assert.equal(wall.formatId, id);
+    const others = galleryModules().filter(module => module.formatId === id);
+    for (const other of others) assert.ok(Math.abs(wall.z - GALLERY.portal.z) <= Math.abs(other.z - GALLERY.portal.z) + 1e-9);
+    assert.ok(STRINGS.fr["formatShort." + id] && STRINGS.en["formatShort." + id]);
+    // Du fond de la nef, on est mené au mur le plus proche, pas au premier.
+    const far = galleryWallOfFormat(id, GALLERY.farZ);
+    for (const other of others) assert.ok(Math.abs(far.z - GALLERY.farZ) <= Math.abs(other.z - GALLERY.farZ) + 1e-9);
+  }
+  assert.equal(galleryWallOfFormat("inconnu"), null);
+});
+
+test("the daylight of the skylight falls where the hour says, and stays in the nave", () => {
+  assert.ok(skylightHeight() > GALLERY.wallHeight + 1 && skylightHeight() <= GALLERY.wallHeight + GALLERY.vaultRise);
+  const half = GALLERY.halfWidth;
+  for (let hour = 0; hour < 24; hour += 0.25) {
+    for (const night of [false, true]) {
+      const patch = skylightPatch(sunVector(clockSun(hour, night)));
+      assert.ok(patch.floor || patch.wall, "the light lands somewhere at " + hour);
+      if (patch.floor) {
+        assert.ok(patch.floor.x0 >= -half - 1e-9 && patch.floor.x1 <= half + 1e-9 && patch.floor.x1 > patch.floor.x0);
+        assert.ok(patch.floor.x1 - patch.floor.x0 <= GALLERY.skylight * 2 + 1e-9, "never wider than the skylight");
+        assert.ok(Math.abs(patch.floor.shift) < 12);
+      }
+      if (patch.wall) {
+        assert.ok(patch.wall.side === 1 || patch.wall.side === -1);
+        assert.ok(patch.wall.y0 >= 0 && patch.wall.y1 > patch.wall.y0 && patch.wall.y1 < GALLERY.wallHeight);
+      }
+    }
+  }
+  // Midi : dans l’axe. Matin : vers le mur ouest. Soir : vers le mur est.
+  const noon = skylightPatch(sunVector(clockSun(12)));
+  assert.ok(Math.abs(noon.floor.x0 + noon.floor.x1) < 1e-6 && !noon.wall);
+  assert.equal(skylightPatch(sunVector(clockSun(7))).wall.side, -1);
+  assert.equal(skylightPatch(sunVector(clockSun(17))).wall.side, 1);
+  assert.deepEqual(skylightPatch({x: 0, y: -1, z: 0}), {floor: null, wall: null});
+  assert.deepEqual(skylightPatch(null), {floor: null, wall: null});
+});
+
+test("the benches stand in the axis of the nave and nobody walks through them", () => {
+  const {length, width} = GALLERY.bench;
+  assert.ok(GALLERY.benches.length >= 1);
+  for (const z of GALLERY.benches) {
+    assert.ok(z < GALLERY.portal.z - 8 && z > GALLERY.farZ + 6, "clear of the portal and of the end wall");
+    assert.ok(!insideWalkable(0, z) && !insideWalkable(width / 2, z + length / 2));
+    assert.ok(insideWalkable(width / 2 + ROTONDE.visitorRadius + 0.05, z), "one walks round a bench");
+    const spot = clampToWalkable(0.05, z);
+    assert.ok(insideWalkable(spot.x, spot.z));
+  }
+  // Les bancs sont loin des murs : chaque arrêt devant un mur garde sa place.
+  assert.ok(width / 2 + ROTONDE.visitorRadius < GALLERY.skylight);
 });

@@ -7,26 +7,49 @@
  *
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224portail1";
-import {DISPLAY, GALLERY_PORTAL_ID, galleryModules, galleryOffer, gallerySlots} from "./rotonde-galerie.mjs?v=20261224portail1";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224portail1";
-import {WALL} from "./rotonde-murs.js?v=20261224portail1";
-import {containSize} from "./rotonde-viral.mjs?v=20261224portail1";
+import {Reflector} from "three/addons/objects/Reflector.js";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie2";
+import {
+  DISPLAY,
+  GALLERY_FORMAT_IDS,
+  GALLERY_PORTAL_ID,
+  galleryExample,
+  galleryModules,
+  galleryOffer,
+  gallerySlots,
+  galleryWallOfFormat,
+  skylightPatch
+} from "./rotonde-galerie.mjs?v=20261224galerie2";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie2";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie2";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie2";
+import {WALL} from "./rotonde-murs.js?v=20261224galerie2";
+import {containSize} from "./rotonde-viral.mjs?v=20261224galerie2";
 
-/** Largeur des baguettes d’un cadre, selon son format. */
-const BAR = {very_large: 0.075, large: 0.062, normal: 0.05, medium: 0.04, small: 0.032};
+/** Largeur des moulures d’un cadre, selon son format. */
+const BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small: 0.044};
+/**
+ * Profil de la moulure, du bord extérieur (0) au bord de la toile (1) : un filet haut, une gorge qui descend,
+ * une baguette, puis la feuillure. Seconde valeur : hauteur au-dessus du mur, en part de l’épaisseur.
+ */
+const PROFILE = [[0, 0], [0, 0.7], [0.14, 1], [0.3, 0.9], [0.66, 0.4], [0.78, 0.56], [0.9, 0.5], [1, 0.26]];
+/** Où se trouve la face du panneau de plâtre, devant le mur. */
+const PANEL = 0.03;
 /** Hauteur de mur que couvre la texture des dalles (celle de la Rotonde). */
 const SKIN_HEIGHT = 7.15;
 
 export function initGalerie(app) {
   const {THREE, scene, mobile, t, mergeGeometries} = app;
-  const state = {name: "galerie", tick: null, modules: 0, slots: 0, tried: 0};
+  const state = {name: "galerie", tick: null, modules: 0, slots: 0, tried: 0, examples: 0};
   const half = GALLERY.halfWidth;
   const top = GALLERY.wallHeight;
   const length = GALLERY.nearZ - GALLERY.farZ;
   const midZ = (GALLERY.nearZ + GALLERY.farZ) / 2;
   const locale = app.lang === "en" ? "en-GB" : "fr-FR";
-  const money = new Intl.NumberFormat(locale, {style: "currency", currency: "EUR"});
+  const cents = new Intl.NumberFormat(locale, {style: "currency", currency: "EUR"});
+  const euros = new Intl.NumberFormat(locale, {style: "currency", currency: "EUR", maximumFractionDigits: 0});
+  // Un prix rond s’écrit sans centimes.
+  const money = {format: value => Number.isInteger(value) ? euros.format(value) : cents.format(value)};
   const metres = new Intl.NumberFormat(locale, {maximumFractionDigits: 2});
 
   const flat = geometry => geometry.index ? geometry.toNonIndexed() : geometry;
@@ -68,7 +91,7 @@ export function initGalerie(app) {
     material.customProgramCacheKey = () => key + "|galerie";
     return material;
   }
-  const LIGHT = {size: 64, bands: {floor: 0.125, wall: 0.375, vault: 0.625}, day: 1.8, night: 2.2};
+  const LIGHT = {size: 64, bands: {floor: 0.125, wall: 0.375, vault: 0.625}, day: 1.62, night: 2.2};
   const lightSheet = document.createElement("canvas");
   lightSheet.width = LIGHT.size;
   lightSheet.height = LIGHT.size;
@@ -151,8 +174,8 @@ export function initGalerie(app) {
   const wallStone = own(marble, {roughness: 0.84, env: 0.45});
   const stone = own(marble, {env: 0.45});
   // Le sol poli reflète la verrière : une longue clarté dans l’axe de la nef.
-  const floorStone = own(polished, {roughness: 0.26, env: 0.6});
-  const runnerStone = own(travertine, {color: new THREE.Color(0xd8c6a8), roughness: 0.3, env: 0.6});
+  const floorStone = own(polished, {roughness: 0.3, env: 0.4});
+  const runnerStone = own(travertine, {color: new THREE.Color(0xd8c6a8), roughness: 0.34, env: 0.4});
   const trimStone = own(travertine, {env: 0.45});
   const panelStone = own(panelPlaster, {env: 0.45});
   const vaultPlaster = own(new THREE.MeshStandardMaterial({color: 0xebe4d7, roughness: 0.92, metalness: 0, side: THREE.DoubleSide}), {env: 0.4});
@@ -160,7 +183,8 @@ export function initGalerie(app) {
   const ribStone = own(new THREE.MeshStandardMaterial({color: 0xd9d1c1, roughness: 0.8, metalness: 0, side: THREE.DoubleSide}), {env: 0.3});
   // Les métaux vivent de leurs reflets : ceux de la nef, sans soleil ni lumière peinte.
   const brass = own(app.materials.brass, {env: 1}, false);
-  const gilt = own(app.materials.gilt, {env: 1.35}, false);
+  const gilt = own(app.materials.gilt, {env: 1, side: THREE.DoubleSide, color: new THREE.Color(0xb98a34), roughness: 0.42}, false);
+  const benchStone = own(travertine, {color: new THREE.Color(0xe6d8bf), roughness: 0.34, env: 0.5});
   const bronze = own(app.materials.brass, {color: new THREE.Color(0x6e5a36), roughness: 0.5, env: 0.8}, false);
   const applySkin = skin => {
     if (!skin) return;
@@ -306,7 +330,7 @@ export function initGalerie(app) {
     {receive: false}
   );
   blot.renderOrder = 1;
-  const cove = new THREE.MeshStandardMaterial({color: 0x3a2c18, emissive: 0xffc27a, emissiveIntensity: 0, roughness: 0.6});
+  const cove = new THREE.MeshStandardMaterial({color: 0xd8ccb6, emissive: 0xffc27a, emissiveIntensity: 0, roughness: 0.6});
   app.nightGlow.push({material: cove, max: 2.2});
   merged([-1, 1].map(side => box(0.05, 0.05, length - 0.4, side * (half - 0.2), top + 0.03, midZ)), cove, "galerie-cove", {receive: false});
 
@@ -332,33 +356,101 @@ export function initGalerie(app) {
     .rotateY(module.nx * Math.PI / 2)
     .translate(module.x + module.nx * out, y, module.z + module.uz * along);
   const entries = new Map();
-  /** Ce que propose un mur : nombre de cadres, taille, tarifs de démonstration. */
-  const offerText = (offer, slot) => {
-    const vars = {
-      count: offer.count,
-      w: metres.format(slot.w),
-      h: metres.format(slot.h),
-      monthly: money.format(offer.monthly),
-      annual: money.format(offer.annual)
-    };
-    return offer.count > 1 ? t("gallery.many", vars) : t("gallery.one", vars);
+  /**
+   * Ce que propose un mur, en lignes courtes : le prix d’abord, puis les cadres, puis l’exemple accroché
+   * s’il y en a un. Les tarifs sont ceux du modèle commercial, toujours présentés comme une démonstration.
+   */
+  const offerText = (module, offer, slot) => {
+    const lines = [t("gallery.price", {monthly: money.format(offer.monthly), annual: money.format(offer.annual)})];
+    const vars = {count: offer.count, w: metres.format(slot.w), h: metres.format(slot.h)};
+    lines.push(offer.count > 1 ? t("gallery.framesMany", vars) : t("gallery.framesOne", vars));
+    const example = galleryExample(module.number);
+    if (example) lines.push(t("gallery.example", {title: app.lang === "en" ? example.en : example.fr, artist: example.artist}));
+    return lines.join("\n");
   };
+  /** Moulure dorée d’un cadre : quatre côtés coupés d’onglet, au profil de `PROFILE`. */
+  function moulding(module, slot, bar) {
+    const depth = bar * 0.82;
+    const positions = [];
+    const uvs = [];
+    const hw = slot.w / 2;
+    const hh = slot.h / 2;
+    for (let side = 0; side < 4; side++) {
+      const flat = side % 2 === 0;
+      const reach = flat ? hw : hh;
+      const away = flat ? hh : hw;
+      const sign = side < 2 ? 1 : -1;
+      for (let i = 0; i < PROFILE.length - 1; i++) {
+        const [u0, v0] = PROFILE[i];
+        const [u1, v1] = PROFILE[i + 1];
+        const corners = [
+          [-(reach - u0 * bar), away - u0 * bar, v0 * depth, 0],
+          [reach - u0 * bar, away - u0 * bar, v0 * depth, 0],
+          [reach - u1 * bar, away - u1 * bar, v1 * depth, 1],
+          [-(reach - u1 * bar), away - u1 * bar, v1 * depth, 1]
+        ];
+        for (const k of [0, 1, 2, 0, 2, 3]) {
+          const [along, across, out, step] = corners[k];
+          const right = flat ? along : sign * across;
+          const up = flat ? sign * across : along;
+          positions.push(module.x + module.nx * (PANEL + out), slot.y + up, slot.z + module.uz * right);
+          uvs.push(along * 2.4, (i + step) / PROFILE.length);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+  const shadows = [];
+  /**
+   * Ombre portée d’un cadre : quatre bandes autour de lui, jamais derrière la toile. Elle déborde peu sur les
+   * côtés et en haut, davantage en bas. Les bords extérieurs s’estompent (`v` = 0), le bord du cadre est plein.
+   */
+  function frameShadow(module, slot) {
+    const side = 0.07;
+    const above = 0.03;
+    const below = 0.2;
+    const hw = slot.w / 2;
+    const hh = slot.h / 2;
+    const along = (slot.z - module.z) * module.uz;
+    const inset = 0.03;
+    // Chaque bande : [droite0, haut0, droite1, haut1] du rectangle, et le côté qui s’estompe.
+    const bands = [
+      [-hw - side, -hh - below, hw + side, -hh + inset, "bottom"],
+      [-hw - side, hh - inset, hw + side, hh + above, "top"],
+      [-hw - side, -hh + inset, -hw + inset, hh - inset, "left"],
+      [hw - inset, -hh + inset, hw + side, hh - inset, "right"]
+    ];
+    return bands.map(([r0, u0, r1, u1, fade]) => {
+      const geometry = onWall(module, r1 - r0, u1 - u0, along + (r0 + r1) / 2, slot.y + (u0 + u1) / 2, PANEL + 0.003);
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        const x = uv.getX(i);
+        const y = uv.getY(i);
+        // La texture est pleine au milieu (0,5) et nulle au bord (0) : on n’en prend qu’une moitié.
+        const k = fade === "bottom" ? y : fade === "top" ? 1 - y : fade === "left" ? x : 1 - x;
+        uv.setXY(i, 0.5, k * 0.5);
+      }
+      return geometry;
+    });
+  }
+  /** Distance du mur à la toile d’un cadre : au fond de la feuillure de sa moulure. */
+  const canvasOut = bar => PANEL + bar * 0.82 * 0.24;
   modules.forEach((module, index) => {
     const number = String(module.number).padStart(2, "0");
     const slots = gallerySlots(module);
     panels.push(box(0.03, DISPLAY.height + 0.26, DISPLAY.width - 0.16, module.x + module.nx * 0.015, centreY, module.z));
     for (const slot of slots) {
       const bar = BAR[module.formatId];
-      const x = module.x + module.nx * 0.055;
-      frames.push(
-        box(0.05, bar, slot.w, x, slot.y + slot.h / 2 - bar / 2, slot.z),
-        box(0.05, bar, slot.w, x, slot.y - slot.h / 2 + bar / 2, slot.z),
-        box(0.05, slot.h - bar * 2, bar, x, slot.y, slot.z - slot.w / 2 + bar / 2),
-        box(0.05, slot.h - bar * 2, bar, x, slot.y, slot.z + slot.w / 2 - bar / 2)
-      );
+      frames.push(moulding(module, slot, bar));
+      // Ombre du cadre sur le plâtre : la lumière vient d’en haut, elle tombe sous le cadre.
+      shadows.push(...frameShadow(module, slot));
       const w = slot.w - bar * 2 + 0.006;
       const h = slot.h - bar * 2 + 0.006;
-      const linen = onWall(module, w, h, (slot.z - module.z) * module.uz, slot.y, 0.045);
+      const linen = onWall(module, w, h, (slot.z - module.z) * module.uz, slot.y, canvasOut(bar));
       // Le motif garde ses proportions dans tous les formats : il occupe le carré du milieu.
       const uv = linen.attributes.uv;
       const square = Math.min(w, h);
@@ -388,7 +480,7 @@ export function initGalerie(app) {
       kind: "wall",
       number,
       title: module.partner ? t("gallery.partnerTitle", {n: number}) : t("gallery.wall", {n: number, format: t(`format.${module.formatId}`)}),
-      artist: module.partner ? t("gallery.partnerText") : offerText(offer, first),
+      artist: module.partner ? t("gallery.partnerText") : offerText(module, offer, first),
       w: DISPLAY.width,
       h: DISPLAY.height,
       x: module.x,
@@ -418,12 +510,23 @@ export function initGalerie(app) {
     scene.add(hit);
     app.clickables.push(hit);
     app.exhibits.set(module.id, exhibit);
-    entries.set(module.id, {module, exhibit, slot: first, bar: BAR[module.formatId], art: null, fade: 1});
+    entries.set(module.id, {module, exhibit, slots, slot: first, bar: BAR[module.formatId], art: null, fade: 1, example: null});
     state.slots += slots.length;
   });
   state.modules = modules.length;
   merged(panels, panelStone, "galerie-panels", {light: "wall"});
   merged(frames, gilt, "galerie-frames");
+  // Ombres douces : sous les cadres, sous les bancs.
+  const soft = gradient(64, 64, (ctx, w, h) => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#fff";
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(12, 12, w - 24, h - 24);
+  });
+  const shade = new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.5, depthWrite: false});
+  merged(shadows, shade, "galerie-shadows");
   // Toile de lin des cadres vides : un « + » discret et « Votre image ici ».
   const linenMap = gradient(256, 256, (ctx, w, h) => {
     ctx.fillStyle = "#efe6d4";
@@ -466,11 +569,13 @@ export function initGalerie(app) {
     const {module, slot, bar, exhibit} = entry;
     const room = {w: slot.w - bar * 2 - 0.05, h: slot.h - bar * 2 - 0.05};
     const fit = containSize(texture.image?.width, texture.image?.height, room.w, room.h);
+    // L’exemple accroché dans ce cadre laisse la place à l’image du visiteur.
+    if (entry.example?.slot === slot) entry.example.mesh.visible = false;
     if (!entry.art) {
-      entry.art = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({toneMapped: true, transparent: true, opacity: 0}));
+      entry.art = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true, transparent: true, opacity: 0}));
       entry.art.name = "galerie-essai";
       entry.art.rotation.y = module.nx * Math.PI / 2;
-      entry.art.position.set(module.x + module.nx * 0.052, slot.y, slot.z);
+      entry.art.position.set(module.x + module.nx * (canvasOut(bar) + 0.006), slot.y, slot.z);
       scene.add(entry.art);
     } else {
       entry.art.material.map?.dispose?.();
@@ -488,6 +593,211 @@ export function initGalerie(app) {
     app.emit("essai", exhibit);
     app.say(t("gallery.tried"));
   }
+
+  /* ---------- Œuvres d’exemple : quelques tableaux du domaine public, chargés à la première entrée ---------- */
+  let examplesAsked = false;
+  function loadExamples() {
+    if (examplesAsked) return;
+    examplesAsked = true;
+    const loader = new THREE.TextureLoader();
+    for (const module of modules) {
+      const example = galleryExample(module.number);
+      const entry = entries.get(module.id);
+      const slot = example && entry?.slots[example.slot - 1];
+      if (!slot) continue;
+      loader.load("./assets/paintings/" + example.file, texture => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = mobile ? 2 : 8;
+        const bar = entry.bar;
+        const fit = containSize(texture.image?.width, texture.image?.height, slot.w - bar * 2 - 0.07, slot.h - bar * 2 - 0.07);
+        // Un peu plus de lumière qu’à l’écran : dans une nef claire, un tableau ne doit pas paraître éteint.
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: texture, color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true}));
+        mesh.name = "galerie-exemple";
+        mesh.rotation.y = module.nx * Math.PI / 2;
+        mesh.position.set(module.x + module.nx * (canvasOut(bar) + 0.003), slot.y, slot.z);
+        mesh.scale.set(fit.w, fit.h, 1);
+        // Si le visiteur a déjà posé son image dans ce cadre, l’exemple reste caché.
+        mesh.visible = !(entry.art && entry.slot === slot);
+        scene.add(mesh);
+        entry.example = {mesh, slot};
+        state.examples++;
+        app.overlay.dataset.rotondeExemples = String(state.examples);
+      }, undefined, () => {
+        // Une image manquante laisse simplement son cadre libre.
+      });
+    }
+  }
+
+  /* ---------- Sol poli : il reflète les murs, les cadres et la verrière ---------- */
+  let mirror = null;
+  try {
+    const size = quality => quality === "haute" ? 1024 : 384;
+    mirror = new Reflector(new THREE.PlaneGeometry(half * 2 - 0.1, length - 0.1), {
+      clipBias: 0.003,
+      textureWidth: size(app.quality),
+      textureHeight: size(app.quality),
+      color: 0xd9cfc0,
+      multisample: 0
+    });
+    mirror.rotateX(-Math.PI / 2);
+    mirror.position.set(0, 0.012, midZ);
+    // Même réglage que le sol de la Rotonde : sans lui, le sol serait un miroir plein.
+    const line = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
+    if (mirror.material.fragmentShader.includes(line)) {
+      mirror.material.uniforms.mirrorOpacity = {value: mobile ? 0.26 : 0.34};
+      mirror.material.fragmentShader = "uniform float mirrorOpacity;\n" + mirror.material.fragmentShader.replace(line, "gl_FragColor = vec4( blendOverlay( base.rgb, color ), mirrorOpacity );");
+      mirror.material.transparent = true;
+      mirror.material.depthWrite = false;
+      mirror.renderOrder = 2;
+      mirror.name = "galerie-mirror";
+      mirror.userData.floor = true;
+      mirror.visible = app.quality !== "legere";
+      scene.add(mirror);
+      app.on("quality", tier => {
+        mirror.visible = tier !== "legere";
+        if (tier !== "legere") mirror.getRenderTarget().setSize(size(tier), size(tier));
+      });
+    } else {
+      // Moteur inattendu : on garde le sol sans reflet plutôt qu’un miroir plein.
+      mirror.dispose();
+      mirror = null;
+    }
+  } catch (error) {
+    console.warn("[Rotonde] galerie : sol sans reflet", error?.message || error);
+    mirror = null;
+  }
+  app.overlay.dataset.rotondeGalerieSol = mirror ? "reflets" : "mat";
+
+  /* ---------- Bancs de marbre dans l’axe de la nef ---------- */
+  const seats = [];
+  const seatShadows = [];
+  const {length: benchLength, width: benchWidth, height: benchHeight} = GALLERY.bench;
+  for (const z of GALLERY.benches) {
+    seats.push(
+      box(benchWidth, 0.09, benchLength, 0, benchHeight - 0.045, z),
+      box(benchWidth - 0.12, benchHeight - 0.09, 0.16, 0, (benchHeight - 0.09) / 2, z - benchLength / 2 + 0.26),
+      box(benchWidth - 0.12, benchHeight - 0.09, 0.16, 0, (benchHeight - 0.09) / 2, z + benchLength / 2 - 0.26)
+    );
+    seatShadows.push(flat(new THREE.PlaneGeometry(benchWidth + 0.7, benchLength + 0.6).rotateX(-Math.PI / 2).translate(0, 0.016, z)));
+  }
+  merged(seats, benchStone, "galerie-benches", {light: "floor"});
+  merged(seatShadows, new THREE.MeshBasicMaterial({color: 0x1a130c, alphaMap: soft, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), "galerie-bench-shadows").renderOrder = 3;
+
+  /* ---------- Le jour par la verrière : une bande de soleil qui suit l’heure, rayée par les petits bois ---------- */
+  const sunMap = gradient(64, 32, (ctx, w, h) => {
+    const image = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      // Bords adoucis : la pénombre de la verrière.
+      const edge = Math.min(1, Math.min(y, h - 1 - y) / 6);
+      for (let x = 0; x < w; x++) {
+        // Un petit bois tous les 1,5 m : une ombre fine au bord de la période.
+        const bar = 1 - 0.7 * Math.exp(-((Math.min(x, w - x) / 2.4) ** 2));
+        const value = Math.round(255 * edge * edge * (3 - 2 * edge) * bar);
+        image.data.set([value, value, value, 255], (y * w + x) * 4);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  });
+  sunMap.wrapS = THREE.RepeatWrapping;
+  const sunMaterial = new THREE.MeshBasicMaterial({map: sunMap, color: 0xffe2b4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide});
+  const sunGeometry = () => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(8), 2));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    return geometry;
+  };
+  const sunFloor = add(sunGeometry(), sunMaterial, "galerie-sun-floor");
+  const sunWall = add(sunGeometry(), sunMaterial, "galerie-sun-wall");
+  sunFloor.renderOrder = 4;
+  sunWall.renderOrder = 4;
+  sunFloor.frustumCulled = false;
+  sunWall.frustumCulled = false;
+  sunFloor.visible = false;
+  sunWall.visible = false;
+  const BARS = 1.5;
+  /** Écrit les quatre coins d’une bande : position, puis place entre deux petits bois (u) et dans la largeur (v). */
+  function setQuad(mesh, corners) {
+    const {position, uv} = mesh.geometry.attributes;
+    corners.forEach((corner, index) => {
+      position.setXYZ(index, corner[0], corner[1], corner[2]);
+      uv.setXY(index, corner[3], corner[4]);
+    });
+    position.needsUpdate = true;
+    uv.needsUpdate = true;
+    mesh.visible = true;
+  }
+  let sunAt = -Infinity;
+  let sunNight = null;
+  function aimSun(now) {
+    const night = app.phaseK > 0.5;
+    if (now - sunAt < 20000 && night === sunNight) return;
+    sunAt = now;
+    sunNight = night;
+    const patch = skylightPatch(sunVector(clockSun(resolveClock(location.search, new Date()), night)));
+    sunFloor.visible = false;
+    sunWall.visible = false;
+    const along = (z, shift) => (GALLERY.nearZ - 0.75 - (z - shift)) / BARS;
+    const span = shift => [Math.max(GALLERY.farZ + 0.05, GALLERY.farZ + shift), Math.min(GALLERY.nearZ - 0.05, GALLERY.nearZ + shift)];
+    if (patch.floor) {
+      const {x0, x1, shift} = patch.floor;
+      const [zA, zB] = span(shift);
+      // Un bord coupé par le mur ne s’estompe pas : la lumière continue sur le mur.
+      const v0 = x0 <= -half + 1e-6 ? 0.5 : 0;
+      const v1 = x1 >= half - 1e-6 ? 0.5 : 1;
+      setQuad(sunFloor, [
+        [x0, 0.02, zA, along(zA, shift), v0],
+        [x0, 0.02, zB, along(zB, shift), v0],
+        [x1, 0.02, zB, along(zB, shift), v1],
+        [x1, 0.02, zA, along(zA, shift), v1]
+      ]);
+    }
+    if (patch.wall) {
+      const {side, y0, y1, shift0, shift1} = patch.wall;
+      const x = side * (half - 0.14);
+      const [zA0, zB0] = span(shift0);
+      const [zA1, zB1] = span(shift1);
+      const vLow = y0 <= 1e-6 ? 0.5 : 0;
+      setQuad(sunWall, [
+        [x, y0, zA0, along(zA0, shift0), vLow],
+        [x, y0, zB0, along(zB0, shift0), vLow],
+        [x, y1, zB1, along(zB1, shift1), 1],
+        [x, y1, zA1, along(zA1, shift1), 1]
+      ]);
+    }
+    app.overlay.dataset.rotondeGalerieSoleil = (patch.floor ? "sol" : "") + (patch.wall ? (patch.floor ? "+" : "") + "mur" : "") || "aucun";
+  }
+
+  /* ---------- Choisir un format : cinq boutons, un prix chacun, et l’on est mené au mur ---------- */
+  const formats = document.createElement("nav");
+  formats.className = "rotonde-formats";
+  formats.hidden = true;
+  formats.setAttribute("aria-label", t("formats.title"));
+  const formatsTitle = document.createElement("small");
+  formatsTitle.textContent = t("formats.title");
+  const formatsRow = document.createElement("div");
+  for (const id of GALLERY_FORMAT_IDS) {
+    const offer = galleryOffer(id);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.format = id;
+    const name = document.createElement("strong");
+    name.textContent = t(`formatShort.${id}`);
+    const price = document.createElement("span");
+    price.textContent = t("formats.price", {price: money.format(offer.monthly)});
+    button.append(name, price);
+    button.addEventListener("click", () => {
+      const wall = galleryWallOfFormat(id, app.view.z);
+      const exhibit = wall && app.exhibits.get(wall.id);
+      if (exhibit) app.travelTo(exhibit);
+    });
+    formatsRow.append(button);
+  }
+  const formatsNote = document.createElement("small");
+  formatsNote.className = "rotonde-formats-note";
+  formatsNote.textContent = t("formats.note");
+  formats.append(formatsTitle, formatsRow, formatsNote);
+  app.hud.append(formats);
 
   /* ---------- Le portail jumeau : il ramène à la Rotonde ---------- */
   const front = galleryFront();
@@ -543,11 +853,26 @@ export function initGalerie(app) {
 
   paintLight(app.phaseK);
   app.overlay.dataset.rotondeGalerie = `${state.modules} modules, ${state.slots} cadres`;
-  state.tick = (_dt, now) => {
+  let seconds = 0;
+  let formatsShown = false;
+  state.tick = (dt, now) => {
+    // Le choix du format ne paraît que dans la galerie, quand on marche librement.
+    const choosing = app.room === "galerie" && !app.focused && !app.busy && !app.zooming;
+    if (choosing !== formatsShown) {
+      formatsShown = choosing;
+      formats.hidden = !choosing;
+    }
     // Rien ne bouge dans la galerie tant qu’on n’y est pas.
     if (app.room !== "galerie") return;
     const night = app.phaseK;
-    twin.tick(-1, app.reducedMotion ? 0 : now / 1000, night);
+    loadExamples();
+    // Le portail jumeau vit lui aussi : ses claveaux se relaient, sans l’assemblage d’ouverture.
+    seconds += dt;
+    twin.tick(app.reducedMotion ? -1 : ringOpeningEnd() + 2 + seconds, app.reducedMotion ? 0 : now / 1000, night);
+    aimSun(now);
+    // Soleil chaud le jour, clair de lune la nuit.
+    sunMaterial.opacity = 0.2 * (1 - night) + 0.06 * night;
+    sunMaterial.color.setRGB(1 - 0.38 * night, 0.886 - 0.17 * night, 0.706 + 0.29 * night);
     if (Math.abs(night - paintedAt) > 0.01) {
       paintedAt = night;
       paintLight(night);

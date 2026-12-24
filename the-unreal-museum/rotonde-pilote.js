@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224portail1";
+} from "./rotonde-layout.mjs?v=20261224galerie2";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -95,7 +95,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224portail1";
+} from "./rotonde-viral.mjs?v=20261224galerie2";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -107,24 +107,24 @@ import {
   friezeTexture,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224portail1";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224portail1";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224portail1";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224portail1";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224portail1";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224portail1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224portail1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224portail1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224portail1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224portail1";
-import {initSons} from "./rotonde-sons.js?v=20261224portail1";
-import {initSocle} from "./rotonde-socle.js?v=20261224portail1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224portail1";
-import {initReel} from "./rotonde-reel.js?v=20261224portail1";
-import {initMurs} from "./rotonde-murs.js?v=20261224portail1";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224portail1";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224portail1";
-import {initPassage} from "./rotonde-passage.js?v=20261224portail1";
+} from "./rotonde-decor.js?v=20261224galerie2";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224galerie2";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224galerie2";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224galerie2";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224galerie2";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224galerie2";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224galerie2";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224galerie2";
+import {initCiel} from "./rotonde-ciel.js?v=20261224galerie2";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224galerie2";
+import {initSons} from "./rotonde-sons.js?v=20261224galerie2";
+import {initSocle} from "./rotonde-socle.js?v=20261224galerie2";
+import {initReserve} from "./rotonde-reserve.js?v=20261224galerie2";
+import {initReel} from "./rotonde-reel.js?v=20261224galerie2";
+import {initMurs} from "./rotonde-murs.js?v=20261224galerie2";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224galerie2";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224galerie2";
+import {initPassage} from "./rotonde-passage.js?v=20261224galerie2";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -149,7 +149,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224portail1";
+style.href = "./rotonde-pilote.css?v=20261224galerie2";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -187,9 +187,10 @@ try {
   room.dispose();
   const nave = new THREE.Scene();
   const naveParts = [
-    new THREE.Mesh(new THREE.BoxGeometry(10, 8, 70), new THREE.MeshBasicMaterial({color: new THREE.Color(0.56, 0.53, 0.48), side: THREE.BackSide})),
+    new THREE.Mesh(new THREE.BoxGeometry(10, 8, 70), new THREE.MeshBasicMaterial({color: new THREE.Color(0.46, 0.43, 0.38), side: THREE.BackSide})),
     new THREE.Mesh(new THREE.PlaneGeometry(2.6, 66).rotateX(Math.PI / 2).translate(0, 3.9, 0), new THREE.MeshBasicMaterial({color: new THREE.Color(2.6, 2.5, 2.3)})),
-    new THREE.Mesh(new THREE.PlaneGeometry(10, 70).rotateX(-Math.PI / 2).translate(0, -3.9, 0), new THREE.MeshBasicMaterial({color: new THREE.Color(0.44, 0.42, 0.39)}))
+    // Le bas de la nef est plus sombre : les ors et la pierre polie y trouvent leur contraste.
+    new THREE.Mesh(new THREE.PlaneGeometry(10, 70).rotateX(-Math.PI / 2).translate(0, -3.9, 0), new THREE.MeshBasicMaterial({color: new THREE.Color(0.2, 0.18, 0.16)}))
   ];
   nave.add(...naveParts);
   naveEnv = pmrem.fromScene(nave, 0.04).texture;
@@ -959,7 +960,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224portail1`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224galerie2`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1321,6 +1322,8 @@ const neonPanel = $(".rotonde-neon-panel");
 const neonInput = $("#rotondeNeonText");
 const fileInput = $(".rotonde-file");
 const roomName = $(".rotonde-title strong");
+const tourNext = $("[data-rotonde-next]");
+const tourPrev = $("[data-rotonde-prev]");
 const statusLine = $(".rotonde-status");
 const sharePanel = $(".rotonde-share");
 const sharing = $(".rotonde-sharing");
@@ -1726,6 +1729,7 @@ function showCartel(exhibit) {
   const index = order.indexOf(exhibit.id);
   const kind = exhibit.kindLabel || t(`kind.${exhibit.kind}`);
   cartelKind.textContent = index >= 0 ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
+  cartel.dataset.kind = exhibit.kind;
   cartel.querySelector("h2").textContent = exhibit.title;
   cartel.querySelector("p").textContent = exhibit.artist;
   cartelActions.replaceChildren();
@@ -2049,6 +2053,9 @@ function noteRoom() {
   overlay.dataset.rotondeSalle = room;
   // Le titre en haut de l’écran dit où l’on est.
   roomName.textContent = room === "galerie" ? t("title.gallery") : t("title.name");
+  // Les flèches du bas mènent d’œuvre en œuvre dans la Rotonde, de mur en mur dans la galerie.
+  tourNext.querySelector("span").textContent = room === "galerie" ? t("tour.nextWall") : t("tour.next");
+  tourPrev.setAttribute("aria-label", room === "galerie" ? t("tour.prevWall") : t("tour.prev"));
   emit("room", room);
 }
 
