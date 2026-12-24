@@ -45,7 +45,9 @@ test("an empty frame is an empty frame, and only a hung work is lit", () => {
   }
   // Une applique par colonne de cadres ; sa lumière n’existe que si la colonne porte une œuvre.
   assert.match(gallery, /if \(!column\.some\(item => hungIn\(entry, item\.slot\)\)\) continue;/);
-  assert.match(gallery, /const hungIn = \(entry, slot\) => entry\.arts\.has\(slot\.ordinal\) \|\| Boolean\(entry\.example && entry\.example\.slot === slot && entry\.example\.mesh\.visible\);/);
+  // « Accroché » : l’image du visiteur, sinon un exemple visible, sinon un tableau visible de la collection du musée,
+  // sinon la composition peinte d’un mur sur mesure.
+  assert.match(gallery, /const hungIn = \(entry, slot\) => entry\.arts\.has\(slot\.ordinal\) \|\| Boolean\(entry\.example && entry\.example\.slot === slot && entry\.example\.mesh\.visible\) \|\| Boolean\(entry\.collection\.get\(slot\.ordinal\)\?\.mesh\.visible\) \|\| Boolean\(entry\.bespoke\?\.mesh\);/);
   // Le mobilier se refait quand une image s’accroche et quand un exemple arrive.
   assert.ok((gallery.match(/\bfurnish\(\);/g) || []).length >= 3);
   // La lumière multiplie ce qu’elle éclaire, dans la nef comme dans la Rotonde : un fond sombre ne jaunit pas.

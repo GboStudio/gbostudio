@@ -57,8 +57,54 @@ export function reservationSummary(request) {
   return lines.join("\n");
 }
 
-export function reservationMailto(text) {
-  return "mailto:" + RESERVE_MAILTO + "?subject=" + encodeURIComponent(RESERVE_SUBJECT) + "&body=" + encodeURIComponent(text);
+export function reservationMailto(text, subject = RESERVE_SUBJECT) {
+  return "mailto:" + RESERVE_MAILTO + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
+}
+
+/* ---------- Demande particulière : un projet à décrire, pas un cadre à choisir ---------- */
+export const SPECIAL_SUBJECT = "The Unreal Museum — demande particulière";
+export const SPECIAL_LIMITS = {project: 800, when: 60, min: 12};
+/** Les exemples à toucher. Le libellé du résumé reste en français, comme le reste de la demande. */
+export const SPECIAL_KINDS = [
+  {id: "grand", label: "Très grand format"},
+  {id: "salle", label: "Salle privée"},
+  {id: "evenement", label: "Événement"},
+  {id: "marque", label: "Marque"},
+  {id: "volume", label: "Œuvre en volume"}
+];
+
+/** Demande particulière nettoyée : types connus, dans l’ordre de la liste, projet et date bornés. */
+export function specialRequest(raw = {}) {
+  const wanted = new Set(Array.isArray(raw.kinds) ? raw.kinds.map(String) : []);
+  return {
+    name: clean(raw.name, RESERVE_LIMITS.name),
+    email: clean(raw.email, RESERVE_LIMITS.email),
+    kinds: SPECIAL_KINDS.filter(item => wanted.has(item.id)).map(item => item.id),
+    project: clean(raw.project, SPECIAL_LIMITS.project),
+    when: clean(raw.when, SPECIAL_LIMITS.when)
+  };
+}
+
+/** Première erreur à montrer ; l’e-mail est facultatif (la demande part de la messagerie du visiteur). */
+export function specialError(request) {
+  if (!request.name) return "reserve.errName";
+  if (request.project.length < SPECIAL_LIMITS.min) return "reserve.errProject";
+  if (request.email && (request.email.indexOf("@") < 1 || /\s/.test(request.email))) return "reserve.errEmail";
+  return "";
+}
+
+export function specialSummary(request) {
+  const kinds = SPECIAL_KINDS.filter(item => request.kinds.includes(item.id)).map(item => item.label);
+  return [
+    "Demande particulière — The Unreal Museum",
+    "Nom ou marque : " + request.name,
+    "E-mail : " + (request.email || "—"),
+    "Type de projet : " + (kinds.length ? kinds.join(", ") : "—"),
+    "Projet : " + request.project,
+    "Date souhaitée : " + (request.when || "—"),
+    "",
+    "Demande préparée sur la page, sur devis. Aucun paiement n’a été prélevé."
+  ].join("\n");
 }
 
 /** Format proposé d’office selon ce que le visiteur vient d’essayer. */

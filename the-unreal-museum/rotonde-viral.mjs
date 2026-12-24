@@ -18,11 +18,11 @@ import {
   columnPositions,
   octagonApothem,
   ringFront
-} from "./rotonde-layout.mjs?v=20261224reel2";
-import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261224reel2";
-import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261224reel2";
-import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261224reel2";
-import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261224reel2";
+} from "./rotonde-layout.mjs?v=20261225reel3";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel3";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel3";
+import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel3";
+import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel3";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;

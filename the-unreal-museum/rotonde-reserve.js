@@ -11,8 +11,14 @@ import {
   reservationFormatFor,
   reservationMailto,
   reservationRequest,
-  reservationSummary
-} from "./rotonde-demande.mjs?v=20261224reel2";
+  reservationSummary,
+  SPECIAL_KINDS,
+  SPECIAL_LIMITS,
+  SPECIAL_SUBJECT,
+  specialError,
+  specialRequest,
+  specialSummary
+} from "./rotonde-demande.mjs?v=20261225reel3";
 
 export function initReserve(app) {
   const {t, hud} = app;
@@ -71,34 +77,70 @@ export function initReserve(app) {
   for (const key of ["reserve.next1", "reserve.next2", "reserve.next3"]) steps.append(el("li", "", t(key)));
   next.append(el("strong", "", t("reserve.next")), steps);
   const foot = el("p", "rotonde-reserve-foot", t("reserve.foot"));
-  form.append(demo, title, tried, field(t("reserve.email"), email), field(t("reserve.name"), name), field(t("reserve.format"), format), field(t("reserve.note"), note), status, actions, next, foot);
+  // Demande particulière : des exemples à toucher, une date souhaitée ; le projet s’écrit dans la note.
+  const kinds = el("div", "rotonde-reserve-kinds");
+  kinds.setAttribute("role", "group");
+  kinds.setAttribute("aria-label", t("reserve.kinds"));
+  kinds.hidden = true;
+  const picked = new Set();
+  for (const item of SPECIAL_KINDS) {
+    const chip = el("button", "", t(`reserve.kind.${item.id}`));
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", "false");
+    chip.addEventListener("click", () => {
+      if (picked.has(item.id)) picked.delete(item.id);
+      else picked.add(item.id);
+      chip.setAttribute("aria-pressed", picked.has(item.id) ? "true" : "false");
+    });
+    kinds.append(chip);
+  }
+  const when = el("input");
+  when.type = "text";
+  when.maxLength = SPECIAL_LIMITS.when;
+  const emailField = field(t("reserve.email"), email);
+  const formatField = field(t("reserve.format"), format);
+  const noteField = field(t("reserve.note"), note);
+  const whenField = field(t("reserve.when"), when);
+  whenField.hidden = true;
+  form.append(demo, title, tried, kinds, field(t("reserve.name"), name), emailField, formatField, noteField, whenField, status, actions, next, foot);
   hud.append(veil, form);
 
   let what = "";
   let place = false;
   let opener = null;
-  /** Titre et aide de la note selon le format : une demande particulière invite à décrire son projet. */
+  /** Vrai quand la fiche est celle d’une demande particulière : un projet à décrire, pas un format à choisir. */
+  let special = false;
+  /** La fiche change de visage selon ce qu’on demande : un cadre, ou un projet sur mesure. */
   function describe() {
-    const special = format.value === "special" || format.value === "brand";
-    title.textContent = t(special ? "reserve.titleSpecial" : "reserve.title");
-    note.placeholder = special ? t("reserve.specialHint") : "";
+    const asked = special || format.value === "special" || format.value === "brand";
+    title.textContent = t(asked ? "reserve.titleSpecial" : "reserve.title");
+    note.placeholder = asked ? t("reserve.specialHint") : "";
+    kinds.hidden = !special;
+    whenField.hidden = !special;
+    formatField.hidden = special;
+    tried.hidden = special || !what;
+    emailField.firstChild.textContent = t(special ? "reserve.emailOptional" : "reserve.email");
+    noteField.firstChild.textContent = t(special ? "reserve.project" : "reserve.note");
+    form.classList.toggle("is-special", special);
   }
   format.addEventListener("change", describe);
-
-  function read() {
-    return reservationRequest({email: email.value, name: name.value, format: format.value, note: note.value, tried: what, place});
-  }
+  // Une erreur signalée s’efface dès que le visiteur corrige.
+  form.addEventListener("input", () => {
+    if (mail.hidden) status.textContent = "";
+  });
 
   function prepared() {
-    const request = read();
-    const error = reservationError(request);
+    const request = special
+      ? specialRequest({name: name.value, email: email.value, kinds: [...picked], project: note.value, when: when.value})
+      : reservationRequest({email: email.value, name: name.value, format: format.value, note: note.value, tried: what, place});
+    const error = special ? specialError(request) : reservationError(request);
     if (error) {
       status.textContent = t(error);
       mail.hidden = true;
       return null;
     }
-    const text = reservationSummary(request);
-    mail.href = reservationMailto(text);
+    const text = special ? specialSummary(request) : reservationSummary(request);
+    mail.href = special ? reservationMailto(text, SPECIAL_SUBJECT) : reservationMailto(text);
     mail.hidden = false;
     return text;
   }
@@ -118,11 +160,12 @@ export function initReserve(app) {
     // Un cadre de la galerie est un choix ; un cadre libre de la Rotonde, un essai. La fiche montre l’un ou
     // l’autre en clair, sans la référence interne (elle reste dans la demande envoyée).
     place = kind === "wall";
+    special = kind === "special";
     tried.textContent = what ? t(place ? "reserve.place" : "reserve.tried", {what: String(show || what)}) : "";
-    tried.hidden = !what;
     const wanted = reservationFormatFor(kind);
-    // Une demande particulière s’annonce comme telle, même si un autre format avait été choisi avant.
-    if (wanted && (kind === "special" || !format.value)) format.value = wanted;
+    // Une demande particulière s’annonce comme telle ; revenir à un cadre ne garde pas ce format.
+    if (special) format.value = wanted;
+    else if (format.value === "special" || !format.value) format.value = wanted;
     describe();
     status.textContent = "";
     mail.hidden = true;
@@ -132,7 +175,7 @@ export function initReserve(app) {
     hud.classList.add("has-sheet");
     app.overlay.dataset.rotondeReserve = "ouverte";
     app.overlay.dataset.rotondeDemande = "";
-    email.focus({preventScroll: true});
+    (special ? name : email).focus({preventScroll: true});
   };
 
   form.addEventListener("submit", event => {

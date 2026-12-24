@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261224reel2";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224reel2";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224reel2";
+import "./gallery-mix.js?v=20261225reel3";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel3";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel3";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -159,6 +159,134 @@ export const GALLERY_EXAMPLES = [
 ];
 
 /** L’exemple accroché sur un mur, ou rien. */
+/* ---------- Collection d’ouverture : des tableaux peints par le musée, pour que la nef ne soit pas vide ---------- */
+/**
+ * Chaque œuvre naît d’un mot, par le même peintre que les tableaux de prénom : rien n’est téléchargé.
+ * Le cadre qu’elle occupe reste libre — l’image d’un visiteur prend sa place. Serrée près du portail
+ * (la visite commence devant une œuvre), plus rare ensuite : plus de la moitié des cadres restent vides,
+ * et tout mur à plusieurs cadres en garde au moins un vide.
+ */
+export const GALLERY_COLLECTION = [
+  {module: 5, slot: 1, word: "Solstice"},
+  {module: 7, slot: 1, word: "Écume"},
+  {module: 7, slot: 4, word: "Braise"},
+  {module: 10, slot: 2, word: "Vertige"},
+  {module: 10, slot: 3, word: "Lueur"},
+  {module: 11, slot: 1, word: "Mirage"},
+  {module: 12, slot: 1, word: "Brume"},
+  {module: 12, slot: 3, word: "Comète"},
+  {module: 12, slot: 6, word: "Songe"},
+  {module: 12, slot: 8, word: "Rivage"},
+  {module: 15, slot: 2, word: "Orage"},
+  {module: 15, slot: 3, word: "Silence"},
+  {module: 16, slot: 2, word: "Zénith"},
+  {module: 17, slot: 5, word: "Opale"},
+  {module: 17, slot: 7, word: "Givre"},
+  {module: 18, slot: 1, word: "Abysse"},
+  {module: 21, slot: 3, word: "Oasis"},
+  {module: 22, slot: 1, word: "Tempête"},
+  {module: 23, slot: 4, word: "Saphir"},
+  {module: 26, slot: 2, word: "Marée"},
+  {module: 26, slot: 7, word: "Étincelle"},
+  {module: 27, slot: 1, word: "Horizon"},
+  {module: 28, slot: 2, word: "Crépuscule"},
+  {module: 30, slot: 3, word: "Fugue"},
+  {module: 31, slot: 1, word: "Infini"},
+  {module: 32, slot: 2, word: "Ambre"},
+  {module: 32, slot: 5, word: "Écho"},
+  {module: 32, slot: 8, word: "Jade"},
+  {module: 32, slot: 11, word: "Nacre"},
+  {module: 32, slot: 14, word: "Onde"},
+  {module: 34, slot: 4, word: "Poussière"},
+  {module: 34, slot: 5, word: "Miroir"},
+  {module: 36, slot: 2, word: "Ivresse"},
+  {module: 38, slot: 2, word: "Aube"}
+];
+
+/**
+ * Taille de la toile peinte pour un emplacement : paysage, portrait ou carré selon la place offerte (le
+ * cadre épouse ensuite la toile), `side` pixels pour son grand côté.
+ */
+export function galleryPaintingSize(slot, side) {
+  const ratio = slot.w / slot.h;
+  const shape = ratio > 1.15 ? {w: 4, h: 3} : ratio < 0.87 ? {w: 3, h: 4} : {w: 1, h: 1};
+  const scale = Math.max(64, Math.round(side)) / Math.max(shape.w, shape.h);
+  return {width: Math.round(shape.w * scale), height: Math.round(shape.h * scale)};
+}
+
+/** Le premier cadre vide d’un mur (ni exemple, ni tableau de la collection) : celui qu’on propose d’abord. */
+/**
+ * Murs sur mesure : les quatre murs réservés, voisins du portail, montrent ce qu’une demande particulière
+ * peut devenir. Chaque mur porte UNE image peinte par le musée, répartie sur plusieurs toiles encadrées.
+ * Ce sont des exemples : aucun de ces murs n’a de cadre à réserver.
+ */
+export const GALLERY_BESPOKE = [
+  {module: 1, kind: "triptyque", word: "Odyssée"},
+  {module: 2, kind: "arche", word: "Éternité"},
+  {module: 3, kind: "diptyque", word: "Présage"},
+  {module: 4, kind: "panorama", word: "Lointain"}
+];
+/** Largeur de la moulure des toiles sur mesure (m). */
+export const GALLERY_BESPOKE_BAR = 0.058;
+/** Largeurs des toiles (m, cadre compris), écart entre elles, hauteurs, et bas de la plus basse au-dessus du bas du mur d’exposition. */
+const BESPOKE_SHAPES = {
+  triptyque: {widths: [0.7, 1.1, 0.7], gap: 0.08, heights: [2, 2, 2], bottom: 0.2},
+  arche: {widths: [0.48, 0.48, 0.48, 0.48, 0.48], gap: 0.065, heights: [1.4, 1.75, 2.05, 1.75, 1.4], bottom: 0.175},
+  diptyque: {widths: [1.29, 1.29], gap: 0.08, heights: [1.9, 1.9], bottom: 0.25},
+  panorama: {widths: [2.66], gap: 0, heights: [1.2], bottom: 0.6}
+};
+
+/**
+ * La composition d’un mur sur mesure. `panels` : chaque toile, cadre compris — `along` (écart au centre du mur,
+ * vers la droite de qui le regarde), `bottom` (au-dessus du bas du mur d’exposition), `w`, `h`, puis la part de
+ * l’image qu’elle montre (`u0`…`v1`, de 0 à 1, `v` vers le haut). `width`, `height` : la taille de l’image
+ * entière, qui continue derrière les écarts comme un paysage vu par plusieurs fenêtres.
+ */
+export function galleryBespokeLayout(kind, bar = GALLERY_BESPOKE_BAR) {
+  const shape = Object.hasOwn(BESPOKE_SHAPES, kind) ? BESPOKE_SHAPES[kind] : null;
+  if (!shape) return null;
+  const total = shape.widths.reduce((sum, width) => sum + width, 0) + shape.gap * (shape.widths.length - 1);
+  let edge = -total / 2;
+  const frames = shape.widths.map((w, index) => {
+    const frame = {along: edge + w / 2, bottom: shape.bottom, w, h: shape.heights[index]};
+    edge += w + shape.gap;
+    return frame;
+  });
+  const left = -total / 2 + bar;
+  const low = shape.bottom + bar;
+  const width = total - bar * 2;
+  const height = Math.max(...shape.heights) - bar * 2;
+  return {
+    kind,
+    width,
+    height,
+    panels: frames.map(frame => ({
+      ...frame,
+      u0: (frame.along - frame.w / 2 + bar - left) / width,
+      u1: (frame.along + frame.w / 2 - bar - left) / width,
+      v0: (frame.bottom + bar - low) / height,
+      v1: (frame.bottom + frame.h - bar - low) / height
+    }))
+  };
+}
+
+/** Taille de la toile peinte d’un mur sur mesure, en points : `side` est son plus grand côté. */
+export function galleryBespokeSize(layout, side) {
+  const longest = Math.max(64, Math.round(side));
+  const ratio = layout.width / layout.height;
+  return ratio >= 1 ? {width: longest, height: Math.round(longest / ratio)} : {width: Math.round(longest * ratio), height: longest};
+}
+
+export function galleryFirstFree(module) {
+  const slots = gallerySlots(module);
+  const held = new Set([
+    ...GALLERY_COLLECTION.filter(item => item.module === module.number).map(item => item.slot),
+    ...GALLERY_EXAMPLES.filter(item => item.module === module.number).map(item => item.slot)
+  ]);
+  const free = slots.find(slot => !held.has(slot.ordinal));
+  return free ? free.ordinal : 1;
+}
+
 export function galleryExample(moduleNumber) {
   return GALLERY_EXAMPLES.find(item => item.module === moduleNumber) || null;
 }

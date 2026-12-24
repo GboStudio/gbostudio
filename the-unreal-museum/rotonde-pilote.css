@@ -621,6 +621,23 @@
   border-style: dashed;
 }
 
+/* Cartel replié : les deux actions et « Plus » tiennent sur une seule ligne. */
+.rotonde-cartel.is-folded:not(.is-open) .rotonde-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.rotonde-cartel.is-folded:not(.is-open) .rotonde-actions > * {
+  min-width: 0;
+  padding: 5px 10px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.rotonde-cartel.is-folded:not(.is-open) .rotonde-actions > :not(.rotonde-more) .rotonde-icon {
+  display: none;
+}
+
 /* Devant un mur de la galerie : le titre tient sur une ligne. */
 .rotonde-cartel[data-kind="wall"] h2 {
   font-size: 23px;
@@ -900,7 +917,7 @@
   display: none;
 }
 
-.rotonde-formats > small {
+.rotonde-formats small {
   display: block;
   font-family: var(--rh-sans);
   font-size: 11px;
@@ -908,7 +925,7 @@
   color: var(--rh-muted);
 }
 
-.rotonde-formats > div {
+.rotonde-formats-row {
   display: flex;
   gap: 6px;
   margin: 8px 0 6px;
@@ -917,7 +934,56 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.rotonde-formats > div::-webkit-scrollbar {
+/* En-tête de la barre : le titre, et la demande particulière en pastille toujours visible. */
+.rotonde-formats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.rotonde-formats-head button {
+  flex-direction: row;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-color: var(--rh-brass);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Fiche d’une demande particulière : des exemples à toucher. */
+.rotonde-reserve-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+
+.rotonde-reserve-kinds[hidden] {
+  display: none;
+}
+
+.rotonde-reserve-kinds button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--rh-line);
+  border-radius: 999px;
+  background: var(--rh-control);
+  color: var(--rh-ink);
+  font-family: var(--rh-sans);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rotonde-reserve-kinds button[aria-pressed="true"] {
+  border-color: var(--rh-brass);
+  background: var(--rh-brass);
+  color: #1a140a;
+}
+
+.rotonde-formats-row::-webkit-scrollbar {
   display: none;
 }
 
@@ -1040,6 +1106,28 @@
   letter-spacing: 0;
   text-transform: none;
   color: var(--rh-muted);
+}
+
+/* Deux portes sous la carte : accrocher son image, ou une demande à part. */
+.rotonde-prenom-doors {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 8px 0 0;
+}
+
+.rotonde-prenom-doors button {
+  min-height: 34px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--rh-ink);
+  font: 500 13px var(--rh-sans);
+  text-decoration: underline;
+  text-decoration-color: var(--rh-brass);
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 .rotonde-prenom-close {

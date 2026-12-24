@@ -82,6 +82,7 @@ import {
   MODEL_MAX_BYTES,
   MODEL_MAX_TRIANGLES,
   RESERVE_FORMATS,
+  SPECIAL_KINDS,
   RESERVE_MAILTO,
   modelKind,
   modelScale,
@@ -96,14 +97,14 @@ import {ART_Y, FREE_FRAMES, FREE_PLINTH, FREE_Y, NEON_SIGN, RING, plinthObstacle
 import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonChars, neonFontFile, neonFontId, neonGlyph, neonLayout, neonLines, outlineFont, roundCorners} from "../rotonde-polices.mjs";
 import {cleanCaption, isCleanText, plainText, textVerdict} from "../rotonde-mots.mjs";
 import {WALL, wallSlabs} from "../rotonde-murs.js";
-import {GALLERY_FORMAT_IDS} from "../rotonde-galerie.mjs";
+import {GALLERY_BESPOKE, GALLERY_FORMAT_IDS} from "../rotonde-galerie.mjs";
 import {PASSAGE} from "../rotonde-passage.js";
 import {CAPTION_TEXT_MAX, CAPTION_TITLE_MAX, captionOf, frameFit, neonAllowed, roomLink, tourComplete} from "../rotonde-viral.mjs";
 import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bakeShade, domeUv, floorUv, lightmapSpec, wallIndex, wallUv} from "../rotonde-lumiere.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224reel2";
+const VERSION = "20261225reel3";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -571,7 +572,11 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
     "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title", "reserve.next1", "reserve.next2", "reserve.next3", "reserve.place", "reserve.tried", "name.cartelGuest", "name.cartelText", "name.doneGuest", "name.done", "name.refused", "name.empty", "action.more", "action.less",
-    ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat"
+    ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat",
+    // La fiche d’une demande particulière : libellés choisis selon le mode, et ses exemples à toucher.
+    ...SPECIAL_KINDS.map(item => `reserve.kind.${item.id}`), "reserve.emailOptional", "reserve.email", "reserve.project", "reserve.note", "reserve.errProject",
+    // Les compositions des murs sur mesure.
+    ...GALLERY_BESPOKE.map(item => `gallery.bespoke.${item.kind}`)
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
   // Aucune clé morte : tout texte écrit sert. Les textes d’un module annexe ne sont tolérés

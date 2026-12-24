@@ -6,9 +6,9 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261224reel2";
-import {nameLink, paintableName, parseNameParam} from "./rotonde-viral.mjs?v=20261224reel2";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261224reel2";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261225reel3";
+import {nameLink, paintableName, parseNameParam} from "./rotonde-viral.mjs?v=20261225reel3";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel3";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -57,9 +57,6 @@ export function initPrenom(app) {
   const later = el("button", "rotonde-prenom-close", "×");
   later.type = "button";
   later.setAttribute("aria-label", t("name.later"));
-  card.append(later, heading, row, note);
-  hud.append(card);
-
   /** La carte s’offre d’elle-même à l’arrivée ; une fois écartée ou servie, elle ne revient que sur demande. */
   let offered = true;
   let forced = false;
@@ -71,11 +68,35 @@ export function initPrenom(app) {
     hud.classList.toggle("has-prenom", on);
     app.overlay.dataset.rotondePrenomCarte = on ? "ouverte" : "";
   };
+  // Deux portes discrètes : le musée est d’abord fait pour qui veut accrocher son image, ou a un projet à part.
+  const doors = el("p", "rotonde-prenom-doors");
+  const door = (label, run) => {
+    const button = el("button", "", label);
+    button.type = "button";
+    button.addEventListener("click", () => {
+      offered = false;
+      forced = false;
+      show(false);
+      run();
+    });
+    return button;
+  };
+  doors.append(
+    door(t("name.doorImage"), () => app.chooseFor(NAME_FRAME)),
+    door(t("name.doorSpecial"), () => app.openReserve?.({kind: "special"}))
+  );
+  card.append(later, heading, row, note, doors);
+  hud.append(card);
+
   state.ask = () => {
     forced = true;
+    // Depuis la galerie, la carte paraît à l’arrivée dans la Rotonde.
+    if (app.room !== "rotonde") return;
     show(true);
     if (!mobile) input.focus({preventScroll: true});
   };
+  // Le menu garde une entrée « Mon prénom » : la carte ne revient plus d’elle-même.
+  app.askName = state.ask;
   later.addEventListener("click", () => {
     offered = false;
     forced = false;
@@ -184,6 +205,8 @@ export function initPrenom(app) {
       state.paint(guest, true);
     }
     const free = app.room === "rotonde" && !app.busy && !app.zooming;
+    // La carte s’offre une fois : dès que le visiteur s’arrête devant une œuvre, elle ne revient que sur demande.
+    if (shown && !forced && app.focused) offered = false;
     show(free && (forced || (offered && !guest && !app.focused)));
     if (!work || work.announced) return;
     if (!work.painting.finished) {

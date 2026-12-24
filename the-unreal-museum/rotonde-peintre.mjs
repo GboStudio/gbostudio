@@ -130,6 +130,18 @@ export function paintingPlan(word) {
 const rgbOf = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const css = (rgb, alpha = 1) => `rgba(${Math.round(rgb[0])},${Math.round(rgb[1])},${Math.round(rgb[2])},${alpha})`;
 const mixRgb = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+/**
+ * Unité des astres et du temple : la largeur de la toile, sauf sur un format panoramique, où ils se règlent
+ * sur la hauteur pour tenir entiers dans le ciel. Inchangé du portrait au 4/3.
+ */
+export const paintingUnit = (width, height) => Math.min(width, height * 1.36);
+const luma = rgb => (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+/** Éclaircit une couleur vers `toward` jusqu’à une clarté plancher : une ombre garde de la couleur, jamais du noir. */
+const lift = (rgb, floor, toward) => {
+  let out = rgb;
+  for (let k = 0; k < 10 && luma(out) < floor; k++) out = mixRgb(out, toward, 0.2);
+  return out;
+};
 const clamp8 = value => Math.max(0, Math.min(255, value));
 
 /** Bruit doux et répétable : sert à faire onduler les touches et les crêtes. */
@@ -159,7 +171,7 @@ export function paintingSketch(ctx, plan, w, h) {
   const hy = horizon * h;
   const px = planet.x * w;
   const py = planet.y * h;
-  const pr = planet.radius * w;
+  const pr = planet.radius * paintingUnit(w, h);
 
   // Ciel : du zénith à l’horizon, puis la lueur autour de l’astre et sur l’horizon.
   const sweep = ctx.createLinearGradient(0, 0, 0, hy);
@@ -183,7 +195,7 @@ export function paintingSketch(ctx, plan, w, h) {
   for (const moon of plan.moons) {
     const mx = moon.x * w;
     const my = moon.y * h;
-    const mr = moon.radius * w;
+    const mr = moon.radius * paintingUnit(w, h);
     const disc = ctx.createRadialGradient(mx - mr * 0.4, my - mr * 0.4, mr * 0.1, mx, my, mr);
     disc.addColorStop(0, css(lit));
     disc.addColorStop(1, css(mixRgb(shade, sky[1], 0.35)));
@@ -267,7 +279,8 @@ export function paintingSketch(ctx, plan, w, h) {
   if (plan.terrain === "mer" || plan.terrain === "nuages") {
     const sea = ctx.createLinearGradient(0, hy, 0, h);
     const far = plan.terrain === "mer" ? mixRgb(water, sky[2], 0.45) : mixRgb(glow, sky[2], 0.5);
-    const near = plan.terrain === "mer" ? mixRgb(water, land[2], 0.55) : mixRgb(sky[1], land[1], 0.5);
+    // Le premier plan reste coloré : une eau profonde ou des nuages à contre-jour, pas un aplat noir.
+    const near = plan.terrain === "mer" ? lift(mixRgb(water, land[2], 0.55), 0.2, water) : lift(mixRgb(sky[1], land[1], 0.5), 0.24, sky[2]);
     sea.addColorStop(0, css(far));
     sea.addColorStop(1, css(near));
     ctx.fillStyle = sea;
@@ -304,9 +317,22 @@ export function paintingSketch(ctx, plan, w, h) {
       const ridge = plan.ridges[i];
       const depth = planes === 1 ? 0.2 : i / 2;
       const top = hy + (h - hy) * depth * 0.55;
+      // Une terre n’est jamais un aplat noir : sa crête prend la lueur de l’astre, son pied garde de la couleur,
+      // et une brume claire monte entre deux plans.
+      const crest = lift(mixRgb(land[Math.min(2, i)], sky[2], 0.35 * (1 - depth)), 0.3 - 0.08 * depth, sky[1]);
+      const foot = lift(mixRgb(land[2], land[1], 0.62), 0.17, sky[1]);
       const fill = ctx.createLinearGradient(0, top - ridge.base * h * 2, 0, h);
-      fill.addColorStop(0, css(mixRgb(land[Math.min(2, i)], sky[2], 0.35 * (1 - depth))));
-      fill.addColorStop(1, css(land[2]));
+      fill.addColorStop(0, css(mixRgb(crest, glow, 0.3 * (1 - depth * 0.5))));
+      fill.addColorStop(0.16, css(crest));
+      fill.addColorStop(0.6, css(mixRgb(crest, foot, 0.7)));
+      fill.addColorStop(1, css(foot));
+      if (i > 0) {
+        const mist = ctx.createLinearGradient(0, top - ridge.base * h * 2.4, 0, top + h * 0.03);
+        mist.addColorStop(0, css(sky[2], 0));
+        mist.addColorStop(1, css(mixRgb(sky[2], glow, 0.4), 0.34));
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, top - ridge.base * h * 2.4, w, ridge.base * h * 2.4 + h * 0.03);
+      }
       ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.moveTo(0, h);
@@ -358,7 +384,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
 
   const px = plan.planet.x * width;
   const py = plan.planet.y * height;
-  const pr = plan.planet.radius * width;
+  const pr = plan.planet.radius * paintingUnit(width, height);
   const hy = plan.horizon * height;
   /** Sens de la touche en un point : elle tourne autour de l’astre dans le ciel, elle suit le relief en bas. */
   const angleAt = (x, y) => {
@@ -482,7 +508,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     for (const moon of plan.moons) {
       const mx = moon.x * width;
       const my = moon.y * height;
-      const mr = moon.radius * width;
+      const mr = moon.radius * paintingUnit(width, height);
       if (Math.hypot(mx - px, my - py) < pr * 1.1) continue;
       const disc = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.1, mx, my, mr);
       disc.addColorStop(0, css(lit, 0.95));
@@ -495,7 +521,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     // Le temple du musée, tout petit sur l’horizon : quelques coups de pinceau fin.
     if (plan.temple) {
       const tx = plan.temple.x * width;
-      const size = plan.temple.size * width;
+      const size = plan.temple.size * paintingUnit(width, height);
       const base = hy + height * 0.004;
       const dark = mixRgb(rgbOf(plan.palette.land[2]), rgbOf(plan.palette.sky[0]), 0.25);
       ctx.fillStyle = css(dark, 0.94);
