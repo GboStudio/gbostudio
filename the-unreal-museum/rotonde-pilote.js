@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224galerie2";
+} from "./rotonde-layout.mjs?v=20261224galerie3";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -95,7 +95,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224galerie2";
+} from "./rotonde-viral.mjs?v=20261224galerie3";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -107,24 +107,24 @@ import {
   friezeTexture,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224galerie2";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224galerie2";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224galerie2";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224galerie2";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224galerie2";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224galerie2";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224galerie2";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224galerie2";
-import {initCiel} from "./rotonde-ciel.js?v=20261224galerie2";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224galerie2";
-import {initSons} from "./rotonde-sons.js?v=20261224galerie2";
-import {initSocle} from "./rotonde-socle.js?v=20261224galerie2";
-import {initReserve} from "./rotonde-reserve.js?v=20261224galerie2";
-import {initReel} from "./rotonde-reel.js?v=20261224galerie2";
-import {initMurs} from "./rotonde-murs.js?v=20261224galerie2";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224galerie2";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224galerie2";
-import {initPassage} from "./rotonde-passage.js?v=20261224galerie2";
+} from "./rotonde-decor.js?v=20261224galerie3";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224galerie3";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224galerie3";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224galerie3";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224galerie3";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224galerie3";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224galerie3";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224galerie3";
+import {initCiel} from "./rotonde-ciel.js?v=20261224galerie3";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224galerie3";
+import {initSons} from "./rotonde-sons.js?v=20261224galerie3";
+import {initSocle} from "./rotonde-socle.js?v=20261224galerie3";
+import {initReserve} from "./rotonde-reserve.js?v=20261224galerie3";
+import {initReel} from "./rotonde-reel.js?v=20261224galerie3";
+import {initMurs} from "./rotonde-murs.js?v=20261224galerie3";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224galerie3";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224galerie3";
+import {initPassage} from "./rotonde-passage.js?v=20261224galerie3";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -149,7 +149,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224galerie2";
+style.href = "./rotonde-pilote.css?v=20261224galerie3";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -960,7 +960,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224galerie2`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224galerie3`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1688,10 +1688,13 @@ function hitExhibit(event) {
       const entry = shardMeshes.get(exhibit.id);
       if (!entry || entry.leaving || !shardInReach(entry.spot, view.x, view.z)) continue;
     }
+    // Le point touché sert aux modules qui ont plusieurs places sur une même œuvre (les cadres d’un mur).
+    lastHit = hit.point.clone();
     return exhibit;
   }
   return null;
 }
+let lastHit = null;
 
 /* ---------- Cartel et actions ---------- */
 function actionButton(label, onClick, icon = "", extraClass = "") {
@@ -3375,7 +3378,7 @@ canvas.addEventListener("pointerup", event => {
       if (exhibit.kind === "free" && !exhibit.filled) {
         pendingFree = exhibit.id;
         fileInput.click();
-      } else if (typeof exhibit.pick === "function" && !exhibit.filled) exhibit.pick();
+      } else if (typeof exhibit.pick === "function" && (exhibit.pickAlways || !exhibit.filled)) exhibit.pick(lastHit);
       else setZoom(ZOOM_TAP);
       return;
     }
@@ -3387,6 +3390,8 @@ canvas.addEventListener("pointerup", event => {
       pendingFree = exhibit.id;
       fileInput.click();
     }
+    // Un mur de la galerie retient le cadre que l’on a touché.
+    if (typeof exhibit.aim === "function") exhibit.aim(lastHit);
     travelTo(exhibit);
     return;
   }

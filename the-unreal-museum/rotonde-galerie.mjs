@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261224galerie2";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224galerie2";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224galerie2";
+import "./gallery-mix.js?v=20261224galerie3";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224galerie3";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224galerie3";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -208,4 +208,17 @@ export function skylightPatch(vector) {
     if (high - low > 0.08) wall = {side, y0: low, y1: high, shift0: -slopeZ * (top - low), shift1: -slopeZ * (top - high)};
   }
   return {floor, wall};
+}
+
+/* ---------- Choisir un cadre ---------- */
+
+/**
+ * Rang du cadre d’un mur qui se trouve sous un point touché (hauteur `y`, position `z` le long de la nef),
+ * ou 0 si le point tombe entre deux cadres. Une petite marge autour de chaque cadre aide le doigt.
+ */
+export function gallerySlotAt(module, y, z, margin = 0.02) {
+  for (const slot of gallerySlots(module)) {
+    if (Math.abs(z - slot.z) <= slot.w / 2 + margin && Math.abs(y - slot.y) <= slot.h / 2 + margin) return slot.ordinal;
+  }
+  return 0;
 }

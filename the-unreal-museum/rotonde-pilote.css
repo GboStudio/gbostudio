@@ -603,6 +603,11 @@
   font-size: 13px;
 }
 
+/* Devant un mur de la galerie : le titre tient sur une ligne. */
+.rotonde-cartel[data-kind="wall"] h2 {
+  font-size: 23px;
+}
+
 /* Devant un mur de la galerie : une ligne par idée, le prix d’abord et en plus fort. */
 .rotonde-cartel[data-kind="wall"] p {
   white-space: pre-line;

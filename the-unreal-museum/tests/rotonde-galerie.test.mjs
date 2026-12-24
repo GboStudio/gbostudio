@@ -31,6 +31,7 @@ import {
   galleryModules,
   galleryOffer,
   galleryOrder,
+  gallerySlotAt,
   gallerySlots,
   galleryWallOfFormat,
   skylightHeight,
@@ -40,7 +41,8 @@ import {clockSun, sunVector} from "../rotonde-astres.mjs";
 import {existsSync} from "node:fs";
 import {knownStopIds, parseWorkParam, roomOfStop, tourComplete, tourOrder, tourStep, workLink} from "../rotonde-viral.mjs";
 import {PASSAGE, approachPath, walkToward} from "../rotonde-passage.js";
-import {STRINGS} from "../rotonde-i18n.mjs";
+import {STRINGS, makeT} from "../rotonde-i18n.mjs";
+import {RESERVE_LIMITS, reservationFormatFor, reservationRequest, reservationSummary} from "../rotonde-demande.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const contract = JSON.parse(read("project-contract.json"));
@@ -237,7 +239,7 @@ test("the gallery shows the museum's prices, and says they are a demonstration",
   assert.equal(galleryOffer("inconnu"), null);
   assert.equal(contract.commercialState, "demo-no-live-payments");
   // Partout où un prix s’affiche, il est dit que c’est une démonstration.
-  for (const key of ["gallery.framesOne", "gallery.framesMany", "formats.note"]) {
+  for (const key of ["gallery.framesOne", "gallery.frameChosen", "formats.note"]) {
     assert.match(STRINGS.fr[key], /démonstration/i);
     assert.match(STRINGS.en[key], /demonstration/i);
   }
@@ -490,4 +492,51 @@ test("the benches stand in the axis of the nave and nobody walks through them", 
   }
   // Les bancs sont loin des murs : chaque arrêt devant un mur garde sa place.
   assert.ok(width / 2 + ROTONDE.visitorRadius < GALLERY.skylight);
+});
+
+test("touching a frame chooses that frame, and the pre-reservation names it", () => {
+  const ids = new Set();
+  for (const module of galleryModules()) {
+    const slots = gallerySlots(module);
+    for (const slot of slots) {
+      // Le milieu et les coins du cadre sont bien « ce cadre ».
+      assert.equal(gallerySlotAt(module, slot.y, slot.z), slot.ordinal);
+      assert.equal(gallerySlotAt(module, slot.y + slot.h / 2 - 0.01, slot.z - slot.w / 2 + 0.01), slot.ordinal);
+      ids.add(slot.id);
+    }
+    // Hors de la zone d’accrochage : aucun cadre.
+    assert.equal(gallerySlotAt(module, 0.3, module.z), 0);
+    assert.equal(gallerySlotAt(module, DISPLAY.bottom + DISPLAY.height + 0.5, module.z), 0);
+    assert.equal(gallerySlotAt(module, DISPLAY.bottom + 1, module.z + 4), 0);
+    if (module.partner) assert.equal(gallerySlotAt(module, DISPLAY.bottom + 1.2, module.z), 0);
+  }
+  assert.equal(ids.size, contract.wallSaleableSlots);
+  // La ligne « ce que j’ai choisi » tient dans la demande, dans les deux langues, et dit que le tarif est une démonstration.
+  for (const lang of ["fr", "en"]) {
+    const t = makeT(lang);
+    const money = new Intl.NumberFormat(lang === "en" ? "en-GB" : "fr-FR", {style: "currency", currency: "EUR"});
+    for (const module of galleryModules()) {
+      for (const slot of gallerySlots(module)) {
+        const what = t("gallery.reserveWhat", {wall: String(module.number).padStart(2, "0"), n: slot.ordinal, id: slot.id, price: money.format(galleryOffer(module.formatId).monthly)});
+        assert.ok(what.length <= RESERVE_LIMITS.tried, `${slot.id} (${lang}): ${what.length} characters`);
+        assert.ok(what.includes(slot.id), "the request carries the frame reference");
+        assert.match(what, /d[ée]monstration/);
+        const request = reservationRequest({email: "a@b.fr", name: "Essai", format: reservationFormatFor("wall"), tried: what});
+        // Seuls les blancs changent : les espaces insécables du prix deviennent des espaces simples.
+        assert.equal(request.tried, what.replace(/\s+/g, " "));
+        assert.ok(reservationSummary(request).includes(slot.id));
+      }
+    }
+  }
+  assert.equal(reservationFormatFor("wall"), "frame");
+  // Le moteur transmet le point touché ; la galerie choisit, puis ouvre l’image sur le cadre déjà choisi.
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /lastHit = hit\.point\.clone\(\);/);
+  assert.match(engine, /\(exhibit\.pickAlways \|\| !exhibit\.filled\)\) exhibit\.pick\(lastHit\);/);
+  assert.match(engine, /if \(typeof exhibit\.aim === "function"\) exhibit\.aim\(lastHit\);/);
+  const gallery = read("rotonde-galerie.js");
+  assert.match(gallery, /if \(ordinal && ordinal !== entry\.chosen\) select\(module\.id, ordinal\);/);
+  assert.match(gallery, /app\.openReserve\(\{what, kind: "wall"\}\)/);
+  assert.match(STRINGS.fr["gallery.frameChosen"], /démonstration/);
+  assert.match(STRINGS.en["gallery.frameChosen"], /demonstration/);
 });
