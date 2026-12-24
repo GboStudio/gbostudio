@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224interne1";
+} from "./rotonde-layout.mjs?v=20261224reel1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -96,7 +96,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224interne1";
+} from "./rotonde-viral.mjs?v=20261224reel1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -107,25 +107,27 @@ import {
   hewnBlockGeometry,
   friezeTexture,
   ornateFrameParts,
+  damaskTexture,
+  damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224interne1";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224interne1";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224interne1";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224interne1";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224interne1";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224interne1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224interne1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224interne1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224interne1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224interne1";
-import {initSons} from "./rotonde-sons.js?v=20261224interne1";
-import {initSocle} from "./rotonde-socle.js?v=20261224interne1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224interne1";
-import {initReel} from "./rotonde-reel.js?v=20261224interne1";
-import {initMurs} from "./rotonde-murs.js?v=20261224interne1";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224interne1";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224interne1";
-import {initPassage} from "./rotonde-passage.js?v=20261224interne1";
+} from "./rotonde-decor.js?v=20261224reel1";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224reel1";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224reel1";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224reel1";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224reel1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224reel1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224reel1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224reel1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224reel1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224reel1";
+import {initSons} from "./rotonde-sons.js?v=20261224reel1";
+import {initSocle} from "./rotonde-socle.js?v=20261224reel1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224reel1";
+import {initReel} from "./rotonde-reel.js?v=20261224reel1";
+import {initMurs} from "./rotonde-murs.js?v=20261224reel1";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224reel1";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224reel1";
+import {initPassage} from "./rotonde-passage.js?v=20261224reel1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -150,7 +152,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224interne1";
+style.href = "./rotonde-pilote.css?v=20261224reel1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -160,7 +162,7 @@ overlay.dataset.museumArchitecture = "rotonde-pilote";
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc9bba6);
-scene.fog = new THREE.FogExp2(0xcbbba6, 0.011);
+scene.fog = new THREE.FogExp2(0xcbbba6, 0.007);
 
 const camera = new THREE.PerspectiveCamera(mobile ? 62 : 52, 1, 0.08, 80);
 const renderer = new THREE.WebGLRenderer({
@@ -265,7 +267,9 @@ const gilt = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.55,
   envMapIntensity: 1.1
 });
-const panelPlaster = new THREE.MeshStandardMaterial({color: 0xdccfb9, roughness: 0.86, metalness: 0});
+// Panneaux d’accrochage : la tenture damassée bleu nuit, la même que dans la nef.
+const panelPlaster = new THREE.MeshStandardMaterial({map: damaskTexture(THREE), roughness: 0.74, metalness: 0});
+panelPlaster.map.anisotropy = mobile ? 4 : 8;
 const linen = new THREE.MeshStandardMaterial({
   color: 0xf3ead8,
   roughness: 0.9,
@@ -336,7 +340,7 @@ function buildArchitecture() {
         geometry.translate(pose.x + pose.nx * out + Math.cos(pose.angle) * dx, hung.y + 0.12 + dy, pose.z + pose.nz * out - Math.sin(pose.angle) * dx);
         return geometry;
       };
-      nicheGeoms.push(place(new THREE.BoxGeometry(pw, ph, 0.05), 0, 0, 0.205));
+      nicheGeoms.push(place(damaskUv(new THREE.BoxGeometry(pw, ph, 0.05)), 0, 0, 0.205));
       const fillet = 0.03;
       filletGeoms.push(
         place(new THREE.BoxGeometry(pw + fillet * 2, fillet, 0.07), 0, ph / 2 + fillet / 2, 0.21),
@@ -532,8 +536,9 @@ function buildArchitecture() {
       tint: {value: new THREE.Color(0xf3e0c0)},
       opacity: {value: 0.02}
     },
-    vertexShader: "varying float vH; void main(){ vH = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-    fragmentShader: "varying float vH; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); gl_FragColor = vec4(tint, opacity * fade); }"
+    // Un faisceau est plus dense en son milieu que sur ses bords : vu de côté, il se fond au lieu de trancher.
+    vertexShader: "varying float vH; varying vec3 vN; varying vec3 vV; void main(){ vH = uv.y; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying float vH; varying vec3 vN; varying vec3 vV; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); float body = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(tint, opacity * fade * body * body * 1.6); }"
   });
   // Le faisceau pend sous l’oculus : son groupe pivote avec le soleil.
   const beamHeight = DOME.topY + 0.6;
@@ -602,14 +607,7 @@ function makeReflector() {
   mirror.position.y = 0.012;
   // Le shader du Reflector écrit une opacité de 1 : sans ce remplacement le sol est un miroir plein
   // et ni le marbre ni la rosace ne se voient. Si la ligne change dans Three.js, le miroir reste plein.
-  const mirrorLine = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
-  if (mirror.material.fragmentShader.includes(mirrorLine)) {
-    mirror.material.uniforms.mirrorOpacity = {value: mobile ? 0.36 : 0.5};
-    mirror.material.fragmentShader = "uniform float mirrorOpacity;\n" + mirror.material.fragmentShader.replace(mirrorLine, "gl_FragColor = vec4( blendOverlay( base.rgb, color ), mirrorOpacity );");
-    overlay.dataset.rotondeMirror = "partial";
-  } else {
-    overlay.dataset.rotondeMirror = "full";
-  }
+  overlay.dataset.rotondeMirror = polishFloor(mirror, mobile ? 0.1 : 0.13, mobile ? 0.56 : 0.68, 2.2) ? "partial" : "full";
   mirror.material.transparent = true;
   mirror.material.depthWrite = false;
   mirror.renderOrder = 2;
@@ -683,66 +681,12 @@ function resizeFrame(group, w, h, margin) {
   overlay.dataset.rotondeFrame = `${frame.id}:${w.toFixed(3)}x${h.toFixed(3)}`;
 }
 
-/** Toile d’un cadre vide : du lin, une invitation et un « + » de laiton. On y lit une place à prendre. */
-function freePlaceholder(w, h, number) {
-  const sheet = document.createElement("canvas");
-  sheet.width = 512;
-  sheet.height = Math.max(64, Math.round(512 * h / w));
-  const ctx = sheet.getContext("2d");
-  ctx.fillStyle = "#efe6d6";
-  ctx.fillRect(0, 0, sheet.width, sheet.height);
-  // Trame du lin.
-  ctx.strokeStyle = "rgba(122, 104, 78, 0.09)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0.5; x < sheet.width; x += 3) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, sheet.height);
-  }
-  for (let y = 0.5; y < sheet.height; y += 3) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(sheet.width, y);
-  }
-  ctx.stroke();
-  const cx = sheet.width / 2;
-  const cy = sheet.height / 2;
-  const light = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(cx, cy));
-  light.addColorStop(0, "rgba(255, 251, 242, 0.7)");
-  light.addColorStop(1, "rgba(255, 251, 242, 0)");
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, sheet.width, sheet.height);
-  ctx.strokeStyle = "#a17a2c";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(cx, cy - 62, 50, 0, Math.PI * 2);
-  ctx.moveTo(cx - 22, cy - 62);
-  ctx.lineTo(cx + 22, cy - 62);
-  ctx.moveTo(cx, cy - 84);
-  ctx.lineTo(cx, cy - 40);
-  ctx.stroke();
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#4a3a1e";
-  // Le texte tient dans la largeur de la toile, quelle que soit la langue.
-  let size = 50;
-  ctx.font = `italic ${size}px Georgia`;
-  while (size > 26 && ctx.measureText(t("free.placeholder")).width > sheet.width - 70) {
-    size -= 2;
-    ctx.font = `italic ${size}px Georgia`;
-  }
-  ctx.fillText(t("free.placeholder"), cx, cy + 52);
-  ctx.fillStyle = "#8a6c2e";
-  ctx.font = "600 22px Georgia";
-  ctx.fillText(t("free.plate", {n: number}), cx, cy + 96);
-  const map = new THREE.CanvasTexture(sheet);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
-}
 
 let poolShared = null;
 function poolMaterial() {
   if (!poolShared) {
-    poolShared = new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0xffd9a0, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    // La lumière de l’applique multiplie ce qu’elle éclaire : la tenture garde sa couleur, elle ne jaunit pas.
+    poolShared = new THREE.MeshBasicMaterial({map: softGlowMap(), color: new THREE.Color(3.4, 2.7, 1.8), transparent: true, premultipliedAlpha: true, opacity: 0.3, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
     world.pools = poolShared;
   }
   return poolShared;
@@ -785,7 +729,8 @@ function plaque(text) {
     emissiveMap: map,
     emissiveIntensity: 0
   }));
-  nightGlow.push({material: mesh.material, max: 0.42});
+  // La nuit, une œuvre est éclairée par son projecteur ; il ne reste qu’un soupçon de lueur propre.
+  nightGlow.push({material: mesh.material, max: 0.14});
   return mesh;
 }
 
@@ -869,13 +814,8 @@ function hangFreeFrames() {
     group.userData.frame = frame;
     // Ce cadre change de taille avec l’image du visiteur : il reste hors du calcul de lumière.
     group.userData.moving = true;
-    const invite = freePlaceholder(frame.w - 0.3, frame.h - 0.3, number);
-    group.userData.art.material.map = invite;
-    group.userData.art.material.color.set(0xffffff);
-    group.userData.art.material.emissive.set(0xf7f1e6);
-    group.userData.art.material.emissiveMap = invite;
-    group.userData.art.material.emissiveIntensity = 0;
-    nightGlow.push({material: group.userData.art.material, max: 0.3});
+    // Un cadre libre est un cadre vide : on voit la tenture au travers. La toile et sa vitre n’arrivent qu’avec l’image.
+    for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = false;
     group.userData.exhibit = {
       id: frame.id,
       number,
@@ -961,7 +901,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224interne1`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224reel1`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1138,11 +1078,46 @@ function addLights() {
   world.oculus = oculus;
 }
 
+/**
+ * Sol poli : le reflet suit l’angle du regard, comme sur une vraie pierre — à peine visible à ses pieds,
+ * presque un miroir au loin. `low` et `high` sont les parts de reflet à la verticale et en rasant.
+ * Renvoie `false` si le Reflector de Three.js a changé de forme : le sol reste alors un miroir plein
+ * et ni le marbre ni le dallage ne se voient.
+ */
+function polishFloor(mirror, low, high, blur = 2.2) {
+  const material = mirror.material;
+  const line = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
+  const sample = "vec4 base = texture2DProj( tDiffuse, vUv );";
+  const vertexLine = "gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );";
+  if (!material.fragmentShader.includes(line) || !material.fragmentShader.includes(sample) || !material.vertexShader.includes(vertexLine)) return false;
+  material.uniforms.mirrorLow = {value: low};
+  material.uniforms.mirrorHigh = {value: high};
+  material.uniforms.mirrorBlur = {value: blur};
+  // Un marbre poli n’est pas une glace : le reflet est pris dans une image réduite, puis étiré vers le
+  // visiteur, comme sur un sol ciré. Les contours des cadres et des lampes s’y fondent.
+  const target = mirror.getRenderTarget();
+  target.texture.generateMipmaps = true;
+  target.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  const soft = [
+    "vec2 mirrorUv = vUv.xy / vUv.w;",
+    "vec2 mirrorStep = exp2( mirrorBlur ) * 0.85 / vec2( textureSize( tDiffuse, 0 ) );",
+    "vec4 base = texture( tDiffuse, mirrorUv, mirrorBlur ) * 0.24",
+    "+ ( texture( tDiffuse, mirrorUv + vec2( mirrorStep.x, 0.0 ), mirrorBlur ) + texture( tDiffuse, mirrorUv - vec2( mirrorStep.x, 0.0 ), mirrorBlur ) ) * 0.12",
+    "+ ( texture( tDiffuse, mirrorUv + vec2( 0.0, mirrorStep.y * 1.4 ), mirrorBlur ) + texture( tDiffuse, mirrorUv - vec2( 0.0, mirrorStep.y * 1.4 ), mirrorBlur ) ) * 0.16",
+    "+ ( texture( tDiffuse, mirrorUv + vec2( 0.0, mirrorStep.y * 3.2 ), mirrorBlur ) + texture( tDiffuse, mirrorUv - vec2( 0.0, mirrorStep.y * 3.2 ), mirrorBlur ) ) * 0.1;"
+  ].join("\n\t");
+  material.vertexShader = "varying vec3 vFloorWorld;\n" + material.vertexShader.replace(vertexLine, "vFloorWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;\n\t" + vertexLine);
+  material.fragmentShader = "uniform float mirrorLow;\nuniform float mirrorHigh;\nuniform float mirrorBlur;\nvarying vec3 vFloorWorld;\n" + material.fragmentShader
+    .replace(sample, soft)
+    .replace(line, "float grazing = 1.0 - clamp( normalize( cameraPosition - vFloorWorld ).y, 0.0, 1.0 );\n\tgl_FragColor = vec4( blendOverlay( base.rgb, color ), mix( mirrorLow, mirrorHigh, grazing * grazing * grazing ) );");
+  return true;
+}
+
 // Passe finale : flou doux hors du centre devant une œuvre, voile de lumière à l’entrée, vignettage, blanc plafonné.
 const clampShader = {
-  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, flash: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}},
+  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, flash: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}, grade: {value: 0.42}, grain: {value: 0.028}, seed: {value: 0}},
   vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform float flash; uniform vec2 texel; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } c.rgb=mix(c.rgb, vec3(0.975,0.945,0.875), flash); c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
+  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform float flash; uniform vec2 texel; uniform float grade; uniform float grain; uniform float seed; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } vec3 g=clamp(c.rgb,0.0,1.0); g=mix(g, g*g*(3.0-2.0*g), grade); float l=dot(g,vec3(0.2126,0.7152,0.0722)); g*=mix(vec3(0.965,0.99,1.045), vec3(1.03,1.0,0.955), smoothstep(0.12,0.85,l)); g=mix(vec3(dot(g,vec3(0.2126,0.7152,0.0722))), g, 1.08); float n=fract(sin(dot(vUv/texel+vec2(seed*37.0,seed*91.0), vec2(12.9898,78.233)))*43758.5453); g+=(n-0.5)*grain*(1.0-0.55*l); c.rgb=g; c.rgb=mix(c.rgb, vec3(0.975,0.945,0.875), flash); c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
 };
 let finalPass = null;
 let focusK = 0;
@@ -1459,8 +1434,8 @@ function togglePopover(panel, force) {
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.33, sun: 0xffe7c4, sunPower: mobile ? 1.4 : 1.75, oculus: 0xfff0da, oculusPower: mobile ? 9 : 12, exposure: mobile ? 0.78 : 0.82, env: mobile ? 0.26 : 0.32, ray: 0xf3e0c0, rayOpacity: 0.02, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.2, sun: 0xa9c1ff, sunPower: 0.2, oculus: 0xbcd0ff, oculusPower: mobile ? 2.1 : 2.8, exposure: mobile ? 0.8 : 0.84, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.026, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.12, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 3.2 : 4.2, exposure: mobile ? 0.88 : 0.92, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
@@ -1640,6 +1615,8 @@ function tickDecor(dt, now) {
   const wanted = !clip && focused && travelling?.done && sharePanel.hidden && zoom <= 1.01 ? 1 : 0;
   focusK += (wanted - focusK) * Math.min(1, dt * 2.2);
   if (finalPass) finalPass.uniforms.focus.value = clip || entrance || quality === "legere" ? 0 : focusK;
+  // Le grain bouge douze fois par seconde, comme une pellicule ; immobile si l’appareil demande moins de mouvement.
+  if (finalPass) finalPass.uniforms.seed.value = reducedMotion ? 0 : Math.floor(now / 83) % 64;
 }
 
 function tickShards(dt, now) {
@@ -1794,8 +1771,14 @@ function shareRoom() {
 
 /* ---------- Titre et description d’une image accrochée ---------- */
 let captionFor = null;
+/** Œuvre dont l’affiche attend une signature. */
+let posterAfterCaption = null;
 function openCaption(exhibit) {
   captionFor = exhibit;
+  posterAfterCaption = null;
+  // Un mur de la galerie demande le titre de l’œuvre et le nom de l’artiste ; un cadre libre, titre et description.
+  captionForm.querySelector('label[for="rotondeCaptionTitle"]').textContent = exhibit.captionLabels?.title || t("caption.title");
+  captionForm.querySelector('label[for="rotondeCaptionText"]').textContent = exhibit.captionLabels?.text || t("caption.text");
   captionTitle.value = exhibit.caption?.title || "";
   captionText.value = exhibit.caption?.text || "";
   captionForm.hidden = false;
@@ -1815,15 +1798,21 @@ function saveCaption() {
     say(result.error === "lien" ? t("filter.link") : t("filter.words"), 7000);
     return;
   }
+  const wantsPoster = posterAfterCaption === exhibit;
   exhibit.caption = {title: result.title, text: result.text};
-  exhibit.title = result.title || t("free.filledTitle", {n: exhibit.number});
-  exhibit.artist = result.text || t("free.filledText");
-  const group = frameGroupOf(exhibit.id);
-  if (group) setFreePlate(group, result.title || t("free.plateTry", {n: exhibit.number}));
+  if (typeof exhibit.onCaption === "function") {
+    exhibit.onCaption(exhibit.caption);
+  } else {
+    exhibit.title = result.title || t("free.filledTitle", {n: exhibit.number});
+    exhibit.artist = result.text || t("free.filledText");
+    const group = frameGroupOf(exhibit.id);
+    if (group) setFreePlate(group, result.title || t("free.plateTry", {n: exhibit.number}));
+  }
   overlay.dataset.rotondeCaption = exhibit.id;
   closeCaption();
   if (focused?.id === exhibit.id) showCartel(exhibit);
-  say(t("caption.saved"));
+  say(t(exhibit.onCaption ? "caption.signed" : "caption.saved"));
+  if (wantsPoster && exhibit.caption.text) capturePoster(exhibit);
 }
 
 /* ---------- Fin de visite : tous les arrêts vus, on propose de partager ou de prendre une place ---------- */
@@ -2575,6 +2564,8 @@ function openShare({blob, kind, name, title, url, note}) {
  * imposé s’il est donné, sinon l’œuvre devant soi, sinon la vue courante.
  */
 function renderPortrait(hero = null) {
+  // Les repères de l’interface dessinés dans la scène (cadre choisi…) s’effacent le temps de la prise.
+  emit("capture");
   setZoom(1);
   zoomShown = 1;
   shiftShown.x = 0;
@@ -2610,6 +2601,86 @@ function renderPortrait(hero = null) {
   applyCamera();
   composer.render();
   return out;
+}
+
+/** Texte de l’affiche : bandeau du haut (avant-première, nom), bandeau du bas (titre, musée, adresse). */
+function posterText(ctx, w, h, {name, title}) {
+  const spaced = value => {
+    try {
+      ctx.letterSpacing = value;
+    } catch {
+      /* Interlettrage absent : l’affiche reste lisible. */
+    }
+  };
+  const fit = (text, weight, family, size, max) => {
+    let px = size;
+    do {
+      ctx.font = `${weight} ${Math.round(px)}px ${family}`;
+      px *= 0.94;
+    } while (ctx.measureText(text).width > max && px > size * 0.4);
+  };
+  const serif = '"Cormorant Garamond", Georgia, serif';
+  const sans = 'Inter, "Helvetica Neue", sans-serif';
+  const top = ctx.createLinearGradient(0, 0, 0, h * 0.3);
+  top.addColorStop(0, "rgba(12,10,8,0.9)");
+  top.addColorStop(0.62, "rgba(12,10,8,0.55)");
+  top.addColorStop(1, "rgba(12,10,8,0)");
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, w, h * 0.3);
+  const bottom = ctx.createLinearGradient(0, h * 0.7, 0, h);
+  bottom.addColorStop(0, "rgba(12,10,8,0)");
+  bottom.addColorStop(0.45, "rgba(12,10,8,0.6)");
+  bottom.addColorStop(1, "rgba(12,10,8,0.92)");
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e3c27a";
+  spaced(`${Math.round(w * 0.014)}px`);
+  ctx.font = `500 ${Math.round(w * 0.034)}px ${sans}`;
+  ctx.fillText(t("poster.preview").toUpperCase(), w / 2, h * 0.075);
+  spaced("0px");
+  ctx.fillStyle = "#fbf6ec";
+  fit(name, 600, serif, w * 0.12, w * 0.86);
+  ctx.fillText(name, w / 2, h * 0.145);
+  if (title) {
+    ctx.fillStyle = "#f4efe6";
+    fit(`« ${title} »`, "italic 500", serif, w * 0.058, w * 0.86);
+    ctx.fillText(`« ${title} »`, w / 2, h * 0.868);
+  }
+  ctx.fillStyle = "#e3c27a";
+  spaced(`${Math.round(w * 0.01)}px`);
+  ctx.font = `500 ${Math.round(w * 0.044)}px ${serif}`;
+  ctx.fillText("THE UNREAL MUSEUM", w / 2, h * 0.922);
+  spaced("0px");
+  ctx.fillStyle = "rgba(244,239,230,0.86)";
+  ctx.font = `400 ${Math.round(w * 0.027)}px ${sans}`;
+  ctx.fillText(`gbostudio.fr/the-unreal-museum · ${t("poster.free")}`, w / 2, h * 0.957);
+}
+
+/**
+ * Affiche d’avant-première : la photo de l’œuvre dans son cadre, le nom de l’artiste et le titre.
+ * Faite pour être publiée. Elle ne prétend pas que l’œuvre est déjà visible de tous : c’est un avant-goût.
+ */
+async function capturePoster(exhibit) {
+  if (clip || !exhibit) return null;
+  if (!exhibit.caption?.text) {
+    // Pas encore signée : on demande le nom, puis l’affiche se fait toute seule.
+    say(t("poster.sign"), 6000);
+    openCaption(exhibit);
+    posterAfterCaption = exhibit;
+    return null;
+  }
+  const hero = typeof exhibit.posterView === "function" ? exhibit.posterView() : null;
+  const out = renderPortrait(hero);
+  posterText(out.getContext("2d"), out.width, out.height, {name: exhibit.caption.text, title: exhibit.caption.title || ""});
+  const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
+  if (!blob) {
+    say(t("photo.failed"));
+    return null;
+  }
+  overlay.dataset.rotondeAffiche = exhibit.id;
+  openShare({blob, kind: "image", name: "affiche-the-unreal-museum.jpg", title: exhibit.caption.title || t("title.name"), url: workLink(exhibit.id, location.href), note: t("poster.note")});
+  return {width: out.width, height: out.height, size: blob.size};
 }
 
 async function capturePhoto() {
@@ -3266,6 +3337,7 @@ fileInput.addEventListener("change", () => {
       previous.dispose();
       // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
       art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide, transparent: true, opacity: 0});
+      for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = true;
       // Le cadre prend les proportions de l’image : portrait, paysage ou carré, un mince lin autour.
       const origin = FREE_FRAMES.find(item => item.id === target);
       const fit = frameFit(texture.image?.width, texture.image?.height, {w: origin.w - FREE_MAT, h: origin.h - FREE_MAT});
@@ -3589,6 +3661,9 @@ function measureWhitePixels() {
 
 /* ---------- Ce que les modules annexes peuvent voir et faire ---------- */
 const app = {
+  polishFloor,
+  openCaption,
+  sharePoster: capturePoster,
   THREE,
   scene,
   camera,

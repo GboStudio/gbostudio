@@ -43,11 +43,22 @@
         shell.className="museum-v5-shell";
         overlay.appendChild(shell);
       }
+      if(wantsRotonde){
+        // The Rotonde has its own interface: the classic visit's bar and hints must not show, not even for
+        // an instant, while its module loads. Its stylesheet repeats this rule once it arrives.
+        overlay.classList.add("is-rotonde");
+        if(!document.getElementById("rotondeEarly")){
+          const early=document.createElement("style");
+          early.id="rotondeEarly";
+          early.textContent="#walkOverlay.is-rotonde .walk-topbar,#walkOverlay.is-rotonde .walk-guide,#walkOverlay.is-rotonde .walk-hint,#walkOverlay.is-rotonde .walk-bottom,#walkOverlay.is-rotonde .museum-v5-shell,#walkOverlay.is-rotonde .neon-studio-launch,#walkOverlay.is-rotonde .neon-studio-capture-btn,#walkOverlay.is-rotonde .neon-studio-sound-btn{display:none!important}";
+          document.head.appendChild(early);
+        }
+      }
       overlay.hidden=false;
       await new Promise(resolve=>setTimeout(resolve,0));
     }
     if(wantsRotonde){
-      await import("./rotonde-pilote.js?v=20261224interne1");
+      await import("./rotonde-pilote.js?v=20261224reel1");
     }else{
       await import("./engine3d.js?v=20261220da3d");
     }

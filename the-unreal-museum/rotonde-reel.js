@@ -7,7 +7,7 @@
  * 2. Matières scannées déjà présentes dans le dépôt (CC0) : plâtre des cimaises, noyer des socles.
  * `?lumiere=non` revient au rendu d’avant, pour comparer. Si une carte manque, rien ne change.
  */
-import {BAKE, bakeLamps, domeUv, floorUv, wallIndex, wallUv} from "./rotonde-lumiere.mjs?v=20261224interne1";
+import {BAKE, bakeLamps, domeUv, floorUv, wallIndex, wallUv} from "./rotonde-lumiere.mjs?v=20261224reel1";
 
 export function initReel(app) {
   const {THREE, scene, mobile} = app;
@@ -27,7 +27,7 @@ export function initReel(app) {
     return map;
   };
   if (!off) {
-    const {walnut, panelPlaster} = app.materials;
+    const {walnut} = app.materials;
     if (walnut) {
       walnut.map = tiled("./assets/finishes/smoked-walnut-diff.webp", 1, true);
       walnut.normalMap = tiled("./assets/finishes/smoked-walnut-normal.webp", 1);
@@ -36,14 +36,6 @@ export function initReel(app) {
       walnut.color.set(0x74655c);
       walnut.roughness = 0.72;
       walnut.needsUpdate = true;
-    }
-    // Relief du plâtre : sur ordinateur seulement. Sur un téléphone il ne se voit pas et pèserait pour rien.
-    if (panelPlaster && !mobile && app.quality !== "legere") {
-      panelPlaster.normalMap = tiled("./assets/pbr/white-plaster-02-normal-512.webp", 2.4);
-      panelPlaster.roughnessMap = tiled("./assets/pbr/white-plaster-02-rough-512.webp", 2.4);
-      panelPlaster.normalScale = new THREE.Vector2(0.7, 0.7);
-      panelPlaster.roughness = 1;
-      panelPlaster.needsUpdate = true;
     }
   }
 

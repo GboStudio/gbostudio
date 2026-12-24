@@ -18,10 +18,10 @@ import {
   columnPositions,
   octagonApothem,
   ringFront
-} from "./rotonde-layout.mjs?v=20261224interne1";
-import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261224interne1";
-import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261224interne1";
-import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261224interne1";
+} from "./rotonde-layout.mjs?v=20261224reel1";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261224reel1";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261224reel1";
+import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261224reel1";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;

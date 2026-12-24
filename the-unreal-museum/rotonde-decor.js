@@ -4,7 +4,7 @@
  * Aucune texture ni modèle téléchargé : tout est construit dans le navigateur.
  * Chargé seulement avec ?scene=rotonde.
  */
-import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261224interne1";
+import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261224reel1";
 
 function seeded(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -193,6 +193,82 @@ export function ornateFrameParts(THREE, w, h) {
     parts.push(arm);
   }
   return parts.map(part => (part.index ? part.toNonIndexed() : part));
+}
+
+/** Rapport de la tenture damassée, en mètres : un motif tous les 50 cm, en quinconce. */
+export const DAMASK = {w: 0.5, h: 0.75};
+
+/**
+ * Tenture des panneaux d’accrochage : une soie damassée bleu nuit, ton sur ton. Les coordonnées de texture
+ * des panneaux sont en rapports (`DAMASK`), pour que le motif garde son échelle d’un mur à l’autre.
+ */
+export function damaskTexture(THREE) {
+  const sheet = document.createElement("canvas");
+  sheet.width = 256;
+  sheet.height = 384;
+  const ctx = sheet.getContext("2d");
+  const w = sheet.width;
+  const h = sheet.height;
+  ctx.fillStyle = "#1b4150";
+  ctx.fillRect(0, 0, w, h);
+  // Trame de la soie : de fines côtes verticales.
+  ctx.globalAlpha = 0.1;
+  ctx.fillStyle = "#06141a";
+  for (let x = 0; x < w; x += 2) ctx.fillRect(x, 0, 1, h);
+  ctx.globalAlpha = 1;
+  const figure = "#27596a";
+  const motif = (cx, cy, s) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = figure;
+    ctx.fillStyle = figure;
+    ctx.lineWidth = s * 0.045;
+    // Mandorle : deux accolades qui se rejoignent en pointe.
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.bezierCurveTo(s * 0.16, -s * 0.62, s * 0.66, -s * 0.5, s * 0.6, 0);
+    ctx.bezierCurveTo(s * 0.66, s * 0.5, s * 0.16, s * 0.62, 0, s);
+    ctx.bezierCurveTo(-s * 0.16, s * 0.62, -s * 0.66, s * 0.5, -s * 0.6, 0);
+    ctx.bezierCurveTo(-s * 0.66, -s * 0.5, -s * 0.16, -s * 0.62, 0, -s);
+    ctx.stroke();
+    // Palmette : une feuille droite, deux paires de feuilles ouvertes, un bouton.
+    const leaf = (angle, length, width, lift) => {
+      ctx.save();
+      ctx.translate(0, s * lift);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(width, -length * 0.3, width * 0.7, -length * 0.8, 0, -length);
+      ctx.bezierCurveTo(-width * 0.7, -length * 0.8, -width, -length * 0.3, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    };
+    leaf(0, s * 0.74, s * 0.15, 0.36);
+    for (const side of [-1, 1]) {
+      leaf(side * 0.62, s * 0.5, s * 0.12, 0.32);
+      leaf(side * 1.18, s * 0.36, s * 0.1, 0.34);
+      leaf(side * 2.3, s * 0.3, s * 0.09, 0.44);
+    }
+    ctx.beginPath();
+    ctx.arc(0, s * 0.44, s * 0.075, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  // Rapport quinconce : un motif au centre, un quart à chaque angle.
+  const s = w * 0.36;
+  motif(w / 2, h / 2, s);
+  for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) motif(x, y, s);
+  const map = new THREE.CanvasTexture(sheet);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  return map;
+}
+
+/** Donne à un panneau (avant sa pose) des coordonnées de texture en rapports de tenture, d’après sa largeur et sa hauteur. */
+export function damaskUv(geometry) {
+  const {position, uv} = geometry.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) / DAMASK.w + 0.5, position.getY(i) / DAMASK.h + 0.5);
+  return geometry;
 }
 
 /** Relief répété des moulures : une rangée de perles et un filet. */

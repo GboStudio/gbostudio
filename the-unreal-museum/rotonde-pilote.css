@@ -1188,6 +1188,29 @@
   font-size: 12.5px;
 }
 
+.rotonde-reserve-next {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(214, 178, 102, 0.22);
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.rotonde-reserve-next strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rh-brass);
+}
+
+.rotonde-reserve-next ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .rotonde-reserve-foot {
   margin: 0;
   font-size: 11.5px;

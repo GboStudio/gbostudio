@@ -260,6 +260,10 @@ test("each room has its own tour, and a link can open the gallery in front of a 
   const gallery = tourOrder("galerie");
   assert.deepEqual(gallery, galleryOrder());
   assert.equal(gallery.length, 38);
+  // La visite commence devant un mur à cadres ; les quatre murs sur mesure viennent en dernier.
+  const partners = new Set(galleryModules().filter(module => module.partner).map(module => module.id));
+  assert.ok(!partners.has(gallery[0]));
+  assert.deepEqual(gallery.slice(-partners.size).sort(), [...partners].sort());
   assert.ok(rotunda.every(id => !gallery.includes(id)));
   for (const id of rotunda) assert.equal(roomOfStop(id), "rotonde");
   for (const id of gallery) assert.equal(roomOfStop(id), "galerie");
@@ -526,6 +530,11 @@ test("touching a frame chooses that frame, and the pre-reservation names it", ()
         // Seuls les blancs changent : les espaces insécables du prix deviennent des espaces simples.
         assert.equal(request.tried, what.replace(/\s+/g, " "));
         assert.ok(reservationSummary(request).includes(slot.id));
+        // Dans la galerie, la demande dit « emplacement choisi » ; la fiche, elle, montre la ligne sans la référence.
+        assert.ok(reservationSummary(reservationRequest({...request, place: true})).includes("Emplacement choisi : " + request.tried + "."));
+        const show = t("gallery.reserveShow", {wall: String(module.number).padStart(2, "0"), n: slot.ordinal, price: money.format(galleryOffer(module.formatId).monthly)});
+        assert.ok(!show.includes(slot.id), "the sheet shows no internal reference");
+        assert.match(show, /d[ée]monstration/);
       }
     }
   }
@@ -537,7 +546,7 @@ test("touching a frame chooses that frame, and the pre-reservation names it", ()
   assert.match(engine, /if \(typeof exhibit\.aim === "function"\) exhibit\.aim\(lastHit\);/);
   const gallery = read("rotonde-galerie.js");
   assert.match(gallery, /if \(ordinal && ordinal !== entry\.chosen\) select\(module\.id, ordinal\);/);
-  assert.match(gallery, /app\.openReserve\(\{what, kind: "wall"\}\)/);
+  assert.match(gallery, /app\.openReserve\(\{what, show, kind: "wall"\}\)/);
   assert.match(STRINGS.fr["gallery.frameChosen"], /démonstration/);
   assert.match(STRINGS.en["gallery.frameChosen"], /demonstration/);
 });

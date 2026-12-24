@@ -309,7 +309,10 @@ export const ENTRANCE = {
   x: 0,
   y: 0,
   z: -420,
-  seconds: 4.6,
+  seconds: 6.4,
+  // Le plan large d’abord : on reste devant le temple, en avançant à peine, le temps de le voir.
+  hold: 0.28,
+  holdDrift: 0.06,
   startZ: 15,
   // Écran tenu en hauteur : on part de plus loin pour voir le fronton entier.
   startZPortrait: 19.5,
@@ -319,11 +322,11 @@ export const ENTRANCE = {
   stepsTo: 1.2,
   doorWidth: 3.2,
   doorHeight: 6,
-  doorsFrom: 0.1,
-  doorsTo: 0.64,
-  flashFrom: 0.72,
-  flashTo: 0.97,
-  flashOutSeconds: 1.1
+  doorsFrom: 0.36,
+  doorsTo: 0.74,
+  flashFrom: 0.8,
+  flashTo: 0.94,
+  flashOutSeconds: 0.8
 };
 
 function ease(t) {
@@ -337,8 +340,12 @@ function ease(t) {
  */
 export function entranceCamera(progress, aspect = 1.6) {
   const t = Math.max(0, Math.min(1, Number(progress) || 0));
-  // Jamais à l’arrêt : on est encore en marche en entrant dans la lumière.
-  const k = 0.55 * ease(t) + 0.45 * t;
+  // D’abord le plan large, en avançant à peine ; puis la marche. Jamais à l’arrêt : la vitesse est la même à
+  // la fin de la pose et au début de la marche, et l’on avance encore en entrant dans la lumière.
+  const {hold, holdDrift} = ENTRANCE;
+  const walk = Math.max(0, (t - hold) / (1 - hold));
+  const pace = holdDrift / hold * (1 - hold) / (1 - holdDrift);
+  const k = t <= hold ? holdDrift * t / hold : holdDrift + (1 - holdDrift) * (pace * walk + (1 - pace) * ease(walk));
   const tall = Math.max(0, Math.min(1, (1 - (Number(aspect) || 1.6)) / 0.5));
   const startZ = ENTRANCE.startZ + (ENTRANCE.startZPortrait - ENTRANCE.startZ) * tall;
   const z = startZ + (ENTRANCE.endZ - startZ) * k;

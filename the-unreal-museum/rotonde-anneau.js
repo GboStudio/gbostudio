@@ -6,9 +6,9 @@
  * Ses claveaux vivent (`rotonde-claveaux.mjs`) : ils descendent de l’oculus, se calent, puis se relaient.
  * Un voile de lumière occupe l’ouverture ; le néon du visiteur pend du claveau du sommet.
  */
-import {NEON_SIGN, RING} from "./rotonde-layout.mjs?v=20261224interne1";
-import {roundCorners} from "./rotonde-polices.mjs?v=20261224interne1";
-import {ringAway, ringMovable} from "./rotonde-claveaux.mjs?v=20261224interne1";
+import {NEON_SIGN, RING} from "./rotonde-layout.mjs?v=20261224reel1";
+import {roundCorners} from "./rotonde-polices.mjs?v=20261224reel1";
+import {ringAway, ringMovable} from "./rotonde-claveaux.mjs?v=20261224reel1";
 
 /** Géométrie sans index, prête à être fusionnée (certaines le sont déjà). */
 function flat(geometry) {
@@ -107,12 +107,14 @@ function veilMaterial(THREE, map) {
       "  float b = texture2D(tex, vUv * 2.3 + vec2(-time * 0.011, time * 0.021)).r;",
       "  float shimmer = a * b * 5.0 + (a + b) * 0.3;",
       "  float rim = smoothstep(0.5, 1.0, r);",
-      "  float alpha = strength * (0.03 + 0.34 * rim * rim + shimmer * (0.1 + 0.55 * rim));",
-      "  gl_FragColor = vec4(tint, clamp(alpha, 0.0, 0.8));",
+      // Une pellicule de lumière, pas un verre dépoli : presque rien au milieu, un liseré contre la pierre.
+      "  float alpha = strength * (0.008 + 0.2 * rim * rim * rim + shimmer * (0.035 + 0.3 * rim * rim));",
+      "  gl_FragColor = vec4(tint, clamp(alpha, 0.0, 0.6));",
       "}"
     ].join("\n"),
     transparent: true,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
     fog: false
   });
@@ -325,7 +327,7 @@ export function buildRing(THREE, mergeGeometries, materials, {facing = RING.faci
         place(index, away);
       }
       veilMesh.material.uniforms.time.value = clock;
-      veilMesh.material.uniforms.strength.value = 1 - 0.3 * night;
+      veilMesh.material.uniforms.strength.value = 0.62 - 0.2 * night;
       return landed;
     }
   };
