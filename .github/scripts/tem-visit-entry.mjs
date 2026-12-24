@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 
 /* Landing-only visit entry: each approved anchor must open the same overlay
-   as ?visit=immersive, and modified clicks must keep the browser default. */
+   as ?visit=immersive, the "Entrer dans le musée" links must open the Rotonde,
+   and modified clicks must keep the browser default. */
 const base=(process.env.TEM_BASE_URL||'http://127.0.0.1:8765/the-unreal-museum/').replace(/\/?$/,'/');
 const anchors=['visite','visit','tour','walk','visite-3d'];
 const shots=process.env.TEM_VISIT_SHOTS||'/tmp/visit-anchors';
@@ -42,6 +43,9 @@ try{
   await overlayOpen(page);
   assert.equal(await page.evaluate(()=>window.__landingStay),1,'a normal click must not reload the page');
   assert.match(page.url(),/visit=immersive/);
+  // Since 24 December 2026 the landing entry opens the Rotonde; the classic visit keeps ?visit=immersive alone.
+  assert.match(page.url(),/scene=rotonde/,'the landing entry must open the Rotonde');
+  assert.equal(await page.evaluate(()=>document.querySelector('#walkOverlay').dataset.rotondeReady),'1','the Rotonde must be the visit that started');
   console.log('PASS normal click uses pushState',page.url());
   await page.close();
 
@@ -52,6 +56,7 @@ try{
   const ctrlPage=await ctrlPopup;
   await ctrlPage.waitForURL(/visit=immersive/,{timeout:20000});
   assert.match(ctrlPage.url(),/visit=immersive/,'Ctrl-click must open ?visit=immersive');
+  assert.match(ctrlPage.url(),/scene=rotonde/,'Ctrl-click must open the Rotonde');
   console.log('PASS ctrl-click',ctrlPage.url());
   await ctrlPage.close();
 
@@ -60,6 +65,7 @@ try{
   const middlePage=await middlePopup;
   await middlePage.waitForURL(/visit=immersive/,{timeout:20000});
   assert.match(middlePage.url(),/visit=immersive/,'middle-click must open ?visit=immersive');
+  assert.match(middlePage.url(),/scene=rotonde/,'middle-click must open the Rotonde');
   console.log('PASS middle-click',middlePage.url());
   await middlePage.close();
   await home.close();

@@ -981,3 +981,13 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : appareils réels, relecture de l’anglais par un anglophone, validation visuelle de Guillaume.
 - **Ce qui reste hors de portée des passes** (décisions de Guillaume) : images à accrocher dans les cadres (107 sur 116 sont vides) ; ouverture de la Rotonde depuis l’accueil ; essai sur appareils réels ; mesure d’audience ; puis le serveur (réservations réelles, stock, modération, paiement).
 - État : construit sur la branche `feat/galerie-passe4-20261224` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Accueil : « Entrer dans le musée » ouvre la Rotonde — 24 décembre 2026
+- **Mise en ligne de la passe 4 de la galerie** : PR #128 fusionnée (`main` `ba53d37`), déploiement GitHub Pages constaté sur cette révision à 16 h 54 (heure de Paris) ; contrôle de santé du site public, cohérence et contrôles 3D réussis.
+- **Décision de Guillaume (24 décembre, 17 h 49)** : « Oui dans la rotonde » — le bouton « Entrer dans le musée » de la page d’accueil ouvre la Rotonde au lieu de la visite classique. La question était ouverte depuis la passe 1.
+- **Livré** : les quatre liens « Entrer dans le musée » de `index.html` (en-tête, menu, haut de page, bas de page) pointent vers `./?visit=immersive&scene=rotonde`. Le clic reste intercepté sans recharger la page ; le chargeur choisit la Rotonde d’après `scene=rotonde`.
+- **Inchangé** : la visite classique reste joignable par `?visit=immersive` seul (liens déjà partagés, ancres `#visite`, `#visit`, `#tour`, `#walk`, `#visite-3d`, page `3d.html`, liens `?msg=` et `?neon=1`) et depuis le menu de la Rotonde. Les autres boutons de l’accueil (« Allumer mon néon 3D », « Exposer une création », « Pré-réserver une place ») gardent leurs parcours. Ni texte, ni prix, ni moteur classique modifiés.
+- **Invariants et tests** : contrat `landingEntryScene: "rotonde"` (`visitQuery` inchangé) ; contrôle de cohérence « Landing entry opens the Rotonde » ; test de bout en bout `tem-visit-entry.mjs` (clic normal, Ctrl-clic et clic du milieu ouvrent la Rotonde) ; test unitaire de la Rotonde. 131 tests passent, cohérence : 21 contrôles, 0 erreur.
+- **Vérifié en local** (téléphone simulé, sans carte graphique) : clic sur le bouton principal de l’accueil → Rotonde prête sans rechargement de la page, adresse `?visit=immersive&scene=rotonde`, aucune erreur console.
+- **Constat ouvert** : le bouton Retour du navigateur ne referme pas la visite — l’adresse revient à l’accueil mais la visite reste affichée. C’était déjà le cas avec la visite classique.
+- État : construit sur la branche `feat/accueil-rotonde-20261224` ; fusion et déploiement à constater dans l’historique de `main`.

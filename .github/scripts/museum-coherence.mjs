@@ -14,6 +14,13 @@ const tests=[
   ['Canonical immersive route',()=>assert.equal(config.visitQuery,'visit=immersive')],
   ['Public identity on main entry',()=>assert.match(entry,/THE UNREAL MUSEUM/i)],
   ['Entry leads to immersive museum',()=>assert.ok(entry.includes('?visit=immersive'))],
+  ['Landing entry opens the Rotonde',()=>{
+    const links=[...entry.matchAll(/<a\b[^>]*href="([^"]*visit=immersive[^"]*)"/g)].map(match=>match[1]);
+    assert.equal(config.landingEntryScene,'rotonde');
+    assert.ok(links.length>=4,'the landing keeps its four visit links');
+    for(const href of links) assert.equal(href,'./?visit=immersive&amp;scene='+config.landingEntryScene);
+    assert.ok(loader.includes('visitParams.get("scene")==="rotonde"'),'the loader picks the Rotonde from the scene parameter');
+  }],
   ['Museum explicitly labelled as demonstration',()=>assert.ok(entry.includes('VERSION DÉMONSTRATION'))],
   ['Active WebGL renderer loaded',()=>assert.ok(loader.includes('engine3d.js?'))],
   ['Fallback renderer preserved',()=>assert.ok(loader.includes('walk.js?'))],

@@ -59,3 +59,18 @@ test("the start pose is walkable and the bench, columns and walls stay solid", (
   const wall = wallPose(1);
   assert.ok(Math.hypot(wall.x, wall.z) > 7);
 });
+
+test("on the landing page, « Entrer dans le musée » opens the rotunda", () => {
+  const index = read("index.html");
+  const links = [...index.matchAll(/<a\b[^>]*href="([^"]*visit=immersive[^"]*)"[^>]*>/g)].map(match => match[1]);
+  assert.equal(links.length, 4, "header, menu, hero and closing section");
+  for (const href of links) assert.equal(href, "./?visit=immersive&amp;scene=rotonde");
+  // Le clic reste intercepté sans recharger la page, et le chargeur choisit la Rotonde.
+  assert.match(index, /closest\('a\[href\*="visit=immersive"\]'\)/);
+  assert.match(read("engine-loader.js"), /const wantsRotonde=visitParams\.get\("scene"\)==="rotonde";/);
+  // L’ancienne visite reste joignable par son adresse, et depuis le menu de la Rotonde.
+  assert.match(read("rotonde-pilote.js"), /location\.href = "\.\/\?visit=immersive";/);
+  const contract = JSON.parse(read("project-contract.json"));
+  assert.equal(contract.landingEntryScene, "rotonde");
+  assert.equal(contract.visitQuery, "visit=immersive");
+});
