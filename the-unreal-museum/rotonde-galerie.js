@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie2";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261224galerie3";
 import {
   DISPLAY,
   GALLERY_FORMAT_IDS,
@@ -16,15 +16,16 @@ import {
   galleryExample,
   galleryModules,
   galleryOffer,
+  gallerySlotAt,
   gallerySlots,
   galleryWallOfFormat,
   skylightPatch
-} from "./rotonde-galerie.mjs?v=20261224galerie2";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie2";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie2";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie2";
-import {WALL} from "./rotonde-murs.js?v=20261224galerie2";
-import {containSize} from "./rotonde-viral.mjs?v=20261224galerie2";
+} from "./rotonde-galerie.mjs?v=20261224galerie3";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224galerie3";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224galerie3";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224galerie3";
+import {WALL} from "./rotonde-murs.js?v=20261224galerie3";
+import {containSize} from "./rotonde-viral.mjs?v=20261224galerie3";
 
 /** Largeur des moulures d’un cadre, selon son format. */
 const BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small: 0.044};
@@ -35,6 +36,8 @@ const BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small:
 const PROFILE = [[0, 0], [0, 0.7], [0.14, 1], [0.3, 0.9], [0.66, 0.4], [0.78, 0.56], [0.9, 0.5], [1, 0.26]];
 /** Où se trouve la face du panneau de plâtre, devant le mur. */
 const PANEL = 0.03;
+/** Caissons de la voûte : combien du mur à la verrière, et leur longueur le long de la nef (m). */
+const COFFERS = {across: 3, length: 1.5};
 /** Hauteur de mur que couvre la texture des dalles (celle de la Rotonde). */
 const SKIN_HEIGHT = 7.15;
 
@@ -276,24 +279,72 @@ export function initGalerie(app) {
   /** Bande de voûte entre deux profils, du mur à la verrière, de chaque côté. */
   function band(profileA, zA, profileB, zB) {
     const positions = [];
+    const uvs = [];
     for (const side of [-1, 1]) {
       for (let i = 0; i < profileA.length - 1; i++) {
         const a = profileA[i];
         const b = profileA[i + 1];
         const c = profileB[i + 1];
         const d = profileB[i];
-        const quad = [[a.x, a.y, zA], [b.x, b.y, zA], [c.x, c.y, zB], [d.x, d.y, zB]];
-        for (const index of [0, 1, 2, 0, 2, 3]) positions.push(side * quad[index][0], quad[index][1], quad[index][2]);
+        const steps = profileA.length - 1;
+        // `u` : du mur à la verrière ; `v` : le long de la nef, en mètres.
+        const quad = [[a.x, a.y, zA, i / steps], [b.x, b.y, zA, (i + 1) / steps], [c.x, c.y, zB, (i + 1) / steps], [d.x, d.y, zB, i / steps]];
+        for (const index of [0, 1, 2, 0, 2, 3]) {
+          positions.push(side * quad[index][0], quad[index][1], quad[index][2]);
+          // Les caissons se calent sur les arcs doubleaux.
+          uvs.push(quad[index][3] * COFFERS.across, (quad[index][2] - GALLERY.firstZ - GALLERY.module / 2) / COFFERS.length);
+        }
       }
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(positions.length / 3 * 2), 2));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.computeVertexNormals();
     return geometry;
   }
   const shell = arc(1);
+  // Voûte à caissons : un panneau en creux répété, avec sa rosette de laiton.
+  const cofferMap = gradient(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#f3eee4";
+    ctx.fillRect(0, 0, w, h);
+    const inset = 30;
+    const well = ctx.createLinearGradient(inset, inset, w - inset, h - inset);
+    well.addColorStop(0, "#d6cdbd");
+    well.addColorStop(0.5, "#e2dacb");
+    well.addColorStop(1, "#ebe4d6");
+    ctx.fillStyle = well;
+    ctx.fillRect(inset, inset, w - inset * 2, h - inset * 2);
+    // L’arête dans l’ombre, l’arête dans la lumière.
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "rgba(120, 104, 82, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(inset, h - inset);
+    ctx.lineTo(inset, inset);
+    ctx.lineTo(w - inset, inset);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 252, 244, 0.9)";
+    ctx.beginPath();
+    ctx.moveTo(w - inset, inset);
+    ctx.lineTo(w - inset, h - inset);
+    ctx.lineTo(inset, h - inset);
+    ctx.stroke();
+    const rose = ctx.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, 13);
+    rose.addColorStop(0, "#d9b869");
+    rose.addColorStop(0.7, "#b8934a");
+    rose.addColorStop(1, "rgba(184, 147, 74, 0)");
+    ctx.fillStyle = rose;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, 13, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  cofferMap.colorSpace = THREE.SRGBColorSpace;
+  cofferMap.wrapS = THREE.RepeatWrapping;
+  cofferMap.wrapT = THREE.RepeatWrapping;
+  cofferMap.anisotropy = mobile ? 2 : 8;
+  vaultPlaster.map = cofferMap;
+  vaultPlaster.color.set(0xf6f1e8);
   const vault = [band(shell, GALLERY.nearZ, shell, GALLERY.farZ)];
+  const lunettes = [];
   // Les deux tympans, au-dessus des murs du bout.
   for (const z of [GALLERY.nearZ, GALLERY.farZ]) {
     const lunette = new THREE.Shape();
@@ -302,9 +353,10 @@ export function initGalerie(app) {
     for (const point of shell.slice(1)) lunette.lineTo(point.x, point.y);
     for (const point of [...shell].reverse().slice(0, -1)) lunette.lineTo(-point.x, point.y);
     lunette.closePath();
-    vault.push(flat(new THREE.ShapeGeometry(lunette)).translate(0, 0, z));
+    lunettes.push(flat(new THREE.ShapeGeometry(lunette)).translate(0, 0, z));
   }
   merged(vault, vaultPlaster, "galerie-vault", {light: "vault"});
+  merged(lunettes, ribStone, "galerie-lunettes", {light: "vault"});
   // Arcs doubleaux, tous les deux modules.
   const ribs = [];
   const inner = arc(0.965);
@@ -362,10 +414,12 @@ export function initGalerie(app) {
    */
   const offerText = (module, offer, slot) => {
     const lines = [t("gallery.price", {monthly: money.format(offer.monthly), annual: money.format(offer.annual)})];
-    const vars = {count: offer.count, w: metres.format(slot.w), h: metres.format(slot.h)};
-    lines.push(offer.count > 1 ? t("gallery.framesMany", vars) : t("gallery.framesOne", vars));
+    const vars = {count: offer.count, n: slot.ordinal, total: offer.count, w: metres.format(slot.w), h: metres.format(slot.h)};
+    // Sur un mur à plusieurs cadres, la ligne dit lequel est choisi.
+    lines.push(offer.count > 1 ? t("gallery.frameChosen", vars) : t("gallery.framesOne", vars));
     const example = galleryExample(module.number);
-    if (example) lines.push(t("gallery.example", {title: app.lang === "en" ? example.en : example.fr, artist: example.artist}));
+    // L’exemple n’est annoncé que tant qu’il est au mur : l’image du visiteur peut avoir pris sa place.
+    if (example && !entries.get(module.id)?.arts.has(example.slot)) lines.push(t("gallery.example", {title: app.lang === "en" ? example.en : example.fr, artist: example.artist}));
     return lines.join("\n");
   };
   /** Moulure dorée d’un cadre : quatre côtés coupés d’onglet, au profil de `PROFILE`. */
@@ -497,11 +551,31 @@ export function initGalerie(app) {
       exhibit.actions = () => [];
     } else {
       const choose = () => app.pickImage(texture => hang(module.id, texture));
-      exhibit.pick = choose;
-      exhibit.actions = () => [
-        {label: exhibit.filled ? t("gallery.change") : t("gallery.try"), run: choose, icon: "image", primary: !exhibit.filled},
-        ...(exhibit.filled ? [{label: t("action.share"), run: () => app.shareWork(exhibit), icon: "partager", primary: true}] : [])
-      ];
+      // Toucher un cadre le choisit ; toucher le cadre déjà choisi ouvre le choix de l’image.
+      const touched = point => point ? gallerySlotAt(module, point.y, point.z) : 0;
+      exhibit.pickAlways = true;
+      exhibit.pick = point => {
+        const entry = entries.get(module.id);
+        const ordinal = touched(point);
+        if (ordinal && ordinal !== entry.chosen) select(module.id, ordinal);
+        else if (ordinal || !point) choose();
+      };
+      exhibit.aim = point => {
+        const ordinal = touched(point);
+        if (ordinal) select(module.id, ordinal);
+      };
+      exhibit.noReserve = true;
+      exhibit.actions = () => {
+        const entry = entries.get(module.id);
+        const slot = entry.slots[entry.chosen - 1];
+        // La pré-réservation porte le cadre précis : son mur, son rang, sa référence, son tarif de démonstration.
+        const what = t("gallery.reserveWhat", {wall: number, n: slot.ordinal, id: slot.id, price: money.format(offer.monthly)});
+        return [
+          {label: exhibit.filled ? t("gallery.change") : t("gallery.try"), run: choose, icon: "image", primary: !exhibit.filled},
+          ...(exhibit.filled ? [{label: t("action.share"), run: () => app.shareWork(exhibit), icon: "partager", primary: true}] : []),
+          {label: t("gallery.reserve"), run: () => (app.openReserve ? app.openReserve({what, kind: "wall"}) : location.assign("./#prereservation")), icon: "place"}
+        ];
+      };
     }
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(DISPLAY.width, DISPLAY.height + 0.5), new THREE.MeshBasicMaterial({visible: false}));
     hit.rotation.y = module.nx * Math.PI / 2;
@@ -510,7 +584,7 @@ export function initGalerie(app) {
     scene.add(hit);
     app.clickables.push(hit);
     app.exhibits.set(module.id, exhibit);
-    entries.set(module.id, {module, exhibit, slots, slot: first, bar: BAR[module.formatId], art: null, fade: 1, example: null});
+    entries.set(module.id, {module, exhibit, offer, slots, chosen: 1, bar: BAR[module.formatId], arts: new Map(), example: null});
     state.slots += slots.length;
   });
   state.modules = modules.length;
@@ -562,37 +636,100 @@ export function initGalerie(app) {
   app.nightGlow.push({material: plateMaterial, max: 0.42});
   merged(plates, plateMaterial, "galerie-plates", {receive: false});
 
-  /* ---------- Essayer son image : elle se pose dans le premier cadre du mur, entière ---------- */
+  /* ---------- Choisir un cadre, y essayer son image ---------- */
+  /** Images d’essai en train d’apparaître dans leur cadre. */
+  const fading = new Set();
+  const outline = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color: new THREE.Color(1.6, 1.3, 0.78), transparent: true, opacity: 0.9, toneMapped: true}));
+  outline.name = "galerie-choix";
+  outline.visible = false;
+  outline.frustumCulled = false;
+  scene.add(outline);
+  let outlined = "";
+  /** Équerres de lumière aux angles du cadre choisi, quand on est devant son mur. */
+  function showOutline(entry) {
+    const key = entry ? entry.module.id + ":" + entry.chosen : "";
+    if (key === outlined) return;
+    outlined = key;
+    outline.visible = Boolean(entry) && entry.slots.length > 1;
+    if (!outline.visible) return;
+    const {module, bar} = entry;
+    const slot = entry.slots[entry.chosen - 1];
+    const out = PANEL + bar * 0.82 + 0.004;
+    // Quatre équerres de lumière aux angles du cadre, plutôt qu’un rectangle fermé.
+    const gap = 0.03;
+    const thick = 0.016;
+    const arm = Math.min(0.2, slot.w * 0.16, slot.h * 0.16);
+    const hw = slot.w / 2 + gap;
+    const hh = slot.h / 2 + gap;
+    const x = module.x + module.nx * out;
+    const parts = [];
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        parts.push(
+          box(0.006, thick, arm, x, slot.y + sy * hh, slot.z + sz * (hw - arm / 2 + thick / 2)),
+          box(0.006, arm, thick, x, slot.y + sy * (hh - arm / 2 + thick / 2), slot.z + sz * hw)
+        );
+      }
+    }
+    outline.geometry.dispose();
+    outline.geometry = mergeGeometries(parts, false);
+    parts.forEach(part => part.dispose());
+  }
+  /** Choisit un cadre d’un mur : le cartel et le liseré suivent. */
+  function select(id, ordinal) {
+    const entry = entries.get(id);
+    if (!entry || ordinal < 1 || ordinal > entry.slots.length) return;
+    entry.chosen = ordinal;
+    const {exhibit, module, offer} = entry;
+    exhibit.filled = entry.arts.has(ordinal);
+    exhibit.artist = offerText(module, offer, entry.slots[ordinal - 1]);
+    app.overlay.dataset.rotondeCadre = entry.slots[ordinal - 1].id;
+    if (app.focused?.id === id) app.showCartel(exhibit);
+  }
+  /** Pose l’image du visiteur, entière, dans le cadre choisi du mur. Elle reste sur l’appareil. */
   function hang(id, texture) {
     const entry = entries.get(id);
-    if (!entry?.slot) return;
-    const {module, slot, bar, exhibit} = entry;
-    const room = {w: slot.w - bar * 2 - 0.05, h: slot.h - bar * 2 - 0.05};
-    const fit = containSize(texture.image?.width, texture.image?.height, room.w, room.h);
+    const slot = entry?.slots[entry.chosen - 1];
+    if (!slot) return;
+    const {module, bar, exhibit} = entry;
+    const fit = containSize(texture.image?.width, texture.image?.height, slot.w - bar * 2 - 0.05, slot.h - bar * 2 - 0.05);
     // L’exemple accroché dans ce cadre laisse la place à l’image du visiteur.
     if (entry.example?.slot === slot) entry.example.mesh.visible = false;
-    if (!entry.art) {
-      entry.art = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true, transparent: true, opacity: 0}));
-      entry.art.name = "galerie-essai";
-      entry.art.rotation.y = module.nx * Math.PI / 2;
-      entry.art.position.set(module.x + module.nx * (canvasOut(bar) + 0.006), slot.y, slot.z);
-      scene.add(entry.art);
+    let art = entry.arts.get(slot.ordinal);
+    if (!art) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true, transparent: true, opacity: 0}));
+      mesh.name = "galerie-essai";
+      mesh.rotation.y = module.nx * Math.PI / 2;
+      mesh.position.set(module.x + module.nx * (canvasOut(bar) + 0.006), slot.y, slot.z);
+      scene.add(mesh);
+      art = {mesh, fade: 0, since: 0};
+      entry.arts.set(slot.ordinal, art);
     } else {
-      entry.art.material.map?.dispose?.();
+      art.mesh.material.map?.dispose?.();
     }
-    entry.art.material.map = texture;
-    entry.art.material.opacity = 0;
-    entry.art.material.needsUpdate = true;
-    entry.art.scale.set(fit.w, fit.h, 1);
-    entry.fade = 0;
-    entry.since = performance.now();
+    art.mesh.material.map = texture;
+    art.mesh.material.opacity = 0;
+    art.mesh.material.needsUpdate = true;
+    art.mesh.scale.set(fit.w, fit.h, 1);
+    art.fade = 0;
+    art.since = performance.now();
+    fading.add(art);
     exhibit.filled = true;
     state.tried++;
     app.overlay.dataset.rotondeEssai = id;
+    app.overlay.dataset.rotondeEssaiCadre = slot.id;
+    exhibit.artist = offerText(module, entry.offer, slot);
     if (app.focused?.id === id) app.showCartel(exhibit);
     app.emit("essai", exhibit);
     app.say(t("gallery.tried"));
   }
+  // Première fois devant un mur à plusieurs cadres : on dit qu’on peut en choisir un.
+  let hinted = false;
+  app.on("arrive", exhibit => {
+    if (hinted || exhibit?.kind !== "wall" || (entries.get(exhibit.id)?.slots.length || 0) < 2) return;
+    hinted = true;
+    app.say(t("gallery.pickHint"), 5200);
+  });
 
   /* ---------- Œuvres d’exemple : quelques tableaux du domaine public, chargés à la première entrée ---------- */
   let examplesAsked = false;
@@ -617,7 +754,7 @@ export function initGalerie(app) {
         mesh.position.set(module.x + module.nx * (canvasOut(bar) + 0.003), slot.y, slot.z);
         mesh.scale.set(fit.w, fit.h, 1);
         // Si le visiteur a déjà posé son image dans ce cadre, l’exemple reste caché.
-        mesh.visible = !(entry.art && entry.slot === slot);
+        mesh.visible = !entry.arts.has(slot.ordinal);
         scene.add(mesh);
         entry.example = {mesh, slot};
         state.examples++;
@@ -670,7 +807,23 @@ export function initGalerie(app) {
 
   /* ---------- Bancs de marbre dans l’axe de la nef ---------- */
   const seats = [];
+  const cushions = [];
+  const feet = [];
   const seatShadows = [];
+  // Coussin de cuir : un profil aux angles adoucis, tiré sur la longueur du banc.
+  const cushionThick = 0.075;
+  const cushionShape = new THREE.Shape();
+  {
+    const w = GALLERY.bench.width / 2 - 0.025;
+    const r = 0.034;
+    cushionShape.moveTo(-w, 0);
+    cushionShape.lineTo(w, 0);
+    cushionShape.lineTo(w, cushionThick - r);
+    cushionShape.absarc(w - r, cushionThick - r, r, 0, Math.PI / 2, false);
+    cushionShape.lineTo(-w + r, cushionThick);
+    cushionShape.absarc(-w + r, cushionThick - r, r, Math.PI / 2, Math.PI, false);
+    cushionShape.lineTo(-w, 0);
+  }
   const {length: benchLength, width: benchWidth, height: benchHeight} = GALLERY.bench;
   for (const z of GALLERY.benches) {
     seats.push(
@@ -678,9 +831,14 @@ export function initGalerie(app) {
       box(benchWidth - 0.12, benchHeight - 0.09, 0.16, 0, (benchHeight - 0.09) / 2, z - benchLength / 2 + 0.26),
       box(benchWidth - 0.12, benchHeight - 0.09, 0.16, 0, (benchHeight - 0.09) / 2, z + benchLength / 2 - 0.26)
     );
+    const pad = benchLength - 0.07;
+    cushions.push(new THREE.ExtrudeGeometry(cushionShape, {depth: pad, bevelEnabled: false, curveSegments: 5}).translate(0, benchHeight, z - pad / 2));
+    for (const end of [-1, 1]) feet.push(box(benchWidth - 0.08, 0.022, 0.2, 0, 0.011, z + end * (benchLength / 2 - 0.26)));
     seatShadows.push(flat(new THREE.PlaneGeometry(benchWidth + 0.7, benchLength + 0.6).rotateX(-Math.PI / 2).translate(0, 0.016, z)));
   }
   merged(seats, benchStone, "galerie-benches", {light: "floor"});
+  merged(cushions, own(new THREE.MeshStandardMaterial({color: 0x4f1f24, roughness: 0.5, metalness: 0}), {env: 0.55}), "galerie-bench-cushions", {light: "floor"});
+  merged(feet, brass, "galerie-bench-feet");
   merged(seatShadows, new THREE.MeshBasicMaterial({color: 0x1a130c, alphaMap: soft, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), "galerie-bench-shadows").renderOrder = 3;
 
   /* ---------- Le jour par la verrière : une bande de soleil qui suit l’heure, rayée par les petits bois ---------- */
@@ -766,6 +924,41 @@ export function initGalerie(app) {
       ]);
     }
     app.overlay.dataset.rotondeGalerieSoleil = (patch.floor ? "sol" : "") + (patch.wall ? (patch.floor ? "+" : "") + "mur" : "") || "aucun";
+  }
+
+  /* ---------- Poussière dans la lumière : quelques grains lents autour du visiteur ---------- */
+  const DUST = {count: mobile ? 70 : 140, span: 16, width: half * 2 - 1.2, height: top - 0.6};
+  const dustSeeds = new Float32Array(DUST.count * 4);
+  let dustSeed = 91;
+  const dustRandom = () => (dustSeed = (dustSeed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < DUST.count; i++) dustSeeds.set([(dustRandom() - 0.5) * DUST.width, 0.4 + dustRandom() * DUST.height, dustRandom() * DUST.span, dustRandom() * Math.PI * 2], i * 4);
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(DUST.count * 3), 3));
+  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({map: app.softGlowMap(), color: 0xfff1d2, size: 0.05, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false}));
+  dust.name = "galerie-dust";
+  dust.frustumCulled = false;
+  dust.visible = app.quality !== "legere";
+  scene.add(dust);
+  app.on("quality", tier => {
+    dust.visible = tier !== "legere";
+  });
+  function tickDust(time, night) {
+    if (!dust.visible) return;
+    const position = dustGeometry.attributes.position;
+    const still = app.reducedMotion ? 0 : 1;
+    for (let i = 0; i < DUST.count; i++) {
+      const phase = dustSeeds[i * 4 + 3];
+      // Chaque grain garde sa place dans la nef ; la bande de grains suit le visiteur le long de l’axe.
+      const along = ((dustSeeds[i * 4 + 2] - app.view.z) % DUST.span + DUST.span) % DUST.span - DUST.span / 2;
+      position.setXYZ(
+        i,
+        dustSeeds[i * 4] + Math.sin(time * 0.11 + phase) * 0.35 * still,
+        dustSeeds[i * 4 + 1] + Math.sin(time * 0.07 + phase * 1.7) * 0.3 * still,
+        Math.max(GALLERY.farZ + 0.3, Math.min(GALLERY.nearZ - 0.3, app.view.z + along))
+      );
+    }
+    position.needsUpdate = true;
+    dust.material.opacity = 0.5 * (1 - night) + 0.16 * night;
   }
 
   /* ---------- Choisir un format : cinq boutons, un prix chacun, et l’on est mené au mur ---------- */
@@ -870,6 +1063,7 @@ export function initGalerie(app) {
     seconds += dt;
     twin.tick(app.reducedMotion ? -1 : ringOpeningEnd() + 2 + seconds, app.reducedMotion ? 0 : now / 1000, night);
     aimSun(now);
+    tickDust(now / 1000, night);
     // Soleil chaud le jour, clair de lune la nuit.
     sunMaterial.opacity = 0.2 * (1 - night) + 0.06 * night;
     sunMaterial.color.setRGB(1 - 0.38 * night, 0.886 - 0.17 * night, 0.706 + 0.29 * night);
@@ -880,12 +1074,17 @@ export function initGalerie(app) {
       for (const material of glowing) material.emissiveIntensity = 0.2 - 0.1 * night;
       for (const item of mirrored) item.material.envMapIntensity = item.share * (1 - 0.7 * night);
     }
-    for (const entry of entries.values()) {
-      if (!entry.art || entry.fade >= 1) continue;
-      entry.fade = Math.min(1, (now - entry.since) / 900);
-      entry.art.material.opacity = entry.fade * entry.fade * (3 - 2 * entry.fade);
+    for (const art of fading) {
+      art.fade = Math.min(1, (now - art.since) / 900);
+      art.mesh.material.opacity = art.fade * art.fade * (3 - 2 * art.fade);
+      if (art.fade >= 1) fading.delete(art);
     }
+    // Le liseré du cadre choisi : seulement devant son mur, et il respire.
+    const facing = app.focused?.kind === "wall" ? entries.get(app.focused.id) : null;
+    showOutline(facing || null);
+    if (outline.visible) outline.material.opacity = app.reducedMotion ? 0.85 : 0.62 + 0.3 * Math.sin(now / 420);
   };
   state.hang = hang;
+  state.select = select;
   return state;
 }
