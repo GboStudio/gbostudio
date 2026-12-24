@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224reel2";
+} from "./rotonde-layout.mjs?v=20261225reel3";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -96,7 +96,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224reel2";
+} from "./rotonde-viral.mjs?v=20261225reel3";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -110,25 +110,25 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224reel2";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224reel2";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224reel2";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224reel2";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224reel2";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224reel2";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224reel2";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224reel2";
-import {initCiel} from "./rotonde-ciel.js?v=20261224reel2";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224reel2";
-import {initSons} from "./rotonde-sons.js?v=20261224reel2";
-import {initSocle} from "./rotonde-socle.js?v=20261224reel2";
-import {initReserve} from "./rotonde-reserve.js?v=20261224reel2";
-import {initReel} from "./rotonde-reel.js?v=20261224reel2";
-import {initMurs} from "./rotonde-murs.js?v=20261224reel2";
-import {initGalerie} from "./rotonde-galerie.js?v=20261224reel2";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224reel2";
-import {initPassage} from "./rotonde-passage.js?v=20261224reel2";
-import {initPrenom} from "./rotonde-prenom.js?v=20261224reel2";
+} from "./rotonde-decor.js?v=20261225reel3";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel3";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel3";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel3";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel3";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel3";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel3";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel3";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel3";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel3";
+import {initSons} from "./rotonde-sons.js?v=20261225reel3";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel3";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel3";
+import {initReel} from "./rotonde-reel.js?v=20261225reel3";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel3";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel3";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel3";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel3";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel3";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -153,7 +153,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224reel2";
+style.href = "./rotonde-pilote.css?v=20261225reel3";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -902,7 +902,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224reel2`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel3`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1183,7 +1183,8 @@ hud.innerHTML = `
     <div class="rotonde-tile" data-rotonde-gyro-tile hidden><button type="button" data-rotonde-gyro aria-pressed="false" aria-label="${tx("gyro.aria")}">${iconMarkup("telephone")}</button><span>${tx("menu.gyro")}</span></div>
     <div class="rotonde-tile"><button type="button" class="rotonde-lang" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("menu.langCode")}</button><span>${tx("lang.label")}</span></div>
     <div class="rotonde-tile"><button type="button" data-rotonde-share-room aria-label="${tx("finale.share")}">${iconMarkup("partager")}</button><span>${tx("menu.share")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-classic aria-label="${tx("classic")}">${iconMarkup("porte")}</button><span>${tx("menu.classic")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-name aria-label="${tx("menu.name")}">${iconMarkup("cadre")}</button><span>${tx("menu.name")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-bespoke aria-label="${tx("menu.bespoke")}">${iconMarkup("plume")}</button><span>${tx("menu.bespoke")}</span></div>
   </aside>
   <canvas class="rotonde-map" width="296" height="296" hidden role="img" aria-label="${tx("map.aria")}"></canvas>
   <aside class="rotonde-help-card" hidden aria-label="${tx("help.title")}">
@@ -1199,6 +1200,7 @@ hud.innerHTML = `
     <p class="rotonde-help-keys">${tx("help.keys")}</p>
     <div class="rotonde-actions">
       <button type="button" class="is-primary" data-rotonde-help-close>${tx("help.close")}</button>
+      <button type="button" data-rotonde-classic>${tx("classic")}</button>
     </div>
   </aside>
   <aside class="rotonde-hunt-card" hidden aria-label="${tx("hunt.title")}">
@@ -1732,7 +1734,8 @@ function fillCartel(exhibit) {
   const order = tourOrder(roomOfStop(exhibit.id));
   const index = order.indexOf(exhibit.id);
   const kind = exhibit.kindLabel || t(`kind.${exhibit.kind}`);
-  cartelKind.textContent = index >= 0 ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
+  // Un arrêt hors série (un mur sur mesure, voisin du portail mais dernier de la visite) ne porte pas de rang.
+  cartelKind.textContent = index >= 0 && !exhibit.noCount ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
   cartel.dataset.kind = exhibit.kind;
   cartel.querySelector("h2").textContent = exhibit.title;
   cartel.querySelector("p").textContent = exhibit.artist;
@@ -3201,6 +3204,18 @@ $("[data-rotonde-hunt-replay]").addEventListener("click", replayHunt);
 huntShare.addEventListener("click", () => {
   shareScore();
 });
+// Une demande particulière se fait d’où que l’on soit : la tuile du menu ouvre sa fiche.
+$("[data-rotonde-bespoke]").addEventListener("click", () => {
+  togglePopover(null);
+  app.openReserve?.({kind: "special"});
+});
+// « Mon prénom » : ramène dans la Rotonde si besoin, puis rouvre la carte du tableau de prénom.
+$("[data-rotonde-name]").addEventListener("click", () => {
+  togglePopover(null);
+  if (app.room !== "rotonde") app.cross?.();
+  app.askName?.();
+});
+// L’ancienne visite reste joignable, discrètement, depuis l’aide.
 $("[data-rotonde-classic]").addEventListener("click", () => {
   location.href = "./?visit=immersive";
 });
@@ -3695,6 +3710,14 @@ function measureWhitePixels() {
 /* ---------- Ce que les modules annexes peuvent voir et faire ---------- */
 const app = {
   polishFloor,
+  /** Envoie tout de suite une texture à la carte graphique, pour ne pas le faire d’un coup à sa première apparition. */
+  warmTexture(texture) {
+    try {
+      renderer.initTexture(texture);
+    } catch {
+      // Sans importance : la texture sera envoyée à son premier affichage.
+    }
+  },
   openCaption,
   sharePoster: capturePoster,
   hangInFree,
