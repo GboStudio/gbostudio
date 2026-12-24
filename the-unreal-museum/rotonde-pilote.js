@@ -160,7 +160,7 @@ overlay.dataset.museumArchitecture = "rotonde-pilote";
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xc9bba6);
-scene.fog = new THREE.FogExp2(0xcbbba6, 0.011);
+scene.fog = new THREE.FogExp2(0xcbbba6, 0.007);
 
 const camera = new THREE.PerspectiveCamera(mobile ? 62 : 52, 1, 0.08, 80);
 const renderer = new THREE.WebGLRenderer({
@@ -602,14 +602,7 @@ function makeReflector() {
   mirror.position.y = 0.012;
   // Le shader du Reflector écrit une opacité de 1 : sans ce remplacement le sol est un miroir plein
   // et ni le marbre ni la rosace ne se voient. Si la ligne change dans Three.js, le miroir reste plein.
-  const mirrorLine = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
-  if (mirror.material.fragmentShader.includes(mirrorLine)) {
-    mirror.material.uniforms.mirrorOpacity = {value: mobile ? 0.36 : 0.5};
-    mirror.material.fragmentShader = "uniform float mirrorOpacity;\n" + mirror.material.fragmentShader.replace(mirrorLine, "gl_FragColor = vec4( blendOverlay( base.rgb, color ), mirrorOpacity );");
-    overlay.dataset.rotondeMirror = "partial";
-  } else {
-    overlay.dataset.rotondeMirror = "full";
-  }
+  overlay.dataset.rotondeMirror = polishFloor(mirror, mobile ? 0.12 : 0.16, mobile ? 0.66 : 0.82) ? "partial" : "full";
   mirror.material.transparent = true;
   mirror.material.depthWrite = false;
   mirror.renderOrder = 2;
@@ -785,7 +778,8 @@ function plaque(text) {
     emissiveMap: map,
     emissiveIntensity: 0
   }));
-  nightGlow.push({material: mesh.material, max: 0.42});
+  // La nuit, une œuvre est éclairée par son projecteur ; il ne reste qu’un soupçon de lueur propre.
+  nightGlow.push({material: mesh.material, max: 0.14});
   return mesh;
 }
 
@@ -875,7 +869,7 @@ function hangFreeFrames() {
     group.userData.art.material.emissive.set(0xf7f1e6);
     group.userData.art.material.emissiveMap = invite;
     group.userData.art.material.emissiveIntensity = 0;
-    nightGlow.push({material: group.userData.art.material, max: 0.3});
+    nightGlow.push({material: group.userData.art.material, max: 0.1});
     group.userData.exhibit = {
       id: frame.id,
       number,
@@ -1138,11 +1132,29 @@ function addLights() {
   world.oculus = oculus;
 }
 
+/**
+ * Sol poli : le reflet suit l’angle du regard, comme sur une vraie pierre — à peine visible à ses pieds,
+ * presque un miroir au loin. `low` et `high` sont les parts de reflet à la verticale et en rasant.
+ * Renvoie `false` si le Reflector de Three.js a changé de forme : le sol reste alors un miroir plein
+ * et ni le marbre ni le dallage ne se voient.
+ */
+function polishFloor(mirror, low, high) {
+  const material = mirror.material;
+  const line = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
+  const vertexLine = "gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );";
+  if (!material.fragmentShader.includes(line) || !material.vertexShader.includes(vertexLine)) return false;
+  material.uniforms.mirrorLow = {value: low};
+  material.uniforms.mirrorHigh = {value: high};
+  material.vertexShader = "varying vec3 vFloorWorld;\n" + material.vertexShader.replace(vertexLine, "vFloorWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;\n\t" + vertexLine);
+  material.fragmentShader = "uniform float mirrorLow;\nuniform float mirrorHigh;\nvarying vec3 vFloorWorld;\n" + material.fragmentShader.replace(line, "float grazing = 1.0 - clamp( normalize( cameraPosition - vFloorWorld ).y, 0.0, 1.0 );\n\tgl_FragColor = vec4( blendOverlay( base.rgb, color ), mix( mirrorLow, mirrorHigh, grazing * grazing * grazing ) );");
+  return true;
+}
+
 // Passe finale : flou doux hors du centre devant une œuvre, voile de lumière à l’entrée, vignettage, blanc plafonné.
 const clampShader = {
-  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, flash: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}},
+  uniforms: {tDiffuse: {value: null}, vignette: {value: 0.2}, focus: {value: 0}, flash: {value: 0}, texel: {value: new THREE.Vector2(1 / 1280, 1 / 800)}, grade: {value: 0.42}, grain: {value: 0.028}, seed: {value: 0}},
   vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform float flash; uniform vec2 texel; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } c.rgb=mix(c.rgb, vec3(0.975,0.945,0.875), flash); c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
+  fragmentShader: "uniform sampler2D tDiffuse; uniform float vignette; uniform float focus; uniform float flash; uniform vec2 texel; uniform float grade; uniform float grain; uniform float seed; varying vec2 vUv; void main(){ vec2 d=vUv-0.5; float r=length(d); vec4 c=texture2D(tDiffuse,vUv); float blur=focus*smoothstep(0.24,0.6,r)*5.0; if(blur>0.05){ vec2 o=texel*blur; vec2 p=vec2(o.x,-o.y)*0.7; c=(c+texture2D(tDiffuse,vUv+vec2(o.x,0.0))+texture2D(tDiffuse,vUv-vec2(o.x,0.0))+texture2D(tDiffuse,vUv+vec2(0.0,o.y))+texture2D(tDiffuse,vUv-vec2(0.0,o.y))+texture2D(tDiffuse,vUv+o*0.7)+texture2D(tDiffuse,vUv-o*0.7)+texture2D(tDiffuse,vUv+p)+texture2D(tDiffuse,vUv-p))/9.0; } vec3 g=clamp(c.rgb,0.0,1.0); g=mix(g, g*g*(3.0-2.0*g), grade); float l=dot(g,vec3(0.2126,0.7152,0.0722)); g*=mix(vec3(0.965,0.99,1.045), vec3(1.03,1.0,0.955), smoothstep(0.12,0.85,l)); g=mix(vec3(dot(g,vec3(0.2126,0.7152,0.0722))), g, 1.08); float n=fract(sin(dot(vUv/texel+vec2(seed*37.0,seed*91.0), vec2(12.9898,78.233)))*43758.5453); g+=(n-0.5)*grain*(1.0-0.55*l); c.rgb=g; c.rgb=mix(c.rgb, vec3(0.975,0.945,0.875), flash); c.rgb*=1.0-vignette*smoothstep(0.34,0.86,r); c.rgb=min(c.rgb, vec3(250.0/255.0)); gl_FragColor=c; }"
 };
 let finalPass = null;
 let focusK = 0;
@@ -1459,8 +1471,8 @@ function togglePopover(panel, force) {
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.33, sun: 0xffe7c4, sunPower: mobile ? 1.4 : 1.75, oculus: 0xfff0da, oculusPower: mobile ? 9 : 12, exposure: mobile ? 0.78 : 0.82, env: mobile ? 0.26 : 0.32, ray: 0xf3e0c0, rayOpacity: 0.02, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.2, sun: 0xa9c1ff, sunPower: 0.2, oculus: 0xbcd0ff, oculusPower: mobile ? 2.1 : 2.8, exposure: mobile ? 0.8 : 0.84, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.026, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 20 : 28, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.075, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.12, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 3.2 : 4.2, exposure: mobile ? 0.88 : 0.92, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
@@ -1640,6 +1652,8 @@ function tickDecor(dt, now) {
   const wanted = !clip && focused && travelling?.done && sharePanel.hidden && zoom <= 1.01 ? 1 : 0;
   focusK += (wanted - focusK) * Math.min(1, dt * 2.2);
   if (finalPass) finalPass.uniforms.focus.value = clip || entrance || quality === "legere" ? 0 : focusK;
+  // Le grain bouge douze fois par seconde, comme une pellicule ; immobile si l’appareil demande moins de mouvement.
+  if (finalPass) finalPass.uniforms.seed.value = reducedMotion ? 0 : Math.floor(now / 83) % 64;
 }
 
 function tickShards(dt, now) {
@@ -3589,6 +3603,7 @@ function measureWhitePixels() {
 
 /* ---------- Ce que les modules annexes peuvent voir et faire ---------- */
 const app = {
+  polishFloor,
   THREE,
   scene,
   camera,

@@ -95,7 +95,7 @@ export function initGalerie(app) {
     material.customProgramCacheKey = () => key + "|galerie";
     return material;
   }
-  const LIGHT = {size: 64, bands: {floor: 0.125, wall: 0.375, vault: 0.625}, day: 1.62, night: 2.2};
+  const LIGHT = {size: 64, bands: {floor: 0.125, wall: 0.375, vault: 0.625}, day: 1.42, night: 2.2};
   const lightSheet = document.createElement("canvas");
   lightSheet.width = LIGHT.size;
   lightSheet.height = LIGHT.size;
@@ -119,8 +119,8 @@ export function initGalerie(app) {
       const under = 1 - ramp(u, 0.18, 0.72);
       // Murs : `u` est la hauteur. Voûte : `u` va de la corniche à la verrière.
       const rows = [
-        {sun: (0.5 + 0.38 * under) * foot, lamp: 0.34 * ramp(u, 0.4, 0.95) * foot, sky: 0.2 * under},
-        {sun: (0.52 + 0.48 * ramp(u, 0, 0.3)) * (1 - 0.08 * ramp(u, 0.86, 1)), lamp: (0.16 + 0.84 * ramp(u, 0.3, 0.97)) * (0.6 + 0.4 * ramp(u, 0, 0.2)), sky: 0.06},
+        {sun: (0.5 + 0.38 * under) * foot, lamp: 0.22 * ramp(u, 0.4, 0.95) * foot, sky: 0.2 * under},
+        {sun: (0.52 + 0.48 * ramp(u, 0, 0.3)) * (1 - 0.08 * ramp(u, 0.86, 1)), lamp: (0.1 + 0.9 * ramp(u, 0.46, 0.97)) * (0.6 + 0.4 * ramp(u, 0, 0.2)), sky: 0.06},
         {sun: 0.62 + 0.3 * u, lamp: 1 - 0.74 * ramp(u, 0, 0.8), sky: 0.05 + 0.1 * u}
       ];
       rows.forEach((row, index) => {
@@ -132,6 +132,10 @@ export function initGalerie(app) {
     lightMap.needsUpdate = true;
   }
   let paintedAt = -1;
+  let hungAt = -1;
+  const scratch = new THREE.Color();
+  /** Matières des tableaux accrochés (exemples, images essayées) : leur clarté suit celle de la salle. */
+  const pictures = new Set();
   let levelAt = -1;
   /** Coordonnées de lumière d’une pièce, d’après la place de chacun de ses points dans la nef. */
   function lightUv(geometry, kind) {
@@ -214,6 +218,32 @@ export function initGalerie(app) {
   const floor = merged([floorPlane(-half, -lane), floorPlane(lane, half)], floorStone, "galerie-floor", {light: "floor"});
   const runner = add(lightUv(floorPlane(-lane, lane), "floor"), runnerStone, "galerie-runner");
   floor.userData.floor = true;
+  // Dallage à cabochons : aux angles des grandes dalles, un carreau de marbre sombre posé sur la pointe.
+  // Une bande sombre court au pied des murs, un filet de laiton borde l’allée.
+  const inlaid = {polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2};
+  const darkStone = own(polished, {color: new THREE.Color(0x242c29), roughness: 0.22, env: 0.5, ...inlaid});
+  const jointStone = own(polished, {color: new THREE.Color(0x9c9080), roughness: 0.6, env: 0.2, ...inlaid});
+  const filletBrass = own(app.materials.brass, {env: 1, ...inlaid}, false);
+  const tileX = (half - lane) / 3;
+  const tileRows = Math.round(length / tileX);
+  const tileZ = length / tileRows;
+  const laid = (w, d, x, z, turn = 0) => floorUv(flat(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(turn).translate(x, 0.004, z)));
+  const inlays = [];
+  const joints = [];
+  const floorFillets = [];
+  for (const side of [-1, 1]) {
+    for (let k = 1; k <= 2; k++) {
+      const x = side * (lane + k * tileX);
+      joints.push(laid(0.007, length, x, midZ));
+      for (let row = 0; row <= tileRows; row++) inlays.push(laid(0.3, 0.3, x, GALLERY.farZ + row * tileZ, Math.PI / 4));
+    }
+    for (let row = 1; row < tileRows; row++) joints.push(laid(half - lane, 0.007, side * (lane + half) / 2, GALLERY.farZ + row * tileZ));
+    inlays.push(laid(0.22, length, side * (half - 0.11), midZ));
+    floorFillets.push(laid(0.024, length, side * (lane + 0.012), midZ));
+  }
+  merged(joints, jointStone, "galerie-joints", {light: "floor"});
+  merged(inlays, darkStone, "galerie-inlays", {light: "floor"});
+  merged(floorFillets, filletBrass, "galerie-floor-fillets");
   runner.userData.floor = true;
   merged([
     box(0.03, 0.006, length - 1, -lane, 0.003, midZ),
@@ -602,6 +632,49 @@ export function initGalerie(app) {
   state.modules = modules.length;
   merged(panels, panelStone, "galerie-panels", {light: "wall"});
   merged(frames, gilt, "galerie-frames");
+
+  /* ---------- Appliques : une lampe de laiton au-dessus de chaque cadre, et la lumière qu’elle pose ---------- */
+  // La lumière d’une applique : forte sous la lampe, elle s’évase et s’éteint vers le bas et sur les côtés.
+  const poolMap = gradient(64, 128, (ctx, w, h) => {
+    const image = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const down = y / (h - 1);
+      const fall = (1 / (1 + 7 * down * down)) * (1 - ramp(down, 0.8, 1)) * ramp(down, 0, 0.03);
+      const spread = 0.17 + 0.3 * down;
+      for (let x = 0; x < w; x++) {
+        const side = Math.abs(x / (w - 1) - 0.5);
+        const value = Math.round(255 * fall * Math.exp(-((side / spread) ** 2)) * (1 - ramp(side, 0.4, 0.5)));
+        image.data.set([value, value, value, 255], (y * w + x) * 4);
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+  });
+  // Une lumière multiplie ce qu’elle éclaire : le noir d’un tableau reste noir, le lin et l’or s’illuminent.
+  const lightBlend = {transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor};
+  const poolMaterial = new THREE.MeshBasicMaterial({map: poolMap, color: 0x000000, ...lightBlend});
+  const pools = [];
+  const lamps = [];
+  const glows = [];
+  const LAMP = {above: 0.13, out: PANEL + 0.21, radius: 0.017, below: 0.6, wide: 0.9};
+  for (const module of modules) {
+    for (const slot of gallerySlots(module)) {
+      const along = (slot.z - module.z) * module.uz;
+      const top = slot.y + slot.h / 2 + LAMP.above;
+      const bottom = slot.y - slot.h / 2 - LAMP.below;
+      pools.push(onWall(module, slot.w + LAMP.wide, top - bottom, along, (top + bottom) / 2, PANEL + 0.125));
+      const length = Math.max(0.2, Math.min(1.2, slot.w * 0.45));
+      const x = module.x + module.nx * LAMP.out;
+      lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, length, 10).rotateX(Math.PI / 2).translate(x, top, slot.z)));
+      for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, slot.z + side * length * 0.3));
+      // Le dessous de la lampe : la fente d’où sort la lumière.
+      glows.push(box(0.016, 0.004, length * 0.9, x, top - LAMP.radius - 0.001, slot.z));
+    }
+  }
+  merged(lamps, brass, "galerie-lamps");
+  const lampGlow = new THREE.MeshBasicMaterial({color: 0x000000, fog: false});
+  merged(glows, lampGlow, "galerie-lamp-glows");
+  const poolMesh = merged(pools, poolMaterial, "galerie-pools");
+  if (poolMesh) poolMesh.renderOrder = 2;
   // Ombres douces : sous les cadres, sous les bancs.
   const soft = gradient(64, 64, (ctx, w, h) => {
     ctx.fillStyle = "#000";
@@ -646,15 +719,15 @@ export function initGalerie(app) {
   merged(occlusion, new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.34, depthWrite: false}), "galerie-occlusion");
   // Toile de lin des cadres vides : un « + » discret et « Votre image ici ».
   const linenMap = gradient(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#efe6d4";
+    ctx.fillStyle = "#e9dfcc";
     ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = 0.05;
+    ctx.globalAlpha = 0.07;
     ctx.fillStyle = "#5a4a30";
     for (let y = 3; y < h - 3; y += 3) ctx.fillRect(3, y, w - 6, 1);
     for (let x = 3; x < w - 3; x += 3) ctx.fillRect(x, 3, 1, h - 6);
-    ctx.globalAlpha = 0.62;
+    ctx.globalAlpha = 0.34;
     ctx.strokeStyle = "#a8884a";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(w / 2, h / 2 - 16, 26, 0, Math.PI * 2);
     ctx.moveTo(w / 2 - 12, h / 2 - 16);
@@ -669,8 +742,8 @@ export function initGalerie(app) {
   });
   linenMap.colorSpace = THREE.SRGBColorSpace;
   linenMap.anisotropy = mobile ? 2 : 8;
-  const linenMaterial = own(new THREE.MeshStandardMaterial({map: linenMap, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveMap: linenMap, emissiveIntensity: 0}), {env: 0.4});
-  app.nightGlow.push({material: linenMaterial, max: 0.22});
+  // La toile ne brille plus d’elle-même : c’est son applique qui l’éclaire.
+  const linenMaterial = own(new THREE.MeshStandardMaterial({map: linenMap, roughness: 0.92, metalness: 0}), {env: 0.4});
   merged(canvases, linenMaterial, "galerie-canvases", {light: "wall"});
   const plateMap = new THREE.CanvasTexture(plateSheet);
   plateMap.colorSpace = THREE.SRGBColorSpace;
@@ -742,6 +815,8 @@ export function initGalerie(app) {
     if (!art) {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true, transparent: true, opacity: 0}));
       mesh.name = "galerie-essai";
+      pictures.add(mesh.material);
+      if (hungAt > 0) mesh.material.color.setScalar(hungAt);
       mesh.rotation.y = module.nx * Math.PI / 2;
       mesh.position.set(module.x + module.nx * (canvasOut(bar) + 0.006), slot.y, slot.z);
       scene.add(mesh);
@@ -793,6 +868,8 @@ export function initGalerie(app) {
         // Un peu plus de lumière qu’à l’écran : dans une nef claire, un tableau ne doit pas paraître éteint.
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: texture, color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true}));
         mesh.name = "galerie-exemple";
+        pictures.add(mesh.material);
+        if (hungAt > 0) mesh.material.color.setScalar(hungAt);
         mesh.rotation.y = module.nx * Math.PI / 2;
         mesh.position.set(module.x + module.nx * (canvasOut(bar) + 0.003), slot.y, slot.z);
         mesh.scale.set(fit.w, fit.h, 1);
@@ -822,10 +899,7 @@ export function initGalerie(app) {
     mirror.rotateX(-Math.PI / 2);
     mirror.position.set(0, 0.012, midZ);
     // Même réglage que le sol de la Rotonde : sans lui, le sol serait un miroir plein.
-    const line = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
-    if (mirror.material.fragmentShader.includes(line)) {
-      mirror.material.uniforms.mirrorOpacity = {value: mobile ? 0.26 : 0.34};
-      mirror.material.fragmentShader = "uniform float mirrorOpacity;\n" + mirror.material.fragmentShader.replace(line, "gl_FragColor = vec4( blendOverlay( base.rgb, color ), mirrorOpacity );");
+    if (app.polishFloor(mirror, mobile ? 0.08 : 0.1, mobile ? 0.6 : 0.78)) {
       mirror.material.transparent = true;
       mirror.material.depthWrite = false;
       mirror.renderOrder = 2;
@@ -900,7 +974,7 @@ export function initGalerie(app) {
     ctx.putImageData(image, 0, 0);
   });
   sunMap.wrapS = THREE.RepeatWrapping;
-  const sunMaterial = new THREE.MeshBasicMaterial({map: sunMap, color: 0xffe2b4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide});
+  const sunMaterial = new THREE.MeshBasicMaterial({map: sunMap, color: 0x000000, ...lightBlend, side: THREE.DoubleSide});
   const sunGeometry = () => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(12), 3));
@@ -1110,7 +1184,16 @@ export function initGalerie(app) {
     // Soleil chaud le jour, clair de lune la nuit. De jour, les nuages passent : la bande de soleil pâlit puis
     // revient, et toute la nef respire un peu avec elle.
     const cloud = app.reducedMotion ? 0 : cloudPassing(now / 1000) * (1 - night);
-    sunMaterial.opacity = 0.2 * (1 - 0.62 * cloud) * (1 - night) + 0.06 * night;
+    sunMaterial.color.setRGB(1, 0.86, 0.66).multiplyScalar(1.7 * (1 - 0.62 * cloud) * (1 - night)).add(scratch.setRGB(0.55, 0.66, 0.9).multiplyScalar(0.07 * night));
+    lampGlow.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.3 + 1.9 * night);
+    // Les appliques : discrètes le jour, elles font la salle la nuit.
+    poolMaterial.color.setRGB(1, 0.8, 0.54).multiplyScalar(0.4 + 2.7 * night);
+    // Tableaux et images essayées reçoivent la lumière de la salle, puis celle de leur applique.
+    const hung = 1.22 - 0.62 * night;
+    if (Math.abs(hung - hungAt) > 0.004) {
+      hungAt = hung;
+      for (const material of pictures) material.color.setScalar(hung);
+    }
     const level = (LIGHT.day + (LIGHT.night - LIGHT.day) * night) * (1 - 0.07 * cloud);
     if (Math.abs(level - levelAt) > 0.002) {
       levelAt = level;

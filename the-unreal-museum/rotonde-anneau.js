@@ -325,7 +325,7 @@ export function buildRing(THREE, mergeGeometries, materials, {facing = RING.faci
         place(index, away);
       }
       veilMesh.material.uniforms.time.value = clock;
-      veilMesh.material.uniforms.strength.value = 1 - 0.3 * night;
+      veilMesh.material.uniforms.strength.value = 0.62 - 0.2 * night;
       return landed;
     }
   };
