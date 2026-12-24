@@ -96,16 +96,18 @@ import {ART_Y, FREE_FRAMES, FREE_PLINTH, FREE_Y, NEON_SIGN, RING, plinthObstacle
 import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonChars, neonFontFile, neonFontId, neonGlyph, neonLayout, neonLines, outlineFont, roundCorners} from "../rotonde-polices.mjs";
 import {cleanCaption, isCleanText, plainText, textVerdict} from "../rotonde-mots.mjs";
 import {WALL, wallSlabs} from "../rotonde-murs.js";
+import {GALLERY_FORMAT_IDS} from "../rotonde-galerie.mjs";
+import {PASSAGE} from "../rotonde-passage.js";
 import {CAPTION_TEXT_MAX, CAPTION_TITLE_MAX, captionOf, frameFit, neonAllowed, roomLink, tourComplete} from "../rotonde-viral.mjs";
 import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bakeShade, domeUv, floorUv, lightmapSpec, wallIndex, wallUv} from "../rotonde-lumiere.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224salle1";
+const VERSION = "20261224portail1";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
-const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs", "rotonde-polices.mjs", "rotonde-mots.mjs"];
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs", "rotonde-polices.mjs", "rotonde-mots.mjs", "rotonde-claveaux.mjs", "rotonde-galerie.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
@@ -561,7 +563,8 @@ test("French and English say the same things, and every text the rotunda asks fo
   for (const key of used) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
   // Clés composées pendant la visite.
   const composed = [
-    ...["artwork", "free", "sculpture", "neon", "plinth"].map(kind => `kind.${kind}`),
+    ...["artwork", "free", "sculpture", "neon", "plinth", "wall", "portal"].map(kind => `kind.${kind}`),
+    ...GALLERY_FORMAT_IDS.map(id => `format.${id}`),
     ...SCULPTURES.map(item => `sculpture.${item.id}`),
     ...Object.keys(NEON_COLORS).map(id => `neon.color.${id}`),
     ...NEON_FONT_IDS.map(id => `neon.font.${id}`),
@@ -901,32 +904,47 @@ test("the light maps are delivered in both sizes, stay light, and can be switche
 
 /* ---------- Lot « salle » : anneau, néon, polices, filtre, cadres, murs, fin de visite ---------- */
 
-test("the stone ring faces the entrance, keeps its keystone, and the neon hangs inside it", () => {
+test("the portal faces the entrance, stands on its steps, and the neon hangs under its keystone", async () => {
   const front = ringFront();
   assert.ok(Math.abs(Math.hypot(front.x, front.z) - 1) < 1e-9);
   const start = startPose();
   const toStart = Math.hypot(start.x, start.z);
-  assert.ok((front.x * start.x + front.z * start.z) / toStart > 0.99, "the ring looks at the visitor who walks in");
-  assert.ok(RING.outer <= ROTONDE.benchRadius - 0.1, "the ring stays above its base: nobody walks under it");
+  assert.ok((front.x * start.x + front.z * start.z) / toStart > 0.99, "the portal looks at the visitor who walks in");
   assert.ok(RING.inner < RING.outer && RING.depth > 0.3 && RING.blocks % 4 === 0);
-  const keystone = RING.blocks / 4;
-  const lifted = RING.lifted.map(item => item.index);
-  assert.ok(lifted.length >= 1 && lifted.length <= 3);
-  assert.ok(!lifted.includes(keystone), "the neon hangs from the keystone");
-  for (const item of RING.lifted) {
-    assert.ok(Number.isInteger(item.index) && item.index > 0 && item.index < RING.blocks / 2, "a lifted stone leaves from the upper half");
-    assert.ok(item.rise > 0.3 && item.rise < 1.6);
-  }
+  // Il sort de son emmarchement : deux marches, et une ouverture où l’on passe debout.
+  const {top, radius, stepRadius} = RING.platform;
+  assert.equal(stepRadius, ROTONDE.benchRadius);
+  assert.ok(top > 0.2 && top <= 0.36, "two shallow steps");
+  assert.ok(RING.outer < radius && radius < stepRadius, "the ring stands on the upper step");
+  assert.ok(RING.y - RING.outer < 0, "the ring is sunk in its steps");
+  const sill = Math.sqrt(RING.inner ** 2 - (RING.y - top) ** 2);
+  assert.ok(sill >= 0.75, "the threshold is wide enough to walk through: " + sill.toFixed(2));
+  assert.ok(RING.y + RING.inner - top >= ROTONDE.eye + 0.9, "there is headroom under the keystone");
   assert.equal(NEON_SIGN.id, "neon");
-  assert.ok(NEON_SIGN.width <= RING.inner * 2 - 0.3);
+  // On passe sous le néon : même sur deux lignes, il reste au-dessus du regard de qui est sur les marches.
+  for (const id of NEON_FONT_IDS) {
+    const file = neonFontFile(id);
+    if (!file) continue;
+    const font = (await import("../" + file.slice(2))).default;
+    for (const text of ["Rotonde", "Bienvenue à tous", "Le musée de Guillaume", "Bonne année à tous ♥ 2027", "MMMMMMMMMMMMMMMMMMMMMMMM"]) {
+      const layout = neonLayout(font, text, {maxWidth: NEON_SIGN.width, maxCap: NEON_SIGN.cap, minCap: NEON_SIGN.minCap});
+      assert.ok(NEON_SIGN.y + layout.bottom > top + ROTONDE.eye + 0.1, `${id}: « ${text} » hangs above the visitor: ${(NEON_SIGN.y + layout.bottom).toFixed(2)}`);
+      assert.ok(NEON_SIGN.y + layout.top < RING.y + RING.inner - 0.04, `${id}: « ${text} » stays under the keystone: ${(NEON_SIGN.y + layout.top).toFixed(2)}`);
+      // Même le coin le plus haut du texte reste dans l’ouverture, sans toucher la pierre.
+      const corner = Math.hypot(layout.width / 2, NEON_SIGN.y + layout.top - RING.y);
+      assert.ok(corner < RING.inner - 0.02, `${id}: « ${text} » stays clear of the stone: ${(RING.inner - corner).toFixed(3)}`);
+    }
+  }
   // La personne qui lit le néon a de la place pour reculer, et le chemin est libre.
-  for (const stand of [2.4, NEON_SIGN.stand]) assert.ok(insideWalkable(front.x * stand, front.z * stand), "standing " + stand + " m in front of the ring");
-  assert.ok(!plinthObstacles().some(item => Math.hypot(item.x - front.x * 3, item.z - front.z * 3) < item.r + ROTONDE.visitorRadius));
+  for (const stand of [PASSAGE.gate, NEON_SIGN.stand]) assert.ok(insideWalkable(front.x * stand, front.z * stand), "standing " + stand + " m in front of the portal");
+  assert.ok(!insideWalkable(0, 0) && !insideWalkable(front.x * 2.4, front.z * 2.4), "nobody walks onto the steps: the crossing is led");
+  assert.ok(!plinthObstacles().slice(1).some(item => Math.hypot(item.x - front.x * PASSAGE.gate, item.z - front.z * PASSAGE.gate) < item.r + ROTONDE.visitorRadius));
   // Le néon clôt le tour.
   assert.equal(tourOrder().at(-1), "neon");
   const engine = read("rotonde-pilote.js");
   assert.doesNotMatch(engine, /TorusGeometry\(1\.02/, "the smooth torus is gone");
   assert.match(read("rotonde-anneau.js"), /rotonde-ring-stones/);
+  assert.match(read("rotonde-anneau.js"), /rotonde-ring-veil/);
 });
 
 test("neon text is one clean line: letters, accents, a heart, nothing to interpret", () => {

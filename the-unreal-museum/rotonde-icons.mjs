@@ -27,6 +27,7 @@ export const ICONS = {
   fermer: [["path", {d: "M6.5 6.5l11 11M17.5 6.5l-11 11"}]],
   regard: [["path", {d: "M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6Z"}], ["circle", {cx: 12, cy: 12, r: 2.6}]],
   pas: [["ellipse", {cx: 12, cy: 16, rx: 7.5, ry: 3}], ["path", {d: "M12 3.5v8M9 8.6l3 3 3-3"}]],
+  plume: [["path", {d: "M5 19l1.1-4.2L15.8 5.1a1.5 1.5 0 0 1 2.1 0l1 1a1.5 1.5 0 0 1 0 2.1L9.2 17.9Z"}], ["path", {d: "M14.2 6.7l3.1 3.1"}]],
   cadre: [["rect", {x: 4.5, y: 4.5, width: 15, height: 15, rx: 0.8}], ["rect", {x: 8, y: 8, width: 8, height: 8}]],
   loupe: [["circle", {cx: 10.6, cy: 10.6, r: 6}], ["path", {d: "M15.2 15.2 20.2 20.2M10.6 8v5.2M8 10.6h5.2"}]],
   telephone: [["rect", {x: 7.2, y: 3, width: 9.6, height: 18, rx: 2}], ["path", {d: "M3 9.5a9 9 0 0 0 0 5M21 9.5a9 9 0 0 1 0 5"}]],

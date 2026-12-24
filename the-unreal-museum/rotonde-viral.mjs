@@ -18,9 +18,10 @@ import {
   columnPositions,
   octagonApothem,
   ringFront
-} from "./rotonde-layout.mjs?v=20261224salle1";
-import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261224salle1";
-import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261224salle1";
+} from "./rotonde-layout.mjs?v=20261224portail1";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261224portail1";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261224portail1";
+import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261224portail1";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;
@@ -64,20 +65,30 @@ export function tourStops() {
   return stops;
 }
 
-export function tourOrder() {
-  return tourStops().map(stop => stop.id);
+/** Ordre de visite d’une salle : la Rotonde par défaut, ou la galerie. */
+export function tourOrder(room = "rotonde") {
+  return room === "galerie" ? galleryOrder() : tourStops().map(stop => stop.id);
 }
 
-/** Arrêt suivant ou précédent ; sans arrêt courant, on part du premier. */
-export function tourStep(currentId, direction = 1) {
-  const order = tourOrder();
+/** Salle d’un arrêt : les modules et le portail de la galerie sont dans la galerie, tout le reste dans la Rotonde. */
+export function roomOfStop(id) {
+  return id === GALLERY_PORTAL_ID || galleryOrder().includes(id) ? "galerie" : "rotonde";
+}
+
+/**
+ * Arrêt suivant ou précédent, sans jamais changer de salle. Sans arrêt courant dans la salle,
+ * on part du premier (ou du dernier en reculant).
+ */
+export function tourStep(currentId, direction = 1, room = roomOfStop(currentId)) {
+  const order = tourOrder(room);
   const index = order.indexOf(currentId);
   if (index < 0) return direction < 0 ? order[order.length - 1] : order[0];
   return order[(index + (direction < 0 ? -1 : 1) + order.length) % order.length];
 }
 
+/** Tout ce vers quoi un lien direct peut mener : les arrêts de la Rotonde et les modules de la galerie. */
 export function knownStopIds() {
-  return new Set(tourOrder());
+  return new Set([...tourOrder(), ...galleryOrder()]);
 }
 
 /** Lien direct : ouvre la rotonde face à une œuvre précise. */
@@ -215,16 +226,6 @@ function aboveFrame(wall, centerY, height) {
   return {x: pose.x + pose.nx * 0.5, y: centerY + height / 2 + 0.55, z: pose.z + pose.nz * 0.5};
 }
 
-/** Milieu de la brèche de l’anneau, là où des claveaux ont quitté leur place. */
-function ringGap() {
-  const step = Math.PI * 2 / RING.blocks;
-  const angle = RING.lifted.reduce((sum, item) => sum + item.index * step, 0) / RING.lifted.length;
-  const middle = (RING.inner + RING.outer) / 2;
-  const along = Math.cos(angle) * middle;
-  // L’anneau est tourné vers l’entrée : sa largeur suit la direction perpendiculaire à son regard.
-  return {x: along * Math.cos(RING.facing), y: RING.y + Math.sin(angle) * middle, z: -along * Math.sin(RING.facing)};
-}
-
 /** Toutes les cachettes possibles, dérivées du plan. Cinq sont tirées chaque jour. */
 export function shardPool() {
   const columns = columnPositions();
@@ -234,16 +235,16 @@ export function shardPool() {
   return [
     {id: "eclat-colonne", ...behind(columns[2], 0.52, 0.42)},
     {id: "eclat-cadre", ...aboveFrame(ocean.wall, ART_Y, ocean.h)},
-    {id: "eclat-lumiere", ...ringGap()},
+    {id: "eclat-lumiere", x: 0, y: RING.y + RING.outer + 0.3, z: 0},
     {id: "eclat-socle", ...behind(item("vase"), 0.6, 0.3)},
     {id: "eclat-plinthe", ...ledge(7, 2.3)},
     {id: "eclat-colonne-b", ...behind(columns[5], 0.52, 0.42)},
     {id: "eclat-colonne-c", ...behind(columns[7], 0.52, 0.42)},
     {id: "eclat-corniche", ...aboveFrame(freeB.wall, FREE_Y, freeB.h)},
-    {id: "eclat-neon", x: -ringFront().x * 1.2, y: 0.82, z: -ringFront().z * 1.2},
+    {id: "eclat-neon", x: -ringFront().x * 1.75, y: 0.86, z: -ringFront().z * 1.75},
     {id: "eclat-buste", ...behind(item("bust"), 0.6, 0.3)},
     {id: "eclat-cheval", ...behind(item("horse"), 0.6, 0.3)},
-    {id: "eclat-anneau", x: 1.25, y: 0.78, z: 0.7},
+    {id: "eclat-anneau", x: 1.55, y: 0.86, z: 1.25},
     {id: "eclat-plinthe-b", ...ledge(2, -2.2)}
   ];
 }

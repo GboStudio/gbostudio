@@ -29,14 +29,17 @@ import {
   SCULPTURES,
   NEON_SIGN,
   RING,
+  GALLERY,
   ringFront,
+  galleryFront,
+  roomAt,
   wallPose,
   columnPositions,
   startPose,
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224salle1";
+} from "./rotonde-layout.mjs?v=20261224portail1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -87,11 +90,12 @@ import {
   shouldPlayEntrance,
   tourOrder,
   tourStep,
+  roomOfStop,
   workLink,
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224salle1";
+} from "./rotonde-viral.mjs?v=20261224portail1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -103,21 +107,23 @@ import {
   friezeTexture,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224salle1";
-import {buildRing, neonMount, neonTubes} from "./rotonde-anneau.js?v=20261224salle1";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261224salle1";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224salle1";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224salle1";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224salle1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224salle1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224salle1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224salle1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224salle1";
-import {initSons} from "./rotonde-sons.js?v=20261224salle1";
-import {initSocle} from "./rotonde-socle.js?v=20261224salle1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224salle1";
-import {initReel} from "./rotonde-reel.js?v=20261224salle1";
-import {initMurs} from "./rotonde-murs.js?v=20261224salle1";
+} from "./rotonde-decor.js?v=20261224portail1";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224portail1";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261224portail1";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261224portail1";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261224portail1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224portail1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224portail1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224portail1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224portail1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224portail1";
+import {initSons} from "./rotonde-sons.js?v=20261224portail1";
+import {initSocle} from "./rotonde-socle.js?v=20261224portail1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224portail1";
+import {initReel} from "./rotonde-reel.js?v=20261224portail1";
+import {initMurs} from "./rotonde-murs.js?v=20261224portail1";
+import {initGalerie} from "./rotonde-galerie.js?v=20261224portail1";
+import {initPassage} from "./rotonde-passage.js?v=20261224portail1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -142,7 +148,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224salle1";
+style.href = "./rotonde-pilote.css?v=20261224portail1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -170,11 +176,26 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.setClearColor(0xc9bba6, 1);
 
+// Reflets de la galerie : une nef claire, sa verrière au plafond. Sans elle, la pierre polie y refléterait
+// les lampes d’une autre pièce.
+let naveEnv = null;
 try {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
   room.dispose();
+  const nave = new THREE.Scene();
+  const naveParts = [
+    new THREE.Mesh(new THREE.BoxGeometry(10, 8, 70), new THREE.MeshBasicMaterial({color: new THREE.Color(0.56, 0.53, 0.48), side: THREE.BackSide})),
+    new THREE.Mesh(new THREE.PlaneGeometry(2.6, 66).rotateX(Math.PI / 2).translate(0, 3.9, 0), new THREE.MeshBasicMaterial({color: new THREE.Color(2.6, 2.5, 2.3)})),
+    new THREE.Mesh(new THREE.PlaneGeometry(10, 70).rotateX(-Math.PI / 2).translate(0, -3.9, 0), new THREE.MeshBasicMaterial({color: new THREE.Color(0.44, 0.42, 0.39)}))
+  ];
+  nave.add(...naveParts);
+  naveEnv = pmrem.fromScene(nave, 0.04).texture;
+  for (const part of naveParts) {
+    part.geometry.dispose();
+    part.material.dispose();
+  }
   pmrem.dispose();
   scene.environmentIntensity = mobile ? 0.34 : 0.46;
 } catch (error) {
@@ -385,21 +406,19 @@ function buildArchitecture() {
   rosace.userData.floor = true;
   scene.add(rosace);
 
-  // Anneau de claveaux sur son socle : même marbre que la salle, une pierre après l’autre.
+  // Le portail : un anneau de claveaux sur son emmarchement, même marbre que la salle.
   const baseStone = marble.clone();
   baseStone.color = new THREE.Color(0xddd2bf);
   baseStone.roughness = 0.56;
-  const ringMarble = marble.clone();
-  ringMarble.color = new THREE.Color(0xf6f1e8);
-  ringMarble.roughness = 0.5;
-  ringMarble.vertexColors = true;
-  const ringSet = buildRing(THREE, mergeGeometries, {
+  // Les mêmes matières servent au portail jumeau de la galerie.
+  world.ringMaterials = {
     stone: baseStone,
     brass,
-    marble: ringMarble,
+    marble: ringMarble(THREE, marble),
     dark: new THREE.MeshStandardMaterial({color: 0x15110d, roughness: 0.95, metalness: 0}),
-    glass: new THREE.MeshStandardMaterial({color: 0x17120e, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.56, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.9})
-  });
+    glass: new THREE.MeshStandardMaterial({color: 0x17120e, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.9})
+  };
+  const ringSet = buildRing(THREE, mergeGeometries, world.ringMaterials);
   scene.add(ringSet.group);
   world.ringSet = ringSet;
 
@@ -413,7 +432,7 @@ function buildArchitecture() {
   };
   for (const column of columnPositions()) blot(column.x, column.z, 1.9);
   for (const item of SCULPTURES) blot(item.x, item.z, 1.9);
-  blot(0, 0, 5.6);
+  blot(0, 0, 6.8);
   const contactMesh = new THREE.Mesh(
     mergeGeometries(contact, false),
     new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0x1e160c, transparent: true, opacity: 0.5, depthWrite: false, fog: false})
@@ -939,7 +958,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261224salle1`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261224portail1`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -996,7 +1015,7 @@ function buildNeon(text) {
       ].join("\n")
     );
   };
-  const layout = neonLayout(font, clean, {maxWidth: NEON_SIGN.width, maxCap: 0.4});
+  const layout = neonLayout(font, clean, {maxWidth: NEON_SIGN.width, maxCap: NEON_SIGN.cap, minCap: NEON_SIGN.minCap});
   const radius = Math.max(0.007, Math.min(0.016, layout.cap * 0.042));
   const tubes = neonTubes(THREE, mergeGeometries, layout, radius);
   if (tubes) neonGroup.add(new THREE.Mesh(tubes, material));
@@ -1030,12 +1049,13 @@ function placeNeon() {
   world.neonFloor = spill.material;
   scene.add(neonGroup);
   buildNeon(NEON_SIGN.text);
-  // Plaque sur le berceau de l’anneau, face à l’entrée.
-  const plate = plaque(t("neon.title"));
-  plate.position.set(0, 0.57, (RING.depth + 0.3) / 2 + 0.004);
+  // Plaque sur la contremarche, face à l’entrée.
+  // La plaque dit où mène le portail.
+  const plate = plaque(t("title.gallery"));
+  plate.position.set(0, RING.platform.top * 0.75, RING.platform.radius + 0.002);
   world.ringSet.group.add(plate);
   const hit = new THREE.Mesh(new THREE.BoxGeometry(RING.outer * 2, RING.outer * 2, RING.depth), new THREE.MeshBasicMaterial({visible: false}));
-  hit.position.set(NEON_SIGN.x, NEON_SIGN.y, NEON_SIGN.z);
+  hit.position.set(NEON_SIGN.x, RING.y, NEON_SIGN.z);
   hit.rotation.y = RING.facing;
   scene.add(hit);
   hit.userData.exhibit = {
@@ -1045,9 +1065,10 @@ function placeNeon() {
     kind: "neon",
     // L’anneau entier sert de cadre au néon : on recule assez pour le voir en entier.
     w: RING.outer * 2 + 0.1,
-    h: RING.outer * 2 + 0.3,
+    h: RING.outer * 2 - 0.2,
     x: NEON_SIGN.x,
-    y: NEON_SIGN.y,
+    // Le cadrage vise entre le néon et le centre du portail : on voit l’un et l’autre.
+    y: RING.y + 0.45,
     z: NEON_SIGN.z,
     lookX: NEON_SIGN.x + front.x * 2.4,
     lookZ: NEON_SIGN.z + front.z * 2.4
@@ -1055,8 +1076,9 @@ function placeNeon() {
   clickables.push(hit);
   exhibits.set("neon", hit.userData.exhibit);
   // La couleur du tube éclaire le marbre de l’anneau.
+  // Le néon pend près de la clé : sa lampe est tenue un peu plus bas et en avant, pour teinter sans peindre.
   const glow = new THREE.PointLight(0xf06aa8, 2.15, 5.2, 2);
-  glow.position.set(NEON_SIGN.x + front.x * 0.3, NEON_SIGN.y, NEON_SIGN.z + front.z * 0.3);
+  glow.position.set(NEON_SIGN.x + front.x * 0.55, NEON_SIGN.y - 0.3, NEON_SIGN.z + front.z * 0.55);
   scene.add(glow);
   const halo = new THREE.PointLight(0xffd0e4, 0.55, 3.6, 2);
   halo.position.set(NEON_SIGN.x + front.x * 1.0, NEON_SIGN.y - 0.2, NEON_SIGN.z + front.z * 1.0);
@@ -1250,7 +1272,8 @@ hud.innerHTML = `
     <h2>${tx("finale.title")}</h2>
     <p>${tx("finale.text", {n: tourOrder().length})}</p>
     <div class="rotonde-actions">
-      <button type="button" class="is-primary" data-rotonde-finale-share>${iconMarkup("partager")}<span>${tx("finale.share")}</span></button>
+      <button type="button" class="is-primary" data-rotonde-finale-gallery>${iconMarkup("porte")}<span>${tx("finale.gallery")}</span></button>
+      <button type="button" data-rotonde-finale-share>${iconMarkup("partager")}<span>${tx("finale.share")}</span></button>
       <a href="./#prereservation" data-rotonde-finale-reserve>${iconMarkup("place")}<span>${tx("finale.reserve")}</span></a>
     </div>
     <button type="button" class="rotonde-resume" data-rotonde-finale-again>${iconMarkup("gauche")}<span>${tx("finale.again")}</span></button>
@@ -1296,6 +1319,7 @@ const cartelActions = cartel.querySelector(".rotonde-actions");
 const neonPanel = $(".rotonde-neon-panel");
 const neonInput = $("#rotondeNeonText");
 const fileInput = $(".rotonde-file");
+const roomName = $(".rotonde-title strong");
 const statusLine = $(".rotonde-status");
 const sharePanel = $(".rotonde-share");
 const sharing = $(".rotonde-sharing");
@@ -1337,7 +1361,8 @@ syncSoundLabel();
 const BASE_FOV = mobile ? 62 : 52;
 const FULL_AREA = {cx: 0.5, cy: 0.5, w: 1, h: 1};
 const start = startPose();
-const view = {x: start.x, z: start.z, yaw: start.yaw, pitch: start.pitch};
+// `lift` : hauteur gagnée sur les marches d’un portail, le temps d’une traversée.
+const view = {x: start.x, z: start.z, yaw: start.yaw, pitch: start.pitch, lift: 0};
 const keys = new Set();
 let walkTarget = null;
 let travelling = null;
@@ -1345,6 +1370,7 @@ let looking = false;
 let lastPointer = null;
 let movingHud = 0;
 let pendingFree = null;
+let pendingPick = null;
 let focused = null;
 let lastStop = null;
 let intro = null;
@@ -1424,8 +1450,8 @@ function togglePopover(panel, force) {
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.33, sun: 0xffe7c4, sunPower: mobile ? 1.4 : 1.75, oculus: 0xfff0da, oculusPower: mobile ? 9 : 12, exposure: mobile ? 0.78 : 0.82, env: mobile ? 0.26 : 0.32, ray: 0xf3e0c0, rayOpacity: 0.02, neon: 1.5, glow: 0.9, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.2, sun: 0xa9c1ff, sunPower: 0.2, oculus: 0xbcd0ff, oculusPower: mobile ? 2.1 : 2.8, exposure: mobile ? 0.8 : 0.84, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.026, neon: 1.7, glow: 1.2, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.33, sun: 0xffe7c4, sunPower: mobile ? 1.4 : 1.75, oculus: 0xfff0da, oculusPower: mobile ? 9 : 12, exposure: mobile ? 0.78 : 0.82, env: mobile ? 0.26 : 0.32, ray: 0xf3e0c0, rayOpacity: 0.02, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.2, sun: 0xa9c1ff, sunPower: 0.2, oculus: 0xbcd0ff, oculusPower: mobile ? 2.1 : 2.8, exposure: mobile ? 0.8 : 0.84, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.026, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
@@ -1574,6 +1600,7 @@ function replayHunt() {
   renderHunt();
 }
 
+let ringSeconds = 0;
 function tickDecor(dt, now) {
   const time = now / 1000;
   for (const item of floaters) {
@@ -1585,7 +1612,9 @@ function tickDecor(dt, now) {
     world.dust.rotation.y += dt * 0.025;
     world.dust.position.y = -DOME.topY + Math.sin(time * 0.11) * 0.22;
   }
-  world.ringSet?.tick(reducedMotion ? 0 : time);
+  // Les claveaux du portail : le temps se compte depuis l’arrivée dans la salle.
+  if (!entrance) ringSeconds += dt;
+  for (const index of world.ringSet?.tick(reducedMotion ? -1 : ringSeconds, reducedMotion ? 0 : time, phaseK) || []) emit("claveau", index);
   // Néon suspendu : il bouge à peine au bout de ses tiges, et hésite à l’allumage.
   neonGroup.rotation.y = RING.facing + (reducedMotion ? 0 : Math.sin(time * 0.32) * 0.03);
   world.neonLit = Math.min(1.2, world.neonLit + dt);
@@ -1646,6 +1675,8 @@ function hitExhibit(event) {
     while (obj && !obj.userData.exhibit) obj = obj.parent;
     const exhibit = obj?.userData.exhibit;
     if (!exhibit) continue;
+    // On ne touche que ce qui est dans la salle où l’on est : l’autre salle est derrière les murs.
+    if (Number.isFinite(exhibit.x) && Number.isFinite(exhibit.z) && roomAt(exhibit.x, exhibit.z) !== roomAt(view.x, view.z)) continue;
     if (exhibit.kind === "shard") {
       // Un éclat ne se ramasse que de près : il faut explorer la salle.
       const entry = shardMeshes.get(exhibit.id);
@@ -1688,9 +1719,9 @@ function reserveLink(what, kind = "") {
 function showCartel(exhibit) {
   cartel.hidden = false;
   if (captionFor && captionFor !== exhibit) closeCaption();
-  const order = tourOrder();
+  const order = tourOrder(roomOfStop(exhibit.id));
   const index = order.indexOf(exhibit.id);
-  const kind = t(`kind.${exhibit.kind}`);
+  const kind = exhibit.kindLabel || t(`kind.${exhibit.kind}`);
   cartelKind.textContent = index >= 0 ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
   cartel.querySelector("h2").textContent = exhibit.title;
   cartel.querySelector("p").textContent = exhibit.artist;
@@ -1701,8 +1732,8 @@ function showCartel(exhibit) {
     for (const item of exhibit.actions()) {
       cartelActions.append(item.node || actionButton(item.label, item.run, item.icon, item.primary ? "is-primary" : ""));
     }
-    if (exhibit.filled) cartelActions.append(clipButton(false));
-    cartelActions.append(reserveLink(exhibit.title, exhibit.kind));
+    if (exhibit.filled && !exhibit.noClip) cartelActions.append(clipButton(false));
+    if (!exhibit.noReserve) cartelActions.append(reserveLink(exhibit.title, exhibit.kind));
     return;
   }
   if (exhibit.kind === "free") {
@@ -1795,7 +1826,7 @@ on("arrive", exhibit => {
   }
 });
 function tickFinale(now) {
-  if (!finaleAt || now < finaleAt || clip || entrance || zoom > 1.01) return;
+  if (!finaleAt || now < finaleAt || clip || entrance || director || zoom > 1.01) return;
   finaleAt = 0;
   closeSharing();
   finale.hidden = false;
@@ -1831,11 +1862,24 @@ function clearLens() {
   lensApplied.fov = 0;
 }
 
+/** L’atelier du néon : on y écrit, on choisit couleur et style. Il prend la place du cartel du portail. */
+let neonOpen = false;
+function openNeon() {
+  const neon = exhibits.get("neon");
+  if (!neon || clip || director) return;
+  if (focused?.id !== "neon") travelTo(neon);
+  neonOpen = true;
+  cartel.hidden = true;
+  neonPanel.hidden = false;
+  reframe();
+}
+
 function resumeWalk() {
   setZoom(1);
   if (travelling) releaseLens();
   travelling = null;
   focused = null;
+  neonOpen = false;
   cartel.hidden = true;
   neonPanel.hidden = true;
   gyro.sync = true;
@@ -1905,8 +1949,39 @@ function glideTo(pose) {
   while (yaw - view.yaw < -Math.PI) yaw += Math.PI * 2;
   pose.yaw = yaw;
   settle = null;
-  travelling = {t: 0, from: {...view, lens: {...lens}}, to: pose};
+  travelling = {t: 0, from: {...view, lens: {...lens}}, to: pose, detour: portalDetour(view, pose)};
   walkTarget = null;
+}
+
+/**
+ * Un trajet en ligne droite qui couperait l’emmarchement d’un portail le contourne : on ne traverse pas la pierre.
+ * Renvoie l’écart à ajouter au milieu du trajet (nul aux deux bouts), ou rien si la voie est libre.
+ */
+function portalDetour(from, to) {
+  const room = roomAt(from.x, from.z);
+  if (room !== roomAt(to.x, to.z)) return null;
+  const centre = room === "galerie" ? GALLERY.portal : {x: 0, z: 0};
+  const keep = ROTONDE.benchRadius + 0.62;
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const length = Math.hypot(dx, dz);
+  if (length < 0.5) return null;
+  // Point du trajet le plus proche du centre du portail.
+  const along = ((centre.x - from.x) * dx + (centre.z - from.z) * dz) / (length * length);
+  if (along <= 0.02 || along >= 0.98) return null;
+  const px = from.x + dx * along - centre.x;
+  const pz = from.z + dz * along - centre.z;
+  const gap = Math.hypot(px, pz);
+  if (gap >= keep) return null;
+  // On s’écarte du côté où l’on passait déjà ; pile dans l’axe, on prend à droite.
+  let nx = dz / length;
+  let nz = -dx / length;
+  if (gap > 1e-4 && px * nx + pz * nz < 0) {
+    nx = -nx;
+    nz = -nz;
+  }
+  const amount = (keep - gap) / Math.max(0.4, Math.sin(Math.PI * along));
+  return {x: nx * amount, z: nz * amount};
 }
 
 /** Le cartel a changé de taille : l’œuvre devant soi se recadre dans la place qui reste. */
@@ -1923,16 +1998,59 @@ function travelTo(exhibit) {
   focused = exhibit;
   lastStop = exhibit.id;
   showCartel(exhibit);
-  neonPanel.hidden = exhibit.kind !== "neon";
-  if (exhibit.kind === "neon") cartel.hidden = true;
+  // Devant le portail, le cartel d’abord : l’atelier du néon s’ouvre à la demande.
+  neonOpen = false;
+  neonPanel.hidden = true;
   togglePopover(null);
+  // L’œuvre est dans l’autre salle (lien direct, plan) : on y arrive d’abord, dans un voile de lumière.
+  const there = roomAt(exhibit.x, exhibit.z);
+  if (there !== roomAt(view.x, view.z)) enterRoom(there);
   glideTo(standPose(exhibit, BASE_FOV, camera.aspect, freeArea()));
   coachEvent("work");
   emit("travel", exhibit);
 }
 
+/** Pose d’arrivée dans une salle : devant son portail, dos à lui. */
+function arrivalPose(room) {
+  const front = room === "galerie" ? galleryFront() : ringFront();
+  const centre = room === "galerie" ? GALLERY.portal : {x: 0, z: 0};
+  return {x: centre.x + front.x * 3.4, z: centre.z + front.z * 3.4, yaw: Math.atan2(-front.x, -front.z), pitch: 0.02};
+}
+
+/** Passe d’une salle à l’autre sans trajet : la vue se pose devant le portail de la salle d’arrivée. */
+function enterRoom(room, veil = true) {
+  const pose = arrivalPose(room);
+  Object.assign(view, pose, {lift: 0});
+  lens.x = 0;
+  lens.y = 0;
+  settle = null;
+  travelling = null;
+  walkTarget = null;
+  gyro.sync = true;
+  if (veil) {
+    finalPass.uniforms.flash.value = 1;
+    flashOut = {from: 0};
+  }
+  noteRoom();
+}
+
+let roomNow = "rotonde";
+function noteRoom() {
+  const room = roomAt(view.x, view.z);
+  if (room === roomNow) return;
+  roomNow = room;
+  // La première image d’une salle prépare ses matières : cette pause ne doit pas faire baisser la qualité.
+  readyAt = performance.now();
+  qualityWindows.length = 0;
+  qualityWindow = null;
+  overlay.dataset.rotondeSalle = room;
+  // Le titre en haut de l’écran dit où l’on est.
+  roomName.textContent = room === "galerie" ? t("title.gallery") : t("title.name");
+  emit("room", room);
+}
+
 function tourGo(direction) {
-  const id = tourStep(focused?.id ?? lastStop, direction);
+  const id = tourStep(focused?.id ?? lastStop, direction, roomAt(view.x, view.z));
   const exhibit = exhibits.get(id);
   if (exhibit) travelTo(exhibit);
 }
@@ -2010,7 +2128,7 @@ function panZoom(dx, dy) {
 }
 
 function applyCamera() {
-  camera.position.set(view.x, ROTONDE.eye, view.z);
+  camera.position.set(view.x, ROTONDE.eye + view.lift, view.z);
   camera.rotation.order = "YXZ";
   camera.rotation.y = view.yaw;
   camera.rotation.x = view.pitch;
@@ -2120,6 +2238,15 @@ function tickCoach(now) {
 /* ---------- Plan de la salle : on y lit sa position, on y touche une œuvre pour y aller ---------- */
 const MAP_RANGE = 10.2;
 let mapInk = null;
+/** Cadrage du plan selon la salle : centre du plan dans la salle, et pixels par mètre dans chaque sens. */
+function mapFrame(size) {
+  const c = size / 2;
+  if (roomAt(view.x, view.z) !== "galerie") return {room: "rotonde", c, cx: 0, cz: 0, ux: c / MAP_RANGE, uz: c / MAP_RANGE};
+  // La galerie est une longue nef : elle tient debout dans le plan, élargie pour rester lisible.
+  const half = (GALLERY.nearZ - GALLERY.farZ) / 2;
+  const uz = c / (half + 2.5);
+  return {room: "galerie", c, cx: 0, cz: (GALLERY.nearZ + GALLERY.farZ) / 2, ux: uz * 2.4, uz};
+}
 function drawMap() {
   if (mapCanvas.hidden) return;
   if (!mapInk) {
@@ -2128,37 +2255,49 @@ function drawMap() {
   }
   const ctx = mapCanvas.getContext("2d");
   const s = mapCanvas.width;
-  const c = s / 2;
-  const u = c / MAP_RANGE;
+  const frame = mapFrame(s);
+  const {c, room} = frame;
+  const u = frame.uz;
+  const sx = x => c + (x - frame.cx) * frame.ux;
+  const sy = z => c + (z - frame.cz) * frame.uz;
   ctx.clearRect(0, 0, s, s);
   ctx.lineJoin = "round";
   ctx.strokeStyle = mapInk.brass;
   ctx.lineWidth = 3;
-  ctx.beginPath();
-  for (let i = 0; i <= 8; i++) {
-    const a = i * Math.PI / 4;
-    ctx.lineTo(c + Math.sin(a) * ROTONDE.radius * u, c + Math.cos(a) * ROTONDE.radius * u);
+  if (room === "galerie") {
+    ctx.strokeRect(sx(-GALLERY.halfWidth), sy(GALLERY.farZ), sx(GALLERY.halfWidth) - sx(-GALLERY.halfWidth), sy(GALLERY.nearZ) - sy(GALLERY.farZ));
+  } else {
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const a = i * Math.PI / 4;
+      ctx.lineTo(c + Math.sin(a) * ROTONDE.radius * u, c + Math.cos(a) * ROTONDE.radius * u);
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
+  // Le portail, au centre de la Rotonde ou au seuil de la galerie.
+  const portal = room === "galerie" ? GALLERY.portal : {x: 0, z: 0};
   ctx.globalAlpha = 0.45;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(c, c, 1.4 * u, 0, Math.PI * 2);
+  ctx.arc(sx(portal.x), sy(portal.z), RING.outer * u, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.fillStyle = mapInk.brass;
-  for (const column of columnPositions()) {
-    ctx.beginPath();
-    ctx.arc(c + column.x * u, c + column.z * u, 3, 0, Math.PI * 2);
-    ctx.fill();
+  if (room !== "galerie") {
+    ctx.fillStyle = mapInk.brass;
+    for (const column of columnPositions()) {
+      ctx.beginPath();
+      ctx.arc(c + column.x * u, c + column.z * u, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
   for (const exhibit of exhibits.values()) {
-    const x = c + exhibit.x * u;
-    const y = c + exhibit.z * u;
+    if (roomAt(exhibit.x, exhibit.z) !== room) continue;
+    const x = sx(exhibit.x);
+    const y = sy(exhibit.z);
     const here = focused?.id === exhibit.id;
     ctx.beginPath();
-    ctx.arc(x, y, here ? 9 : 6.5, 0, Math.PI * 2);
-    if (exhibit.kind === "free" || exhibit.kind === "plinth") {
+    ctx.arc(x, y, here ? 9 : (room === "galerie" ? 4.6 : 6.5), 0, Math.PI * 2);
+    if (exhibit.kind === "free" || exhibit.kind === "plinth" || exhibit.kind === "wall") {
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = mapInk.brass;
       ctx.stroke();
@@ -2167,7 +2306,7 @@ function drawMap() {
         ctx.fill();
       }
     } else {
-      ctx.fillStyle = exhibit.kind === "neon" ? "#e8589c" : mapInk.brass;
+      ctx.fillStyle = exhibit.kind === "neon" || exhibit.kind === "portal" ? "#e8589c" : mapInk.brass;
       ctx.fill();
     }
     if (here) {
@@ -2177,8 +2316,8 @@ function drawMap() {
     }
   }
   // Le visiteur : une pointe tournée vers son regard.
-  const vx = c + view.x * u;
-  const vy = c + view.z * u;
+  const vx = sx(view.x);
+  const vy = sy(view.z);
   const fx = -Math.sin(view.yaw);
   const fy = -Math.cos(view.yaw);
   ctx.fillStyle = mapInk.ink;
@@ -2192,12 +2331,15 @@ function drawMap() {
 
 mapCanvas.addEventListener("click", event => {
   const rect = mapCanvas.getBoundingClientRect();
-  const x = ((event.clientX - rect.left) / rect.width * 2 - 1) * MAP_RANGE;
-  const z = ((event.clientY - rect.top) / rect.height * 2 - 1) * MAP_RANGE;
+  const frame = mapFrame(mapCanvas.width);
+  const x = frame.cx + ((event.clientX - rect.left) / rect.width * 2 - 1) * frame.c / frame.ux;
+  const z = frame.cz + ((event.clientY - rect.top) / rect.height * 2 - 1) * frame.c / frame.uz;
   let best = null;
-  let bestDist = 1.35;
+  let bestDist = frame.room === "galerie" ? 2.6 : 1.35;
   for (const exhibit of exhibits.values()) {
-    const dist = Math.hypot(exhibit.x - x, exhibit.z - z);
+    if (roomAt(exhibit.x, exhibit.z) !== frame.room) continue;
+    // Dans la galerie le plan est élargi : la distance se mesure telle qu’on la voit.
+    const dist = Math.hypot((exhibit.x - x) * frame.ux / frame.uz, exhibit.z - z);
     if (dist < bestDist) {
       best = exhibit;
       bestDist = dist;
@@ -2644,8 +2786,8 @@ function finishClip() {
   const shown = exhibits.get(item.exhibit.id) || item.exhibit;
   focused = shown;
   showCartel(shown);
-  neonPanel.hidden = shown.kind !== "neon";
-  if (shown.kind === "neon") cartel.hidden = true;
+  neonPanel.hidden = !(shown.kind === "neon" && neonOpen);
+  if (!neonPanel.hidden) cartel.hidden = true;
   const pose = standPose(shown, BASE_FOV, camera.aspect, freeArea());
   Object.assign(view, {x: pose.x, z: pose.z, yaw: pose.yaw, pitch: pose.pitch});
   Object.assign(lens, pose.lens);
@@ -2841,6 +2983,47 @@ function tickEntrance(now) {
   if (p >= 1 && entrance.hold === null) finishEntrance();
 }
 
+/* ---------- Mise en scène : un module prend la caméra le temps d’un passage ---------- */
+let director = null;
+function direct(scenePlay) {
+  if (director || clip || entrance || typeof scenePlay?.tick !== "function") return false;
+  setAuto(false, true);
+  setZoom(1);
+  closeSharing();
+  closeFinale();
+  if (!sharePanel.hidden) closeShare();
+  togglePopover(null);
+  // Le décentrement de l’objectif devient une rotation : la vue ne saute pas.
+  if (Math.abs(lens.x) + Math.abs(lens.y) > 1e-4) {
+    view.yaw -= Math.atan(lens.x);
+    view.pitch = Math.max(-0.7, Math.min(0.55, view.pitch + Math.atan(lens.y)));
+  }
+  lens.x = 0;
+  lens.y = 0;
+  settle = null;
+  travelling = null;
+  focused = null;
+  walkTarget = null;
+  intro = null;
+  cartel.hidden = true;
+  neonPanel.hidden = true;
+  keys.clear();
+  pointers.clear();
+  looking = false;
+  director = scenePlay;
+  overlay.classList.add("is-directed");
+  return true;
+}
+function tickDirector(dt, now) {
+  if (director.tick(dt, now) === false) {
+    director = null;
+    view.lift = 0;
+    gyro.sync = true;
+    overlay.classList.remove("is-directed");
+  }
+  noteRoom();
+}
+
 function tickFlash(now) {
   if (!flashOut) return;
   if (!flashOut.from) {
@@ -2879,7 +3062,9 @@ for (const button of sharing.querySelectorAll("[data-rotonde-sharing]")) {
     const exhibit = sharingFor;
     closeSharing();
     if (!exhibit) return;
-    if (button.dataset.rotondeSharing === "lien") shareLink(workLink(exhibit.id, location.href), exhibit.title, t("link.copied"));
+    if (button.dataset.rotondeSharing === "lien") {
+      shareLink(workLink(exhibit.id, location.href), exhibit.title, roomOfStop(exhibit.id) === "galerie" ? t("link.copiedPlace") : t("link.copied"));
+    }
     else if (button.dataset.rotondeSharing === "photo") capturePhoto();
     else startClip(exhibit);
   });
@@ -2934,7 +3119,7 @@ $("[data-rotonde-share-close]").addEventListener("click", () => {
   const back = focused;
   closeShare();
   if (back) {
-    if (back.kind === "neon") neonPanel.hidden = false;
+    if (back.kind === "neon" && neonOpen) neonPanel.hidden = false;
     else showCartel(back);
   }
 });
@@ -3027,8 +3212,10 @@ $("[data-rotonde-neon-clip]").addEventListener("click", () => {
 fileInput.addEventListener("change", () => {
   const file = fileInput.files && fileInput.files[0];
   const target = pendingFree;
+  const pick = pendingPick;
+  pendingPick = null;
   fileInput.value = "";
-  if (!file || !target) return;
+  if (!file || (!target && !pick)) return;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024) {
     say(t("free.refused"));
     return;
@@ -3036,6 +3223,12 @@ fileInput.addEventListener("change", () => {
   const url = URL.createObjectURL(file);
   new THREE.TextureLoader().load(url, texture => {
     clampArtTexture(texture);
+    if (pick) {
+      // Un module annexe (la galerie) pose lui-même l’image.
+      pick(texture);
+      URL.revokeObjectURL(url);
+      return;
+    }
     const group = frameGroupOf(target);
     if (group?.userData.art) {
       settleHang();
@@ -3081,7 +3274,7 @@ function pointerSpread() {
 }
 
 canvas.addEventListener("pointerdown", event => {
-  if (event.target !== canvas || clip) return;
+  if (event.target !== canvas || clip || director) return;
   if (entrance) {
     finishEntrance();
     return;
@@ -3194,7 +3387,7 @@ canvas.addEventListener("pointerup", event => {
   }
 });
 canvas.addEventListener("wheel", event => {
-  if (clip || entrance || !focused || !travelling?.done) return;
+  if (clip || entrance || director || !focused || !travelling?.done) return;
   event.preventDefault();
   setZoom(zoom * Math.exp(-event.deltaY * 0.0016));
 }, {passive: false});
@@ -3208,6 +3401,7 @@ addEventListener("keydown", event => {
     finishEntrance();
     return;
   }
+  if (director) return;
   if (event.key === "Escape") {
     if (clip) cancelClip();
     else if (zoom > 1.01) setZoom(1);
@@ -3234,8 +3428,9 @@ function tickMove(dt) {
   if (travelling && !travelling.done) {
     travelling.t = Math.min(1, travelling.t + dt / 1.35);
     const k = travelling.t * travelling.t * (3 - 2 * travelling.t);
-    view.x = travelling.from.x + (travelling.to.x - travelling.from.x) * k;
-    view.z = travelling.from.z + (travelling.to.z - travelling.from.z) * k;
+    const bow = travelling.detour ? Math.sin(Math.PI * k) : 0;
+    view.x = travelling.from.x + (travelling.to.x - travelling.from.x) * k + (travelling.detour ? travelling.detour.x * bow : 0);
+    view.z = travelling.from.z + (travelling.to.z - travelling.from.z) * k + (travelling.detour ? travelling.detour.z * bow : 0);
     view.yaw = travelling.from.yaw + (travelling.to.yaw - travelling.from.yaw) * k;
     view.pitch = travelling.from.pitch + (travelling.to.pitch - travelling.from.pitch) * k;
     lens.x = travelling.from.lens.x + (travelling.to.lens.x - travelling.from.lens.x) * k;
@@ -3307,7 +3502,10 @@ function tick(now) {
   if (now - readyAt > 4000) tickQuality(now, gapMs);
   if (entrance) tickEntrance(now);
   else if (clip) tickClip(now);
-  else {
+  else if (director) {
+    tickDirector(dt, now);
+    applyCamera();
+  } else {
     tickAuto(now);
     tickSettle(dt);
     tickMove(dt);
@@ -3405,7 +3603,40 @@ const app = {
     return quality;
   },
   get busy() {
-    return Boolean(clip || entrance);
+    return Boolean(clip || entrance || director);
+  },
+  /** Reflets d’ambiance de la galerie (nuls si l’appareil n’a pas pu les préparer). */
+  naveEnv,
+  /** Salle où se trouve le visiteur : "rotonde" ou "galerie". */
+  get room() {
+    return roomAt(view.x, view.z);
+  },
+  /** Un module prend la caméra : `scene.tick(dt, now)` est appelé à chaque image, et rend `false` pour finir. */
+  direct,
+  /** Voile de lumière plein écran (0 à 1), puis `flashOut()` pour le lever en douceur. */
+  flash(value) {
+    flashOut = null;
+    finalPass.uniforms.flash.value = Math.max(0, Math.min(1, Number(value) || 0));
+  },
+  flashOut() {
+    flashOut = {from: 0};
+  },
+  enterRoom,
+  arrivalPose,
+  resumeWalk,
+  openNeon,
+  get neonOpen() {
+    return neonOpen;
+  },
+  /** Ouvre le choix d’une image et remet sa texture à `onTexture` : mêmes contrôles que pour un cadre libre. */
+  pickImage(onTexture) {
+    pendingPick = typeof onTexture === "function" ? onTexture : null;
+    pendingFree = null;
+    if (pendingPick) fileInput.click();
+  },
+  actionButton,
+  shareWork(exhibit) {
+    openSharing(exhibit);
   },
   get arrived() {
     return Boolean(travelling?.done);
@@ -3430,7 +3661,7 @@ const app = {
     return loader.loadAsync(url);
   },
   nextStop() {
-    return exhibits.get(tourStep(focused?.id ?? lastStop, 1)) || null;
+    return exhibits.get(tourStep(focused?.id ?? lastStop, 1, roomAt(view.x, view.z))) || null;
   },
   shardsLeft() {
     return [...shardMeshes.values()].filter(entry => !entry.leaving).map(entry => entry.spot);
@@ -3449,7 +3680,7 @@ buildArchitecture();
 makeReflector();
 addLights();
 // Modules annexes : chacun reçoit ce que la salle veut bien lui montrer, et rend de quoi s’animer.
-features.push(initCiel(app), initLuciole(app), initSons(app), initSocle(app), initReserve(app), initReel(app), initMurs(app));
+features.push(initCiel(app), initLuciole(app), initSons(app), initSocle(app), initReserve(app), initReel(app), initMurs(app), initGalerie(app), initPassage(app));
 hangFreeFrames();
 placeNeon();
 placeShards(hunt.found);
@@ -3475,8 +3706,9 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
     previewNeon(text) {
       neonInput.value = text;
       buildNeon(text);
-      travelTo(exhibits.get("neon"));
+      openNeon();
     },
+    openNeon,
     setNeonFont,
     showFinale() {
       for (const id of tourOrder()) seenStops.add(id);
@@ -3484,6 +3716,14 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
       finaleAt = performance.now();
     },
     resume: resumeWalk,
+    cross: () => app.cross?.(),
+    room: () => roomAt(view.x, view.z),
+    directed: () => Boolean(director),
+    /** Avance ou recule l’horloge des claveaux du portail (secondes depuis l’arrivée). */
+    ringClock(seconds) {
+      if (Number.isFinite(seconds)) ringSeconds = seconds;
+      return ringSeconds;
+    },
     measureWhitePixels,
     view,
     setView(next) {

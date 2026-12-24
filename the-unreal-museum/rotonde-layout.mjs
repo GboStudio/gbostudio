@@ -11,8 +11,8 @@ export const ROTONDE = {
   oculusRadius: 2.35,
   eye: 1.62,
   visitorRadius: 0.34,
-  // Rayon du socle rond qui porte l’anneau, au centre de la salle.
-  benchRadius: 1.72,
+  // Rayon de l’emmarchement rond d’où sort le portail, au centre de la salle.
+  benchRadius: 2.5,
   columnRadius: 0.38,
   columnRing: 6.15,
   walkMargin: 0.52
@@ -70,22 +70,27 @@ export const SCULPTURES = [
 ];
 
 /**
- * Anneau de pierre au centre de la salle : des claveaux jointoyés, tournés vers l’entrée.
- * Quelques claveaux ont quitté leur place et flottent au-dessus (`lifted` : rang du claveau, hauteur gagnée).
- * Le claveau du sommet (rang `blocks / 4`) reste en place : le néon y est suspendu.
+ * Le portail : un anneau de claveaux de pierre au centre de la salle, tourné vers l’entrée.
+ * Il sort d’un emmarchement de deux marches (`platform`) : on le traverse pour passer dans la galerie.
+ * Ses claveaux vivent : ils descendent de l’oculus, se calent, puis se relaient (`rotonde-claveaux.mjs`).
+ * Le claveau du sommet (rang `blocks / 4`) porte le néon et ne bouge jamais ; ceux du bas sont pris dans les marches.
  */
 export const RING = {
   facing: -Math.PI / 8,
-  inner: 1.25,
-  outer: 1.6,
-  depth: 0.42,
-  y: 2.12,
+  inner: 1.6,
+  outer: 2,
+  depth: 0.5,
+  y: 1.63,
   blocks: 24,
-  lifted: [{index: 8, rise: 0.58, drift: -0.16}, {index: 9, rise: 1.2, drift: -0.5}]
+  platform: {top: 0.28, radius: 2.2, stepRadius: 2.5}
 };
 
-/** Le néon du visiteur, suspendu au milieu de l’anneau. `stand` : recul de la personne qui le lit. */
-export const NEON_SIGN = {id: "neon", title: "Néon 3D", x: 0, z: 0, y: RING.y, text: "Rotonde", stand: 4.5, width: 2.05};
+/**
+ * Le néon du visiteur, suspendu dans le haut du portail : on passe dessous. `stand` : recul de la personne qui
+ * le lit. `cap` et `minCap` : hauteur de lettre la plus grande et la plus petite — un texte très large rapetisse
+ * plutôt que de toucher la pierre.
+ */
+export const NEON_SIGN = {id: "neon", title: "Néon 3D", x: 0, z: 0, y: RING.y + 0.86, text: "Rotonde", stand: 4.5, width: 1.9, cap: 0.32, minCap: 0.05};
 
 /** Direction vers laquelle l’anneau et son néon regardent (vecteur unitaire au sol). */
 export function ringFront() {
@@ -136,7 +141,76 @@ export function octagonApothem(radius = ROTONDE.radius, margin = ROTONDE.walkMar
   return (radius - margin) * Math.cos(Math.PI / 8);
 }
 
+/**
+ * La galerie : une longue nef dans la même pierre que la Rotonde, où sont les emplacements à réserver.
+ * On y entre par un portail jumeau. Elle est posée très loin de la Rotonde : on n’y vient qu’en traversant,
+ * et chaque salle sort du champ de vision de l’autre.
+ */
+export const GALLERY = {
+  portal: {x: 0, z: -230},
+  // Le portail jumeau regarde la nef.
+  facing: Math.PI,
+  halfWidth: 5,
+  nearZ: -223.5,
+  farZ: -293.5,
+  // Les murs montent jusqu’à la corniche ; la voûte s’élève encore de `vaultRise` jusqu’à la verrière.
+  wallHeight: 6.2,
+  vaultRise: 2.1,
+  skylight: 1.3,
+  // Fenêtre ronde du mur du fond : hauteur de son centre et rayon.
+  window: {y: 3.55, radius: 1.85},
+  module: 3,
+  perSide: 19,
+  firstZ: -236.5,
+  walkMargin: 0.55
+};
+
+/** Salle où se trouve un point du sol. */
+export function roomAt(x, z) {
+  return z < -100 ? "galerie" : "rotonde";
+}
+
+/** Direction vers laquelle le portail jumeau regarde (vecteur unitaire au sol). */
+export function galleryFront() {
+  return {x: Math.sin(GALLERY.facing), z: Math.cos(GALLERY.facing)};
+}
+
+function galleryBounds() {
+  return {
+    minX: -GALLERY.halfWidth + GALLERY.walkMargin,
+    maxX: GALLERY.halfWidth - GALLERY.walkMargin,
+    minZ: GALLERY.farZ + GALLERY.walkMargin,
+    maxZ: GALLERY.nearZ - GALLERY.walkMargin
+  };
+}
+
+function insideGallery(x, z) {
+  const b = galleryBounds();
+  if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return false;
+  const min = ROTONDE.benchRadius + 0.18 + ROTONDE.visitorRadius;
+  return Math.hypot(x - GALLERY.portal.x, z - GALLERY.portal.z) >= min;
+}
+
+function clampToGallery(x, z) {
+  const b = galleryBounds();
+  let px = Math.max(b.minX, Math.min(b.maxX, x));
+  let pz = Math.max(b.minZ, Math.min(b.maxZ, z));
+  const min = ROTONDE.benchRadius + 0.18 + ROTONDE.visitorRadius;
+  const dx = px - GALLERY.portal.x;
+  const dz = pz - GALLERY.portal.z;
+  const d = Math.hypot(dx, dz);
+  if (d < min) {
+    // On sort de l’emmarchement du portail du côté de la nef plutôt que vers le mur du fond.
+    const nx = d < 1e-5 ? 0 : dx / d;
+    const nz = d < 1e-5 ? -1 : dz / d;
+    px = GALLERY.portal.x + nx * (min + 0.001);
+    pz = GALLERY.portal.z + nz * (min + 0.001);
+  }
+  return {x: px, z: pz};
+}
+
 export function insideWalkable(x, z) {
+  if (roomAt(x, z) === "galerie") return insideGallery(x, z);
   const limit = octagonApothem();
   for (let i = 0; i < ROTONDE.sides; i++) {
     const angle = wallAngle(i);
@@ -153,6 +227,7 @@ export function insideWalkable(x, z) {
 }
 
 export function clampToWalkable(x, z) {
+  if (roomAt(x, z) === "galerie") return clampToGallery(x, z);
   let px = x;
   let pz = z;
   const limit = octagonApothem();

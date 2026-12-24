@@ -10,7 +10,7 @@
  *
  * Tout est dessiné dans le navigateur à partir du marbre scanné déjà chargé : aucun fichier de plus.
  */
-import {ROTONDE, wallPose} from "./rotonde-layout.mjs?v=20261224salle1";
+import {ROTONDE, wallPose} from "./rotonde-layout.mjs?v=20261224portail1";
 
 /** Mesures d’un pan de mur, en mètres. */
 export const WALL = {
@@ -165,13 +165,17 @@ export function initMurs(app) {
       return map;
     };
 
+    // Le même appareil sert aux murs de la galerie : une largeur de texture vaut `WALL.width`, sa hauteur celle du mur.
+    const skin = {map: texture(color.canvas, true), normalMap: texture(relief.canvas, false), roughnessMap: texture(rough.canvas, false)};
+    app.world.wallSkin = skin;
+    app.emit("murs", skin);
     for (const mesh of scene.children.filter(child => child.isMesh && child.name === "rotonde-walls")) {
       // Les colonnes gardent le marbre continu : le mur reçoit sa propre matière.
       const material = mesh.material === app.materials.marble ? mesh.material.clone() : mesh.material;
-      material.map = texture(color.canvas, true);
-      material.normalMap = texture(relief.canvas, false);
+      material.map = skin.map;
+      material.normalMap = skin.normalMap;
       material.normalScale = new THREE.Vector2(0.9, 0.9);
-      material.roughnessMap = texture(rough.canvas, false);
+      material.roughnessMap = skin.roughnessMap;
       material.roughness = 0.84;
       material.needsUpdate = true;
       mesh.material = material;

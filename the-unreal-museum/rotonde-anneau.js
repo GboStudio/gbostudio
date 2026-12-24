@@ -1,13 +1,14 @@
 /**
- * Rotonde Pilote — l’anneau de pierre du centre de la salle et les tubes du néon qui y est suspendu.
+ * Rotonde Pilote — le portail de pierre du centre de la salle et les tubes du néon qui y est suspendu.
  *
- * L’anneau n’est plus un tore lisse : ce sont des claveaux de marbre posés à joints vifs, tenus par des
- * agrafes de laiton, avec un filet de laiton sur la face intérieure. Quelques claveaux ont quitté leur
- * place et flottent au-dessus, comme le marbre en apesanteur sous l’oculus.
- * Le néon du visiteur est suspendu au claveau du sommet par deux tiges de laiton.
+ * Le portail est un anneau de claveaux de marbre posés à joints vifs, tenus par des agrafes de laiton,
+ * avec un filet de laiton sur la face intérieure. Il sort d’un emmarchement de deux marches : on le traverse.
+ * Ses claveaux vivent (`rotonde-claveaux.mjs`) : ils descendent de l’oculus, se calent, puis se relaient.
+ * Un voile de lumière occupe l’ouverture ; le néon du visiteur pend du claveau du sommet.
  */
-import {RING, ROTONDE} from "./rotonde-layout.mjs?v=20261224salle1";
-import {roundCorners} from "./rotonde-polices.mjs?v=20261224salle1";
+import {NEON_SIGN, RING} from "./rotonde-layout.mjs?v=20261224portail1";
+import {roundCorners} from "./rotonde-polices.mjs?v=20261224portail1";
+import {ringAway, ringMovable} from "./rotonde-claveaux.mjs?v=20261224portail1";
 
 /** Géométrie sans index, prête à être fusionnée (certaines le sont déjà). */
 function flat(geometry) {
@@ -25,7 +26,7 @@ function seeded(seed) {
   };
 }
 
-/** Secteur d’anneau extrudé, centré sur le plan de l’anneau. `inset` rétrécit le secteur de tous côtés. */
+/** Secteur d’anneau extrudé, centré sur le plan de l’anneau. */
 function sector(THREE, from, to, inner, outer, depth, bevel = 0) {
   const shape = new THREE.Shape();
   shape.moveTo(Math.cos(from) * outer, Math.sin(from) * outer);
@@ -47,151 +48,285 @@ function sector(THREE, from, to, inner, outer, depth, bevel = 0) {
   return geometry;
 }
 
-/** Angles d’un claveau (le rang 0 est à droite, le rang `blocks / 4` au sommet). */
-function span(index, gap = 0.006) {
-  const step = Math.PI * 2 / RING.blocks;
-  const half = step / 2 - gap / (RING.inner + RING.outer);
-  return {from: index * step - half, to: index * step + half, mid: index * step};
-}
+const STEP = Math.PI * 2 / RING.blocks;
+const MIDDLE = (RING.inner + RING.outer) / 2;
+const HALF = STEP / 2 - 0.006 / (RING.inner + RING.outer);
 
-/** Un claveau de marbre : arêtes adoucies, veinage et teinte qui changent d’une pierre à l’autre. */
-function voussoir(THREE, index) {
-  const random = seeded(index + 3);
-  const {from, to} = span(index);
-  const outer = RING.outer + (random() - 0.5) * 0.012;
-  const depth = RING.depth + (random() - 0.5) * 0.016;
-  const stone = sector(THREE, from, to, RING.inner, outer, depth, 0.011);
-  stone.computeVertexNormals();
-  // Le marbre garde l’échelle des murs, mais chaque pierre est taillée ailleurs dans le bloc.
-  const uv = stone.attributes.uv;
-  const du = random() * 3;
-  const dv = random() * 3;
-  const turn = random() > 0.5;
-  for (let i = 0; i < uv.count; i++) {
-    const u = uv.getX(i) * 0.27;
-    const v = uv.getY(i) * 0.27;
-    uv.setXY(i, (turn ? v : u) + du, (turn ? u : v) + dv);
-  }
-  const tint = 0.92 + random() * 0.1;
-  const warm = 0.985 + random() * 0.02;
-  const colors = new Float32Array(stone.attributes.position.count * 3);
-  for (let i = 0; i < colors.length; i += 3) {
-    colors[i] = tint;
-    colors[i + 1] = tint * warm;
-    colors[i + 2] = tint * warm * warm;
-  }
-  stone.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  return stone;
-}
-
-/**
- * Construit le centre de la salle.
- * Renvoie le groupe (déjà tourné vers l’entrée), les claveaux en apesanteur et de quoi les animer.
- */
-export function buildRing(THREE, mergeGeometries, materials) {
-  const group = new THREE.Group();
-  group.name = "rotonde-ring";
-  group.rotation.y = RING.facing;
-  const lifted = new Map(RING.lifted.map(item => [item.index, item]));
-  const add = (geometry, material, name, cast = true) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = name;
-    mesh.castShadow = cast;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  };
-
-  /* Socle : deux degrés ronds et un berceau où repose l’anneau, d’une seule pièce. */
-  const r = ROTONDE.benchRadius;
-  const cradleH = RING.y - RING.outer - 0.42 + 0.22;
-  const steps = [
-    new THREE.CylinderGeometry(r + 0.1, r + 0.1, 0.14, 72).translate(0, 0.07, 0),
-    new THREE.CylinderGeometry(r - 0.03, r, 0.28, 72).translate(0, 0.28, 0),
-    new THREE.BoxGeometry(1.36, cradleH, RING.depth + 0.3).translate(0, 0.42 + cradleH / 2, 0)
-  ];
-  const base = add(mergeGeometries(steps.map(flat), false), materials.stone, "rotonde-bench");
-  steps.forEach(geometry => geometry.dispose());
-  base.userData.floor = false;
-  // Filets de laiton du socle : ils rejoignent plus bas les laitons de l’anneau, en une seule pièce.
-  const trims = [
-    new THREE.TorusGeometry(r + 0.012, 0.012, 8, 96).rotateX(Math.PI / 2).translate(0, 0.146 - RING.y, 0),
-    new THREE.BoxGeometry(1.4, 0.022, RING.depth + 0.34).translate(0, 0.42 + cradleH + 0.011 - RING.y, 0)
-  ];
-
-  /* Claveaux en place, cœur sombre derrière les joints, agrafes et filet de laiton. */
-  const stones = [];
-  const cores = [];
-  const brassParts = [...trims];
-  const step = Math.PI * 2 / RING.blocks;
-  for (let index = 0; index < RING.blocks; index++) {
-    if (lifted.has(index)) continue;
-    const {from, to, mid} = span(index);
-    stones.push(voussoir(THREE, index));
-    cores.push(sector(THREE, from - 0.004, to + 0.004, RING.inner + 0.03, RING.outer - 0.03, RING.depth - 0.07));
-    brassParts.push(sector(THREE, from, to, RING.inner - 0.005, RING.inner + 0.003, 0.085));
-    // Une agrafe à cheval sur le joint avec la pierre suivante, sur les deux faces.
-    if (!lifted.has((index + 1) % RING.blocks)) {
-      const at = mid + step / 2;
-      const middle = (RING.inner + RING.outer) / 2;
-      for (const side of [-1, 1]) {
-        const clamp = new THREE.BoxGeometry(0.03, 0.13, 0.008);
-        clamp.rotateZ(at);
-        clamp.translate(Math.cos(at) * middle, Math.sin(at) * middle, side * (RING.depth / 2 - 0.002));
-        brassParts.push(clamp);
+/** Voile de lumière du portail : des reflets doux qui glissent, comme une eau tenue debout. */
+function veilTexture(THREE) {
+  const size = 256;
+  const sheet = document.createElement("canvas");
+  sheet.width = size;
+  sheet.height = size;
+  const ctx = sheet.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, size, size);
+  const random = seeded(77);
+  ctx.globalCompositeOperation = "lighter";
+  // Taches reportées sur les bords : la texture se répète sans couture.
+  for (let i = 0; i < 46; i++) {
+    const x = random() * size;
+    const y = random() * size;
+    const r = 18 + random() * 46;
+    const strength = 0.05 + random() * 0.1;
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        const glow = ctx.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
+        glow.addColorStop(0, `rgba(255, 244, 222, ${strength.toFixed(3)})`);
+        glow.addColorStop(1, "rgba(255, 244, 222, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
       }
     }
   }
-  const ringGroup = new THREE.Group();
-  ringGroup.position.y = RING.y;
-  group.add(ringGroup);
-  const put = (geometry, material, name, cast) => {
+  const map = new THREE.CanvasTexture(sheet);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  return map;
+}
+
+/**
+ * Matière du voile : une pellicule de lumière tenue par la pierre. Dense contre l’anneau, presque claire au
+ * milieu pour qu’on lise le néon et qu’on voie de l’autre côté ; des reflets y glissent lentement.
+ */
+function veilMaterial(THREE, map) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      tex: {value: map},
+      time: {value: 0},
+      strength: {value: 1},
+      tint: {value: new THREE.Color(1, 0.955, 0.87)}
+    },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: [
+      "uniform sampler2D tex; uniform float time; uniform float strength; uniform vec3 tint; varying vec2 vUv;",
+      "void main(){",
+      "  float r = length(vUv - 0.5) * 2.0;",
+      "  float a = texture2D(tex, vUv * 1.6 + vec2(time * 0.016, -time * 0.013)).r;",
+      "  float b = texture2D(tex, vUv * 2.3 + vec2(-time * 0.011, time * 0.021)).r;",
+      "  float shimmer = a * b * 5.0 + (a + b) * 0.3;",
+      "  float rim = smoothstep(0.5, 1.0, r);",
+      "  float alpha = strength * (0.03 + 0.34 * rim * rim + shimmer * (0.1 + 0.55 * rim));",
+      "  gl_FragColor = vec4(tint, clamp(alpha, 0.0, 0.8));",
+      "}"
+    ].join("\n"),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false
+  });
+}
+
+/** Le marbre des claveaux : chaque pierre décale son veinage (attribut `aSlab`) et porte sa propre teinte. */
+export function ringMarble(THREE, base) {
+  const material = base.clone();
+  material.color = new THREE.Color(0xf6f1e8);
+  material.roughness = 0.5;
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = "attribute vec2 aSlab;\n" + shader.vertexShader.replace(
+      "#include <uv_vertex>",
+      [
+        "#include <uv_vertex>",
+        "#ifdef USE_MAP",
+        "vMapUv += aSlab;",
+        "#endif",
+        "#ifdef USE_NORMALMAP",
+        "vNormalMapUv += aSlab;",
+        "#endif",
+        "#ifdef USE_ROUGHNESSMAP",
+        "vRoughnessMapUv += aSlab;",
+        "#endif"
+      ].join("\n")
+    );
+  };
+  material.customProgramCacheKey = () => "rotonde-claveau";
+  return material;
+}
+
+/**
+ * Construit un portail. `materials.marble` vient de `ringMarble`.
+ * Renvoie le groupe (tourné vers `facing`) et `tick(seconds)` : `seconds` se compte depuis l’arrivée du
+ * visiteur ; une valeur négative ou absente laisse tous les claveaux à leur place.
+ */
+export function buildRing(THREE, mergeGeometries, materials, {facing = RING.facing, veil = null} = {}) {
+  const group = new THREE.Group();
+  group.name = "rotonde-ring";
+  group.rotation.y = facing;
+  const add = (parent, geometry, material, name, cast = true) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = name;
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
-    ringGroup.add(mesh);
+    parent.add(mesh);
     return mesh;
   };
-  const stoneMesh = put(mergeGeometries(stones, false), materials.marble, "rotonde-ring-stones", true);
-  stones.forEach(geometry => geometry.dispose());
-  put(mergeGeometries(cores.map(flat), false), materials.dark, "rotonde-ring-core", false);
-  cores.forEach(geometry => geometry.dispose());
-  put(mergeGeometries(brassParts.map(flat), false), materials.brass, "rotonde-ring-brass", false);
-  brassParts.forEach(geometry => geometry.dispose());
 
-  /* Verre fumé dans l’ouverture : il calme ce qu’on voit derrière et laisse le néon se lire, de jour comme de nuit. */
-  const lens = put(new THREE.CircleGeometry(RING.inner - 0.004, 72).translate(0, 0, -0.07), materials.glass, "rotonde-ring-glass", false);
-  lens.receiveShadow = false;
-  lens.renderOrder = 2;
+  /* Emmarchement : deux marches rondes, un filet de laiton, un seuil de laiton sous l’ouverture. */
+  const {top, radius, stepRadius} = RING.platform;
+  const steps = [
+    new THREE.CylinderGeometry(stepRadius, stepRadius, top / 2, 80).translate(0, top / 4, 0),
+    new THREE.CylinderGeometry(radius - 0.02, radius, top / 2, 80).translate(0, top * 0.75, 0)
+  ];
+  add(group, mergeGeometries(steps.map(flat), false), materials.stone, "rotonde-bench");
+  steps.forEach(geometry => geometry.dispose());
+  const sill = Math.sqrt(Math.max(0.01, RING.inner * RING.inner - (RING.y - top) * (RING.y - top)));
+  const trims = [
+    new THREE.TorusGeometry(radius + 0.004, 0.011, 8, 96).rotateX(Math.PI / 2).translate(0, top / 2 + 0.006, 0),
+    new THREE.BoxGeometry(sill * 2 + 0.36, 0.008, 0.026).translate(0, top + 0.004, RING.depth / 2 + 0.05),
+    new THREE.BoxGeometry(sill * 2 + 0.36, 0.008, 0.026).translate(0, top + 0.004, -RING.depth / 2 - 0.05)
+  ];
+  add(group, mergeGeometries(trims.map(flat), false), materials.brass, "rotonde-ring-trims", false);
+  trims.forEach(geometry => geometry.dispose());
 
-  /* Claveaux en apesanteur : chacun tourne autour de son propre centre, au-dessus de sa place vide. */
-  const floating = [];
-  for (const item of RING.lifted) {
-    const {mid} = span(item.index);
-    const middle = (RING.inner + RING.outer) / 2;
-    const home = new THREE.Vector3(Math.cos(mid) * middle, Math.sin(mid) * middle, 0);
-    const geometry = voussoir(THREE, item.index);
-    geometry.translate(-home.x, -home.y, 0);
-    const mesh = put(geometry, materials.marble, "rotonde-ring-lifted", true);
-    mesh.userData.moving = true;
-    // Il s’éloigne dans l’axe de sa place, puis dérive un peu de côté.
-    const away = home.clone().normalize();
-    mesh.position.copy(home).addScaledVector(away, item.rise).add(new THREE.Vector3(item.drift || 0, 0, (item.index % 2 ? 1 : -1) * 0.06));
-    floating.push({mesh, rest: mesh.position.clone(), phase: item.index * 1.37, rise: item.rise});
+  const ringGroup = new THREE.Group();
+  ringGroup.position.y = RING.y;
+  group.add(ringGroup);
+
+  /* Un claveau type, centré sur lui-même : la pierre, ses laitons, son cœur sombre. */
+  const stone = sector(THREE, -HALF, HALF, RING.inner, RING.outer, RING.depth, 0.012).translate(-MIDDLE, 0, 0);
+  stone.computeVertexNormals();
+  const uv = stone.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.27, uv.getY(i) * 0.27);
+  const clamps = [flat(sector(THREE, -HALF, HALF, RING.inner - 0.004, RING.inner + 0.003, 0.036).translate(-MIDDLE, 0, 0))];
+  for (const side of [-1, 1]) {
+    const clamp = new THREE.BoxGeometry(0.03, 0.14, 0.008);
+    clamp.rotateZ(STEP / 2);
+    clamp.translate(Math.cos(STEP / 2) * MIDDLE - MIDDLE, Math.sin(STEP / 2) * MIDDLE, side * (RING.depth / 2 - 0.002));
+    clamps.push(flat(clamp));
+  }
+  const brassGeometry = mergeGeometries(clamps, false);
+  clamps.forEach(geometry => geometry.dispose());
+  // Entre deux claveaux calés, une lame d’ombre : le joint. Elle s’efface dès qu’un des deux voisins s’en va.
+  const jointGeometry = new THREE.BoxGeometry(RING.outer - RING.inner - 0.028, 0.012, RING.depth - 0.03);
+
+  const count = RING.blocks;
+  const slabs = new Float32Array(count * 2);
+  stone.setAttribute("aSlab", new THREE.InstancedBufferAttribute(slabs, 2));
+  const stones = new THREE.InstancedMesh(stone, materials.marble, count);
+  const brasses = new THREE.InstancedMesh(brassGeometry, materials.brass, count);
+  const joints = new THREE.InstancedMesh(jointGeometry, materials.dark, count);
+  stones.name = "rotonde-ring-stones";
+  brasses.name = "rotonde-ring-brass";
+  joints.name = "rotonde-ring-joints";
+  stones.castShadow = true;
+  stones.receiveShadow = true;
+  // Un claveau en vol sort largement de l’anneau : pas de tri par boîte englobante.
+  for (const mesh of [stones, brasses]) mesh.frustumCulled = false;
+  ringGroup.add(stones, brasses, joints);
+
+  const homes = [];
+  const matrix = new THREE.Matrix4();
+  const tint = new THREE.Color();
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const unit = new THREE.Vector3(1, 1, 1);
+  for (let index = 0; index < count; index++) {
+    const random = seeded(index + 3);
+    const angle = index * STEP;
+    const position = new THREE.Vector3(Math.cos(angle) * MIDDLE, Math.sin(angle) * MIDDLE, 0);
+    const turn = new THREE.Quaternion().setFromAxisAngle(zAxis, angle);
+    homes.push({
+      position,
+      turn,
+      spin: 0.6 + random() * 1.1,
+      lean: (random() - 0.5) * 1.6,
+      // Il sort de l’anneau par devant ou par derrière, comme un tiroir.
+      side: random() < 0.68 ? 1 : -1,
+      away: 0
+    });
+    slabs[index * 2] = random() * 3;
+    slabs[index * 2 + 1] = random() * 3;
+    const shade = 0.92 + random() * 0.1;
+    stones.setColorAt(index, tint.setRGB(shade, shade * 0.992, shade * 0.98));
+    matrix.compose(position, turn, unit);
+    for (const mesh of [stones, brasses]) mesh.setMatrixAt(index, matrix);
+  }
+  stones.instanceColor.needsUpdate = true;
+  const none = new THREE.Vector3(0, 0, 0);
+  const jointAt = new THREE.Vector3();
+  const jointTurn = new THREE.Quaternion();
+  /** Joint entre le claveau `index` et le suivant. */
+  function setJoint(index) {
+    const next = (index + 1) % count;
+    const angle = (index + 0.5) * STEP;
+    jointAt.set(Math.cos(angle) * MIDDLE, Math.sin(angle) * MIDDLE, 0);
+    jointTurn.setFromAxisAngle(zAxis, angle);
+    matrix.compose(jointAt, jointTurn, homes[index].away > 0 || homes[next].away > 0 ? none : unit);
+    joints.setMatrixAt(index, matrix);
+    joints.instanceMatrix.needsUpdate = true;
+  }
+  for (let index = 0; index < count; index++) setJoint(index);
+
+  /* Ouverture : un verre sombre qui calme le fond derrière le néon, puis le voile de lumière qu’on traverse. */
+  const glass = add(ringGroup, new THREE.CircleGeometry(RING.inner - 0.004, 72).translate(0, 0, -0.08), materials.glass, "rotonde-ring-glass", false);
+  glass.receiveShadow = false;
+  glass.renderOrder = 2;
+  const veilMap = veil || veilTexture(THREE);
+  const veilMesh = add(ringGroup, new THREE.CircleGeometry(RING.inner - 0.006, 72).translate(0, 0, -0.04), veilMaterial(THREE, veilMap), "rotonde-ring-veil", false);
+  veilMesh.receiveShadow = false;
+  veilMesh.renderOrder = 3;
+
+  /*
+   * Vol d’un claveau. Il sort d’abord de l’anneau dans l’axe, comme un tiroir, puis s’élève devant la pierre
+   * en tournant sur lui-même et se resserre sur l’axe de l’oculus, par où il disparaît. L’arrivée rejoue
+   * le même chemin à l’envers : il descend, se présente devant sa place, puis s’y enfonce.
+   */
+  const movable = ringMovable();
+  const exitY = 9.9 - RING.y;
+  const DRAWER = 0.24;
+  const reach = RING.depth + 0.28;
+  const flying = new THREE.Vector3();
+  const spin = new THREE.Quaternion();
+  const tumble = new THREE.Euler();
+  function place(index, away) {
+    const home = homes[index];
+    if (away <= 0) {
+      matrix.compose(home.position, home.turn, unit);
+    } else if (away < DRAWER) {
+      const k = away / DRAWER;
+      flying.set(home.position.x, home.position.y, home.side * reach * k * k * (3 - 2 * k));
+      matrix.compose(flying, home.turn, unit);
+    } else {
+      const k = (away - DRAWER) / (1 - DRAWER);
+      const rise = k * k * (3 - 2 * k);
+      flying.set(
+        home.position.x * (1 - rise * 0.86),
+        home.position.y + (exitY - home.position.y) * (rise * 0.55 + k * k * 0.45),
+        home.side * reach * (1 - rise * 0.8)
+      );
+      const roll = k * k;
+      tumble.set(roll * home.spin * 2.4, roll * home.lean * 2.1, roll * home.spin * 1.5);
+      spin.setFromEuler(tumble).premultiply(home.turn);
+      matrix.compose(flying, spin, unit);
+    }
+    for (const mesh of [stones, brasses]) {
+      mesh.setMatrixAt(index, matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    home.away = away;
+    setJoint(index);
+    setJoint((index + count - 1) % count);
   }
 
   return {
     group,
     ring: ringGroup,
-    stones: stoneMesh,
-    floating,
-    tick(seconds) {
-      for (const item of floating) {
-        const sway = Math.min(1, item.rise / 0.5);
-        item.mesh.position.y = item.rest.y + Math.sin(seconds * 0.42 + item.phase) * 0.035 * sway;
-        item.mesh.rotation.set(Math.sin(seconds * 0.23 + item.phase) * 0.07 * sway, Math.sin(seconds * 0.17 + item.phase * 2) * 0.09 * sway, Math.sin(seconds * 0.2 + item.phase) * 0.05 * sway);
+    veilMap,
+    /**
+     * `seconds` depuis l’arrivée du visiteur ; `clock` fait glisser les reflets du voile et `night` (0 à 1) le
+     * retient un peu la nuit. Renvoie les rangs des claveaux qui viennent de se caler.
+     */
+    tick(seconds, clock = 0, night = 0) {
+      const landed = [];
+      for (const index of movable) {
+        const away = seconds >= 0 ? ringAway(seconds, index) : 0;
+        if (away === homes[index].away) continue;
+        if (away === 0 && homes[index].away > 0) landed.push(index);
+        place(index, away);
       }
+      veilMesh.material.uniforms.time.value = clock;
+      veilMesh.material.uniforms.strength.value = 1 - 0.3 * night;
+      return landed;
     }
   };
 }
@@ -243,12 +378,15 @@ export function neonTubes(THREE, mergeGeometries, layout, radius) {
 /** Suspension du néon : une barre de laiton au-dessus du texte, pendue par une tige au claveau du sommet. */
 export function neonMount(THREE, mergeGeometries, layout) {
   const parts = [];
-  const half = Math.max(0.2, layout.width / 2 + 0.05);
-  const barY = Math.min(RING.inner - 0.22, layout.top + 0.07);
+  // Le néon pend dans le haut du portail : la clé de l’anneau est juste au-dessus de lui.
+  const topY = RING.y + RING.inner - NEON_SIGN.y - 0.01;
+  const barY = Math.min(topY - 0.12, layout.top + 0.07);
+  // La barre s’arrête avant la pierre : à cette hauteur, l’ouverture se resserre.
+  const reach = Math.sqrt(Math.max(0.05, RING.inner * RING.inner - (NEON_SIGN.y + barY - RING.y) ** 2)) - 0.14;
+  const half = Math.max(0.2, Math.min(layout.width / 2 + 0.05, reach));
   const z = -0.02;
   parts.push(flat(new THREE.CylinderGeometry(0.006, 0.006, half * 2, 8).rotateZ(Math.PI / 2).translate(0, barY, z)));
   for (const side of [-1, 1]) parts.push(flat(new THREE.SphereGeometry(0.011, 8, 6).translate(side * half, barY, z)));
-  const topY = RING.inner - 0.01;
   parts.push(flat(new THREE.CylinderGeometry(0.004, 0.004, topY - barY, 6).translate(0, (topY + barY) / 2, z)));
   parts.push(flat(new THREE.SphereGeometry(0.014, 8, 6).translate(0, barY, z)));
   parts.push(flat(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 16).translate(0, topY, z)));

@@ -3,7 +3,7 @@
  * Pendant la chasse, si rien n’a été trouvé depuis un moment, elle va tourner autour d’un éclat.
  * Elle s’efface devant une œuvre, pendant une vidéo et pendant l’entrée.
  */
-import {ROTONDE} from "./rotonde-layout.mjs?v=20261224salle1";
+import {ROTONDE} from "./rotonde-layout.mjs?v=20261224portail1";
 
 /** Secondes sans éclat trouvé, chasse en cours, avant que la luciole ne montre le chemin. */
 export const HINT_AFTER_S = 25;
@@ -44,6 +44,13 @@ export function initLuciole(app) {
   app.on("hunt-complete", () => {
     hintLeft = 0;
   });
+  // On change de salle : elle suit, sans traverser le vide entre les deux.
+  app.on("room", () => {
+    hintLeft = 0;
+    idle = 0;
+    at.set(view.x, ROTONDE.eye - 0.12, view.z);
+    for (const item of trail) item.at.copy(at);
+  });
 
   function startHint() {
     const left = app.shardsLeft();
@@ -63,7 +70,8 @@ export function initLuciole(app) {
     tick(dt, now) {
       const time = now / 1000;
       const hidden = app.busy || Boolean(app.focused);
-      if (app.hunting && !hidden) {
+      // Les éclats sont dans la Rotonde : dans la galerie, elle ne fait que guider.
+      if (app.hunting && !hidden && app.room === "rotonde") {
         idle += dt;
         if (!hintLeft && idle > HINT_AFTER_S) startHint();
       } else if (!app.hunting) idle = 0;
