@@ -3,7 +3,7 @@
  * point où le rayon de l’oculus se pose, trajectoires des météores, place de la planète.
  * Rien ici ne vient d’un serveur : tout se déduit de l’horloge de l’appareil.
  */
-import {DOME, ROTONDE, octagonApothem, startPose} from "./rotonde-layout.mjs?v=20261224galerie3";
+import {DOME, GALLERY, ROTONDE, octagonApothem, startPose} from "./rotonde-layout.mjs?v=20261224galerie4";
 
 const DEG = Math.PI / 180;
 
@@ -122,10 +122,17 @@ export function meteorWait(seed, night) {
 }
 
 /* ---------- Planète aux anneaux ---------- */
+/** Dans la galerie, le point d’où la planète emplit la fenêtre ronde : debout près du second banc, dans l’axe. */
+export function galleryVantage() {
+  return {x: GALLERY.portal.x, y: ROTONDE.eye, z: GALLERY.benches[GALLERY.benches.length - 1]};
+}
+
 export const PLANET = {
   /** Rayon apparent, en radians : elle emplit l’oculus vue depuis l’entrée, et domine le parvis. */
   roomRadius: 8.5 * DEG,
   forecourtRadius: 14 * DEG,
+  /** Dans la galerie : sa part de la fenêtre ronde du fond, vue du second banc — un liseré de ciel l’entoure. */
+  galleryFill: 0.93,
   ringInner: 1.28,
   ringOuter: 2.32,
   tilt: 24 * DEG,
@@ -136,8 +143,18 @@ export const PLANET = {
  * Direction de la planète dans le ciel (vecteur unitaire, repère de la salle).
  * Dans la salle, elle est dans l’axe de l’oculus vu depuis l’entrée : on la découvre en levant les yeux.
  * Sur le parvis, elle se lève à côté du fronton ; écran tenu en hauteur, elle le surplombe.
+ * Dans la galerie, elle se lève dans l’axe de la nef : du seuil, la fenêtre ronde du fond n’en montre qu’un
+ * éclat ; près du second banc, elle l’emplit ; plus près encore, ses anneaux apparaissent.
  */
 export function planetDirection(where = "salle", aspect = 1.6) {
+  if (where === "galerie") {
+    const from = galleryVantage();
+    const x = -from.x;
+    const y = GALLERY.window.y - from.y;
+    const z = GALLERY.farZ - from.z;
+    const length = Math.hypot(x, y, z);
+    return {x: x / length, y: y / length, z: z / length};
+  }
   if (where === "parvis") {
     const tall = aspect < 1;
     const azimuth = (tall ? -8 : -30) * DEG;
@@ -151,4 +168,15 @@ export function planetDirection(where = "salle", aspect = 1.6) {
   const z = -start.z;
   const length = Math.hypot(x, y, z);
   return {x: x / length, y: y / length, z: z / length};
+}
+
+/** Rayon apparent de la planète (radians) selon l’endroit d’où on la regarde. */
+export function planetRadius(where = "salle") {
+  if (where === "parvis") return PLANET.forecourtRadius;
+  if (where === "galerie") {
+    const from = galleryVantage();
+    const distance = Math.hypot(from.x, GALLERY.window.y - from.y, GALLERY.farZ - from.z);
+    return Math.atan(GALLERY.window.radius / distance) * PLANET.galleryFill;
+  }
+  return PLANET.roomRadius;
 }
