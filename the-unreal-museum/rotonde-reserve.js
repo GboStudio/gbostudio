@@ -1,0 +1,143 @@
+/**
+ * Rotonde Pilote — pré-réserver sans quitter la salle. La fiche reprend le formulaire de l’accueil :
+ * elle prépare un e-mail et un texte à copier, avec la mention de ce qui vient d’être essayé.
+ * VERSION DÉMONSTRATION : aucun paiement, aucun stock, rien n’est transmis à un serveur.
+ */
+import {
+  RESERVE_FORMATS,
+  RESERVE_LIMITS,
+  reservationError,
+  reservationFormatFor,
+  reservationMailto,
+  reservationRequest,
+  reservationSummary
+} from "./rotonde-demande.mjs?v=20261224reel1";
+
+export function initReserve(app) {
+  const {t, hud} = app;
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const veil = el("div", "rotonde-sheet-veil");
+  veil.hidden = true;
+  const form = el("form", "rotonde-reserve");
+  form.hidden = true;
+  form.noValidate = true;
+  form.setAttribute("aria-labelledby", "rotondeReserveTitle");
+  const demo = el("small", "rotonde-reserve-demo", t("reserve.demo"));
+  const title = el("h2", "", t("reserve.title"));
+  title.id = "rotondeReserveTitle";
+  const tried = el("p", "rotonde-reserve-tried");
+  const field = (text, control) => {
+    const label = el("label", "", text);
+    label.append(control);
+    return label;
+  };
+  const email = el("input");
+  email.type = "email";
+  email.autocomplete = "email";
+  email.inputMode = "email";
+  email.maxLength = RESERVE_LIMITS.email;
+  const name = el("input");
+  name.type = "text";
+  name.autocomplete = "organization";
+  name.maxLength = RESERVE_LIMITS.name;
+  const format = el("select");
+  format.append(new Option(t("reserve.formatChoose"), ""));
+  for (const item of RESERVE_FORMATS) format.append(new Option(t(`reserve.format.${item.id}`), item.id));
+  const note = el("textarea");
+  note.rows = 3;
+  note.maxLength = RESERVE_LIMITS.note;
+  const status = el("p", "rotonde-reserve-status");
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const actions = el("div", "rotonde-actions");
+  const prepare = el("button", "is-primary", t("reserve.prepare"));
+  prepare.type = "submit";
+  const mail = el("a", "", t("reserve.mail"));
+  mail.hidden = true;
+  const copy = el("button", "", t("reserve.copy"));
+  copy.type = "button";
+  const close = el("button", "", t("reserve.close"));
+  close.type = "button";
+  actions.append(prepare, mail, copy, close);
+  const foot = el("p", "rotonde-reserve-foot", t("reserve.foot"));
+  form.append(demo, title, tried, field(t("reserve.email"), email), field(t("reserve.name"), name), field(t("reserve.format"), format), field(t("reserve.note"), note), status, actions, foot);
+  hud.append(veil, form);
+
+  let what = "";
+  let opener = null;
+
+  function read() {
+    return reservationRequest({email: email.value, name: name.value, format: format.value, note: note.value, tried: what});
+  }
+
+  function prepared() {
+    const request = read();
+    const error = reservationError(request);
+    if (error) {
+      status.textContent = t(error);
+      mail.hidden = true;
+      return null;
+    }
+    const text = reservationSummary(request);
+    mail.href = reservationMailto(text);
+    mail.hidden = false;
+    return text;
+  }
+
+  function shut() {
+    if (form.hidden) return;
+    form.hidden = true;
+    veil.hidden = true;
+    hud.classList.remove("has-sheet");
+    app.overlay.dataset.rotondeReserve = "";
+    opener?.focus?.();
+    opener = null;
+  }
+
+  app.openReserve = ({what: subject = "", kind = ""} = {}) => {
+    what = String(subject || "");
+    tried.textContent = what ? t("reserve.tried", {what}) : "";
+    tried.hidden = !what;
+    if (!format.value) format.value = reservationFormatFor(kind);
+    status.textContent = "";
+    mail.hidden = true;
+    opener = document.activeElement;
+    form.hidden = false;
+    veil.hidden = false;
+    hud.classList.add("has-sheet");
+    app.overlay.dataset.rotondeReserve = "ouverte";
+    email.focus({preventScroll: true});
+  };
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    if (prepared()) status.textContent = t("reserve.ready");
+  });
+  copy.addEventListener("click", () => {
+    const text = prepared();
+    if (!text) return;
+    const failed = () => {
+      status.textContent = t("reserve.copyFailed");
+    };
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        status.textContent = t("reserve.copied");
+      }).catch(failed);
+    } else failed();
+  });
+  close.addEventListener("click", shut);
+  veil.addEventListener("click", shut);
+  form.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      shut();
+    }
+  });
+
+  return {name: "reserve", close: shut, tick: null};
+}

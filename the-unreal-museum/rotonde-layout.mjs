@@ -17,27 +17,61 @@ export const ROTONDE = {
   walkMargin: 0.52
 };
 
+/** Voûte à huit pans au-dessus des murs, ouverte par un grand oculus. */
+export const DOME = {
+  baseY: 7.15,
+  baseRadius: 8.7,
+  topY: 11.4,
+  oculusRadius: 3.05
+};
+
+/** Hauteur du centre des œuvres et des cadres libres sur les murs. */
+export const ART_Y = 2.62;
+export const FREE_Y = 2.52;
+
+// Les œuvres occupent le mur : grands formats, proportions d’origine conservées.
 export const ARTWORKS = [
-  {id: "after-the-rain", title: "After the Rain", artist: "Maya", file: "./assets/demo-artworks/after-the-rain.webp", wall: 1, w: 1.72, h: 1.28},
-  {id: "chair-04", title: "Chair 04", artist: "Niko", file: "./assets/demo-artworks/chair-04.webp", wall: 2, w: 1.38, h: 1.04},
-  {id: "ocean-interface", title: "Ocean Interface", artist: "Sami", file: "./assets/demo-artworks/ocean-interface.webp", wall: 3, w: 1.22, h: 0.92},
-  {id: "fold-lamp", title: "Fold Lamp", artist: "Ana", file: "./assets/demo-artworks/fold-lamp.webp", wall: 5, w: 1.28, h: 0.96},
-  {id: "wrong-fruit", title: "Wrong Fruit", artist: "Pablo", file: "./assets/demo-artworks/wrong-fruit.webp", wall: 6, w: 1.28, h: 0.96}
+  {id: "after-the-rain", title: "After the Rain", artist: "Maya", file: "./assets/demo-artworks/after-the-rain.webp", wall: 1, w: 2.5, h: 1.86},
+  {id: "chair-04", title: "Chair 04", artist: "Niko", file: "./assets/demo-artworks/chair-04.webp", wall: 2, w: 2.0, h: 1.51},
+  {id: "ocean-interface", title: "Ocean Interface", artist: "Sami", file: "./assets/demo-artworks/ocean-interface.webp", wall: 3, w: 1.9, h: 1.43},
+  {id: "fold-lamp", title: "Fold Lamp", artist: "Ana", file: "./assets/demo-artworks/fold-lamp.webp", wall: 5, w: 1.9, h: 1.43},
+  {id: "wrong-fruit", title: "Wrong Fruit", artist: "Pablo", file: "./assets/demo-artworks/wrong-fruit.webp", wall: 6, w: 1.9, h: 1.43}
 ];
 
 export const FREE_FRAMES = [
-  {id: "free-a", wall: 0, w: 1.18, h: 1.48},
-  {id: "free-b", wall: 4, w: 1.05, h: 1.32},
-  {id: "free-c", wall: 7, w: 1.12, h: 0.86}
+  {id: "free-a", wall: 0, w: 1.55, h: 1.95},
+  {id: "free-b", wall: 4, w: 1.4, h: 1.76},
+  {id: "free-c", wall: 7, w: 1.6, h: 1.22}
 ];
 
+/** Blocs de marbre en apesanteur dans le faisceau, du dessus des têtes jusqu’au-delà de l’oculus. */
+export const FLOATING_BLOCKS = [
+  {x: 1.05, y: 4.5, z: -0.7, s: 0.4},
+  {x: -1.35, y: 5.5, z: 0.55, s: 0.58},
+  {x: 0.45, y: 6.7, z: 1.25, s: 0.36},
+  {x: -0.7, y: 7.8, z: -1.15, s: 0.72},
+  {x: 1.55, y: 8.7, z: 0.3, s: 0.5},
+  {x: -0.25, y: 9.9, z: 0.2, s: 0.86},
+  {x: 1.0, y: 11.9, z: -0.8, s: 1.05},
+  {x: -1.5, y: 13.4, z: 0.9, s: 1.25}
+];
+
+/** Distance à laquelle une œuvre de largeur `w` tient entière dans un champ donné. */
+export function fitDistance(w, fovDeg, aspect, margin = 0.42) {
+  const half = Math.atan(Math.tan(fovDeg * Math.PI / 360) * Math.max(0.2, aspect));
+  return Math.max(2.85, (w / 2 + margin) / Math.tan(half));
+}
+
 export const SCULPTURES = [
-  {id: "bust", title: "Buste de marbre", artist: "Poly Haven · CC0", file: "./assets/models/marble-bust-01.glb", x: -3.55, z: 2.35, height: 0.72, yaw: 0.4},
-  {id: "horse", title: "Cheval", artist: "Poly Haven · CC0", file: "./assets/models/horse-statue-01.glb", x: 3.58, z: 2.22, height: 0.66, yaw: -0.55},
-  {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.58, yaw: 0.1}
+  {id: "bust", title: "Buste de marbre", artist: "Poly Haven · CC0", file: "./assets/models/marble-bust-01.glb", x: -3.55, z: 2.35, height: 0.98, yaw: 0.4},
+  {id: "horse", title: "Cheval", artist: "Poly Haven · CC0", file: "./assets/models/horse-statue-01.glb", x: 3.58, z: 2.22, height: 0.9, yaw: -0.55},
+  {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.8, yaw: 0.1}
 ];
 
 export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: -1.72, z: 1.62, text: "ROTONDE"};
+
+/** Socle libre : le visiteur y pose son propre modèle 3D, sur son appareil seulement. */
+export const FREE_PLINTH = {id: "socle", number: "01", x: 3.4, z: -2.5, height: 0.96};
 
 export function wallAngle(index) {
   return (index + 0.5) * Math.PI / 4;
@@ -72,6 +106,7 @@ export function plinthObstacles() {
   return [
     {x: 0, z: 0, r: ROTONDE.benchRadius + 0.18},
     {x: NEON_PLINTH.x, z: NEON_PLINTH.z, r: 0.62},
+    {x: FREE_PLINTH.x, z: FREE_PLINTH.z, r: 0.58},
     ...SCULPTURES.map(item => ({x: item.x, z: item.z, r: 0.58}))
   ];
 }
@@ -136,8 +171,9 @@ export function slideMove(x, z, dx, dz) {
   return {x, z};
 }
 
+/** Départ face à une œuvre, entre deux colonnes, le néon au premier plan. */
 export function startPose() {
-  return {x: 0, z: 5.18, yaw: 0, pitch: 0.11};
+  return {x: -2.45, z: 5.92, yaw: -Math.PI / 8, pitch: 0.08};
 }
 
 export function approachPose(target) {
@@ -153,5 +189,61 @@ export function approachPose(target) {
     lookX: target.x,
     lookY: target.y ?? 1.7,
     lookZ: target.z
+  };
+}
+
+/**
+ * L’entrée : un parvis de marbre dans le ciel et un portail monumental, loin de la rotonde.
+ * Les distances sont locales au parvis : z = 0 est le plan des portes, la caméra arrive par +z.
+ */
+export const ENTRANCE = {
+  x: 0,
+  y: 0,
+  z: -420,
+  seconds: 4.6,
+  startZ: 15,
+  // Écran tenu en hauteur : on part de plus loin pour voir le fronton entier.
+  startZPortrait: 19.5,
+  endZ: -0.7,
+  podium: 0.68,
+  stepsFrom: 3.4,
+  stepsTo: 1.2,
+  doorWidth: 3.2,
+  doorHeight: 6,
+  doorsFrom: 0.1,
+  doorsTo: 0.64,
+  flashFrom: 0.72,
+  flashTo: 0.97,
+  flashOutSeconds: 1.1
+};
+
+function ease(t) {
+  const k = Math.max(0, Math.min(1, t));
+  return k * k * (3 - 2 * k);
+}
+
+/**
+ * Caméra de l’entrée pour une progression de 0 à 1 : elle avance vers le portail, monte le perron,
+ * les portes s’ouvrent, puis la lumière emplit l’écran au moment de franchir le seuil.
+ */
+export function entranceCamera(progress, aspect = 1.6) {
+  const t = Math.max(0, Math.min(1, Number(progress) || 0));
+  // Jamais à l’arrêt : on est encore en marche en entrant dans la lumière.
+  const k = 0.55 * ease(t) + 0.45 * t;
+  const tall = Math.max(0, Math.min(1, (1 - (Number(aspect) || 1.6)) / 0.5));
+  const startZ = ENTRANCE.startZ + (ENTRANCE.startZPortrait - ENTRANCE.startZ) * tall;
+  const z = startZ + (ENTRANCE.endZ - startZ) * k;
+  const climb = ease((ENTRANCE.stepsFrom - z) / (ENTRANCE.stepsFrom - ENTRANCE.stepsTo));
+  const y = ROTONDE.eye + ENTRANCE.podium * climb;
+  return {
+    x: 0,
+    y,
+    z,
+    lookX: 0,
+    // Le regard part du fronton et redescend à hauteur d’yeux sur le seuil.
+    lookY: y + 1.75 * Math.pow(1 - k, 1.2),
+    lookZ: z - 6,
+    doors: ease((t - ENTRANCE.doorsFrom) / (ENTRANCE.doorsTo - ENTRANCE.doorsFrom)),
+    flash: ease((t - ENTRANCE.flashFrom) / (ENTRANCE.flashTo - ENTRANCE.flashFrom))
   };
 }

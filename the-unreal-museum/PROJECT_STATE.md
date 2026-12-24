@@ -729,3 +729,143 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Architecture octogonale, oculus, faisceaux additifs, sol réfléchissant, cinq œuvres de démo, trois sculptures CC0, trois cadres libres et un néon 3D prévisualisable. Clic au sol, ZQSD/WASD, travelling et cartel. Prix et réservations restent en démonstration.
 - Finition visuelle du 23 décembre 2026 : faisceaux plus transparents avec fondu haut/bas, travelling reculé pour cadrer tout le cadre biseauté, socle néon décalé hors de l’axe d’entrée avec rail laiton et halo, titre HUD plus lisible. Le champ de prévisualisation néon n’utilise plus de blanc pur.
 - État : proposé dans une PR brouillon. Ni fusionné, ni déployé. La validation visuelle de Guillaume reste ouverte.
+
+## Rotonde Pilote, partage et jeu — 23 décembre 2026 (PR brouillon, branche `feat/rotonde-viral-20261223`, non fusionnée, non déployée)
+- Guillaume : « Go » après les propositions « site viral » et « design / gameplay ». Partant de `main` `92eccd5`. Seule la Rotonde Pilote (`?scene=rotonde`) change. `engine3d.js`, la visite classique, les textes marketing de `index.html`, `commerce-model.mjs` et les prix ne changent pas.
+- Tout reste dans le navigateur. Aucun appel réseau, aucune publication, aucun paiement. Le test `tests/rotonde-viral.test.mjs` le vérifie dans le source.
+- Départ : la visite s’ouvre face à une œuvre, entre deux colonnes, le néon au premier plan (`startPose` : x = −2,45, z = 5,92). Le regard descend de l’oculus vers les œuvres en 2,8 s. Pas d’animation avec `prefers-reduced-motion`, ni sur un lien direct.
+- Visite à un pouce : `‹` et `Œuvre suivante ›` font le tour des 12 arrêts (5 œuvres, 3 cadres libres, 3 sculptures, néon). Le clic au sol, le glisser et ZQSD/WASD restent.
+- Lien direct : `?scene=rotonde&oeuvre=<id>` ouvre la salle devant l’œuvre. Le cartel propose « Copier le lien ». L’image d’aperçu du lien reste celle du musée : GitHub Pages ne peut pas en produire une par œuvre.
+- Jour et nuit : jour de 7 h à 19 h à l’heure de l’appareil, nuit sinon. `?heure=jour|nuit` force l’un ou l’autre, le bouton ☾ / ☀ bascule. La nuit : ciel étoilé, faisceau froid, œuvres sous leurs spots chauds, néon plus vif, plaques et toiles vides auto-éclairées.
+- Cadres libres : plaque `N° 01 · LIBRE` à `N° 03`, lueur pulsée. « Choisir mon image » accroche l’image sur place (JPG, PNG, WebP, 15 Mo au plus, sur l’appareil seulement). Le cartel propose ensuite la vidéo et un lien vers `#prereservation`.
+- Photo verticale 1080×1920 signée `THE UNREAL MUSEUM`. Vidéo verticale 720×1280 de 8 s : arc autour du banc, regard fixé sur l’œuvre, signature à la fin. MP4 si le navigateur le permet, WebM sinon. Partage natif des fichiers quand il existe, téléchargement toujours.
+- Chasse : cinq éclats d’or, ramassés de près (3,4 m). L’état est gardé dans `localStorage` (`tum.rotonde.eclats.v1`), nettoyé à la lecture. Les cinq débloquent le néon d’or sur l’appareil.
+- Néon éphémère : « Partager · 24 h » crée `?scene=rotonde&msg=…&fin=<échéance>`. Seules les personnes qui ouvrent le lien voient ce néon. Une échéance absente, illisible ou plus lointaine que 24 h n’allume rien. L’échéance est dans le lien, donc modifiable par qui le veut : c’est un jeu, pas un droit d’affichage.
+- Chaîne `?v=20261223viral1` pour `rotonde-pilote.js`, `rotonde-pilote.css`, `rotonde-layout.mjs`, `rotonde-viral.mjs`, `engine-loader.js` et l’appel dans `index.html`.
+- Vérifié en local, Chrome sans carte graphique, bureau 1280×800 et mobile 390×844 : chargement sans erreur console, tour, lien direct, chasse complète, néon par lien et néon expiré, photo, vidéo MP4 de 7,5 s, zéro pixel blanc pur de jour et de nuit. 77 tests unitaires et le contrôle de cohérence passent.
+- Non vérifié : iPhone et Android réels (fluidité, partage natif de la vidéo, `MediaRecorder` de Safari), validation visuelle de Guillaume. Les tests de la rotonde ne sont pas encore lancés par la CI.
+- Reporté, car il faut un serveur, une modération et les garde-fous de `docs/SECURITY.md` : visiteurs en direct, regards laissés sur les œuvres, néon visible par tous, envoi direct de la pré-réservation, compteur de places et prix progressif.
+- État : **proposé** dans une PR brouillon. Ni fusionné, ni déployé. La validation visuelle de Guillaume reste ouverte.
+
+## Rotonde Pilote, passe visuelle — 23 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Guillaume : « on peut encore pousser davantage les visuels », puis « Go » sur les huit points proposés. Seule la Rotonde Pilote change. Les fonctions de partage et de jeu de la section précédente restent.
+- Voûte à huit pans et à caissons de la corniche à un oculus de 3,05 m de rayon (`DOME` dans `rotonde-layout.mjs`). Le ciel n’entre plus que par l’oculus. Huit blocs de marbre taillé flottent dans le faisceau, de 4,5 m jusqu’au-dessus de l’oculus, avec de la poussière dans la lumière.
+- Murs : œuvres en grand format (After the Rain passe à 2,50 m de large), cadres dorés moulurés à trois ressauts avec rosettes et applique, panneau de cimaise ceint de laiton, halo chaud sur le mur. Les cadres sont à 1,5 cm du panneau. Le recul devant une œuvre se calcule pour qu’elle tienne entière, y compris sur un téléphone tenu droit (`fitDistance`).
+- Centre : le banc laisse place à une rosace incrustée, un socle bas et un grand anneau de marbre qui tourne lentement. L’emprise au sol reste celle du banc (`benchRadius`), les collisions ne changent pas.
+- Colonnes cannelées avec base, chapiteau et dé. Ombres de contact sous les volumes. Jour plus contrasté : moins de lumière ambiante, soleil plus chaud. Néon plus grand avec halo, socle au dessus sombre (la tache brûlée disparaît), reflet coloré au sol.
+- Sol : le shader du `Reflector` de Three.js écrit une opacité de 1, donc le réglage `opacity` posé jusque-là n’avait aucun effet et le sol était un miroir plein. Le shader est patché à l’exécution (0,5 au bureau, 0,36 au téléphone) pour laisser voir le marbre et la rosace. Si la ligne change dans une future version de Three.js, le miroir redevient plein et `data-rotonde-mirror` vaut `full`.
+- Passe finale : vignettage léger et flou doux hors du centre une fois arrêté devant une œuvre. Ce n’est pas une profondeur de champ calculée. Le flou est coupé pour la photo et la vidéo.
+- Nouveau fichier `rotonde-decor.js` : géométries et textures construites dans le navigateur, sans téléchargement. Chaîne `?v=20261223decor1` pour tous les fichiers de la rotonde, `engine-loader.js` et l’appel dans `index.html`.
+- Vérifié en local, Chrome sans carte graphique, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur, tour, lien direct, chasse, néon par lien, photo et vidéo. 78 tests unitaires et le contrôle de cohérence passent. Appels de dessin mesurés : 127 au téléphone, 201 au bureau (94 et 137 avant le chantier).
+- Non vérifié : fluidité sur iPhone et Android réels avec la charge ajoutée, validation visuelle de Guillaume. Aucune carte graphique sur la machine de test : les images par seconde mesurées ne disent rien d’un vrai appareil.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, qualité adaptée à l’appareil — 23 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Guillaume : « On continue ». La passe visuelle alourdit la scène et la fluidité sur téléphone réel n’est pas vérifiée : la rotonde s’adapte donc seule.
+- Trois niveaux : `haute` (ordinateur), `moyenne` (téléphone), `legere`. En `legere` : pas de miroir au sol, pas de halo de bloom, pas de projecteurs ni d’ombres portées, pas de poussière, pas de flou, rendu à la densité 1. Les halos peints, la voûte, les blocs, les cadres et la rosace restent. Mesuré en local au format téléphone : 49 appels de dessin contre 126 en `moyenne`.
+- Descente automatique : deux mesures de 2 s de suite sous 24 images par seconde font descendre d’un niveau. La rotonde ne remonte jamais seule, pour ne pas osciller. Un onglet masqué ou une longue pause ne comptent pas. Rien n’est mesuré pendant l’enregistrement d’une vidéo.
+- `?qualite=haute|moyenne|legere` impose un niveau et coupe la descente automatique. Le niveau courant est dans `data-rotonde-qualite`.
+- Vérifié en local, sans carte graphique : descente `haute` → `moyenne` → `legere` sans erreur, vidéo et zéro pixel blanc pur en `legere`. 79 tests unitaires et le contrôle de cohérence passent.
+- Non vérifié : le niveau réellement atteint sur iPhone et Android. Le seuil de 24 images par seconde est un choix, à ajuster après essai.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, néons et décor, seconde passe — 23 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Guillaume : « pour l’instant on continue à optimiser les designs, les décors, les néons ». Le volet serveur (Supabase, pré-réservation directe, visiteurs en direct) est mis de côté sur sa décision : rien n’a été créé.
+- Néon refait en tubes : chaque contour de lettre de la police CC0 devient un tube de verre, sur une plaque d’acrylique fumé tenue par deux entretoises de laiton. L’enseigne ne tourne plus sur elle-même : elle fait face à l’endroit où l’on s’arrête et se balance légèrement. À l’allumage, le tube hésite une seconde (pas avec `prefers-reduced-motion`).
+- Six couleurs de tube : rose, bleu glacier, blanc chaud, ambre, menthe et or. L’or reste verrouillé tant que les cinq éclats ne sont pas réunis. Le lien de partage porte la couleur (`c=`), l’or garde `or=1`. `c=or` seul ne débloque rien.
+- Décor : frise gravée « THE UNREAL MUSEUM » sous la corniche, rampe lumineuse de corniche et voile chaud à la base de la voûte (marqué la nuit), bandeau de marbre sombre au sol entre colonnes et murs, tache de lumière sous l’oculus, lune dans le ciel de nuit, sculptures agrandies d’un tiers.
+- Chaîne `?v=20261223decor2`.
+- Vérifié en local, sans carte graphique, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur, tour, lien direct, chasse, néon par lien, photo et vidéo. 80 tests unitaires et le contrôle de cohérence passent. Appels de dessin mesurés : 112 à 150 au téléphone en `moyenne`, 215 à 225 au bureau.
+- Non vérifié : rendu et fluidité sur appareils réels, validation visuelle de Guillaume. La lune n’a pas été contrôlée à l’image.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, entrée, accrochage et interface marbre et laiton — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Décisions de Guillaume, 23 décembre au soir : « 1-2-3 ok », puis « go tout » sur les seize propositions (accrochage animé, portail d’entrée, interface marbre et laiton, zoom, plan cliquable, soleil à l’heure réelle, saisons par l’oculus, socle libre 3D, visite guidée, défi chronométré, luciole, sons, apprentissage en trois gestes, gyroscope, anglais, pré-réservation dans la salle). À 23 h 59 : « Oui on fait ça (tout) » pour le build réalisme (lumière précalculée, matières scannées, ciel HDR, sculptures et chapiteaux scannés, panoramas 360°) et demande d’un ciel irréel mais d’un rendu photoréaliste (météores, planète, roches en orbite). Ces deux derniers chantiers sont **approuvés, pas encore construits**.
+- Toujours exclus sans serveur ni modération : visiteurs en direct, « regards » sur les œuvres, néon visible de tous, envoi direct de pré-réservation, compteur de places, prix progressifs. Aucun projet Supabase créé ni modifié.
+- Ce lot livre, dans la seule Rotonde Pilote :
+  - **Entrée par un portail** (`rotonde-entree.js`) : parvis de marbre dans le ciel, fronton, quatre colonnes cannelées, portes de bronze à caissons qui s’ouvrent sur la lumière, braseros, blocs de marbre en apesanteur. La caméra avance, monte le perron et traverse la lumière ; la salle apparaît quand le voile se lève. Jouée une fois par session, jamais sur un lien direct vers une œuvre ou un néon, ni avec `prefers-reduced-motion` ; on la passe d’un toucher, d’une touche ou du bouton « Passer l’entrée ». `?entree=non` la coupe, `?entree=oui` la rejoue. Le parvis est construit dans le navigateur, sans téléchargement, sans lumière ajoutée, puis libéré.
+  - **Accrochage** : l’image choisie garde ses proportions (plus de déformation), apparaît sous une pluie d’or pendant que le cadre s’embrase, la plaque passe de « LIBRE » à « ESSAI ». Bouton « Revoir l’accrochage ». Dans la vidéo de 8 s, le cadre est filmé vide puis l’image y apparaît.
+  - **Interface marbre et laiton** : cartes ivoire à filets de laiton le jour, bronze sombre la nuit, pictogrammes au trait (`rotonde-icons.mjs`) à la place des caractères, cartel avec « 4 / 12 », carte d’aide, voile de chargement. Un seul `innerHTML` (gabarit fixe, textes traduits et échappés, vérifié par test).
+  - **Cadrage à objectif décentré** : devant une œuvre la caméra reste à l’horizontale et de face ; c’est le cadre de l’image qui se déplace vers la zone laissée libre par le cartel. Un tableau reste un rectangle, au téléphone comme à l’ordinateur. Le recul tient compte de la largeur, de la hauteur et de la place du cartel, et reste dans l’axe de l’œuvre.
+  - **Zoom** : second toucher sur l’œuvre, pincement ou molette, jusqu’à ×4 ; l’image glisse sous le doigt sans se déformer, l’interface se retire, « Quitter le zoom ».
+  - **Plan cliquable** : on y lit sa position et son regard ; toucher une œuvre y mène, toucher le sol y fait marcher.
+  - **Visite guidée automatique** : bouton lecture/pause, 5 s par arrêt ; tout geste la suspend.
+  - **Trois gestes** appris à la première visite (regarder, avancer, aller vers une œuvre), une fois par appareil.
+  - **Chasse du jour** : treize cachettes, cinq tirées chaque jour (le même tirage pour tous), chrono du premier au cinquième éclat, meilleur temps du jour, « Rejouer », carte de score verticale à partager. L’or reste acquis ; une ancienne chasse terminée le donne aussi.
+  - **Regard au gyroscope** au téléphone, sur demande (autorisation iOS demandée au toucher).
+  - **Anglais** (`rotonde-i18n.mjs`) : toute la visite de la Rotonde, choisie par `?lang=`, puis le choix gardé, puis la langue du navigateur. La page d’accueil du musée reste en français : sa traduction n’est pas faite et reste à valider.
+  - Photo verticale recadrée sur l’œuvre devant soi ; fin de vidéo ou annulation : on se retrouve devant l’œuvre, à côté de son cartel.
+- Correctif trouvé au banc d’essai : une première image horodatée avant le démarrage donnait une durée négative (regard qui remontait, interface estompée). La durée est maintenant bornée à zéro.
+- Chaîne `?v=20261223entree1`. Le contrôle de cohérence suit en plus `rotonde-entree.js`, `rotonde-decor.js`, `rotonde-viral.mjs` et `rotonde-layout.mjs`.
+- Vérifié en local, sans carte graphique, bureau 1280 × 800 et mobile 390 × 844, jour et nuit : aucune erreur console, zéro pixel blanc pur ; entrée image par image puis arrivée dans la salle ; trois gestes faits à la souris et au doigt ; accrochage d’une image en hauteur et d’une image en largeur ; recadrage ; zoom ; vidéo MP4 avec apparition de l’image ; photo ; visite guidée (deux arrêts, arrêt au geste) ; plan (œuvre et sol) ; chasse complète, or débloqué, carte de score, rejouer ; anglais et bascule de langue. 93 tests unitaires et le contrôle de cohérence (20 points) passent.
+- Non vérifié : appareils réels (fluidité de l’entrée, gyroscope, pincement, partage natif de la vidéo, enregistrement sous Safari), validation visuelle de Guillaume, relecture de l’anglais par une personne anglophone.
+- Restent à venir dans cette PR : soleil à l’heure réelle et saisons, luciole, sons, socle libre 3D, pré-réservation dans la salle. Les textes de ces modules sont déjà traduits ; un test refuse qu’ils restent sans usage une fois le module présent.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, ciel irréel, soleil à l’heure, saisons, luciole et sons — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Demande de Guillaume (23 décembre, 23 h 59) : « un ciel avec météorite ou des choses qui paraissent irréelles, pour être dans le thème, mais que tout fasse ultra réaliste ». Ce lot y répond pour le ciel ; le réalisme des matières et de la lumière de la salle reste à faire (approuvé, pas construit).
+- **Ciel** (`rotonde-ciel.js`, logique dans `rotonde-astres.mjs`) :
+  - Photo de ciel CC0 déjà présente dans le dépôt (Kloofendal 38d) sur la moitié haute de la voûte céleste, brume à l’horizon. La nuit : étoiles de trois tailles, voie lactée, nuages à peine éclairés.
+  - **Planète aux anneaux** : une vraie sphère éclairée de côté. Bandes d’une géante gazeuse, terminateur, ombre des anneaux sur le globe, ombre du globe sur les anneaux, anneaux cachés derrière le globe. Le jour sa lumière s’ajoute au ciel (comme la lune en plein midi) et les nuages passent devant ; la nuit elle masque les étoiles. Elle emplit l’oculus vue depuis l’entrée de la salle, et se lève à côté du fronton sur le parvis (au-dessus, écran tenu en hauteur). Choix assumé : elle n’est pas éclairée par le soleil de la salle, trop proche d’elle dans le ciel ; elle ne serait qu’un fil.
+  - **Roches scannées** (rock_09, Poly Haven, CC0, déjà dans le dépôt) en apesanteur au-dessus de la voûte et autour du parvis. Pas chargées en qualité « légère ».
+  - **Météores** de jour (pâles) comme de nuit, un sur sept en bolide. Aucun avec `prefers-reduced-motion`.
+  - **Soleil à l’heure du visiteur** : l’azimut suit l’horloge (est à 6 h, sud à midi, ouest à 18 h), la hauteur est stylisée entre 40° et 62° pour que le rayon reste dans la salle. Le projecteur de l’oculus, le faisceau, la poussière et la flaque de lumière se déplacent : haut sur les murs le matin et le soir, au sol à midi. La nuit, la lune suit la même course. `?soleil=14h30` montre une autre heure.
+  - **Saisons** par l’oculus : neige (décembre à février), pétales, pollen doré qui monte, feuilles. `?saison=hiver|printemps|ete|automne`.
+- **Luciole** (`rotonde-luciole.js`) : une lueur dorée vole devant le visiteur vers l’arrêt suivant ; si cet arrêt est hors du champ, elle se tient au bord de l’écran du côté où tourner. Chasse en cours et rien trouvé depuis 25 s : elle va tourner autour de l’éclat le plus proche. Elle s’efface devant une œuvre.
+- **Sons** (`rotonde-sons.js`) : pas sur le marbre, bourdonnement du néon quand on s’en approche, carillon des éclats, souffle de l’accrochage. Tout est synthétisé, aucun fichier audio. Muet tant que le bouton son n’est pas activé.
+- Aucun fichier tiers nouveau. Un test vérifie qu’aucun module de la Rotonde ne nomme un autre hôte que le musée. Chaîne `?v=20261224ciel1`.
+- Vérifié en local, sans carte graphique, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur ; parvis et oculus avec la planète (de jour à 10 h et 15 h, de nuit) ; rayon de l’oculus déplacé selon l’heure ; neige ; luciole en guide, en indice puis cachée devant une œuvre ; contexte audio actif après le clic, pas comptés en marchant, carillon à l’éclat, bourdonnement qui monte près du néon. 98 tests unitaires et le contrôle de cohérence passent.
+- Non vérifié : écoute réelle des sons (le banc d’essai n’a pas de haut-parleur), fluidité du ciel sur téléphone réel, validation visuelle de Guillaume. Les météores ont été comptés, pas vus à l’image.
+- Point ouvert : `assets/sky/CREDITS.md` ne porte plus la ligne d’auteur de Kloofendal 38d (le registre le dit CC0 Poly Haven). À compléter avant fusion.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, socle libre 3D et pré-réservation dans la salle — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Derniers des seize points approuvés par Guillaume le 23 décembre (« go tout »).
+- **Socle libre** (`rotonde-socle.js`) : un treizième arrêt, au fond à droite. Le visiteur y pose un modèle `.glb` ou `.stl` (20 Mo et 400 000 triangles au plus) : il est ramené à la taille du socle, tourne lentement, reçoit une pluie d’or, se filme et se photographie. La plaque passe de « LIBRE » à « ESSAI ». Le fichier est lu dans le navigateur et n’est envoyé nulle part.
+  - Sécurité : un modèle ne lit que ce qu’il contient (`blob:` ou `data:`), toute autre adresse est remplacée par une adresse vide ; lumières et caméras embarquées sont retirées ; aucun décodeur n’est téléchargé (Draco et KTX2 refusés avec un message clair, meshopt accepté). Les normales des STL sont toujours recalculées : un fichier à normales nulles rendait l’image entière blanche.
+- **Pré-réservation sans quitter la salle** (`rotonde-reserve.js`, logique dans `rotonde-demande.mjs`) : la fiche reprend le formulaire de l’accueil — mêmes champs, mêmes formats, même résumé, même adresse, même objet — et y ajoute « Essai fait dans la Rotonde : … ». Elle prépare un e-mail et un texte à copier. Le résumé reste en français même si la visite est en anglais. Étiquette **VERSION DÉMONSTRATION · aucun paiement** en tête ; rien n’est transmis à un serveur ; pas de stock, pas de compteur de places. Un test compare ses lignes fixes à celles de `prereservation.js` et ses formats à ceux de `index.html`.
+- Le lien « Pré-réserver une place » des cartels ouvre désormais cette fiche au lieu de renvoyer à l’accueil.
+- Chaîne `?v=20261224socle1`. Le contrôle de cohérence suit les trois nouveaux modules.
+- Vérifié en local, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur ; fichier refusé, GLB posé (ordinateur), STL posé (téléphone), cartel mis à jour, vidéo MP4 du socle ; fiche ouverte depuis le cartel, erreurs de saisie, demande prête, lien `mailto` complet, fermeture à la touche Échap. 100 tests unitaires et le contrôle de cohérence passent.
+- Non vérifié : ouverture réelle de l’application de courrier et copie sur téléphone, modèles lourds ou exotiques, appareils réels.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé. Les seize points sont maintenant tous proposés dans cette PR.
+
+## Rotonde Pilote, écran simplifié — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Consigne de Guillaume (24 décembre, 1 h 12) : « surtout quelque chose de beau, de simple, et qui sera viral ».
+- L’écran de la salle ne montre plus que trois commandes en haut — les éclats, la photo, un menu — et un seul gros bouton en bas, « Œuvre suivante » (avec la flèche de retour). Jour/nuit, son, plan, visite guidée, aide, gyroscope, langue et « Musée classique » sont rangés dans le menu, en huit pastilles légendées. Rien n’a été retiré : tout reste à un toucher du menu.
+- Toucher la salle referme le volet ouvert. Le cadrage des œuvres au téléphone tient compte de la barre du haut, devenue plus basse.
+- Le chemin de partage reste : portail → premier arrêt = un cadre libre → « Choisir mon image » → « Vidéo 8 s » → partage.
+- Préparation du précalcul de la lumière (pas encore branché) : les surfaces de la salle sont nommées et la scène est accessible à l’outil d’export.
+- Chaîne `?v=20261224simple1`. Vérifié en local, bureau et mobile, jour et nuit : menu, bascule jour/nuit, son, plan, fermeture au toucher, « Œuvre suivante » ; aucune erreur console, zéro pixel blanc pur ; 100 tests et le contrôle de cohérence passent.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, lumière précalculée et matières scannées — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Demande de Guillaume (23 décembre, 23 h 59) : « que tout fasse ultra réaliste », accord sur les cinq pistes proposées (lumière précalculée, matières scannées, ciel HDR, sculptures scannées, panoramas 360°). Deux sont livrées ici, trois ne le sont pas (voir plus bas).
+- **Lumière précalculée** (`rotonde-reel.js`, `rotonde-lumiere.mjs`, `blender/bake_rotonde.py`, `assets/rotonde/`). La géométrie de la salle est exportée depuis la page, éclairée dans Blender 5.3 (Cycles) — d’abord par le ciel de l’oculus, puis par les lampes d’œuvre, les lampes de socle et la rampe de corniche —, et le résultat revient en deux cartes pour le sol, les huit murs et la voûte.
+  - **Carte du ciel** : elle donne les ombres douces calculées (pied des colonnes, tour des cadres sur leur cimaise, dessous de corniche, sol près des volumes). Elle module l’éclairage de la salle ; une surface à découvert garde exactement son éclat d’avant.
+  - **Carte des lampes** : lumière chaude ajoutée, rebonds compris. Discrète le jour, elle dessine la salle la nuit : nappe sous chaque applique, base de la voûte éclairée par la rampe.
+  - Poids : 45 Ko pour un téléphone (cartes 1K), 114 Ko pour un ordinateur (cartes 2K). Aucun bouton ajouté.
+  - `?lumiere=non` revient au rendu sans cartes, pour comparer. Carte manquante ou moteur 3D de forme inattendue : la salle garde son rendu d’avant (`data-rotonde-lumiere="absente"`).
+  - Les ombres peintes sous les volumes sont gardées, atténuées (60 %).
+- **Décision de réglage** : un premier essai remplaçait l’éclairage d’ambiance par la lumière calculée. La salle, blanche et éclairée par un grand oculus, devenait plus plate et plus froide qu’avant : essai écarté. Le modèle retenu garde la direction artistique et n’ajoute que ce que le calcul apporte de vrai (ombres douces, lumière des lampes).
+- **Matières scannées** déjà présentes au dépôt (CC0) : relief et rugosité du plâtre sur les cimaises (sauf en qualité légère), veinage du noyer sur les socles, teinte moyenne d’avant conservée. Le marbre était déjà un scan.
+- **Non fait**, à dire tel quel :
+  - Ciel HDR et sonde de reflets : aucun fichier HDR au dépôt, et l’atelier de travail ne peut pas en télécharger. Les reflets gardent l’environnement de studio neutre.
+  - Chapiteaux et sculptures scannés : aucune source CC0 atteignable depuis l’atelier.
+  - Panoramas 360° précalculés : non commencés (il faut refaire toutes les matières dans Blender).
+  - Occlusion d’écran (GTAO) : non branchée, coût sur téléphone non mesurable sans appareil réel.
+- Les cartes sont liées à la géométrie : à refaire (`blender/bake_rotonde.py`, une dizaine de minutes par carte sur deux cœurs) dès que l’architecture, les socles ou l’accrochage changent de place. La carte du ciel est calculée à 64 échantillons, celle des lampes à 32, avec débruitage.
+- Chaîne `?v=20261224reel1`. Le contrôle de cohérence suit les deux nouveaux modules ; 103 tests passent (repérage de chaque surface dans l’atlas, règle d’ombrage, force des lampes jour/nuit, fiche lue par le script, présence et poids des cartes).
+- Vérifié en local, sans carte graphique, ordinateur et téléphone, jour et nuit, qualité haute, moyenne et légère : aucune erreur console, zéro pixel blanc pur, comparaison avant/après aux mêmes points de vue, repérage des quatre pièces murales contrôlé triangle par triangle (aucun écart).
+- Non vérifié : appareils réels (coût des deux cartes sur un téléphone d’entrée de gamme), validation visuelle de Guillaume.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Crédit de la photo de ciel de la Rotonde — 24 décembre 2026 (PR brouillon #123)
+- Guillaume : « Oui mets la ligne ». `assets/sky/CREDITS.md` porte maintenant l’entrée Kloofendal 38d Partly Cloudy : Greg Zaal, Poly Haven, CC0, relue sur la fiche source ce jour. Le point ouvert noté plus haut est levé.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, décision de mise en ligne — 24 décembre 2026
+- Guillaume, 9 h 56 : « En ligne directement ». Il choisit de fusionner la PR #123 dans `main` plutôt que de passer par une copie d’essai : il regardera le résultat sur le site en ligne.
+- Fusion décidée **sans** essai sur appareil réel. Restent non vérifiés au moment de la décision : fluidité sur téléphone, gyroscope, pincement, partage natif, vidéo sous Safari, ouverture du courrier, écoute des sons, relecture de l’anglais.
+- Prix et pré-réservation restent en DÉMO ; rien de serveur n’est ajouté.
+- État : **approuvé pour fusion** par Guillaume. La fusion et le déploiement se constatent dans l’historique de `main` et sur le site, pas dans cette note.
