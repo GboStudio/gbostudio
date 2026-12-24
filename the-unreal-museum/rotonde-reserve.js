@@ -11,7 +11,7 @@ import {
   reservationMailto,
   reservationRequest,
   reservationSummary
-} from "./rotonde-demande.mjs?v=20261224galerie5";
+} from "./rotonde-demande.mjs?v=20261224interne1";
 
 export function initReserve(app) {
   const {t, hud} = app;

@@ -5,7 +5,7 @@
 <link rel="icon" href="assets/icons/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="assets/icons/favicon-16.png" type="image/png" sizes="16x16"><link rel="apple-touch-icon" href="assets/og/apple-touch-icon.png" sizes="180x180">
 <link rel="preload" href="assets/fonts/cormorant-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(max-width:700px)" imagesizes="100vw" imagesrcset="assets/direction/hero-640.avif 640w, assets/direction/hero-960.avif 960w, assets/direction/hero-1280.avif 1280w"><link rel="preload" as="image" type="image/avif" fetchpriority="high" media="(min-width:701px)" imagesizes="100vw" imagesrcset="assets/direction/hero-1280.avif 1280w, assets/direction/hero-1920.avif 1920w, assets/direction/hero-2560.avif 2560w, assets/direction/hero-3840.avif 3840w">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261220fix"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The Unreal Museum","url":"https://gbostudio.fr/the-unreal-museum/","description":"Galerie en 3D : une salle ivoire, des piliers de marbre, des cadres dorés et un néon à allumer.","publisher":{"@type":"Organization","name":"GBO Studio","url":"https://gbostudio.fr/"}}</script></head><body class="um um-blanche">
+<link rel="stylesheet" href="styles.css?v=20261104wall"><link rel="stylesheet" href="editorial-v2.css?v=20261109b"><link rel="stylesheet" href="entree-premium.css?v=20261224interne"><link rel="stylesheet" href="fonts-extended.css?v=20261114audit" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="fonts-extended.css?v=20261114audit"></noscript><script type="importmap">{"imports":{"three":"./lib/three-0.186.1/build/three.module.js","three/addons/":"./lib/three-0.186.1/examples/jsm/"}}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The Unreal Museum","url":"https://gbostudio.fr/the-unreal-museum/","description":"Galerie en 3D : une salle ivoire, des piliers de marbre, des cadres dorés et un néon à allumer.","publisher":{"@type":"Organization","name":"GBO Studio","url":"https://gbostudio.fr/"}}</script></head><body class="um um-blanche">
 <span id="page-top"></span>
 <a class="um-skip" href="#top">Aller au contenu</a>
 <header class="um-header">
@@ -41,10 +41,12 @@
     <p class="um-lead">Un ciel à la place du plafond, du marbre en apesanteur, un sol qui reflète chaque cadre&nbsp;: un lieu impossible, où chaque créateur peut accrocher son&nbsp;œuvre.</p>
     <div class="um-hero-actions">
       <a class="um-btn um-btn-dark editorial-primary" href="./?visit=immersive&amp;scene=rotonde">Entrer dans le musée <span aria-hidden="true">→</span></a>
-      <a class="um-btn um-btn-neon" href="./?neon=1">Allumer mon néon 3D</a>
-      <button type="button" class="um-btn um-btn-ghost editorial-secondary" data-open>Exposer une création</button>
-      <a class="um-btn um-btn-ghost" href="#prereservation">Pré-réserver une place</a>
     </div>
+    <p class="um-hero-more">
+      <a href="./?neon=1">Allumer mon néon 3D</a>
+      <button type="button" class="editorial-secondary" data-open>Exposer une création</button>
+      <a href="#prereservation">Pré-réserver une place</a>
+    </p>
     <p class="um-access">Visite libre ou guidée, sur mobile et ordinateur. <a href="#how" class="editorial-help-link">Comment exposer&nbsp;?</a></p>
   </div>
   <dl class="um-figures um-wrap">
@@ -370,7 +372,7 @@
     }
     var script=document.createElement('script');
     script.type='module';
-    script.src="engine-loader.js?v=20261224galerie5";
+    script.src="engine-loader.js?v=20261224interne1";
     document.body.appendChild(script);
   }
   function openFromAnchor(){
@@ -386,6 +388,15 @@
     var url=new URL(link.getAttribute('href'),location.href);
     history.pushState(null,'',url.pathname+url.search+url.hash);
     startVisit();
+  });
+  // Bouton Retour du navigateur : quitter l’adresse de la visite ramène à l’accueil ; y revenir la rouvre.
+  function visitWanted(){
+    var params=new URLSearchParams(location.search);
+    return anchorWanted()||params.get('visit')==='immersive'||params.get('scene')==='rotonde'||params.has('msg')||params.get('neon')==='1'||params.get('neon')==='true';
+  }
+  window.addEventListener('popstate',function(){
+    if(started&&!visitWanted()){location.reload();return;}
+    if(!started&&visitWanted()) startVisit();
   });
   window.addEventListener('hashchange',openFromAnchor);
   if(anchorWanted()) openFromAnchor();

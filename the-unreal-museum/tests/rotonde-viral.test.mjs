@@ -103,7 +103,7 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224galerie5";
+const VERSION = "20261224interne1";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -570,7 +570,7 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...NEON_FONT_IDS.map(id => `neon.font.${id}`),
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
-    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo",
+    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto",
     ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat"
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
