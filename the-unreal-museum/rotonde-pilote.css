@@ -747,6 +747,97 @@
   color: var(--rh-muted);
 }
 
+/* ---------- Fiche de pré-réservation : une carte au-dessus de la salle ---------- */
+.rotonde-sheet-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgba(20, 16, 12, 0.34);
+  pointer-events: auto;
+}
+
+.rotonde-reserve {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 10px;
+  width: min(430px, calc(100vw - 28px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  padding: 22px 22px 16px;
+}
+
+.rotonde-reserve h2 {
+  margin: 0;
+  font-family: var(--rh-serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.rotonde-hud .rotonde-reserve-demo {
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: #a4522a;
+}
+
+#walkOverlay[data-rotonde-phase="nuit"] .rotonde-hud .rotonde-reserve-demo {
+  color: #f0a878;
+}
+
+.rotonde-reserve label {
+  display: grid;
+  gap: 5px;
+}
+
+.rotonde-reserve input,
+.rotonde-reserve select,
+.rotonde-reserve textarea {
+  /* 16 px : le téléphone ne zoome pas sur le champ. */
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.rotonde-reserve textarea {
+  min-height: 66px;
+  resize: vertical;
+}
+
+.rotonde-reserve-tried {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rh-brass);
+}
+
+.rotonde-reserve-status {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 12.5px;
+}
+
+.rotonde-reserve-foot {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--rh-muted);
+}
+
+.rotonde-hud.has-sheet .rotonde-cartel,
+.rotonde-hud.has-sheet .rotonde-neon-panel,
+.rotonde-hud.has-sheet .rotonde-coach {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* ---------- Enregistrement, zoom, entrée, chargement ---------- */
 .rotonde-rec {
   position: absolute;
@@ -1001,4 +1092,14 @@
     height: 40px;
   }
   .rotonde-skip { right: 12px; }
+  .rotonde-reserve {
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    padding: 18px 18px 14px;
+  }
+  .rotonde-reserve h2 { font-size: 24px; }
 }

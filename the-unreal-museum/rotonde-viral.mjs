@@ -10,12 +10,13 @@ import {
   FREE_FRAMES,
   SCULPTURES,
   NEON_PLINTH,
+  FREE_PLINTH,
   ART_Y,
   FREE_Y,
   wallPose,
   columnPositions,
   octagonApothem
-} from "./rotonde-layout.mjs?v=20261224ciel1";
+} from "./rotonde-layout.mjs?v=20261224socle1";
 import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 
 export const NEON_TTL_S = 24 * 60 * 60;
@@ -55,6 +56,7 @@ export function tourStops() {
   }
   for (const item of SCULPTURES) stops.push({id: item.id, kind: "sculpture", angle: bearing(item.x, item.z)});
   stops.push({id: NEON_PLINTH.id, kind: "neon", angle: bearing(NEON_PLINTH.x, NEON_PLINTH.z)});
+  stops.push({id: FREE_PLINTH.id, kind: "plinth", angle: bearing(FREE_PLINTH.x, FREE_PLINTH.z)});
   return stops.sort((a, b) => a.angle - b.angle || a.id.localeCompare(b.id));
 }
 

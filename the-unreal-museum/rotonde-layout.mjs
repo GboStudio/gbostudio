@@ -70,6 +70,9 @@ export const SCULPTURES = [
 
 export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: -1.72, z: 1.62, text: "ROTONDE"};
 
+/** Socle libre : le visiteur y pose son propre modèle 3D, sur son appareil seulement. */
+export const FREE_PLINTH = {id: "socle", number: "01", x: 3.4, z: -2.5, height: 0.96};
+
 export function wallAngle(index) {
   return (index + 0.5) * Math.PI / 4;
 }
@@ -103,6 +106,7 @@ export function plinthObstacles() {
   return [
     {x: 0, z: 0, r: ROTONDE.benchRadius + 0.18},
     {x: NEON_PLINTH.x, z: NEON_PLINTH.z, r: 0.62},
+    {x: FREE_PLINTH.x, z: FREE_PLINTH.z, r: 0.58},
     ...SCULPTURES.map(item => ({x: item.x, z: item.z, r: 0.58}))
   ];
 }

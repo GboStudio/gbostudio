@@ -34,7 +34,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224ciel1";
+} from "./rotonde-layout.mjs?v=20261224socle1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -83,7 +83,7 @@ import {
   workLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224ciel1";
+} from "./rotonde-viral.mjs?v=20261224socle1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -96,14 +96,16 @@ import {
   neonTubeParts,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224ciel1";
+} from "./rotonde-decor.js?v=20261224socle1";
 import {CC0_FONT} from "./assets/fonts/dream-orphans.js?v=20261218cc0";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224ciel1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224ciel1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224ciel1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224ciel1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224ciel1";
-import {initSons} from "./rotonde-sons.js?v=20261224ciel1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224socle1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224socle1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224socle1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224socle1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224socle1";
+import {initSons} from "./rotonde-sons.js?v=20261224socle1";
+import {initSocle} from "./rotonde-socle.js?v=20261224socle1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224socle1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -128,7 +130,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224ciel1";
+style.href = "./rotonde-pilote.css?v=20261224socle1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -1478,7 +1480,7 @@ function actionButton(label, onClick, icon = "", extraClass = "") {
   return button;
 }
 
-function reserveLink(what) {
+function reserveLink(what, kind = "") {
   const link = document.createElement("a");
   link.href = "./#prereservation";
   link.append(iconNode("place"));
@@ -1489,7 +1491,7 @@ function reserveLink(what) {
     // Le volet dans la salle remplace le retour à l’accueil quand il est chargé.
     if (!app.openReserve) return;
     event.preventDefault();
-    app.openReserve({what});
+    app.openReserve({what, kind});
   });
   return link;
 }
@@ -1510,7 +1512,7 @@ function showCartel(exhibit) {
       cartelActions.append(item.node || actionButton(item.label, item.run, item.icon, item.primary ? "is-primary" : ""));
     }
     if (exhibit.filled) cartelActions.append(clipButton(false));
-    cartelActions.append(reserveLink(exhibit.title));
+    cartelActions.append(reserveLink(exhibit.title, exhibit.kind));
     return;
   }
   if (exhibit.kind === "free") {
@@ -1527,7 +1529,7 @@ function showCartel(exhibit) {
     } else {
       cartelActions.append(actionButton(t("action.choose"), choose, "image", "is-primary"));
     }
-    cartelActions.append(reserveLink(exhibit.title));
+    cartelActions.append(reserveLink(exhibit.title, exhibit.kind));
     return;
   }
   cartelActions.append(
@@ -2245,7 +2247,7 @@ function frameGroupOf(id) {
 }
 
 /** Poussière d’or qui tombe devant un cadre ou un socle. Renvoie de quoi l’animer et la retirer. */
-function goldDust(parent, width, height, depth = 0.16) {
+function goldDust(parent, width, height, depth = 0.16, spread = 0.14) {
   const count = mobile ? 90 : 150;
   const origin = new Float32Array(count * 3);
   const seeds = new Float32Array(count * 4);
@@ -2253,7 +2255,7 @@ function goldDust(parent, width, height, depth = 0.16) {
     const fromTop = i % 5 !== 0;
     origin[i * 3] = (Math.random() - 0.5) * (width + 0.2);
     origin[i * 3 + 1] = fromTop ? height / 2 + Math.random() * 0.3 : (Math.random() - 0.5) * height;
-    origin[i * 3 + 2] = depth + Math.random() * 0.14;
+    origin[i * 3 + 2] = depth + Math.random() * spread;
     seeds[i * 4] = (Math.random() - 0.5) * 0.3;
     seeds[i * 4 + 1] = -(0.25 + Math.random() * 0.7);
     seeds[i * 4 + 2] = Math.random() * 0.7;
@@ -3078,6 +3080,9 @@ const app = {
   get entering() {
     return Boolean(entrance);
   },
+  get zooming() {
+    return zoom > 1.01;
+  },
   /** Chasse en cours : un premier éclat est trouvé, pas encore le dernier. */
   get hunting() {
     return Boolean(hunt.startedAt && !hunt.finishedMs);
@@ -3106,7 +3111,7 @@ buildArchitecture();
 makeReflector();
 addLights();
 // Modules annexes : chacun reçoit ce que la salle veut bien lui montrer, et rend de quoi s’animer.
-features.push(initCiel(app), initLuciole(app), initSons(app));
+features.push(initCiel(app), initLuciole(app), initSons(app), initSocle(app), initReserve(app));
 hangFreeFrames();
 placeNeon();
 placeShards(hunt.found);

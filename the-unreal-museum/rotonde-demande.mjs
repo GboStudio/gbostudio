@@ -1,0 +1,94 @@
+/**
+ * Rotonde Pilote — demandes du visiteur, sans DOM ni WebGL :
+ * la pré-réservation préparée dans la salle, et le contrôle d’un modèle 3D posé sur le socle libre.
+ * La pré-réservation reprend mot pour mot celle de l’accueil du musée : même résumé, même adresse,
+ * toujours en français, et rien n’est transmis à un serveur.
+ */
+export const RESERVE_MAILTO = "contact.gbostudio@gmail.com";
+export const RESERVE_SUBJECT = "The Unreal Museum — pré-réservation fondateur";
+export const RESERVE_LIMITS = {email: 120, name: 80, note: 500, tried: 80};
+
+/** Les formats de l’accueil, dans le même ordre. Le libellé du résumé reste celui du site, en français. */
+export const RESERVE_FORMATS = [
+  {id: "frame", label: "Cadre mural fondateur"},
+  {id: "neon", label: "Stèle néon 3D"},
+  {id: "brand", label: "Partenariat / Marque"},
+  {id: "special", label: "Demande spéciale"}
+];
+
+function clean(value, max) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** Demande nettoyée : une ligne par champ, longueurs bornées, format connu ou vide. */
+export function reservationRequest(raw = {}) {
+  const format = RESERVE_FORMATS.find(item => item.id === raw.format);
+  return {
+    email: clean(raw.email, RESERVE_LIMITS.email),
+    name: clean(raw.name, RESERVE_LIMITS.name),
+    format: format ? format.id : "",
+    note: clean(raw.note, RESERVE_LIMITS.note),
+    tried: clean(raw.tried, RESERVE_LIMITS.tried)
+  };
+}
+
+/** Première erreur à montrer, sous forme de clé de texte ; chaîne vide si tout est bon. */
+export function reservationError(request) {
+  if (!request.email || request.email.indexOf("@") < 1 || /\s/.test(request.email)) return "reserve.errEmail";
+  if (!request.name) return "reserve.errName";
+  if (!request.format) return "reserve.errFormat";
+  return "";
+}
+
+/** Le résumé de l’accueil, plus la ligne qui dit ce qui a été essayé dans la Rotonde. */
+export function reservationSummary(request) {
+  const format = RESERVE_FORMATS.find(item => item.id === request.format);
+  const lines = [
+    "Pré-réservation — The Unreal Museum",
+    "E-mail : " + request.email,
+    "Nom ou marque : " + request.name,
+    "Format souhaité : " + (format ? format.label : "—"),
+    "Note / lien : " + (request.note || "—")
+  ];
+  if (request.tried) lines.push("Essai fait dans la Rotonde : " + request.tried + ".");
+  lines.push("", "Demande préparée sur la page, en attendant l’ouverture du paiement direct. Aucun paiement n’a été prélevé.");
+  return lines.join("\n");
+}
+
+export function reservationMailto(text) {
+  return "mailto:" + RESERVE_MAILTO + "?subject=" + encodeURIComponent(RESERVE_SUBJECT) + "&body=" + encodeURIComponent(text);
+}
+
+/** Format proposé d’office selon ce que le visiteur vient d’essayer. */
+export function reservationFormatFor(kind) {
+  if (kind === "free") return "frame";
+  if (kind === "neon") return "neon";
+  return "";
+}
+
+/* ---------- Modèle 3D du visiteur ---------- */
+export const MODEL_MAX_BYTES = 20 * 1024 * 1024;
+export const MODEL_MAX_TRIANGLES = 400000;
+/** Adresse vide : tout ce qu’un modèle voudrait aller chercher ailleurs est remplacé par elle. */
+export const MODEL_BLOCKED_URL = "data:application/octet-stream;base64,";
+
+/** « glb », « stl », ou chaîne vide si le fichier n’est pas accepté (extension, poids). */
+export function modelKind(name, size) {
+  const bytes = Number(size);
+  if (!(bytes > 0) || bytes > MODEL_MAX_BYTES) return "";
+  const match = String(name || "").toLowerCase().match(/\.(glb|stl)$/);
+  return match ? match[1] : "";
+}
+
+/** Un modèle n’a le droit de lire que ce qu’il contient déjà : jamais une adresse du réseau. */
+export function modelUrl(url) {
+  return /^(blob:|data:)/i.test(String(url || "")) ? url : MODEL_BLOCKED_URL;
+}
+
+/** Échelle qui fait tenir le modèle sur le socle : hauteur et emprise bornées, jamais d’agrandissement démesuré. */
+export function modelScale(size, maxHeight = 0.95, maxFootprint = 0.74) {
+  const height = Number(size?.y);
+  const footprint = Math.max(Number(size?.x), Number(size?.z));
+  if (!(height > 0) || !(footprint > 0)) return 1;
+  return Math.min(maxHeight / height, maxFootprint / footprint);
+}

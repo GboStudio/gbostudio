@@ -818,3 +818,14 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Non vérifié : écoute réelle des sons (le banc d’essai n’a pas de haut-parleur), fluidité du ciel sur téléphone réel, validation visuelle de Guillaume. Les météores ont été comptés, pas vus à l’image.
 - Point ouvert : `assets/sky/CREDITS.md` ne porte plus la ligne d’auteur de Kloofendal 38d (le registre le dit CC0 Poly Haven). À compléter avant fusion.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, socle libre 3D et pré-réservation dans la salle — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Derniers des seize points approuvés par Guillaume le 23 décembre (« go tout »).
+- **Socle libre** (`rotonde-socle.js`) : un treizième arrêt, au fond à droite. Le visiteur y pose un modèle `.glb` ou `.stl` (20 Mo et 400 000 triangles au plus) : il est ramené à la taille du socle, tourne lentement, reçoit une pluie d’or, se filme et se photographie. La plaque passe de « LIBRE » à « ESSAI ». Le fichier est lu dans le navigateur et n’est envoyé nulle part.
+  - Sécurité : un modèle ne lit que ce qu’il contient (`blob:` ou `data:`), toute autre adresse est remplacée par une adresse vide ; lumières et caméras embarquées sont retirées ; aucun décodeur n’est téléchargé (Draco et KTX2 refusés avec un message clair, meshopt accepté). Les normales des STL sont toujours recalculées : un fichier à normales nulles rendait l’image entière blanche.
+- **Pré-réservation sans quitter la salle** (`rotonde-reserve.js`, logique dans `rotonde-demande.mjs`) : la fiche reprend le formulaire de l’accueil — mêmes champs, mêmes formats, même résumé, même adresse, même objet — et y ajoute « Essai fait dans la Rotonde : … ». Elle prépare un e-mail et un texte à copier. Le résumé reste en français même si la visite est en anglais. Étiquette **VERSION DÉMONSTRATION · aucun paiement** en tête ; rien n’est transmis à un serveur ; pas de stock, pas de compteur de places. Un test compare ses lignes fixes à celles de `prereservation.js` et ses formats à ceux de `index.html`.
+- Le lien « Pré-réserver une place » des cartels ouvre désormais cette fiche au lieu de renvoyer à l’accueil.
+- Chaîne `?v=20261224socle1`. Le contrôle de cohérence suit les trois nouveaux modules.
+- Vérifié en local, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur ; fichier refusé, GLB posé (ordinateur), STL posé (téléphone), cartel mis à jour, vidéo MP4 du socle ; fiche ouverte depuis le cartel, erreurs de saisie, demande prête, lien `mailto` complet, fermeture à la touche Échap. 100 tests unitaires et le contrôle de cohérence passent.
+- Non vérifié : ouverture réelle de l’application de courrier et copie sur téléphone, modèles lourds ou exotiques, appareils réels.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé. Les seize points sont maintenant tous proposés dans cette PR.

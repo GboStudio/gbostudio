@@ -77,19 +77,36 @@ import {
   seasonForDate,
   sunVector
 } from "../rotonde-astres.mjs";
+import {
+  MODEL_BLOCKED_URL,
+  MODEL_MAX_BYTES,
+  MODEL_MAX_TRIANGLES,
+  RESERVE_FORMATS,
+  RESERVE_MAILTO,
+  modelKind,
+  modelScale,
+  modelUrl,
+  reservationError,
+  reservationFormatFor,
+  reservationMailto,
+  reservationRequest,
+  reservationSummary
+} from "../rotonde-demande.mjs";
+import {FREE_PLINTH, plinthObstacles} from "../rotonde-layout.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224ciel1";
+const VERSION = "20261224socle1";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
-const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs"];
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
-  assert.equal(order.length, 12);
-  assert.equal(new Set(order).size, 12);
+  assert.equal(order.length, 13);
+  assert.equal(new Set(order).size, 13);
+  assert.ok(order.includes("socle"), "the free plinth is a stop of the tour");
   let id = null;
   const seen = [];
   for (let i = 0; i < order.length; i++) {
@@ -544,7 +561,8 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...Object.keys(NEON_COLORS).map(id => `neon.color.${id}`),
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
-    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo"
+    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo",
+    ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat"
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
   // Aucune clé morte : tout texte écrit sert. Les textes d’un module annexe ne sont tolérés
@@ -691,4 +709,78 @@ test("the ringed planet fills the oculus seen from the entrance and rises beside
   assert.ok(planetDirection("parvis", 0.46).y > planetDirection("parvis", 1.6).y, "on a tall screen it stands higher, above the pediment");
   assert.ok(PLANET.ringInner > 1.1 && PLANET.ringOuter > PLANET.ringInner + 0.6);
   assert.ok(PLANET.forecourtRadius > PLANET.roomRadius);
+});
+
+test("the in-room pre-booking says exactly what the home page says, and sends nothing", () => {
+  const landing = read("prereservation.js");
+  const home = read("index.html");
+  // Mêmes formats que l’accueil, dans le même ordre.
+  const options = [...home.slice(home.indexOf('id="prereserveFormat"')).split("</select>")[0].matchAll(/<option>([^<]+)<\/option>/g)].map(match => match[1]);
+  assert.deepEqual(RESERVE_FORMATS.map(item => item.label), options);
+  assert.deepEqual(RESERVE_FORMATS.map(item => STRINGS.fr[`reserve.format.${item.id}`]), options);
+  assert.ok(landing.includes(RESERVE_MAILTO) && home.includes(`data-mailto="${RESERVE_MAILTO}"`));
+  const request = reservationRequest({email: " lea@example.org ", name: "Léa\nAtelier", format: "frame", note: "https://example.org/oeuvre", tried: "Votre création · N° 01"});
+  assert.equal(request.name, "Léa Atelier", "one line per field");
+  assert.equal(reservationError(request), "");
+  const text = reservationSummary(request);
+  const lines = text.split("\n");
+  // Chaque ligne fixe du résumé existe à l’identique dans le script de l’accueil.
+  for (const fixed of ["Pré-réservation — The Unreal Museum", "E-mail : ", "Nom ou marque : ", "Format souhaité : ", "Note / lien : ", "Demande préparée sur la page, en attendant l’ouverture du paiement direct. Aucun paiement n’a été prélevé."]) {
+    assert.ok(landing.includes(fixed), "the home page no longer says: " + fixed);
+    assert.ok(lines.some(line => line.startsWith(fixed)), "the room no longer says: " + fixed);
+  }
+  assert.equal(lines[3], "Format souhaité : Cadre mural fondateur");
+  assert.equal(lines[5], "Essai fait dans la Rotonde : Votre création · N° 01.");
+  assert.equal(reservationSummary({...request, tried: ""}).split("\n").length, lines.length - 1);
+  const mailto = reservationMailto(text);
+  assert.ok(mailto.startsWith(`mailto:${RESERVE_MAILTO}?subject=`));
+  assert.equal(decodeURIComponent(mailto.split("&body=")[1]), text);
+  assert.ok(landing.includes(decodeURIComponent(mailto.split("subject=")[1].split("&")[0])), "same subject as the home page");
+  // Erreurs, dans l’ordre de l’accueil.
+  assert.equal(reservationError(reservationRequest({})), "reserve.errEmail");
+  assert.equal(reservationError(reservationRequest({email: "@x"})), "reserve.errEmail");
+  assert.equal(reservationError(reservationRequest({email: "a b@x.fr"})), "reserve.errEmail");
+  assert.equal(reservationError(reservationRequest({email: "a@x.fr"})), "reserve.errName");
+  assert.equal(reservationError(reservationRequest({email: "a@x.fr", name: "A", format: "gratuit"})), "reserve.errFormat");
+  assert.equal(reservationRequest({note: "x".repeat(900)}).note.length, 500);
+  assert.equal(reservationFormatFor("free"), "frame");
+  assert.equal(reservationFormatFor("neon"), "neon");
+  assert.equal(reservationFormatFor("plinth"), "");
+  // La fiche reste une démonstration : elle le dit, et son module ne peut rien envoyer.
+  assert.match(STRINGS.fr["reserve.demo"], /VERSION DÉMONSTRATION/);
+  assert.match(STRINGS.fr["reserve.foot"], /Rien n’est transmis à un serveur/);
+  const sheet = read("rotonde-reserve.js");
+  assert.doesNotMatch(sheet, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.submit\(|action\s*=|method\s*=/);
+  assert.match(sheet, /t\("reserve\.demo"\)/);
+});
+
+test("a visitor 3D model is checked before it enters the room and can fetch nothing", () => {
+  assert.equal(modelKind("Statue.GLB", 1024), "glb");
+  assert.equal(modelKind("buste.stl", 5 * 1024 * 1024), "stl");
+  assert.equal(modelKind("scene.gltf", 1024), "", "a .gltf would need side files");
+  assert.equal(modelKind("virus.glb.exe", 1024), "");
+  assert.equal(modelKind("lourd.glb", MODEL_MAX_BYTES + 1), "");
+  assert.equal(modelKind("vide.glb", 0), "");
+  assert.equal(MODEL_MAX_TRIANGLES, 400000);
+  for (const url of ["https://example.org/t.png", "//example.org/t.png", "texture.png", "../secret.bin", "javascript:alert(1)", "", null]) {
+    assert.equal(modelUrl(url), MODEL_BLOCKED_URL, "blocked: " + url);
+  }
+  assert.equal(modelUrl("blob:https://gbostudio.fr/1234"), "blob:https://gbostudio.fr/1234");
+  assert.equal(modelUrl("data:image/png;base64,AAAA"), "data:image/png;base64,AAAA");
+  // Le modèle tient sur le socle, quel que soit son format.
+  for (const size of [{x: 1, y: 10, z: 1}, {x: 30, y: 2, z: 4}, {x: 0.01, y: 0.02, z: 0.015}]) {
+    const scale = modelScale(size);
+    assert.ok(size.y * scale <= 0.95 + 1e-9 && Math.max(size.x, size.z) * scale <= 0.74 + 1e-9);
+    assert.ok(Math.abs(size.y * scale - 0.95) < 1e-9 || Math.abs(Math.max(size.x, size.z) * scale - 0.74) < 1e-9);
+  }
+  assert.equal(modelScale({x: 0, y: 0, z: 0}), 1);
+  const loader = read("rotonde-socle.js");
+  assert.match(loader, /manager\.setURLModifier\(modelUrl\)/);
+  assert.match(loader, /node\.isLight \|\| node\.isCamera/);
+  assert.doesNotMatch(loader, /DRACOLoader|KTX2Loader/, "no decoder is fetched from another host");
+  // Le socle libre est un obstacle, loin des autres et hors de l’axe des œuvres.
+  assert.equal(insideWalkable(FREE_PLINTH.x, FREE_PLINTH.z), false);
+  assert.ok(plinthObstacles().some(item => item.x === FREE_PLINTH.x && item.z === FREE_PLINTH.z));
+  for (const item of SCULPTURES) assert.ok(Math.hypot(item.x - FREE_PLINTH.x, item.z - FREE_PLINTH.z) > 2.5);
+  assert.ok(Math.hypot(FREE_PLINTH.x, FREE_PLINTH.z) > ROTONDE.benchRadius + 1.5);
 });
