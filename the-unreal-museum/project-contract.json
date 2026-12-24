@@ -6,6 +6,7 @@
   "appRoot": "the-unreal-museum",
   "publicPath": "/the-unreal-museum/",
   "visitQuery": "visit=immersive",
+  "landingEntryScene": "rotonde",
   "activeEntrypoint": "index.html",
   "primary3DEngine": "engine3d.js",
   "fallbackEngine": "walk.js",
