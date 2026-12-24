@@ -8,3 +8,7 @@ Deux scans photogrammétriques CC0 de Poly Haven, instanciés. L’albédo est d
 - Fichiers : glTF 1K (maillage, albédo, normale, occlusion/rugosité)
 
 Aucun fichier payant.
+
+## Version allégée pour la Rotonde
+
+`ph-b/rotonde.gltf` reprend le maillage `ph-b/mesh.bin` avec trois textures réduites à 512 px (`rotonde-diff.jpg`, `rotonde-nor.jpg`, `rotonde-arm.jpg`, 24 décembre 2026) : les roches du ciel de la Rotonde sont vues de loin. Même source, même licence.

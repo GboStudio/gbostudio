@@ -34,4 +34,10 @@ Depuis la passe « réel » du 24 décembre 2026, la salle réutilise aussi deux
 
 Les cartes de lumière `assets/rotonde/lumiere-*.webp` ne viennent d’aucune source tierce : elles sont calculées à partir de la géométrie de la salle (`assets/rotonde/README.md`, `blender/bake_rotonde.py`).
 
+Depuis le lot « salle » du 24 décembre 2026 :
+
+- le néon de l’anneau s’écrit avec dix polices à trait unique, converties depuis le paquet npm `hersheytext` 2.0.0 : sept dérivés EMS sous SIL Open Font License 1.1 et trois polices Hershey (usage libre avec mention). Origine de chaque style, mention exigée et texte de la licence : `assets/fonts/neon/CREDITS.md` et `assets/fonts/neon/OFL.txt`. Le onzième style, « contour », réutilise la police CC0 déjà présente (`assets/fonts/dream-orphans.js`) ;
+- le marbre, le plâtre et les roches du ciel sont lus dans des versions allégées des fichiers déjà crédités (`assets/marble/CREDITS.md`, `assets/pbr/CREDITS.md`, `assets/rocks/CREDITS.md`) ;
+- l’appareil des murs (dalles, joints, soubassement), l’anneau de claveaux, la toile des cadres vides et l’image d’aperçu `assets/og/partage-rotonde.jpg` sont produits par le projet lui-même : aucune source tierce.
+
 La planète aux anneaux, les météores, la neige, les pétales, le pollen et les feuilles sont calculés dans le navigateur. Les sons (pas, néon, carillons) sont synthétisés : aucun fichier audio.

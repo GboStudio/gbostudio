@@ -92,16 +92,20 @@ import {
   reservationRequest,
   reservationSummary
 } from "../rotonde-demande.mjs";
-import {FREE_PLINTH, plinthObstacles} from "../rotonde-layout.mjs";
+import {ART_Y, FREE_FRAMES, FREE_PLINTH, FREE_Y, NEON_SIGN, RING, plinthObstacles, ringFront} from "../rotonde-layout.mjs";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonChars, neonFontFile, neonFontId, neonGlyph, neonLayout, neonLines, outlineFont, roundCorners} from "../rotonde-polices.mjs";
+import {cleanCaption, isCleanText, plainText, textVerdict} from "../rotonde-mots.mjs";
+import {WALL, wallSlabs} from "../rotonde-murs.js";
+import {CAPTION_TEXT_MAX, CAPTION_TITLE_MAX, captionOf, frameFit, neonAllowed, roomLink, tourComplete} from "../rotonde-viral.mjs";
 import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bakeShade, domeUv, floorUv, lightmapSpec, wallIndex, wallUv} from "../rotonde-lumiere.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224reel1";
+const VERSION = "20261224salle1";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
-const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs"];
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs", "rotonde-polices.mjs", "rotonde-mots.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
@@ -303,7 +307,7 @@ test("the rotunda stays a local demonstration: no network call, no HTML built fr
   const slots = template.match(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g) || [];
   assert.ok(slots.length > 60);
   for (const slot of slots) {
-    assert.match(slot, /^\$\{(tx\("[a-z.A-Z]+"(, \{s: CLIP_SECONDS\})?\)|tx\(playEntrance \? "veil\.doors" : "veil\.room"\)|iconMarkup\("[a-z]+"\)(\.repeat\(HUNT_SIZE\))?|HUNT_SIZE|NEON_ROTONDE_MAX|lang === "en" \? "fr" : "en")\}$/, "unexpected value in the HUD template: " + slot);
+    assert.match(slot, /^\$\{(tx\("[a-z.A-Z]+"(, \{s: CLIP_SECONDS\})?\)|tx\(playEntrance \? "veil\.doors" : "veil\.room"\)|iconMarkup\("[a-z]+"\)(\.repeat\(HUNT_SIZE\))?|tx\("finale\.text", \{n: tourOrder\(\)\.length\}\)|HUNT_SIZE|NEON_ROTONDE_MAX|CAPTION_TITLE_MAX|CAPTION_TEXT_MAX|lang === "en" \? "fr" : "en")\}$/, "unexpected value in the HUD template: " + slot);
   }
   assert.match(engine, /const tx = \(key, vars\) => html\(t\(key, vars\)\);/);
   assert.match(engine, /cartel\.querySelector\("h2"\)\.textContent/);
@@ -560,6 +564,7 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...["artwork", "free", "sculpture", "neon", "plinth"].map(kind => `kind.${kind}`),
     ...SCULPTURES.map(item => `sculpture.${item.id}`),
     ...Object.keys(NEON_COLORS).map(id => `neon.color.${id}`),
+    ...NEON_FONT_IDS.map(id => `neon.font.${id}`),
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
     "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo",
@@ -867,7 +872,7 @@ test("the computed light only shades and adds: open surfaces keep their look, la
   assert.ok(asked.size >= 8);
   for (const key of asked) assert.ok(Object.hasOwn(spec, key), "the bake script asks for " + key);
   assert.equal(spec.hung.length, ARTWORKS.length + 3);
-  assert.equal(spec.plinths.length, SCULPTURES.length + 2);
+  assert.equal(spec.plinths.length, SCULPTURES.length + 1);
   assert.equal(spec.walls.length, ROTONDE.sides);
   // Le soleil reste en temps réel : le précalcul ne l’embarque pas.
   assert.doesNotMatch(script, /"SUN"/);
@@ -893,3 +898,271 @@ test("the light maps are delivered in both sizes, stay light, and can be switche
   assert.ok(total < 200 * 1024, "a phone downloads less than 200 KB of light maps");
   assert.match(read("assets/rotonde/README.md"), /bake_rotonde\.py/);
 });
+
+/* ---------- Lot « salle » : anneau, néon, polices, filtre, cadres, murs, fin de visite ---------- */
+
+test("the stone ring faces the entrance, keeps its keystone, and the neon hangs inside it", () => {
+  const front = ringFront();
+  assert.ok(Math.abs(Math.hypot(front.x, front.z) - 1) < 1e-9);
+  const start = startPose();
+  const toStart = Math.hypot(start.x, start.z);
+  assert.ok((front.x * start.x + front.z * start.z) / toStart > 0.99, "the ring looks at the visitor who walks in");
+  assert.ok(RING.outer <= ROTONDE.benchRadius - 0.1, "the ring stays above its base: nobody walks under it");
+  assert.ok(RING.inner < RING.outer && RING.depth > 0.3 && RING.blocks % 4 === 0);
+  const keystone = RING.blocks / 4;
+  const lifted = RING.lifted.map(item => item.index);
+  assert.ok(lifted.length >= 1 && lifted.length <= 3);
+  assert.ok(!lifted.includes(keystone), "the neon hangs from the keystone");
+  for (const item of RING.lifted) {
+    assert.ok(Number.isInteger(item.index) && item.index > 0 && item.index < RING.blocks / 2, "a lifted stone leaves from the upper half");
+    assert.ok(item.rise > 0.3 && item.rise < 1.6);
+  }
+  assert.equal(NEON_SIGN.id, "neon");
+  assert.ok(NEON_SIGN.width <= RING.inner * 2 - 0.3);
+  // La personne qui lit le néon a de la place pour reculer, et le chemin est libre.
+  for (const stand of [2.4, NEON_SIGN.stand]) assert.ok(insideWalkable(front.x * stand, front.z * stand), "standing " + stand + " m in front of the ring");
+  assert.ok(!plinthObstacles().some(item => Math.hypot(item.x - front.x * 3, item.z - front.z * 3) < item.r + ROTONDE.visitorRadius));
+  // Le néon clôt le tour.
+  assert.equal(tourOrder().at(-1), "neon");
+  const engine = read("rotonde-pilote.js");
+  assert.doesNotMatch(engine, /TorusGeometry\(1\.02/, "the smooth torus is gone");
+  assert.match(read("rotonde-anneau.js"), /rotonde-ring-stones/);
+});
+
+test("neon text is one clean line: letters, accents, a heart, nothing to interpret", () => {
+  assert.equal(neonChars("  Hé—llo ❤️ <b>x</b> œuvre’s\n2026 "), "Hé-llo ♥ bx/b oeuvre's 2");
+  assert.equal(neonChars("x".repeat(60)).length, 24);
+  assert.equal(neonChars("a\u0000b\u202ec"), "abc");
+  assert.equal(neonChars("été ★ ÇA"), "été ★ ÇA");
+  assert.equal(neonChars(null), "");
+  assert.equal(rotondeNeonText("  Salut   toi  "), "Salut toi");
+  assert.deepEqual(neonLines("Rotonde"), ["Rotonde"]);
+  assert.deepEqual(neonLines("Bonne année à tous"), ["Bonne année", "à tous"]);
+  assert.deepEqual(neonLines("Anticonstitutionnellement"), ["Anticonstitutionnellement"], "a single long word is never cut");
+  assert.deepEqual(neonLines(""), []);
+});
+
+test("every neon style is delivered with its strokes, its accents and its licence", async () => {
+  assert.equal(NEON_FONT_IDS.length, 11);
+  assert.equal(new Set(NEON_FONT_IDS).size, 11);
+  assert.ok(NEON_FONT_IDS.includes(NEON_DEFAULT_FONT));
+  assert.equal(neonFontId("FUTUR "), "futur");
+  assert.equal(neonFontId("../../x"), NEON_DEFAULT_FONT);
+  assert.equal(neonFontId(null), NEON_DEFAULT_FONT);
+  assert.equal(neonFontFile("contour"), "");
+  const credits = read("assets/fonts/neon/CREDITS.md");
+  assert.match(read("assets/fonts/neon/OFL.txt"), /SIL OPEN FONT LICENSE Version 1\.1/);
+  assert.match(credits, /Dr\.\s+A\. V\. Hershey/, "the Hershey acknowledgement travels with the data");
+  const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789éèêëàâçîïôùûüÉÈÀÇ!?&'.,-"];
+  let total = 0;
+  for (const id of NEON_FONT_IDS.filter(name => name !== "contour")) {
+    const file = neonFontFile(id);
+    assert.match(file, /^\.\/assets\/fonts\/neon\/[a-z]+\.mjs$/);
+    assert.ok(exists(file.slice(2)), file);
+    assert.match(credits, new RegExp("\\| " + id + " \\|"), id + " is credited");
+    const bytes = statSync(new URL("../" + file.slice(2), import.meta.url)).size;
+    assert.ok(bytes < 64 * 1024, id + " weighs " + bytes);
+    total += bytes;
+    const font = (await import("../" + file.slice(2))).default;
+    assert.equal(font.id, id);
+    assert.ok(font.cap > 400 && font.cap < 900);
+    for (const ch of letters) {
+      const glyph = neonGlyph(font, ch);
+      assert.ok(glyph && glyph[0] > 0 && glyph.length >= 2, id + " draws " + ch);
+      for (const stroke of glyph.slice(1)) {
+        assert.ok(stroke.length >= 4 && stroke.length % 2 === 0);
+        assert.ok(stroke.every(Number.isInteger));
+      }
+    }
+    // Un mot court s’étale, un texte long tient dans la largeur, sur deux lignes au besoin.
+    const short = neonLayout(font, "Oui", {maxWidth: 2.05, maxCap: 0.4});
+    assert.ok(Math.abs(short.cap - 0.4) < 1e-9 && short.width <= 2.05);
+    const long = neonLayout(font, "Bonne année à tous ♥ 2027", {maxWidth: 2.05, maxCap: 0.4});
+    assert.equal(long.lines, 2);
+    assert.ok(long.width <= 2.05 + 1e-9 && long.cap >= 0.09);
+    assert.ok(long.top > long.bottom);
+    for (const stroke of long.strokes) for (const point of stroke) assert.ok(Number.isFinite(point[0]) && Number.isFinite(point[1]) && Math.abs(point[0]) <= 1.1 && Math.abs(point[1]) <= 0.6, id + " stays inside the ring");
+    assert.equal(neonLayout(font, "", {}).strokes.length, 0);
+  }
+  assert.ok(total < 320 * 1024, "ten styles weigh " + total);
+  // Seul le style par défaut voyage avec la page ; les autres attendent d’être choisis.
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /import signatureFont from "\.\/assets\/fonts\/neon\/signature\.mjs\?v=/);
+  assert.doesNotMatch(engine, /^import .*dream-orphans/m, "the outline font no longer loads with the page");
+  assert.doesNotMatch(read("rotonde-viral.mjs"), /neon-share\.mjs/);
+  // Le style « contour » se déduit de la police CC0 du musée : des boucles fermées.
+  const {CC0_FONT} = await import("../assets/fonts/dream-orphans.js");
+  const outline = outlineFont(CC0_FONT);
+  assert.equal(outline.id, "contour");
+  for (const stroke of outline.glyphs.O.slice(1)) assert.deepEqual(stroke.slice(0, 2), stroke.slice(-2));
+  assert.ok(neonLayout(outline, "Rotonde", {maxWidth: 2.05}).strokes.length >= 8);
+  // Les angles s’arrondissent sans déplacer les bouts du tube.
+  const bent = roundCorners([[0, 0], [1, 0], [1, 1]], 0.2, 3);
+  assert.deepEqual(bent[0], [0, 0]);
+  assert.deepEqual(bent.at(-1), [1, 1]);
+  assert.ok(bent.length > 3 && bent.every(point => point[0] <= 1 + 1e-9 && point[1] >= -1e-9));
+});
+
+test("the word filter stops insults, hate, threats and adverts, and leaves ordinary words alone", () => {
+  const fine = ["Rotonde", "Été 2026", "Je t'aime à mort", "Concert contemporain", "J'habite ici", "Salopette bleue", "Niger", "En retard",
+    "Scunthorpe", "English items", "Fromage râpé", "Un baiser", "Moby Dick", "Gogol", "La pédale", "@guillaume", "Vive la mariée",
+    "Class of 2026", "L'analyse", "Assassin's Creed", "Sussex", "Cocktail", "Pussycat", "Vendée ♥", "Bonne année à tous", "", "   "];
+  for (const text of fine) assert.ok(isCleanText(text), "refused by mistake: " + text);
+  const rude = ["connard", "CONNARD", "c0nnard", "coooonnard", "c o n n a r d", "t'es con", "sale arabe", "Fils de pute", "fils-de-pute",
+    "filsdepute", "FUCK", "f.u.c.k", "fuuuuck", "motherfucker", "bitches", "enculés", "saloperie", "ta gueule", "nique ta mère",
+    "va te faire foutre", "heil hitler", "putain", "merde", "kill yourself", "p.u.t.e", "PD", "tue-toi", "sh1t", "b1tch"];
+  for (const text of rude) assert.deepEqual(textVerdict(text), {ok: false, reason: "mots"}, "let through: " + text);
+  for (const text of ["www.site.com", "mon-site.fr", "a@b.fr", "06 12 34 56 78", "https://x.io/y", "+33 6 12 34 56 78"]) {
+    assert.deepEqual(textVerdict(text), {ok: false, reason: "lien"}, text);
+  }
+  assert.equal(plainText("Été À C0N"), "ete a con");
+  // Un néon injurieux ne s’allume pas, ni tapé sur place, ni reçu par lien, et ne part jamais dans un lien.
+  assert.equal(neonAllowed("Bravo"), true);
+  assert.equal(neonAllowed("connard"), false);
+  const fin = Math.floor(Date.now() / 1000) + 600;
+  assert.equal(parseNeonLink("?msg=connard&fin=" + fin).state, "eteint");
+  assert.equal(parseNeonLink("?msg=Bravo&p=futur&fin=" + fin).font, "futur");
+  assert.equal(parseNeonLink("?msg=Bravo&p=%3Cscript%3E&fin=" + fin).font, NEON_DEFAULT_FONT);
+  const sent = new URL(neonLink("sale connard", {font: "gothique"}, "https://example.test/the-unreal-museum/"));
+  assert.equal(sent.searchParams.get("msg"), NEON_SIGN.text);
+  assert.equal(sent.searchParams.get("p"), "gothique");
+  assert.equal(new URL(neonLink("Bravo", {}, "https://example.test/the-unreal-museum/")).searchParams.has("p"), false);
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /neonAllowed\(typed\)/);
+  assert.match(engine, /captionOf\(captionTitle\.value, captionText\.value\)/);
+});
+
+test("a visitor can title and describe their image: cleaned, bounded, refused when rude", () => {
+  assert.deepEqual(captionOf("  Mon   chien ", "Sur la plage"), {title: "Mon chien", text: "Sur la plage", error: ""});
+  assert.equal(captionOf("x".repeat(90), "").title.length, CAPTION_TITLE_MAX);
+  assert.equal(captionOf("", "y".repeat(400)).text.length, CAPTION_TEXT_MAX);
+  assert.equal(captionOf("Mon chien", "connard").error, "mots");
+  assert.equal(captionOf("Voir www.pub.com", "").error, "lien");
+  assert.deepEqual(captionOf("", ""), {title: "", text: "", error: ""});
+  assert.equal(cleanCaption("a\u202eb\u0007c\n d", 20), "a b c d");
+  assert.equal(cleanCaption("<img src=x onerror=1>", 60), "<img src=x onerror=1>", "markup is kept as plain text, never interpreted");
+  // Le texte d’un visiteur n’entre dans la page que par textContent, value ou le dessin d’une plaque.
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /cartel\.querySelector\("h2"\)\.textContent = exhibit\.title/);
+  assert.match(engine, /cartel\.querySelector\("p"\)\.textContent = exhibit\.artist/);
+});
+
+test("a free frame takes the proportions of the image and never leaves its panel", () => {
+  for (const frame of FREE_FRAMES) {
+    for (const [w, h] of [[4000, 3000], [3000, 4000], [1080, 1920], [1920, 1080], [1000, 1000], [6000, 500], [500, 6000], [640, 479]]) {
+      const fit = frameFit(w, h, frame);
+      const ratio = Math.max(1 / 2.4, Math.min(2.4, w / h));
+      assert.ok(Math.abs(fit.w / fit.h - ratio) < 0.01, `${frame.id} keeps ${w}x${h}`);
+      assert.ok(fit.w <= frame.w * 1.18 + 1e-3 && fit.h <= frame.h * 1.18 + 1e-3, `${frame.id} stays within its bounds for ${w}x${h}`);
+      assert.ok(fit.w * fit.h <= frame.w * frame.h + 0.005, "the canvas never grows");
+      assert.ok(fit.w > 0.4 && fit.h > 0.4);
+      // Moulure comprise, le cadre reste à l’intérieur de la cimaise, au-dessus du soubassement.
+      assert.ok(fit.w + 0.16 + 0.3 < frame.w + 1.5);
+      assert.ok(fit.h + 0.16 + 0.3 < frame.h + 1.7);
+      assert.ok(FREE_Y - (fit.h + 0.16) / 2 - 0.15 - 0.3 > WALL.dadoTop + WALL.railHeight);
+    }
+    assert.deepEqual(frameFit(0, 10, frame), {w: frame.w, h: frame.h, ratio: frame.w / frame.h});
+    assert.deepEqual(frameFit("x", null, frame), {w: frame.w, h: frame.h, ratio: frame.w / frame.h});
+  }
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /resizeFrame\(group, fit\.w \+ FREE_MAT, fit\.h \+ FREE_MAT, FREE_MAT\)/);
+  assert.match(engine, /freePlaceholder\(/, "an empty frame shows an invitation, not a grey rectangle");
+});
+
+test("the walls are laid in stone slabs: a dado, staggered courses, nothing left bare", () => {
+  const slabs = wallSlabs(ROTONDE.wallHeight);
+  const area = slabs.reduce((sum, slab) => sum + slab.w * slab.h, 0);
+  assert.ok(Math.abs(area - WALL.width * ROTONDE.wallHeight) < 1e-6, "the slabs cover the wall exactly");
+  for (const slab of slabs) {
+    assert.ok(slab.x >= -1e-9 && slab.x + slab.w <= WALL.width + 1e-9 && slab.y >= 0 && slab.y + slab.h <= ROTONDE.wallHeight + 1e-9);
+    assert.ok(slab.w > 0.5 && slab.h > 0.3 && slab.u >= 0 && slab.u < 1);
+  }
+  const dado = slabs.filter(slab => slab.dado);
+  assert.equal(dado.length, WALL.dadoAcross);
+  assert.ok(dado.every(slab => slab.y === 0 && Math.abs(slab.h - WALL.dadoTop) < 1e-9));
+  // Quinconce : les joints verticaux de deux rangs voisins ne s’alignent jamais.
+  const rows = new Map();
+  for (const slab of slabs.filter(item => !item.dado)) {
+    const key = slab.y.toFixed(3);
+    if (!rows.has(key)) rows.set(key, new Set());
+    if (slab.x > 1e-6) rows.get(key).add(slab.x.toFixed(3));
+  }
+  const courses = [...rows.values()];
+  assert.ok(courses.length >= 5);
+  for (let i = 1; i < courses.length; i++) for (const joint of courses[i]) assert.ok(!courses[i - 1].has(joint), "aligned joints between two courses");
+  // La cimaise du soubassement passe sous la plus basse des cimaises d’œuvre.
+  const lowest = Math.min(...ARTWORKS.map(art => ART_Y + 0.12 - (art.h + 1.7) / 2), ...FREE_FRAMES.map(frame => FREE_Y + 0.12 - (frame.h + 1.7) / 2));
+  assert.ok(WALL.dadoTop + WALL.railHeight / 2 + 0.012 < lowest, "the rail runs below every panel");
+  assert.match(read("rotonde-murs.js"), /rotondeMurs = "appareil"/);
+});
+
+test("the tour ends on a closing screen, and one button shares the room", () => {
+  const order = tourOrder();
+  assert.equal(tourComplete(order), true);
+  assert.equal(tourComplete(new Set(order.slice(1))), false);
+  assert.equal(tourComplete(null), false);
+  assert.equal(tourComplete([...order, "inconnu"]), true);
+  assert.equal(roomLink("https://example.test/the-unreal-museum/?scene=rotonde&oeuvre=bust&msg=x&fin=1#prereservation"), "https://example.test/the-unreal-museum/?scene=rotonde");
+  assert.equal(roomLink("https://example.test/the-unreal-museum/?lang=en&msg=x"), "https://example.test/the-unreal-museum/?scene=rotonde&lang=en");
+  assert.equal(roomLink("https://example.test/the-unreal-museum/?lang=%3Cx%3E"), "https://example.test/the-unreal-museum/?scene=rotonde");
+  const engine = read("rotonde-pilote.js");
+  for (const hook of ["data-rotonde-finale-share", "data-rotonde-finale-reserve", "data-rotonde-finale-again", "data-rotonde-share-room", 'data-rotonde-sharing="lien"', 'data-rotonde-sharing="photo"', 'data-rotonde-sharing="video"']) {
+    assert.ok(engine.includes(hook), hook);
+  }
+  // « Reprendre la visite » est un vrai bouton, pleine largeur.
+  const css = read("rotonde-pilote.css");
+  const rule = css.slice(css.indexOf(".rotonde-resume {"), css.indexOf("}", css.indexOf(".rotonde-resume {")));
+  assert.match(rule, /min-height: 4[4-9]px/);
+  assert.match(rule, /border: 1\.5px solid/);
+  assert.match(rule, /font-weight: 600/);
+});
+
+test("the first load stays light: smaller textures for the rotunda, heavy ones left to the classic visit", () => {
+  const engine = read("rotonde-pilote.js");
+  assert.doesNotMatch(engine, /marble005-[a-z]+-[12]k\.jpg/);
+  assert.match(read("rotonde-ciel.js"), /rocks\/ph-b\/rotonde\.gltf/);
+  assert.match(read("rotonde-reel.js"), /white-plaster-02-normal-512\.webp/);
+  const limits = {
+    "assets/marble/marble005-color-1k.webp": 110, "assets/marble/marble005-normal-1k.webp": 60, "assets/marble/marble005-rough-1k.webp": 150,
+    "assets/marble/marble005-color-2k.webp": 340, "assets/pbr/white-plaster-02-normal-512.webp": 40, "assets/pbr/white-plaster-02-rough-512.webp": 20,
+    "assets/rocks/ph-b/rotonde-diff.jpg": 50, "assets/rocks/ph-b/rotonde-nor.jpg": 80, "assets/rocks/ph-b/rotonde-arm.jpg": 40
+  };
+  for (const [file, kb] of Object.entries(limits)) {
+    assert.ok(exists(file), file);
+    const bytes = statSync(new URL("../" + file, import.meta.url)).size;
+    assert.ok(bytes < kb * 1024, `${file} weighs ${bytes} bytes`);
+  }
+  const gltf = JSON.parse(read("assets/rocks/ph-b/rotonde.gltf"));
+  for (const image of gltf.images) assert.match(image.uri, /^rotonde-(diff|nor|arm)\.jpg/);
+  assert.deepEqual(gltf.buffers.map(buffer => buffer.uri), ["mesh.bin"]);
+});
+
+test("a shared link previews the rotunda, with an image that exists and stays light", () => {
+  const page = read("index.html");
+  const images = [...page.matchAll(/<meta (?:property="og:image"|name="twitter:image") content="([^"]+)">/g)].map(match => match[1]);
+  assert.equal(images.length, 2);
+  for (const url of images) {
+    assert.match(url, /^https:\/\/gbostudio\.fr\/the-unreal-museum\/assets\/og\/partage-rotonde\.jpg\?v=[a-z0-9]+$/);
+  }
+  const file = new URL("../assets/og/partage-rotonde.jpg", import.meta.url);
+  const bytes = readFileSync(file);
+  assert.ok(bytes.length > 30 * 1024 && bytes.length < 300 * 1024, "the preview weighs " + bytes.length);
+  assert.equal(bytes.readUInt16BE(0), 0xffd8, "the preview is a JPEG");
+  // Dimensions annoncées dans la page : 1200 × 630, lues dans l’en-tête du fichier.
+  let at = 2;
+  let size = null;
+  while (at < bytes.length - 9) {
+    const marker = bytes.readUInt16BE(at);
+    const length = bytes.readUInt16BE(at + 2);
+    if (marker >= 0xffc0 && marker <= 0xffc2) {
+      size = {h: bytes.readUInt16BE(at + 5), w: bytes.readUInt16BE(at + 7)};
+      break;
+    }
+    at += 2 + length;
+  }
+  assert.deepEqual(size, {h: 630, w: 1200});
+  assert.match(page, /<meta property="og:image:width" content="1200">/);
+  assert.match(page, /<meta property="og:image:height" content="630">/);
+  assert.match(page, /og:image:alt" content="Rotonde de THE UNREAL MUSEUM/);
+});
+

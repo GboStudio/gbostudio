@@ -11,7 +11,8 @@ export const ROTONDE = {
   oculusRadius: 2.35,
   eye: 1.62,
   visitorRadius: 0.34,
-  benchRadius: 1.42,
+  // Rayon du socle rond qui porte l’anneau, au centre de la salle.
+  benchRadius: 1.72,
   columnRadius: 0.38,
   columnRing: 6.15,
   walkMargin: 0.52
@@ -68,7 +69,28 @@ export const SCULPTURES = [
   {id: "vase", title: "Vase de céramique", artist: "Poly Haven · CC0", file: "./assets/models/ceramic-vase-01.glb", x: 0.12, z: -4.45, height: 0.8, yaw: 0.1}
 ];
 
-export const NEON_PLINTH = {id: "neon", title: "Néon 3D", x: -1.72, z: 1.62, text: "ROTONDE"};
+/**
+ * Anneau de pierre au centre de la salle : des claveaux jointoyés, tournés vers l’entrée.
+ * Quelques claveaux ont quitté leur place et flottent au-dessus (`lifted` : rang du claveau, hauteur gagnée).
+ * Le claveau du sommet (rang `blocks / 4`) reste en place : le néon y est suspendu.
+ */
+export const RING = {
+  facing: -Math.PI / 8,
+  inner: 1.25,
+  outer: 1.6,
+  depth: 0.42,
+  y: 2.12,
+  blocks: 24,
+  lifted: [{index: 8, rise: 0.58, drift: -0.16}, {index: 9, rise: 1.2, drift: -0.5}]
+};
+
+/** Le néon du visiteur, suspendu au milieu de l’anneau. `stand` : recul de la personne qui le lit. */
+export const NEON_SIGN = {id: "neon", title: "Néon 3D", x: 0, z: 0, y: RING.y, text: "Rotonde", stand: 4.5, width: 2.05};
+
+/** Direction vers laquelle l’anneau et son néon regardent (vecteur unitaire au sol). */
+export function ringFront() {
+  return {x: Math.sin(RING.facing), z: Math.cos(RING.facing)};
+}
 
 /** Socle libre : le visiteur y pose son propre modèle 3D, sur son appareil seulement. */
 export const FREE_PLINTH = {id: "socle", number: "01", x: 3.4, z: -2.5, height: 0.96};
@@ -105,7 +127,6 @@ export function columnPositions() {
 export function plinthObstacles() {
   return [
     {x: 0, z: 0, r: ROTONDE.benchRadius + 0.18},
-    {x: NEON_PLINTH.x, z: NEON_PLINTH.z, r: 0.62},
     {x: FREE_PLINTH.x, z: FREE_PLINTH.z, r: 0.58},
     ...SCULPTURES.map(item => ({x: item.x, z: item.z, r: 0.58}))
   ];

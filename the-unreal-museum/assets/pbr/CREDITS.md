@@ -19,3 +19,7 @@ Quatre cartes 1024×1024, les mêmes que le moteur chargeait en JPEG 1K depuis `
 - Fichiers : `marble-01-normal.webp` (normale OpenGL), `marble-01-rough.webp` (rugosité)
 
 Aucun fichier payant.
+
+## Versions 512 pour la Rotonde
+
+`white-plaster-02-normal-512.webp` et `white-plaster-02-rough-512.webp` sont les deux cartes ci-dessus réduites à 512 px (24 décembre 2026), pour les cimaises de la Rotonde sur ordinateur. Même source, même licence.

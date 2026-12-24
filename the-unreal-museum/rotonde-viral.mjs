@@ -9,15 +9,18 @@ import {
   ARTWORKS,
   FREE_FRAMES,
   SCULPTURES,
-  NEON_PLINTH,
+  NEON_SIGN,
+  RING,
   FREE_PLINTH,
   ART_Y,
   FREE_Y,
   wallPose,
   columnPositions,
-  octagonApothem
-} from "./rotonde-layout.mjs?v=20261224reel1";
-import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
+  octagonApothem,
+  ringFront
+} from "./rotonde-layout.mjs?v=20261224salle1";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261224salle1";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261224salle1";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;
@@ -43,7 +46,7 @@ export function freeFrameNumber(id) {
   return index < 0 ? "" : String(index + 1).padStart(2, "0");
 }
 
-/** Tous les arrêts de la salle, rangés dans le sens de la marche autour du banc. */
+/** Tous les arrêts de la salle, rangés dans le sens de la marche autour du centre. Le néon de l’anneau clôt le tour. */
 export function tourStops() {
   const stops = [];
   for (const art of ARTWORKS) {
@@ -55,9 +58,10 @@ export function tourStops() {
     stops.push({id: frame.id, kind: "free", angle: bearing(pose.x, pose.z)});
   }
   for (const item of SCULPTURES) stops.push({id: item.id, kind: "sculpture", angle: bearing(item.x, item.z)});
-  stops.push({id: NEON_PLINTH.id, kind: "neon", angle: bearing(NEON_PLINTH.x, NEON_PLINTH.z)});
   stops.push({id: FREE_PLINTH.id, kind: "plinth", angle: bearing(FREE_PLINTH.x, FREE_PLINTH.z)});
-  return stops.sort((a, b) => a.angle - b.angle || a.id.localeCompare(b.id));
+  stops.sort((a, b) => a.angle - b.angle || a.id.localeCompare(b.id));
+  stops.push({id: NEON_SIGN.id, kind: "neon", angle: Math.PI * 2});
+  return stops;
 }
 
 export function tourOrder() {
@@ -125,43 +129,53 @@ export function neonColorId(raw, goldUnlocked = false) {
   return id;
 }
 
-/** Texte de néon accepté par la rotonde : glyphes de la police, une ligne, 24 signes. */
+/** Texte de néon accepté par la rotonde : lettres, chiffres, ponctuation simple, 24 signes. */
 export function rotondeNeonText(raw) {
-  return sanitizeNeonText(String(raw ?? "").replace(/\n/g, " ")).replace(/\n/g, " ").slice(0, NEON_ROTONDE_MAX).trim();
+  return neonChars(raw, NEON_ROTONDE_MAX);
+}
+
+/** Vrai si ce texte de néon peut s’allumer dans la salle (ni injure, ni adresse). */
+export function neonAllowed(text) {
+  return isCleanText(text);
 }
 
 /**
  * Néon éphémère : le lien porte le texte et son heure d’extinction.
  * Seules les personnes qui ouvrent le lien voient ce néon. Rien n’est publié dans la salle.
  */
-export function neonLink(text, {now = Date.now(), gold = false, color = NEON_DEFAULT_COLOR} = {}, href) {
+export function neonLink(text, {now = Date.now(), gold = false, color = NEON_DEFAULT_COLOR, font = NEON_DEFAULT_FONT} = {}, href) {
   const url = new URL(href);
   url.search = "";
   url.hash = "";
   url.searchParams.set("scene", "rotonde");
-  url.searchParams.set("msg", rotondeNeonText(text) || NEON_PLINTH.text);
+  const clean = rotondeNeonText(text);
+  url.searchParams.set("msg", clean && neonAllowed(clean) ? clean : NEON_SIGN.text);
   url.searchParams.set("fin", String(Math.floor(now / 1000) + NEON_TTL_S));
   const tint = gold ? "or" : neonColorId(color, true);
   if (tint === "or") url.searchParams.set("or", "1");
   else if (tint !== NEON_DEFAULT_COLOR) url.searchParams.set("c", tint);
+  const style = neonFontId(font);
+  if (style !== NEON_DEFAULT_FONT) url.searchParams.set("p", style);
   return url.toString();
 }
 
 export function parseNeonLink(search, now = Date.now()) {
   const params = paramsOf(search);
-  if (!params.has("msg")) return {state: null, text: "", until: 0, gold: false, color: NEON_DEFAULT_COLOR};
+  if (!params.has("msg")) return {state: null, text: "", until: 0, gold: false, color: NEON_DEFAULT_COLOR, font: NEON_DEFAULT_FONT};
   const text = rotondeNeonText(params.get("msg"));
   const fin = Number(params.get("fin"));
   const nowS = Math.floor(now / 1000);
   // Une échéance absente, illisible ou plus lointaine que 24 h n’allume rien.
-  const valid = Boolean(text) && Number.isInteger(fin) && fin > nowS && fin - nowS <= NEON_TTL_S;
+  // Un texte injurieux reçu par lien n’allume rien non plus : la salle garde son néon d’origine.
+  const valid = Boolean(text) && neonAllowed(text) && Number.isInteger(fin) && fin > nowS && fin - nowS <= NEON_TTL_S;
   return {
     state: valid ? "allume" : "eteint",
     text: valid ? text : "",
     until: valid ? fin * 1000 : 0,
     gold: valid && params.get("or") === "1",
     // Un lien reçu peut montrer un néon d’or : c’est celui de la personne qui l’a débloqué.
-    color: !valid ? NEON_DEFAULT_COLOR : params.get("or") === "1" ? "or" : neonColorId(params.get("c"), false)
+    color: !valid ? NEON_DEFAULT_COLOR : params.get("or") === "1" ? "or" : neonColorId(params.get("c"), false),
+    font: valid ? neonFontId(params.get("p")) : NEON_DEFAULT_FONT
   };
 }
 
@@ -201,6 +215,16 @@ function aboveFrame(wall, centerY, height) {
   return {x: pose.x + pose.nx * 0.5, y: centerY + height / 2 + 0.55, z: pose.z + pose.nz * 0.5};
 }
 
+/** Milieu de la brèche de l’anneau, là où des claveaux ont quitté leur place. */
+function ringGap() {
+  const step = Math.PI * 2 / RING.blocks;
+  const angle = RING.lifted.reduce((sum, item) => sum + item.index * step, 0) / RING.lifted.length;
+  const middle = (RING.inner + RING.outer) / 2;
+  const along = Math.cos(angle) * middle;
+  // L’anneau est tourné vers l’entrée : sa largeur suit la direction perpendiculaire à son regard.
+  return {x: along * Math.cos(RING.facing), y: RING.y + Math.sin(angle) * middle, z: -along * Math.sin(RING.facing)};
+}
+
 /** Toutes les cachettes possibles, dérivées du plan. Cinq sont tirées chaque jour. */
 export function shardPool() {
   const columns = columnPositions();
@@ -210,16 +234,16 @@ export function shardPool() {
   return [
     {id: "eclat-colonne", ...behind(columns[2], 0.52, 0.42)},
     {id: "eclat-cadre", ...aboveFrame(ocean.wall, ART_Y, ocean.h)},
-    {id: "eclat-lumiere", x: 0, y: 3.35, z: 0},
+    {id: "eclat-lumiere", ...ringGap()},
     {id: "eclat-socle", ...behind(item("vase"), 0.6, 0.3)},
     {id: "eclat-plinthe", ...ledge(7, 2.3)},
     {id: "eclat-colonne-b", ...behind(columns[5], 0.52, 0.42)},
     {id: "eclat-colonne-c", ...behind(columns[7], 0.52, 0.42)},
     {id: "eclat-corniche", ...aboveFrame(freeB.wall, FREE_Y, freeB.h)},
-    {id: "eclat-neon", ...behind(NEON_PLINTH, 0.62, 0.3)},
+    {id: "eclat-neon", x: -ringFront().x * 1.2, y: 0.82, z: -ringFront().z * 1.2},
     {id: "eclat-buste", ...behind(item("bust"), 0.6, 0.3)},
     {id: "eclat-cheval", ...behind(item("horse"), 0.6, 0.3)},
-    {id: "eclat-anneau", x: 0.86, y: 0.62, z: 0.3},
+    {id: "eclat-anneau", x: 1.25, y: 0.78, z: 0.7},
     {id: "eclat-plinthe-b", ...ledge(2, -2.2)}
   ];
 }
@@ -535,4 +559,66 @@ export function pickClipMime(isSupported) {
 export function clipFileName(id, mime) {
   const safe = String(id || "rotonde").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "rotonde";
   return `the-unreal-museum-${safe}.${String(mime).startsWith("video/mp4") ? "mp4" : "webm"}`;
+}
+
+/* ---------- Cadre libre : il prend les proportions de l’image ---------- */
+
+/**
+ * Taille de la toile d’un cadre libre pour une image donnée : mêmes proportions que l’image,
+ * la plus grande possible dans l’emprise du cadre d’origine agrandie de `stretch`, sans jamais déborder
+ * de la cimaise. Une image très allongée est bornée (`limit`) : le lin fait alors passe-partout.
+ */
+export function frameFit(imageW, imageH, frame, {stretch = 1.18, limit = 2.4} = {}) {
+  const w = Number(imageW);
+  const h = Number(imageH);
+  if (!(w > 0) || !(h > 0)) return {w: frame.w, h: frame.h, ratio: frame.w / frame.h};
+  const ratio = Math.max(1 / limit, Math.min(limit, w / h));
+  // Même surface de toile qu’au départ, dans la limite de la cimaise.
+  const area = frame.w * frame.h;
+  let width = Math.sqrt(area * ratio);
+  let height = width / ratio;
+  const maxW = frame.w * stretch;
+  const maxH = frame.h * stretch;
+  const scale = Math.min(1, maxW / width, maxH / height);
+  width *= scale;
+  height *= scale;
+  return {w: Math.round(width * 1000) / 1000, h: Math.round(height * 1000) / 1000, ratio};
+}
+
+/* ---------- Titre et description d’une image accrochée ---------- */
+
+export const CAPTION_TITLE_MAX = 40;
+export const CAPTION_TEXT_MAX = 120;
+
+/**
+ * Titre et description saisis par le visiteur : nettoyés, bornés, refusés s’ils sont injurieux ou
+ * publicitaires. `error` vaut "" ou la raison du refus ("mots", "lien").
+ */
+export function captionOf(rawTitle, rawText) {
+  const title = cleanCaption(rawTitle, CAPTION_TITLE_MAX);
+  const text = cleanCaption(rawText, CAPTION_TEXT_MAX);
+  for (const value of [title, text]) {
+    if (!value) continue;
+    if (!isCleanText(value)) return {title: "", text: "", error: isCleanText(value.replace(/\S+@\S+|https?:\S+|www\.\S+/gi, "")) ? "lien" : "mots"};
+  }
+  return {title, text, error: ""};
+}
+
+/* ---------- Fin de visite ---------- */
+
+/** Vrai quand tous les arrêts de la salle ont été vus au moins une fois. */
+export function tourComplete(seen) {
+  const visited = seen instanceof Set ? seen : new Set(seen || []);
+  return tourOrder().every(id => visited.has(id));
+}
+
+/** Lien propre vers la salle : ni œuvre, ni néon personnel ; la langue demandée est gardée. */
+export function roomLink(href) {
+  const url = new URL(href);
+  const lang = url.searchParams.get("lang");
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("scene", "rotonde");
+  if (lang === "en" || lang === "fr") url.searchParams.set("lang", lang);
+  return url.toString();
 }

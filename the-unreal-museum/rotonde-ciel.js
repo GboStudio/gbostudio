@@ -6,7 +6,7 @@
  * l’ombre des anneaux sur le globe et celle du globe sur les anneaux sont calculés, pas peints.
  * Seuls des fichiers du musée sont chargés : aucun autre serveur n’est appelé.
  */
-import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261224reel1";
+import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261224salle1";
 import {
   PLANET,
   beamLanding,
@@ -17,7 +17,7 @@ import {
   resolveClock,
   resolveSeason,
   sunVector
-} from "./rotonde-astres.mjs?v=20261224reel1";
+} from "./rotonde-astres.mjs?v=20261224salle1";
 
 const NOISE = `
 float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -401,7 +401,7 @@ export function initCiel(app) {
     set.mesh.instanceMatrix.needsUpdate = true;
   }
   if (app.quality !== "legere") {
-    app.loadModel("./assets/rocks/ph-b/model.gltf").then(gltf => {
+    app.loadModel("./assets/rocks/ph-b/rotonde.gltf").then(gltf => {
       let source = null;
       gltf.scene.traverse(node => {
         if (node.isMesh && !source) source = node;
