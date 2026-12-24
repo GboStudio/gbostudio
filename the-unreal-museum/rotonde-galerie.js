@@ -27,6 +27,7 @@ import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261224
 import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261224interne1";
 import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261224interne1";
 import {WALL} from "./rotonde-murs.js?v=20261224interne1";
+import {DAMASK, damaskTexture} from "./rotonde-decor.js?v=20261224interne1";
 import {containSize} from "./rotonde-viral.mjs?v=20261224interne1";
 
 /** Largeur des moulures d’un cadre, selon son format. */
@@ -98,7 +99,7 @@ export function initGalerie(app) {
     material.customProgramCacheKey = () => key + "|galerie";
     return material;
   }
-  const LIGHT = {size: 64, bands: {floor: 0.125, wall: 0.375, vault: 0.625}, day: 1.42, night: 2.2};
+  const LIGHT = {size: 64, bands: {floor: 0.125, wall: 0.375, vault: 0.625}, day: 1.42, night: 1.7};
   const lightSheet = document.createElement("canvas");
   lightSheet.width = LIGHT.size;
   lightSheet.height = LIGHT.size;
@@ -121,10 +122,12 @@ export function initGalerie(app) {
       const foot = 1 - 0.5 * ramp(u, 0.7, 1);
       const under = 1 - ramp(u, 0.18, 0.72);
       // Murs : `u` est la hauteur. Voûte : `u` va de la corniche à la verrière.
+      // De nuit : une lumière douce sur la zone d’accrochage, un filet au-dessus de la corniche, la voûte dans l’ombre.
+      const wash = Math.exp(-(((u - 0.36) / 0.26) ** 2));
       const rows = [
-        {sun: (0.5 + 0.38 * under) * foot, lamp: 0.22 * ramp(u, 0.4, 0.95) * foot, sky: 0.2 * under},
-        {sun: (0.52 + 0.48 * ramp(u, 0, 0.3)) * (1 - 0.08 * ramp(u, 0.86, 1)), lamp: (0.1 + 0.9 * ramp(u, 0.46, 0.97)) * (0.6 + 0.4 * ramp(u, 0, 0.2)), sky: 0.06},
-        {sun: 0.62 + 0.3 * u, lamp: 1 - 0.74 * ramp(u, 0, 0.8), sky: 0.05 + 0.1 * u}
+        {sun: (0.5 + 0.38 * under) * foot, lamp: 0.2 * ramp(u, 0.4, 0.95) * foot, sky: 0.2 * under},
+        {sun: (0.52 + 0.48 * ramp(u, 0, 0.3)) * (1 - 0.08 * ramp(u, 0.86, 1)), lamp: 0.13 + 0.34 * wash + 0.22 * ramp(u, 0.82, 1), sky: 0.05},
+        {sun: 0.62 + 0.3 * u, lamp: 0.07 + 0.62 * (1 - ramp(u, 0, 0.42)), sky: 0.04 + 0.1 * u}
       ];
       rows.forEach((row, index) => {
         const rgb = [0, 1, 2].map(c => Math.round(255 * Math.min(1, day[c] * row.sun * (1 - night) + (amber[c] * row.lamp + moon[c] * row.sky) * night)));
@@ -182,20 +185,101 @@ export function initGalerie(app) {
   }
 
   /* ---------- Matières ---------- */
-  const {marble, polished, travertine, panelPlaster} = app.materials;
+  const {marble, polished, travertine} = app.materials;
   const wallStone = own(marble, {roughness: 0.84, env: 0.45});
   const stone = own(marble, {env: 0.45});
   // Le sol poli reflète la verrière : une longue clarté dans l’axe de la nef.
   const floorStone = own(polished, {roughness: 0.3, env: 0.3});
   const runnerStone = own(travertine, {color: new THREE.Color(0xd8c6a8), roughness: 0.34, env: 0.4});
   const trimStone = own(travertine, {env: 0.45});
-  const panelStone = own(panelPlaster, {env: 0.45});
   const vaultPlaster = own(new THREE.MeshStandardMaterial({color: 0xebe4d7, roughness: 0.92, metalness: 0, side: THREE.DoubleSide}), {env: 0.4});
   // Les arcs restent en retrait : ils rythment la voûte sans briller.
   const ribStone = own(new THREE.MeshStandardMaterial({color: 0xd9d1c1, roughness: 0.8, metalness: 0, side: THREE.DoubleSide}), {env: 0.3});
   // Les métaux vivent de leurs reflets : ceux de la nef, sans soleil ni lumière peinte.
   const brass = own(app.materials.brass, {env: 1}, false);
-  const gilt = own(app.materials.gilt, {env: 1, side: THREE.DoubleSide, color: new THREE.Color(0xb98a34), roughness: 0.42}, false);
+  /*
+   * Dorure à l’eau des cadres : la moulure n’est pas une baguette lisse. La texture suit son profil (du bord
+   * extérieur à la feuillure, de haut en bas de l’image) : un filet bruni, une gorge sculptée de feuilles,
+   * un rang de perles, et l’assiette rouge qui affleure dans les creux. La même image donne le relief.
+   */
+  const giltMap = gradient(512, 256, (ctx, w, h) => {
+    const band = h / PROFILE.length;
+    const tone = (y, height, stops) => {
+      const fill = ctx.createLinearGradient(0, y, 0, y + height);
+      stops.forEach(([at, color]) => fill.addColorStop(at, color));
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, y, w, height + 1);
+    };
+    // 0 : chant extérieur, dans l’ombre. 1-2 : filet bruni, le plus clair. 3 : gorge. 4-5 : perles. 6 : pente vers la toile.
+    tone(0, band, [[0, "#4a3414"], [1, "#8a6a2c"]]);
+    tone(band, band, [[0, "#a8842f"], [0.6, "#f0d48a"], [1, "#d9b560"]]);
+    tone(band * 2, band, [[0, "#e6c674"], [1, "#b08a3a"]]);
+    tone(band * 3, band, [[0, "#8f6c2a"], [0.5, "#6a4a1c"], [1, "#7c5c24"]]);
+    tone(band * 4, band, [[0, "#6a4a1c"], [1, "#a9853a"]]);
+    tone(band * 5, band, [[0, "#b38e3e"], [1, "#96742e"]]);
+    tone(band * 6, band * 2, [[0, "#8a6a2a"], [0.5, "#5a3f17"], [1, "#4a3414"]]);
+    // Gorge : un rang de feuilles couchées, chacune avec sa nervure ; le creux entre deux feuilles reste sombre.
+    const leaves = 12;
+    const pitch = w / leaves;
+    for (let i = 0; i < leaves; i++) {
+      const x = i * pitch;
+      const y0 = band * 3 + 2;
+      const y1 = band * 4 - 2;
+      const leaf = ctx.createLinearGradient(x, y0, x + pitch, y1);
+      leaf.addColorStop(0, "#e9c873");
+      leaf.addColorStop(0.55, "#b8913f");
+      leaf.addColorStop(1, "#6f4f1e");
+      ctx.fillStyle = leaf;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y1);
+      ctx.quadraticCurveTo(x + pitch * 0.12, y0, x + pitch * 0.5, y0 + 1);
+      ctx.quadraticCurveTo(x + pitch * 0.9, y0, x + pitch - 2, y1);
+      ctx.quadraticCurveTo(x + pitch * 0.5, y1 - band * 0.22, x + 2, y1);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(74,48,16,0.6)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x + pitch * 0.5, y0 + 3);
+      ctx.lineTo(x + pitch * 0.5, y1 - band * 0.2);
+      ctx.stroke();
+    }
+    // Perles : un rang serré, chacune avec son point de lumière.
+    const pearls = 24;
+    const step = w / pearls;
+    const cy = band * 5;
+    for (let i = 0; i < pearls; i++) {
+      const cx = (i + 0.5) * step;
+      const pearl = ctx.createRadialGradient(cx - step * 0.12, cy - band * 0.14, 1, cx, cy, step * 0.46);
+      pearl.addColorStop(0, "#fff0b8");
+      pearl.addColorStop(0.45, "#d0a850");
+      pearl.addColorStop(1, "#5c3f16");
+      ctx.fillStyle = pearl;
+      ctx.beginPath();
+      ctx.arc(cx, cy, step * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Usure : l’assiette rouge affleure par endroits, et la dorure n’est jamais uniforme.
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = random() < 0.4 ? "rgba(112,48,22,0.16)" : random() < 0.5 ? "rgba(255,236,170,0.1)" : "rgba(40,26,8,0.13)";
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 16, 1 + random() * 2.4);
+    }
+  });
+  giltMap.colorSpace = THREE.SRGBColorSpace;
+  giltMap.wrapS = THREE.RepeatWrapping;
+  giltMap.anisotropy = mobile ? 4 : 8;
+  const giltRelief = new THREE.CanvasTexture(giltMap.image);
+  giltRelief.wrapS = THREE.RepeatWrapping;
+  // L’or vit de la lumière qu’il reçoit : sans applique allumée, il reste dans la pénombre du mur.
+  const gilt = own(app.materials.gilt, {env: 0.9, side: THREE.DoubleSide, color: new THREE.Color(0xffffff), map: giltMap, bumpMap: giltRelief, bumpScale: 1.5, roughness: 0.4, metalness: 0.6, emissiveIntensity: 0.05});
+  /*
+   * Tenture des panneaux d’accrochage : la soie damassée bleu nuit de la Rotonde. Sur elle, l’or des cadres
+   * et les tableaux se détachent, et un cadre libre reste un cadre : on voit la tenture au travers.
+   */
+  const damaskMap = damaskTexture(THREE);
+  damaskMap.anisotropy = mobile ? 4 : 8;
+  const damask = own(new THREE.MeshStandardMaterial({map: damaskMap, roughness: 0.74, metalness: 0}), {env: 0.5});
   const benchStone = own(travertine, {color: new THREE.Color(0xe6d8bf), roughness: 0.34, env: 0.5});
   const bronze = own(app.materials.brass, {color: new THREE.Color(0x6e5a36), roughness: 0.5, env: 0.8}, false);
   const applySkin = skin => {
@@ -428,14 +512,12 @@ export function initGalerie(app) {
   );
   blot.renderOrder = 1;
   const cove = new THREE.MeshStandardMaterial({color: 0xd8ccb6, emissive: 0xffc27a, emissiveIntensity: 0, roughness: 0.6});
-  app.nightGlow.push({material: cove, max: 2.2});
+  app.nightGlow.push({material: cove, max: 1.3});
   merged([-1, 1].map(side => box(0.05, 0.05, length - 0.4, side * (half - 0.2), top + 0.03, midZ)), cove, "galerie-cove", {receive: false});
 
   /* ---------- Les modules : un panneau de plâtre, ses cadres, sa plaque ---------- */
   const modules = galleryModules();
   const panels = [];
-  const frames = [];
-  const canvases = [];
   const plates = [];
   const PLATE = {w: 0.6, h: 0.075, cols: 2, cellW: 512, cellH: 64};
   const plateSheet = document.createElement("canvas");
@@ -453,6 +535,11 @@ export function initGalerie(app) {
     .rotateY(module.nx * Math.PI / 2)
     .translate(module.x + module.nx * out, y, module.z + module.uz * along);
   const entries = new Map();
+  /** Le cadre d’un emplacement : celui de la grille tant qu’il est libre, à la forme de l’image une fois accroché. */
+  const frameOf = (entry, slot) => {
+    const size = entry.rects.get(slot.ordinal);
+    return size ? {ordinal: slot.ordinal, y: slot.y, z: slot.z, w: size.w, h: size.h} : slot;
+  };
   /**
    * Ce que propose un mur, en lignes courtes : le prix d’abord, puis les cadres, puis l’exemple accroché
    * s’il y en a un. Les tarifs sont ceux du modèle commercial, toujours présentés comme une démonstration.
@@ -507,7 +594,6 @@ export function initGalerie(app) {
     geometry.computeVertexNormals();
     return geometry;
   }
-  const shadows = [];
   /**
    * Ombre portée d’un cadre : quatre bandes autour de lui, jamais derrière la toile. Elle déborde peu sur les
    * côtés et en haut, davantage en bas. Les bords extérieurs s’estompent (`v` = 0), le bord du cadre est plein.
@@ -545,21 +631,12 @@ export function initGalerie(app) {
   modules.forEach((module, index) => {
     const number = String(module.number).padStart(2, "0");
     const slots = gallerySlots(module);
-    panels.push(box(0.03, DISPLAY.height + 0.26, DISPLAY.width - 0.16, module.x + module.nx * 0.015, centreY, module.z));
-    for (const slot of slots) {
-      const bar = BAR[module.formatId];
-      frames.push(moulding(module, slot, bar));
-      // Ombre du cadre sur le plâtre : la lumière vient d’en haut, elle tombe sous le cadre.
-      shadows.push(...frameShadow(module, slot));
-      const w = slot.w - bar * 2 + 0.006;
-      const h = slot.h - bar * 2 + 0.006;
-      const linen = onWall(module, w, h, (slot.z - module.z) * module.uz, slot.y, canvasOut(bar));
-      // Le motif garde ses proportions dans tous les formats : il occupe le carré du milieu.
-      const uv = linen.attributes.uv;
-      const square = Math.min(w, h);
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + (uv.getX(i) - 0.5) * w / square, 0.5 + (uv.getY(i) - 0.5) * h / square);
-      canvases.push(linen);
+    // La tenture garde l’échelle de son motif d’un panneau à l’autre : ses coordonnées sont en mètres.
+    const panel = box(0.03, DISPLAY.height + 0.26, DISPLAY.width - 0.16, module.x + module.nx * 0.015, centreY, module.z);
+    for (let i = 0; i < panel.attributes.uv.count; i++) {
+      panel.attributes.uv.setXY(i, (panel.attributes.position.getZ(i) - module.z) / DAMASK.w + 0.5, (panel.attributes.position.getY(i) - centreY) / DAMASK.h + 0.5);
     }
+    panels.push(panel);
     // Plaque de laiton sous le panneau : numéro du mur et format.
     const label = module.partner
       ? t("gallery.partnerPlate", {n: number})
@@ -597,7 +674,8 @@ export function initGalerie(app) {
     };
     if (module.partner) {
       exhibit.kindLabel = t("kind.partner");
-      exhibit.actions = () => [];
+      // Un mur entier se demande : la fiche s’ouvre sur une demande particulière.
+      exhibit.actions = () => [{label: t("gallery.partnerAsk"), run: () => (app.openReserve ? app.openReserve({kind: "special"}) : location.assign("./#prereservation")), icon: "plume", primary: true}];
     } else {
       const choose = () => app.pickImage(texture => hang(module.id, texture));
       // Toucher un cadre le choisit ; toucher le cadre déjà choisi ouvre le choix de l’image.
@@ -624,8 +702,8 @@ export function initGalerie(app) {
       // L’affiche cadre l’œuvre de face, à la bonne distance pour un format vertical.
       exhibit.posterView = () => {
         const entry = entries.get(module.id);
-        const slot = entry.slots[entry.chosen - 1];
-        const distance = Math.min(half * 2 - 1.6, Math.max(1.3, slot.w * 2.15, slot.h * 1.9));
+        const slot = frameOf(entry, entry.slots[entry.chosen - 1]);
+        const distance = Math.min(half * 2 - 1.6, Math.max(1.3, slot.w * 2.15, slot.h * 1.55));
         // À hauteur du cadre et bien de face : pas de perspective fuyante sur l’affiche.
         return {x: module.x + module.nx * distance, z: slot.z, yaw: module.nx * Math.PI / 2, pitch: 0, lift: slot.y - EYE};
       };
@@ -634,13 +712,14 @@ export function initGalerie(app) {
         const slot = entry.slots[entry.chosen - 1];
         // La pré-réservation porte le cadre précis : son mur, son rang, sa référence, son tarif de démonstration.
         const what = t("gallery.reserveWhat", {wall: number, n: slot.ordinal, id: slot.id, price: money.format(offer.monthly)});
+        const show = t("gallery.reserveShow", {wall: number, n: slot.ordinal, price: money.format(offer.monthly)});
         const signed = Boolean(entry.captions.get(slot.ordinal)?.text);
         return [
           // Une fois l’image accrochée : l’affiche d’abord (elle fait signer l’œuvre), puis le partage.
           ...(exhibit.filled ? [{label: t("poster.make"), run: () => app.sharePoster(exhibit), icon: "cadre", primary: true}, {label: t("action.share"), run: () => app.shareWork(exhibit), icon: "partager"}] : []),
           ...(exhibit.filled && signed ? [{label: t("gallery.sign"), run: () => app.openCaption(exhibit), icon: "plume"}] : []),
           {label: exhibit.filled ? t("gallery.change") : t("gallery.try"), run: choose, icon: "image", primary: !exhibit.filled},
-          {label: t("gallery.reserve"), run: () => (app.openReserve ? app.openReserve({what, kind: "wall"}) : location.assign("./#prereservation")), icon: "place"}
+          {label: t("gallery.reserve"), run: () => (app.openReserve ? app.openReserve({what, show, kind: "wall"}) : location.assign("./#prereservation")), icon: "place"}
         ];
       };
     }
@@ -651,14 +730,13 @@ export function initGalerie(app) {
     scene.add(hit);
     app.clickables.push(hit);
     app.exhibits.set(module.id, exhibit);
-    entries.set(module.id, {module, exhibit, offer, slots, chosen: 1, bar: BAR[module.formatId], arts: new Map(), captions: new Map(), example: null});
+    entries.set(module.id, {module, exhibit, offer, slots, chosen: 1, bar: BAR[module.formatId], arts: new Map(), captions: new Map(), rects: new Map(), example: null});
     state.slots += slots.length;
   });
   state.modules = modules.length;
-  merged(panels, panelStone, "galerie-panels", {light: "wall"});
-  merged(frames, gilt, "galerie-frames");
+  merged(panels, damask, "galerie-panels", {light: "wall"});
 
-  /* ---------- Appliques : une lampe de laiton au-dessus de chaque cadre, et la lumière qu’elle pose ---------- */
+  /* ---------- Cadres, ombres et appliques : tout ce qui suit la forme d’un cadre et ce qu’il porte ---------- */
   // La lumière d’une applique : forte sous la lampe, elle s’évase et s’éteint vers le bas et sur les côtés.
   const poolMap = gradient(64, 128, (ctx, w, h) => {
     const image = ctx.createImageData(w, h);
@@ -674,39 +752,11 @@ export function initGalerie(app) {
     }
     ctx.putImageData(image, 0, 0);
   });
-  // Une lumière multiplie ce qu’elle éclaire : le noir d’un tableau reste noir, le lin et l’or s’illuminent.
+  // Une lumière multiplie ce qu’elle éclaire : le noir d’un tableau reste noir, la toile et l’or s’illuminent.
   const lightBlend = {transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor};
   const poolMaterial = new THREE.MeshBasicMaterial({map: poolMap, color: 0x000000, ...lightBlend});
-  const pools = [];
-  const lamps = [];
-  const glows = [];
   const LAMP = {above: 0.13, out: PANEL + 0.21, radius: 0.017, below: 0.6, wide: 0.9};
-  for (const module of modules) {
-    // Une applique par colonne de cadres, au-dessus du plus haut : sa lumière descend sur toute la colonne.
-    const columns = new Map();
-    for (const slot of gallerySlots(module)) {
-      const key = slot.z.toFixed(3);
-      if (!columns.has(key)) columns.set(key, []);
-      columns.get(key).push(slot);
-    }
-    for (const column of columns.values()) {
-      const head = column.reduce((best, slot) => (slot.y > best.y ? slot : best));
-      const top = head.y + head.h / 2 + LAMP.above;
-      const bottom = Math.min(...column.map(slot => slot.y - slot.h / 2)) - LAMP.below;
-      pools.push(onWall(module, head.w + LAMP.wide, top - bottom, (head.z - module.z) * module.uz, (top + bottom) / 2, PANEL + 0.125));
-      const tube = Math.max(0.2, Math.min(1.2, head.w * 0.45));
-      const x = module.x + module.nx * LAMP.out;
-      lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, tube, 10).rotateX(Math.PI / 2).translate(x, top, head.z)));
-      for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, head.z + side * tube * 0.3));
-      // Le dessous de la lampe : la fente d’où sort la lumière.
-      glows.push(box(0.016, 0.004, tube * 0.9, x, top - LAMP.radius - 0.001, head.z));
-    }
-  }
-  merged(lamps, brass, "galerie-lamps");
   const lampGlow = new THREE.MeshBasicMaterial({color: 0x000000, fog: false});
-  merged(glows, lampGlow, "galerie-lamp-glows");
-  const poolMesh = merged(pools, poolMaterial, "galerie-pools");
-  if (poolMesh) poolMesh.renderOrder = 2;
   // Ombres douces : sous les cadres, sous les bancs.
   const soft = gradient(64, 64, (ctx, w, h) => {
     ctx.fillStyle = "#000";
@@ -716,8 +766,79 @@ export function initGalerie(app) {
     ctx.fillStyle = "#fff";
     ctx.fillRect(12, 12, w - 24, h - 24);
   });
-  const shade = new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.5, depthWrite: false});
-  merged(shadows, shade, "galerie-shadows");
+  const shade = new THREE.MeshBasicMaterial({color: 0x05090c, alphaMap: soft, transparent: true, opacity: 0.6, depthWrite: false});
+  /** Maillage dont la géométrie se refait quand un cadre change de forme ou qu’une applique s’allume. */
+  function living(material, name, light) {
+    const mesh = add(new THREE.BufferGeometry(), material, name);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    return parts => {
+      mesh.geometry.dispose();
+      mesh.visible = parts.length > 0;
+      if (!parts.length) {
+        mesh.geometry = new THREE.BufferGeometry();
+        return mesh;
+      }
+      mesh.geometry = mergeGeometries(parts, false);
+      parts.forEach(part => part.dispose());
+      if (light) lightUv(mesh.geometry, light);
+      return mesh;
+    };
+  }
+  const setFrames = living(gilt, "galerie-frames", "wall");
+  const setShadows = living(shade, "galerie-shadows");
+  const setLamps = living(brass, "galerie-lamps");
+  const setGlows = living(lampGlow, "galerie-lamp-glows");
+  const setPools = living(poolMaterial, "galerie-pools");
+  /** Ce qu’un emplacement porte en ce moment : l’image du visiteur, sinon le tableau d’exemple, sinon rien. */
+  const hungIn = (entry, slot) => entry.arts.has(slot.ordinal) || Boolean(entry.example && entry.example.slot === slot && entry.example.mesh.visible);
+  /**
+   * Refait les cadres, leurs ombres et leurs appliques. Une applique par colonne de cadres, au-dessus du plus
+   * haut ; elle n’est allumée que si la colonne porte une œuvre : un cadre libre attend dans la pénombre.
+   */
+  function furnish() {
+    const frames = [];
+    const shadows = [];
+    const lamps = [];
+    const glows = [];
+    const pools = [];
+    let lit = 0;
+    for (const entry of entries.values()) {
+      const {module, bar} = entry;
+      if (!entry.slots.length) continue;
+      const columns = new Map();
+      for (const slot of entry.slots) {
+        const frame = frameOf(entry, slot);
+        frames.push(moulding(module, frame, bar));
+        shadows.push(...frameShadow(module, frame));
+        const key = slot.z.toFixed(3);
+        if (!columns.has(key)) columns.set(key, []);
+        columns.get(key).push({slot, frame});
+      }
+      for (const column of columns.values()) {
+        const head = column.reduce((best, item) => (item.slot.y > best.slot.y ? item : best)).frame;
+        const top = head.y + head.h / 2 + LAMP.above;
+        const bottom = Math.min(...column.map(item => item.frame.y - item.frame.h / 2)) - LAMP.below;
+        const tube = Math.max(0.2, Math.min(1.2, head.w * 0.45));
+        const x = module.x + module.nx * LAMP.out;
+        lamps.push(flat(new THREE.CylinderGeometry(LAMP.radius, LAMP.radius, tube, 10).rotateX(Math.PI / 2).translate(x, top, head.z)));
+        for (const side of [-1, 1]) lamps.push(box(LAMP.out - PANEL, 0.012, 0.012, module.x + module.nx * (PANEL + LAMP.out) / 2, top, head.z + side * tube * 0.3));
+        if (!column.some(item => hungIn(entry, item.slot))) continue;
+        lit++;
+        // Le dessous de la lampe : la fente d’où sort la lumière. Puis la lumière qu’elle pose sur la colonne.
+        glows.push(box(0.016, 0.004, tube * 0.9, x, top - LAMP.radius - 0.001, head.z));
+        pools.push(onWall(module, head.w + LAMP.wide, top - bottom, (head.z - module.z) * module.uz, (top + bottom) / 2, PANEL + 0.125));
+      }
+    }
+    setFrames(frames);
+    setShadows(shadows);
+    setLamps(lamps);
+    setGlows(glows);
+    setPools(pools).renderOrder = 2;
+    state.lit = lit;
+    app.overlay.dataset.rotondeAppliques = String(lit);
+  }
+  furnish();
 
   /* ---------- Ombres de l’architecture : sous la corniche, sous la cimaise, au pied des murs, le long des pilastres ---------- */
   const occlusion = [];
@@ -749,34 +870,6 @@ export function initGalerie(app) {
     }
   }
   merged(occlusion, new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.34, depthWrite: false}), "galerie-occlusion");
-  // Toile de lin des cadres vides : un « + » discret et « Votre image ici ».
-  const linenMap = gradient(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = "#e9dfcc";
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = 0.07;
-    ctx.fillStyle = "#5a4a30";
-    for (let y = 3; y < h - 3; y += 3) ctx.fillRect(3, y, w - 6, 1);
-    for (let x = 3; x < w - 3; x += 3) ctx.fillRect(x, 3, 1, h - 6);
-    ctx.globalAlpha = 0.34;
-    ctx.strokeStyle = "#a8884a";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2 - 16, 26, 0, Math.PI * 2);
-    ctx.moveTo(w / 2 - 12, h / 2 - 16);
-    ctx.lineTo(w / 2 + 12, h / 2 - 16);
-    ctx.moveTo(w / 2, h / 2 - 28);
-    ctx.lineTo(w / 2, h / 2 - 4);
-    ctx.stroke();
-    ctx.fillStyle = "#7a6238";
-    ctx.textAlign = "center";
-    ctx.font = "600 19px Georgia";
-    ctx.fillText(t("gallery.canvas"), w / 2, h / 2 + 44, w - 40);
-  });
-  linenMap.colorSpace = THREE.SRGBColorSpace;
-  linenMap.anisotropy = mobile ? 2 : 8;
-  // La toile ne brille plus d’elle-même : c’est son applique qui l’éclaire.
-  const linenMaterial = own(new THREE.MeshStandardMaterial({map: linenMap, roughness: 0.92, metalness: 0}), {env: 0.4});
-  merged(canvases, linenMaterial, "galerie-canvases", {light: "wall"});
   const plateMap = new THREE.CanvasTexture(plateSheet);
   plateMap.colorSpace = THREE.SRGBColorSpace;
   plateMap.anisotropy = mobile ? 2 : 8;
@@ -800,13 +893,14 @@ export function initGalerie(app) {
   });
   /** Équerres de lumière aux angles du cadre choisi, quand on est devant son mur. */
   function showOutline(entry) {
-    const key = entry ? entry.module.id + ":" + entry.chosen : "";
+    const size = entry?.rects.get(entry.chosen);
+    const key = entry ? entry.module.id + ":" + entry.chosen + ":" + (size ? size.w.toFixed(3) : "") : "";
     if (key === outlined) return;
     outlined = key;
     outline.visible = Boolean(entry) && entry.slots.length > 1;
     if (!outline.visible) return;
     const {module, bar} = entry;
-    const slot = entry.slots[entry.chosen - 1];
+    const slot = frameOf(entry, entry.slots[entry.chosen - 1]);
     const out = PANEL + bar * 0.82 + 0.004;
     // Quatre équerres de lumière aux angles du cadre, plutôt qu’un rectangle fermé.
     const gap = 0.03;
@@ -828,6 +922,21 @@ export function initGalerie(app) {
     outline.geometry = mergeGeometries(parts, false);
     parts.forEach(part => part.dispose());
   }
+  /** Ouverture d’un cadre (ce que l’on voit de la toile), d’après la forme qu’il a en ce moment. */
+  const openingOf = (entry, slot) => {
+    const frame = frameOf(entry, slot);
+    return {w: frame.w - entry.bar * 2 + 0.008, h: frame.h - entry.bar * 2 + 0.008};
+  };
+  /**
+   * Donne au cadre d’un emplacement la forme d’une image (`width` × `height`, en points), le plus grand
+   * possible dans l’emplacement, et renvoie la taille de la toile qui le remplit.
+   */
+  function fitFrame(entry, slot, width, height) {
+    const bar = entry.bar;
+    const inner = containSize(width, height, slot.w - bar * 2, slot.h - bar * 2);
+    entry.rects.set(slot.ordinal, {w: Math.min(slot.w, inner.w + bar * 2), h: Math.min(slot.h, inner.h + bar * 2)});
+    return openingOf(entry, slot);
+  }
   /** Choisit un cadre d’un mur : le cartel et le liseré suivent. */
   function select(id, ordinal) {
     const entry = entries.get(id);
@@ -846,7 +955,8 @@ export function initGalerie(app) {
     const slot = entry?.slots[entry.chosen - 1];
     if (!slot) return;
     const {module, bar, exhibit} = entry;
-    const fit = containSize(texture.image?.width, texture.image?.height, slot.w - bar * 2 - 0.05, slot.h - bar * 2 - 0.05);
+    // Le cadre prend la forme de l’image, dans la place que lui laisse son emplacement : pas de marge perdue.
+    const fit = fitFrame(entry, slot, texture.image?.width, texture.image?.height);
     // L’exemple accroché dans ce cadre laisse la place à l’image du visiteur.
     if (entry.example?.slot === slot) entry.example.mesh.visible = false;
     let art = entry.arts.get(slot.ordinal);
@@ -871,6 +981,7 @@ export function initGalerie(app) {
     art.since = performance.now();
     fading.add(art);
     exhibit.filled = true;
+    furnish();
     state.tried++;
     app.overlay.dataset.rotondeEssai = id;
     app.overlay.dataset.rotondeEssaiCadre = slot.id;
@@ -902,7 +1013,9 @@ export function initGalerie(app) {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = mobile ? 2 : 8;
         const bar = entry.bar;
-        const fit = containSize(texture.image?.width, texture.image?.height, slot.w - bar * 2 - 0.07, slot.h - bar * 2 - 0.07);
+        // Le tableau remplit son cadre ; si le visiteur a déjà pris la place, le cadre garde la forme de son image.
+        const taken = entry.arts.has(slot.ordinal);
+        const fit = taken ? openingOf(entry, slot) : fitFrame(entry, slot, texture.image?.width, texture.image?.height);
         // Un peu plus de lumière qu’à l’écran : dans une nef claire, un tableau ne doit pas paraître éteint.
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: texture, color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true}));
         mesh.name = "galerie-exemple";
@@ -915,6 +1028,7 @@ export function initGalerie(app) {
         mesh.visible = !entry.arts.has(slot.ordinal);
         scene.add(mesh);
         entry.example = {mesh, slot};
+        furnish();
         state.examples++;
         app.overlay.dataset.rotondeExemples = String(state.examples);
       }, undefined, () => {
@@ -937,7 +1051,7 @@ export function initGalerie(app) {
     mirror.rotateX(-Math.PI / 2);
     mirror.position.set(0, 0.012, midZ);
     // Même réglage que le sol de la Rotonde : sans lui, le sol serait un miroir plein.
-    if (app.polishFloor(mirror, mobile ? 0.08 : 0.1, mobile ? 0.6 : 0.78)) {
+    if (app.polishFloor(mirror, mobile ? 0.07 : 0.09, mobile ? 0.5 : 0.62, 2.4)) {
       mirror.material.transparent = true;
       mirror.material.depthWrite = false;
       mirror.renderOrder = 2;
@@ -1172,9 +1286,11 @@ export function initGalerie(app) {
   formats.hidden = true;
   formats.setAttribute("aria-label", t("formats.title"));
   const formatsTitle = document.createElement("small");
-  formatsTitle.textContent = t("formats.title");
+  // Le prix d’entrée d’abord : on expose dès le plus petit format, et la barre va du moins cher au plus cher.
+  const byPrice = [...GALLERY_FORMAT_IDS].sort((a, b) => galleryOffer(a).monthly - galleryOffer(b).monthly);
+  formatsTitle.textContent = t("formats.title", {price: money.format(galleryOffer(byPrice[0]).monthly)});
   const formatsRow = document.createElement("div");
-  for (const id of GALLERY_FORMAT_IDS) {
+  for (const id of byPrice) {
     const offer = galleryOffer(id);
     const button = document.createElement("button");
     button.type = "button";
@@ -1283,7 +1399,7 @@ export function initGalerie(app) {
     // Soleil chaud le jour, clair de lune la nuit. De jour, les nuages passent : la bande de soleil pâlit puis
     // revient, et toute la nef respire un peu avec elle.
     const cloud = app.reducedMotion ? 0 : cloudPassing(now / 1000) * (1 - night);
-    sunMaterial.color.setRGB(1, 0.86, 0.66).multiplyScalar(1.7 * (1 - 0.62 * cloud) * (1 - night)).add(scratch.setRGB(0.55, 0.66, 0.9).multiplyScalar(0.07 * night));
+    sunMaterial.color.setRGB(1, 0.886, 0.706).multiplyScalar((1 - 0.62 * cloud) * (1 - night));
     lampGlow.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.3 + 1.9 * night);
     // Rayons : chauds et francs le jour, un souffle bleuté sous la lune ; ils pâlissent quand un nuage passe.
     shafts.visible = shaftsLit && app.quality !== "legere";
@@ -1302,7 +1418,6 @@ export function initGalerie(app) {
       levelAt = level;
       for (const material of lit) material.lightMapIntensity = level;
     }
-    sunMaterial.color.setRGB(1 - 0.38 * night, 0.886 - 0.17 * night, 0.706 + 0.29 * night);
     if (Math.abs(night - paintedAt) > 0.01) {
       paintedAt = night;
       paintLight(night);

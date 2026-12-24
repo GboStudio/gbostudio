@@ -107,6 +107,8 @@ import {
   hewnBlockGeometry,
   friezeTexture,
   ornateFrameParts,
+  damaskTexture,
+  damaskUv,
   rosaceTexture
 } from "./rotonde-decor.js?v=20261224interne1";
 import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261224interne1";
@@ -265,7 +267,9 @@ const gilt = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.55,
   envMapIntensity: 1.1
 });
-const panelPlaster = new THREE.MeshStandardMaterial({color: 0xdccfb9, roughness: 0.86, metalness: 0});
+// Panneaux d’accrochage : la tenture damassée bleu nuit, la même que dans la nef.
+const panelPlaster = new THREE.MeshStandardMaterial({map: damaskTexture(THREE), roughness: 0.74, metalness: 0});
+panelPlaster.map.anisotropy = mobile ? 4 : 8;
 const linen = new THREE.MeshStandardMaterial({
   color: 0xf3ead8,
   roughness: 0.9,
@@ -336,7 +340,7 @@ function buildArchitecture() {
         geometry.translate(pose.x + pose.nx * out + Math.cos(pose.angle) * dx, hung.y + 0.12 + dy, pose.z + pose.nz * out - Math.sin(pose.angle) * dx);
         return geometry;
       };
-      nicheGeoms.push(place(new THREE.BoxGeometry(pw, ph, 0.05), 0, 0, 0.205));
+      nicheGeoms.push(place(damaskUv(new THREE.BoxGeometry(pw, ph, 0.05)), 0, 0, 0.205));
       const fillet = 0.03;
       filletGeoms.push(
         place(new THREE.BoxGeometry(pw + fillet * 2, fillet, 0.07), 0, ph / 2 + fillet / 2, 0.21),
@@ -532,8 +536,9 @@ function buildArchitecture() {
       tint: {value: new THREE.Color(0xf3e0c0)},
       opacity: {value: 0.02}
     },
-    vertexShader: "varying float vH; void main(){ vH = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-    fragmentShader: "varying float vH; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); gl_FragColor = vec4(tint, opacity * fade); }"
+    // Un faisceau est plus dense en son milieu que sur ses bords : vu de côté, il se fond au lieu de trancher.
+    vertexShader: "varying float vH; varying vec3 vN; varying vec3 vV; void main(){ vH = uv.y; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }",
+    fragmentShader: "varying float vH; varying vec3 vN; varying vec3 vV; uniform vec3 tint; uniform float opacity; void main(){ float fade = smoothstep(0.0, 0.22, vH) * smoothstep(1.0, 0.72, vH); float body = abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(tint, opacity * fade * body * body * 1.6); }"
   });
   // Le faisceau pend sous l’oculus : son groupe pivote avec le soleil.
   const beamHeight = DOME.topY + 0.6;
@@ -602,7 +607,7 @@ function makeReflector() {
   mirror.position.y = 0.012;
   // Le shader du Reflector écrit une opacité de 1 : sans ce remplacement le sol est un miroir plein
   // et ni le marbre ni la rosace ne se voient. Si la ligne change dans Three.js, le miroir reste plein.
-  overlay.dataset.rotondeMirror = polishFloor(mirror, mobile ? 0.12 : 0.16, mobile ? 0.66 : 0.82) ? "partial" : "full";
+  overlay.dataset.rotondeMirror = polishFloor(mirror, mobile ? 0.1 : 0.13, mobile ? 0.56 : 0.68, 2.2) ? "partial" : "full";
   mirror.material.transparent = true;
   mirror.material.depthWrite = false;
   mirror.renderOrder = 2;
@@ -676,66 +681,12 @@ function resizeFrame(group, w, h, margin) {
   overlay.dataset.rotondeFrame = `${frame.id}:${w.toFixed(3)}x${h.toFixed(3)}`;
 }
 
-/** Toile d’un cadre vide : du lin, une invitation et un « + » de laiton. On y lit une place à prendre. */
-function freePlaceholder(w, h, number) {
-  const sheet = document.createElement("canvas");
-  sheet.width = 512;
-  sheet.height = Math.max(64, Math.round(512 * h / w));
-  const ctx = sheet.getContext("2d");
-  ctx.fillStyle = "#efe6d6";
-  ctx.fillRect(0, 0, sheet.width, sheet.height);
-  // Trame du lin.
-  ctx.strokeStyle = "rgba(122, 104, 78, 0.09)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0.5; x < sheet.width; x += 3) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, sheet.height);
-  }
-  for (let y = 0.5; y < sheet.height; y += 3) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(sheet.width, y);
-  }
-  ctx.stroke();
-  const cx = sheet.width / 2;
-  const cy = sheet.height / 2;
-  const light = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(cx, cy));
-  light.addColorStop(0, "rgba(255, 251, 242, 0.7)");
-  light.addColorStop(1, "rgba(255, 251, 242, 0)");
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, sheet.width, sheet.height);
-  ctx.strokeStyle = "#a17a2c";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(cx, cy - 62, 50, 0, Math.PI * 2);
-  ctx.moveTo(cx - 22, cy - 62);
-  ctx.lineTo(cx + 22, cy - 62);
-  ctx.moveTo(cx, cy - 84);
-  ctx.lineTo(cx, cy - 40);
-  ctx.stroke();
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#4a3a1e";
-  // Le texte tient dans la largeur de la toile, quelle que soit la langue.
-  let size = 50;
-  ctx.font = `italic ${size}px Georgia`;
-  while (size > 26 && ctx.measureText(t("free.placeholder")).width > sheet.width - 70) {
-    size -= 2;
-    ctx.font = `italic ${size}px Georgia`;
-  }
-  ctx.fillText(t("free.placeholder"), cx, cy + 52);
-  ctx.fillStyle = "#8a6c2e";
-  ctx.font = "600 22px Georgia";
-  ctx.fillText(t("free.plate", {n: number}), cx, cy + 96);
-  const map = new THREE.CanvasTexture(sheet);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
-}
 
 let poolShared = null;
 function poolMaterial() {
   if (!poolShared) {
-    poolShared = new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0xffd9a0, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    // La lumière de l’applique multiplie ce qu’elle éclaire : la tenture garde sa couleur, elle ne jaunit pas.
+    poolShared = new THREE.MeshBasicMaterial({map: softGlowMap(), color: new THREE.Color(3.4, 2.7, 1.8), transparent: true, premultipliedAlpha: true, opacity: 0.3, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
     world.pools = poolShared;
   }
   return poolShared;
@@ -863,13 +814,8 @@ function hangFreeFrames() {
     group.userData.frame = frame;
     // Ce cadre change de taille avec l’image du visiteur : il reste hors du calcul de lumière.
     group.userData.moving = true;
-    const invite = freePlaceholder(frame.w - 0.3, frame.h - 0.3, number);
-    group.userData.art.material.map = invite;
-    group.userData.art.material.color.set(0xffffff);
-    group.userData.art.material.emissive.set(0xf7f1e6);
-    group.userData.art.material.emissiveMap = invite;
-    group.userData.art.material.emissiveIntensity = 0;
-    nightGlow.push({material: group.userData.art.material, max: 0.1});
+    // Un cadre libre est un cadre vide : on voit la tenture au travers. La toile et sa vitre n’arrivent qu’avec l’image.
+    for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = false;
     group.userData.exhibit = {
       id: frame.id,
       number,
@@ -1138,15 +1084,32 @@ function addLights() {
  * Renvoie `false` si le Reflector de Three.js a changé de forme : le sol reste alors un miroir plein
  * et ni le marbre ni le dallage ne se voient.
  */
-function polishFloor(mirror, low, high) {
+function polishFloor(mirror, low, high, blur = 2.2) {
   const material = mirror.material;
   const line = "gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );";
+  const sample = "vec4 base = texture2DProj( tDiffuse, vUv );";
   const vertexLine = "gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );";
-  if (!material.fragmentShader.includes(line) || !material.vertexShader.includes(vertexLine)) return false;
+  if (!material.fragmentShader.includes(line) || !material.fragmentShader.includes(sample) || !material.vertexShader.includes(vertexLine)) return false;
   material.uniforms.mirrorLow = {value: low};
   material.uniforms.mirrorHigh = {value: high};
+  material.uniforms.mirrorBlur = {value: blur};
+  // Un marbre poli n’est pas une glace : le reflet est pris dans une image réduite, puis étiré vers le
+  // visiteur, comme sur un sol ciré. Les contours des cadres et des lampes s’y fondent.
+  const target = mirror.getRenderTarget();
+  target.texture.generateMipmaps = true;
+  target.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  const soft = [
+    "vec2 mirrorUv = vUv.xy / vUv.w;",
+    "vec2 mirrorStep = exp2( mirrorBlur ) * 0.85 / vec2( textureSize( tDiffuse, 0 ) );",
+    "vec4 base = texture( tDiffuse, mirrorUv, mirrorBlur ) * 0.24",
+    "+ ( texture( tDiffuse, mirrorUv + vec2( mirrorStep.x, 0.0 ), mirrorBlur ) + texture( tDiffuse, mirrorUv - vec2( mirrorStep.x, 0.0 ), mirrorBlur ) ) * 0.12",
+    "+ ( texture( tDiffuse, mirrorUv + vec2( 0.0, mirrorStep.y * 1.4 ), mirrorBlur ) + texture( tDiffuse, mirrorUv - vec2( 0.0, mirrorStep.y * 1.4 ), mirrorBlur ) ) * 0.16",
+    "+ ( texture( tDiffuse, mirrorUv + vec2( 0.0, mirrorStep.y * 3.2 ), mirrorBlur ) + texture( tDiffuse, mirrorUv - vec2( 0.0, mirrorStep.y * 3.2 ), mirrorBlur ) ) * 0.1;"
+  ].join("\n\t");
   material.vertexShader = "varying vec3 vFloorWorld;\n" + material.vertexShader.replace(vertexLine, "vFloorWorld = ( modelMatrix * vec4( position, 1.0 ) ).xyz;\n\t" + vertexLine);
-  material.fragmentShader = "uniform float mirrorLow;\nuniform float mirrorHigh;\nvarying vec3 vFloorWorld;\n" + material.fragmentShader.replace(line, "float grazing = 1.0 - clamp( normalize( cameraPosition - vFloorWorld ).y, 0.0, 1.0 );\n\tgl_FragColor = vec4( blendOverlay( base.rgb, color ), mix( mirrorLow, mirrorHigh, grazing * grazing * grazing ) );");
+  material.fragmentShader = "uniform float mirrorLow;\nuniform float mirrorHigh;\nuniform float mirrorBlur;\nvarying vec3 vFloorWorld;\n" + material.fragmentShader
+    .replace(sample, soft)
+    .replace(line, "float grazing = 1.0 - clamp( normalize( cameraPosition - vFloorWorld ).y, 0.0, 1.0 );\n\tgl_FragColor = vec4( blendOverlay( base.rgb, color ), mix( mirrorLow, mirrorHigh, grazing * grazing * grazing ) );");
   return true;
 }
 
@@ -1471,7 +1434,7 @@ function togglePopover(panel, force) {
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 20 : 28, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.075, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
   nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.12, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 3.2 : 4.2, exposure: mobile ? 0.88 : 0.92, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
 };
 const phaseColors = {};
@@ -3374,6 +3337,7 @@ fileInput.addEventListener("change", () => {
       previous.dispose();
       // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
       art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide, transparent: true, opacity: 0});
+      for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = true;
       // Le cadre prend les proportions de l’image : portrait, paysage ou carré, un mince lin autour.
       const origin = FREE_FRAMES.find(item => item.id === target);
       const fit = frameFit(texture.image?.width, texture.image?.height, {w: origin.w - FREE_MAT, h: origin.h - FREE_MAT});

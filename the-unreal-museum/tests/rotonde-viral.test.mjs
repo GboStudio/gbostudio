@@ -570,7 +570,7 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...NEON_FONT_IDS.map(id => `neon.font.${id}`),
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
-    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title",
+    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title", "reserve.next1", "reserve.next2", "reserve.next3", "reserve.place", "reserve.tried",
     ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat"
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
@@ -1084,7 +1084,10 @@ test("a free frame takes the proportions of the image and never leaves its panel
   }
   const engine = read("rotonde-pilote.js");
   assert.match(engine, /resizeFrame\(group, fit\.w \+ FREE_MAT, fit\.h \+ FREE_MAT, FREE_MAT\)/);
-  assert.match(engine, /freePlaceholder\(/, "an empty frame shows an invitation, not a grey rectangle");
+  // Un cadre libre est un cadre vide : la tenture se voit au travers, la toile et sa vitre n’arrivent qu’avec l’image.
+  assert.match(engine, /for \(const part of \["mat", "art", "pane"\]\) group\.userData\.parts\[part\]\.visible = false;/, "an empty frame is empty: the wall hanging shows through");
+  assert.match(engine, /for \(const part of \["mat", "art", "pane"\]\) group\.userData\.parts\[part\]\.visible = true;/, "the canvas arrives with the image");
+  assert.doesNotMatch(engine, /freePlaceholder/);
 });
 
 test("the walls are laid in stone slabs: a dado, staggered courses, nothing left bare", () => {
@@ -1139,10 +1142,11 @@ test("the first load stays light: smaller textures for the rotunda, heavy ones l
   const engine = read("rotonde-pilote.js");
   assert.doesNotMatch(engine, /marble005-[a-z]+-[12]k\.jpg/);
   assert.match(read("rotonde-ciel.js"), /rocks\/ph-b\/rotonde\.gltf/);
-  assert.match(read("rotonde-reel.js"), /white-plaster-02-normal-512\.webp/);
+  // Les panneaux d’accrochage portent une tenture dessinée dans la page : plus aucune texture de plâtre à charger.
+  assert.doesNotMatch(read("rotonde-reel.js"), /white-plaster/);
   const limits = {
     "assets/marble/marble005-color-1k.webp": 110, "assets/marble/marble005-normal-1k.webp": 60, "assets/marble/marble005-rough-1k.webp": 150,
-    "assets/marble/marble005-color-2k.webp": 340, "assets/pbr/white-plaster-02-normal-512.webp": 40, "assets/pbr/white-plaster-02-rough-512.webp": 20,
+    "assets/marble/marble005-color-2k.webp": 340,
     "assets/rocks/ph-b/rotonde-diff.jpg": 50, "assets/rocks/ph-b/rotonde-nor.jpg": 80, "assets/rocks/ph-b/rotonde-arm.jpg": 40
   };
   for (const [file, kb] of Object.entries(limits)) {

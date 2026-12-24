@@ -28,7 +28,9 @@ export function reservationRequest(raw = {}) {
     name: clean(raw.name, RESERVE_LIMITS.name),
     format: format ? format.id : "",
     note: clean(raw.note, RESERVE_LIMITS.note),
-    tried: clean(raw.tried, RESERVE_LIMITS.tried)
+    tried: clean(raw.tried, RESERVE_LIMITS.tried),
+    // Un cadre choisi dans la galerie n’est pas forcément un essai : la ligne du résumé le dit autrement.
+    place: raw.place === true
   };
 }
 
@@ -50,7 +52,7 @@ export function reservationSummary(request) {
     "Format souhaité : " + (format ? format.label : "—"),
     "Note / lien : " + (request.note || "—")
   ];
-  if (request.tried) lines.push("Essai fait dans la Rotonde : " + request.tried + ".");
+  if (request.tried) lines.push((request.place ? "Emplacement choisi : " : "Essai fait dans la Rotonde : ") + request.tried + ".");
   lines.push("", "Demande préparée sur la page, en attendant l’ouverture du paiement direct. Aucun paiement n’a été prélevé.");
   return lines.join("\n");
 }
