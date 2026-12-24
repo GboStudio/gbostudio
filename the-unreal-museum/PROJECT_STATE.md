@@ -838,3 +838,24 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Préparation du précalcul de la lumière (pas encore branché) : les surfaces de la salle sont nommées et la scène est accessible à l’outil d’export.
 - Chaîne `?v=20261224simple1`. Vérifié en local, bureau et mobile, jour et nuit : menu, bascule jour/nuit, son, plan, fermeture au toucher, « Œuvre suivante » ; aucune erreur console, zéro pixel blanc pur ; 100 tests et le contrôle de cohérence passent.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.
+
+## Rotonde Pilote, lumière précalculée et matières scannées — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Demande de Guillaume (23 décembre, 23 h 59) : « que tout fasse ultra réaliste », accord sur les cinq pistes proposées (lumière précalculée, matières scannées, ciel HDR, sculptures scannées, panoramas 360°). Deux sont livrées ici, trois ne le sont pas (voir plus bas).
+- **Lumière précalculée** (`rotonde-reel.js`, `rotonde-lumiere.mjs`, `blender/bake_rotonde.py`, `assets/rotonde/`). La géométrie de la salle est exportée depuis la page, éclairée dans Blender 5.3 (Cycles) — d’abord par le ciel de l’oculus, puis par les lampes d’œuvre, les lampes de socle et la rampe de corniche —, et le résultat revient en deux cartes pour le sol, les huit murs et la voûte.
+  - **Carte du ciel** : elle donne les ombres douces calculées (pied des colonnes, tour des cadres sur leur cimaise, dessous de corniche, sol près des volumes). Elle module l’éclairage de la salle ; une surface à découvert garde exactement son éclat d’avant.
+  - **Carte des lampes** : lumière chaude ajoutée, rebonds compris. Discrète le jour, elle dessine la salle la nuit : nappe sous chaque applique, base de la voûte éclairée par la rampe.
+  - Poids : 45 Ko pour un téléphone (cartes 1K), 114 Ko pour un ordinateur (cartes 2K). Aucun bouton ajouté.
+  - `?lumiere=non` revient au rendu sans cartes, pour comparer. Carte manquante ou moteur 3D de forme inattendue : la salle garde son rendu d’avant (`data-rotonde-lumiere="absente"`).
+  - Les ombres peintes sous les volumes sont gardées, atténuées (60 %).
+- **Décision de réglage** : un premier essai remplaçait l’éclairage d’ambiance par la lumière calculée. La salle, blanche et éclairée par un grand oculus, devenait plus plate et plus froide qu’avant : essai écarté. Le modèle retenu garde la direction artistique et n’ajoute que ce que le calcul apporte de vrai (ombres douces, lumière des lampes).
+- **Matières scannées** déjà présentes au dépôt (CC0) : relief et rugosité du plâtre sur les cimaises (sauf en qualité légère), veinage du noyer sur les socles, teinte moyenne d’avant conservée. Le marbre était déjà un scan.
+- **Non fait**, à dire tel quel :
+  - Ciel HDR et sonde de reflets : aucun fichier HDR au dépôt, et l’atelier de travail ne peut pas en télécharger. Les reflets gardent l’environnement de studio neutre.
+  - Chapiteaux et sculptures scannés : aucune source CC0 atteignable depuis l’atelier.
+  - Panoramas 360° précalculés : non commencés (il faut refaire toutes les matières dans Blender).
+  - Occlusion d’écran (GTAO) : non branchée, coût sur téléphone non mesurable sans appareil réel.
+- Les cartes sont liées à la géométrie : à refaire (`blender/bake_rotonde.py`, une dizaine de minutes par carte sur deux cœurs) dès que l’architecture, les socles ou l’accrochage changent de place. La carte du ciel est calculée à 64 échantillons, celle des lampes à 32, avec débruitage.
+- Chaîne `?v=20261224reel1`. Le contrôle de cohérence suit les deux nouveaux modules ; 103 tests passent (repérage de chaque surface dans l’atlas, règle d’ombrage, force des lampes jour/nuit, fiche lue par le script, présence et poids des cartes).
+- Vérifié en local, sans carte graphique, ordinateur et téléphone, jour et nuit, qualité haute, moyenne et légère : aucune erreur console, zéro pixel blanc pur, comparaison avant/après aux mêmes points de vue, repérage des quatre pièces murales contrôlé triangle par triangle (aucun écart).
+- Non vérifié : appareils réels (coût des deux cartes sur un téléphone d’entrée de gamme), validation visuelle de Guillaume.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.

@@ -34,7 +34,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224simple1";
+} from "./rotonde-layout.mjs?v=20261224reel1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -83,7 +83,7 @@ import {
   workLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224simple1";
+} from "./rotonde-viral.mjs?v=20261224reel1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -96,16 +96,17 @@ import {
   neonTubeParts,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224simple1";
+} from "./rotonde-decor.js?v=20261224reel1";
 import {CC0_FONT} from "./assets/fonts/dream-orphans.js?v=20261218cc0";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224simple1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224simple1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224simple1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224simple1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224simple1";
-import {initSons} from "./rotonde-sons.js?v=20261224simple1";
-import {initSocle} from "./rotonde-socle.js?v=20261224simple1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224simple1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224reel1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224reel1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224reel1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224reel1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224reel1";
+import {initSons} from "./rotonde-sons.js?v=20261224reel1";
+import {initSocle} from "./rotonde-socle.js?v=20261224reel1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224reel1";
+import {initReel} from "./rotonde-reel.js?v=20261224reel1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -130,7 +131,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224simple1";
+style.href = "./rotonde-pilote.css?v=20261224reel1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -3064,7 +3065,7 @@ const app = {
   exhibits,
   clickables,
   nightGlow,
-  materials: {marble, polished, travertine, brass, gilt, walnut},
+  materials: {marble, polished, travertine, brass, gilt, walnut, panelPlaster},
   on,
   emit,
   say,
@@ -3133,7 +3134,7 @@ buildArchitecture();
 makeReflector();
 addLights();
 // Modules annexes : chacun reçoit ce que la salle veut bien lui montrer, et rend de quoi s’animer.
-features.push(initCiel(app), initLuciole(app), initSons(app), initSocle(app), initReserve(app));
+features.push(initCiel(app), initLuciole(app), initSons(app), initSocle(app), initReserve(app), initReel(app));
 hangFreeFrames();
 placeNeon();
 placeShards(hunt.found);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {existsSync, readdirSync, readFileSync} from "node:fs";
+import {existsSync, readdirSync, readFileSync, statSync} from "node:fs";
 import {
   ENTRANCE,
   ROTONDE,
@@ -93,14 +93,15 @@ import {
   reservationSummary
 } from "../rotonde-demande.mjs";
 import {FREE_PLINTH, plinthObstacles} from "../rotonde-layout.mjs";
+import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bakeShade, domeUv, floorUv, lightmapSpec, wallIndex, wallUv} from "../rotonde-lumiere.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261224simple1";
+const VERSION = "20261224reel1";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
-const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs"];
+const PURE_MODULES = ["rotonde-viral.mjs", "rotonde-layout.mjs", "rotonde-i18n.mjs", "rotonde-icons.mjs", "rotonde-astres.mjs", "rotonde-demande.mjs", "rotonde-lumiere.mjs"];
 
 test("the one-thumb tour visits every stop once and loops both ways", () => {
   const order = tourOrder();
@@ -783,4 +784,112 @@ test("a visitor 3D model is checked before it enters the room and can fetch noth
   assert.ok(plinthObstacles().some(item => item.x === FREE_PLINTH.x && item.z === FREE_PLINTH.z));
   for (const item of SCULPTURES) assert.ok(Math.hypot(item.x - FREE_PLINTH.x, item.z - FREE_PLINTH.z) > 2.5);
   assert.ok(Math.hypot(FREE_PLINTH.x, FREE_PLINTH.z) > ROTONDE.benchRadius + 1.5);
+});
+
+test("each surface of the room reads its own part of the precomputed light, the way the bake wrote it", () => {
+  const px = uv => ({x: uv.u * ATLAS.size, y: (1 - uv.v) * ATLAS.size});
+  const within = (uv, rect) => {
+    const p = px(uv);
+    return p.x >= rect.x && p.x <= rect.x + rect.w && p.y >= rect.y && p.y <= rect.y + rect.h;
+  };
+  // Les trois zones tiennent dans l’atlas et ne se recouvrent pas.
+  const rects = [ATLAS.floor, ATLAS.dome, ATLAS.walls];
+  for (const rect of rects) assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= ATLAS.size && rect.y + rect.h <= ATLAS.size);
+  for (let a = 0; a < rects.length; a++) {
+    for (let b = a + 1; b < rects.length; b++) {
+      const apart = rects[a].x + rects[a].w <= rects[b].x || rects[b].x + rects[b].w <= rects[a].x || rects[a].y + rects[a].h <= rects[b].y || rects[b].y + rects[b].h <= rects[a].y;
+      assert.ok(apart, "two areas of the atlas overlap");
+    }
+  }
+  // Sol : vue de dessus, x vers la droite, z vers le bas ; toute la salle y tient.
+  const centre = px(floorUv(0, 0));
+  assert.ok(Math.abs(centre.x - 512) < 1e-6 && Math.abs(centre.y - 512) < 1e-6);
+  assert.ok(px(floorUv(3, 0)).x > centre.x && px(floorUv(0, 3)).y > centre.y);
+  assert.ok(FLOOR_SPAN / 2 > ROTONDE.radius);
+  for (const [x, z] of [[-9, -9], [9, 9], [-40, 40]]) assert.ok(within(floorUv(x, z), ATLAS.floor), "the floor never reads outside its area");
+  // Voûte : vue de dessous, x vers la droite, z vers le haut de l’image.
+  const top = px(domeUv(0, 0));
+  assert.ok(Math.abs(top.x - 1536) < 1e-6 && Math.abs(top.y - 512) < 1e-6);
+  assert.ok(px(domeUv(3, 0)).x > top.x && px(domeUv(0, 3)).y < top.y);
+  assert.ok(DOME_SPAN / 2 > 8.7);
+  // Murs : une case par pan, vue de face ; la droite du visiteur à droite, le haut en haut.
+  const cell = ATLAS.walls.w / ROTONDE.sides;
+  for (let index = 0; index < ROTONDE.sides; index++) {
+    const pose = wallPose(index);
+    assert.equal(wallIndex(pose.x, pose.z), index);
+    const mid = px(wallUv(pose.x, WALL_TOP / 2, pose.z, index));
+    assert.ok(Math.abs(mid.x - (ATLAS.walls.x + (index + 0.5) * cell)) < 1e-6);
+    assert.ok(Math.abs(mid.y - (ATLAS.walls.y + ATLAS.walls.h / 2)) < 1e-6);
+    // Droite du visiteur qui regarde le mur : regard = -normale, droite = (-regard.z, regard.x).
+    const right = {x: pose.nz, z: -pose.nx};
+    assert.ok(px(wallUv(pose.x + right.x, 2, pose.z + right.z, index)).x > mid.x, "wall " + index + " is mirrored");
+    assert.ok(px(wallUv(pose.x, 6, pose.z, index)).y < px(wallUv(pose.x, 1, pose.z, index)).y);
+    // Même très au-delà du pan, on ne lit jamais la case voisine.
+    for (const side of [-9, 9]) {
+      const p = px(wallUv(pose.x + right.x * side, 3, pose.z + right.z * side, index));
+      assert.ok(p.x >= ATLAS.walls.x + index * cell && p.x <= ATLAS.walls.x + (index + 1) * cell);
+    }
+  }
+  // Pixels carrés sur les murs : la largeur couverte suit la forme de la case.
+  assert.ok(Math.abs(WALL_SPAN / WALL_TOP - cell / ATLAS.walls.h) < 1e-9);
+  assert.ok(WALL_SPAN > 6.7, "a whole wall, cornice included, fits in its cell");
+});
+
+test("the computed light only shades and adds: open surfaces keep their look, lamps take over at night", () => {
+  for (const surface of ["floor", "walls", "dome"]) {
+    // À découvert, la surface garde exactement son éclat d’avant.
+    assert.ok(Math.abs(bakeShade(BAKE.open[surface], surface) - 1) < 1e-9);
+    // À l’ombre elle s’assombrit nettement, sans jamais s’éteindre ni passer sous zéro.
+    assert.ok(bakeShade(0, surface) >= 0.05 && bakeShade(0, surface) <= 0.6, surface);
+    // Mieux exposée que la moyenne, elle ne gagne qu’un peu : jamais de surbrillance.
+    assert.ok(bakeShade(1, surface) > 1 && bakeShade(1, surface) <= BAKE.ceiling + 1e-9);
+    let last = -1;
+    for (let value = 0; value <= 1.0001; value += 0.05) {
+      const shade = bakeShade(value, surface);
+      assert.ok(shade >= last - 1e-12, "more light in the map never means a darker surface");
+      last = shade;
+    }
+    assert.ok(BAKE.open[surface] > 0.3 && BAKE.open[surface] < BAKE.white);
+  }
+  assert.equal(bakeShade(0.2, "elsewhere"), 1, "a surface without a map is left alone");
+  assert.equal(bakeShade("x", "floor"), bakeShade(0, "floor"));
+  // Lampes : discrètes le jour, elles font la salle la nuit.
+  assert.ok(bakeLamps(0) > 0);
+  assert.ok(bakeLamps(1) > bakeLamps(0) * 2.5);
+  assert.ok(bakeLamps(0.5) > bakeLamps(0) && bakeLamps(0.5) < bakeLamps(1));
+  assert.equal(bakeLamps("x"), bakeLamps(0));
+  assert.equal(bakeLamps(7), bakeLamps(1));
+  assert.ok(Math.abs(bakeLamps(1) * BAKE.white - BAKE.lampPeak) < 1e-9);
+  // Le script de précalcul lit ce que la page écrit.
+  const spec = lightmapSpec();
+  const script = read("blender/bake_rotonde.py");
+  const asked = new Set([...script.matchAll(/spec\["([a-zA-Z]+)"\]/g)].map(match => match[1]));
+  assert.ok(asked.size >= 8);
+  for (const key of asked) assert.ok(Object.hasOwn(spec, key), "the bake script asks for " + key);
+  assert.equal(spec.hung.length, ARTWORKS.length + 3);
+  assert.equal(spec.plinths.length, SCULPTURES.length + 2);
+  assert.equal(spec.walls.length, ROTONDE.sides);
+  // Le soleil reste en temps réel : le précalcul ne l’embarque pas.
+  assert.doesNotMatch(script, /"SUN"/);
+});
+
+test("the light maps are delivered in both sizes, stay light, and can be switched off to compare", () => {
+  const page = read("rotonde-reel.js");
+  assert.match(page, /get\("lumiere"\) === "non"/);
+  assert.match(page, /\.\/assets\/rotonde\/lumiere-\$\{name\}-\$\{suffix\}\.webp/);
+  assert.match(page, /lights_fragment_maps/);
+  // Si le moteur 3D change de forme, ou si une carte manque, la salle garde son rendu d’avant.
+  assert.match(page, /rotondeLumiere = "absente"/);
+  let total = 0;
+  for (const name of ["ciel", "lampes"]) {
+    for (const size of ["1k", "2k"]) {
+      const file = new URL(`../assets/rotonde/lumiere-${name}-${size}.webp`, import.meta.url);
+      assert.ok(existsSync(file), `lumiere-${name}-${size}.webp is delivered`);
+      const bytes = statSync(file).size;
+      assert.ok(bytes > 4000 && bytes < 400 * 1024, `lumiere-${name}-${size}.webp weighs ${bytes} bytes`);
+      if (size === "1k") total += bytes;
+    }
+  }
+  assert.ok(total < 200 * 1024, "a phone downloads less than 200 KB of light maps");
+  assert.match(read("assets/rotonde/README.md"), /bake_rotonde\.py/);
 });

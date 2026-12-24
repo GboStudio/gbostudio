@@ -16,7 +16,7 @@ import {
   wallPose,
   columnPositions,
   octagonApothem
-} from "./rotonde-layout.mjs?v=20261224simple1";
+} from "./rotonde-layout.mjs?v=20261224reel1";
 import {sanitizeNeonText} from "./neon-share.mjs?v=20261219studio";
 
 export const NEON_TTL_S = 24 * 60 * 60;
