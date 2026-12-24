@@ -109,6 +109,7 @@
 .rotonde-hunt-card,
 .rotonde-status,
 .rotonde-coach,
+.rotonde-formats,
 .rotonde-reserve {
   background:
     linear-gradient(118deg, var(--rh-veil) 0%, transparent 44%),
@@ -602,6 +603,18 @@
   font-size: 13px;
 }
 
+/* Devant un mur de la galerie : une ligne par idée, le prix d’abord et en plus fort. */
+.rotonde-cartel[data-kind="wall"] p {
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.rotonde-cartel[data-kind="wall"] p::first-line {
+  color: var(--rh-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .rotonde-actions,
 .rotonde-neon-actions,
 .rotonde-share-actions {
@@ -842,6 +855,91 @@
 
 .rotonde-neon-panel label {
   margin-bottom: 8px;
+}
+
+/* Choix du format, en haut de la galerie : cinq boutons, un prix chacun. */
+.rotonde-formats {
+  /* La feuille de style de l’accueil masque les « nav » sur téléphone : celle-ci doit rester visible. */
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: calc(max(14px, env(safe-area-inset-top)) + 62px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px 8px;
+  border-radius: 18px;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.rotonde-formats[hidden] {
+  display: none;
+}
+
+.rotonde-formats > small {
+  display: block;
+  font-family: var(--rh-sans);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--rh-muted);
+}
+
+.rotonde-formats > div {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.rotonde-formats > div::-webkit-scrollbar {
+  display: none;
+}
+
+.rotonde-formats button {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 78px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 1px solid var(--rh-line);
+  border-radius: 12px;
+  background: var(--rh-control);
+  color: var(--rh-ink);
+  font-family: var(--rh-sans);
+  cursor: pointer;
+}
+
+.rotonde-formats button:hover {
+  border-color: var(--rh-brass);
+}
+
+.rotonde-formats button strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rotonde-formats button span {
+  font-size: 11px;
+  color: var(--rh-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Un message de la salle a la priorité sur le choix du format. */
+.rotonde-status:not([hidden]) ~ .rotonde-formats,
+.rotonde-hud.has-popover .rotonde-formats,
+.rotonde-hud.has-sheet .rotonde-formats,
+.rotonde-hud.has-sharing .rotonde-formats,
+.rotonde-hud.has-finale .rotonde-formats {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* « Traverser le portail » : bouton flottant quand on arrive à pied devant un portail. */

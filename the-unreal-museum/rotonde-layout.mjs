@@ -162,7 +162,10 @@ export const GALLERY = {
   module: 3,
   perSide: 19,
   firstZ: -236.5,
-  walkMargin: 0.55
+  walkMargin: 0.55,
+  // Bancs de marbre dans l’axe de la nef : position de leur milieu, et leur taille.
+  benches: [-251.5, -272.5],
+  bench: {length: 1.9, width: 0.56, height: 0.46}
 };
 
 /** Salle où se trouve un point du sol. */
@@ -184,9 +187,17 @@ function galleryBounds() {
   };
 }
 
+/** Banc sur lequel un point du sol buterait, ou rien. */
+function benchAt(x, z) {
+  const {length, width} = GALLERY.bench;
+  if (Math.abs(x) >= width / 2 + ROTONDE.visitorRadius) return null;
+  return GALLERY.benches.find(centre => Math.abs(z - centre) < length / 2 + ROTONDE.visitorRadius) ?? null;
+}
+
 function insideGallery(x, z) {
   const b = galleryBounds();
   if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return false;
+  if (benchAt(x, z) !== null) return false;
   const min = ROTONDE.benchRadius + 0.18 + ROTONDE.visitorRadius;
   return Math.hypot(x - GALLERY.portal.x, z - GALLERY.portal.z) >= min;
 }
@@ -206,6 +217,8 @@ function clampToGallery(x, z) {
     px = GALLERY.portal.x + nx * (min + 0.001);
     pz = GALLERY.portal.z + nz * (min + 0.001);
   }
+  // Devant un banc, on passe du côté où l’on est déjà.
+  if (benchAt(px, pz) !== null) px = (px < 0 ? -1 : 1) * (GALLERY.bench.width / 2 + ROTONDE.visitorRadius + 0.001);
   return {x: px, z: pz};
 }
 
