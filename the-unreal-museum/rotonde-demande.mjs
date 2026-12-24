@@ -63,6 +63,7 @@ export function reservationMailto(text) {
 export function reservationFormatFor(kind) {
   if (kind === "free" || kind === "wall") return "frame";
   if (kind === "neon") return "neon";
+  if (kind === "special") return "special";
   return "";
 }
 

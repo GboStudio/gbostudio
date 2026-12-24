@@ -36,6 +36,8 @@ const BAR = {very_large: 0.1, large: 0.084, normal: 0.068, medium: 0.054, small:
  * une baguette, puis la feuillure. Seconde valeur : hauteur au-dessus du mur, en part de l’épaisseur.
  */
 const PROFILE = [[0, 0], [0, 0.7], [0.14, 1], [0.3, 0.9], [0.66, 0.4], [0.78, 0.56], [0.9, 0.5], [1, 0.26]];
+/** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
+const EYE = 1.62;
 /** Où se trouve la face du panneau de plâtre, devant le mur. */
 const PANEL = 0.03;
 /** Caissons de la voûte : combien du mur à la verrière, et leur longueur le long de la nef (m). */
@@ -457,6 +459,10 @@ export function initGalerie(app) {
    */
   const offerText = (module, offer, slot) => {
     const lines = [t("gallery.price", {monthly: money.format(offer.monthly), annual: money.format(offer.annual)})];
+    // Une œuvre signée s’annonce d’abord : son titre et le nom de l’artiste, comme sur un vrai cartel.
+    const held = entries.get(module.id);
+    const caption = held?.arts.has(slot.ordinal) ? held.captions.get(slot.ordinal) : null;
+    if (caption?.text) lines.unshift(caption.title ? t("gallery.signedBy", {title: caption.title, name: caption.text}) : t("gallery.signedName", {name: caption.text}));
     const vars = {count: offer.count, n: slot.ordinal, total: offer.count, w: metres.format(slot.w), h: metres.format(slot.h)};
     // Sur un mur à plusieurs cadres, la ligne dit lequel est choisi.
     lines.push(offer.count > 1 ? t("gallery.frameChosen", vars) : t("gallery.framesOne", vars));
@@ -608,14 +614,31 @@ export function initGalerie(app) {
         if (ordinal) select(module.id, ordinal);
       };
       exhibit.noReserve = true;
+      // Signer : le titre de l’œuvre et le nom de l’artiste, pour le cadre choisi. Ils restent sur l’appareil.
+      exhibit.captionLabels = {title: t("caption.artworkTitle"), text: t("caption.artistName")};
+      exhibit.onCaption = caption => {
+        const entry = entries.get(module.id);
+        entry.captions.set(entry.chosen, caption);
+        exhibit.artist = offerText(module, offer, entry.slots[entry.chosen - 1]);
+      };
+      // L’affiche cadre l’œuvre de face, à la bonne distance pour un format vertical.
+      exhibit.posterView = () => {
+        const entry = entries.get(module.id);
+        const slot = entry.slots[entry.chosen - 1];
+        const distance = Math.min(half * 2 - 1.6, Math.max(1.3, slot.w * 2.15, slot.h * 1.9));
+        return {x: module.x + module.nx * distance, z: slot.z, yaw: module.nx * Math.PI / 2, pitch: Math.atan2(slot.y - EYE, distance)};
+      };
       exhibit.actions = () => {
         const entry = entries.get(module.id);
         const slot = entry.slots[entry.chosen - 1];
         // La pré-réservation porte le cadre précis : son mur, son rang, sa référence, son tarif de démonstration.
         const what = t("gallery.reserveWhat", {wall: number, n: slot.ordinal, id: slot.id, price: money.format(offer.monthly)});
+        const signed = Boolean(entry.captions.get(slot.ordinal)?.text);
         return [
+          // Une fois l’image accrochée : l’affiche d’abord (elle fait signer l’œuvre), puis le partage.
+          ...(exhibit.filled ? [{label: t("poster.make"), run: () => app.sharePoster(exhibit), icon: "cadre", primary: true}, {label: t("action.share"), run: () => app.shareWork(exhibit), icon: "partager"}] : []),
+          ...(exhibit.filled && signed ? [{label: t("gallery.sign"), run: () => app.openCaption(exhibit), icon: "plume"}] : []),
           {label: exhibit.filled ? t("gallery.change") : t("gallery.try"), run: choose, icon: "image", primary: !exhibit.filled},
-          ...(exhibit.filled ? [{label: t("action.share"), run: () => app.shareWork(exhibit), icon: "partager", primary: true}] : []),
           {label: t("gallery.reserve"), run: () => (app.openReserve ? app.openReserve({what, kind: "wall"}) : location.assign("./#prereservation")), icon: "place"}
         ];
       };
@@ -627,7 +650,7 @@ export function initGalerie(app) {
     scene.add(hit);
     app.clickables.push(hit);
     app.exhibits.set(module.id, exhibit);
-    entries.set(module.id, {module, exhibit, offer, slots, chosen: 1, bar: BAR[module.formatId], arts: new Map(), example: null});
+    entries.set(module.id, {module, exhibit, offer, slots, chosen: 1, bar: BAR[module.formatId], arts: new Map(), captions: new Map(), example: null});
     state.slots += slots.length;
   });
   state.modules = modules.length;
@@ -799,6 +822,7 @@ export function initGalerie(app) {
     entry.chosen = ordinal;
     const {exhibit, module, offer} = entry;
     exhibit.filled = entry.arts.has(ordinal);
+    exhibit.caption = entry.captions.get(ordinal) || null;
     exhibit.artist = offerText(module, offer, entry.slots[ordinal - 1]);
     app.overlay.dataset.rotondeCadre = entry.slots[ordinal - 1].id;
     if (app.focused?.id === id) app.showCartel(exhibit);
@@ -1154,6 +1178,17 @@ export function initGalerie(app) {
     });
     formatsRow.append(button);
   }
+  // Sixième bouton : une demande particulière (grand format, salle privée, événement, marque).
+  const bespoke = document.createElement("button");
+  bespoke.type = "button";
+  bespoke.dataset.format = "special";
+  const bespokeName = document.createElement("strong");
+  bespokeName.textContent = t("formats.bespoke");
+  const bespokeHint = document.createElement("span");
+  bespokeHint.textContent = t("formats.bespokeHint");
+  bespoke.append(bespokeName, bespokeHint);
+  bespoke.addEventListener("click", () => (app.openReserve ? app.openReserve({kind: "special"}) : location.assign("./#prereservation")));
+  formatsRow.append(bespoke);
   const formatsNote = document.createElement("small");
   formatsNote.className = "rotonde-formats-note";
   formatsNote.textContent = t("formats.note");

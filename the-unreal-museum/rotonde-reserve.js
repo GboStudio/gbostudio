@@ -70,6 +70,13 @@ export function initReserve(app) {
 
   let what = "";
   let opener = null;
+  /** Titre et aide de la note selon le format : une demande particulière invite à décrire son projet. */
+  function describe() {
+    const special = format.value === "special" || format.value === "brand";
+    title.textContent = t(special ? "reserve.titleSpecial" : "reserve.title");
+    note.placeholder = special ? t("reserve.specialHint") : "";
+  }
+  format.addEventListener("change", describe);
 
   function read() {
     return reservationRequest({email: email.value, name: name.value, format: format.value, note: note.value, tried: what});
@@ -103,7 +110,10 @@ export function initReserve(app) {
     what = String(subject || "");
     tried.textContent = what ? t("reserve.tried", {what}) : "";
     tried.hidden = !what;
-    if (!format.value) format.value = reservationFormatFor(kind);
+    const wanted = reservationFormatFor(kind);
+    // Une demande particulière s’annonce comme telle, même si un autre format avait été choisi avant.
+    if (wanted && (kind === "special" || !format.value)) format.value = wanted;
+    describe();
     status.textContent = "";
     mail.hidden = true;
     opener = document.activeElement;

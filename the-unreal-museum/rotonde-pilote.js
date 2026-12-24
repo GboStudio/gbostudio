@@ -1808,8 +1808,14 @@ function shareRoom() {
 
 /* ---------- Titre et description d’une image accrochée ---------- */
 let captionFor = null;
+/** Œuvre dont l’affiche attend une signature. */
+let posterAfterCaption = null;
 function openCaption(exhibit) {
   captionFor = exhibit;
+  posterAfterCaption = null;
+  // Un mur de la galerie demande le titre de l’œuvre et le nom de l’artiste ; un cadre libre, titre et description.
+  captionForm.querySelector('label[for="rotondeCaptionTitle"]').textContent = exhibit.captionLabels?.title || t("caption.title");
+  captionForm.querySelector('label[for="rotondeCaptionText"]').textContent = exhibit.captionLabels?.text || t("caption.text");
   captionTitle.value = exhibit.caption?.title || "";
   captionText.value = exhibit.caption?.text || "";
   captionForm.hidden = false;
@@ -1829,15 +1835,21 @@ function saveCaption() {
     say(result.error === "lien" ? t("filter.link") : t("filter.words"), 7000);
     return;
   }
+  const wantsPoster = posterAfterCaption === exhibit;
   exhibit.caption = {title: result.title, text: result.text};
-  exhibit.title = result.title || t("free.filledTitle", {n: exhibit.number});
-  exhibit.artist = result.text || t("free.filledText");
-  const group = frameGroupOf(exhibit.id);
-  if (group) setFreePlate(group, result.title || t("free.plateTry", {n: exhibit.number}));
+  if (typeof exhibit.onCaption === "function") {
+    exhibit.onCaption(exhibit.caption);
+  } else {
+    exhibit.title = result.title || t("free.filledTitle", {n: exhibit.number});
+    exhibit.artist = result.text || t("free.filledText");
+    const group = frameGroupOf(exhibit.id);
+    if (group) setFreePlate(group, result.title || t("free.plateTry", {n: exhibit.number}));
+  }
   overlay.dataset.rotondeCaption = exhibit.id;
   closeCaption();
   if (focused?.id === exhibit.id) showCartel(exhibit);
-  say(t("caption.saved"));
+  say(t(exhibit.onCaption ? "caption.signed" : "caption.saved"));
+  if (wantsPoster && exhibit.caption.text) capturePoster(exhibit);
 }
 
 /* ---------- Fin de visite : tous les arrêts vus, on propose de partager ou de prendre une place ---------- */
@@ -2624,6 +2636,86 @@ function renderPortrait(hero = null) {
   applyCamera();
   composer.render();
   return out;
+}
+
+/** Texte de l’affiche : bandeau du haut (avant-première, nom), bandeau du bas (titre, musée, adresse). */
+function posterText(ctx, w, h, {name, title}) {
+  const spaced = value => {
+    try {
+      ctx.letterSpacing = value;
+    } catch {
+      /* Interlettrage absent : l’affiche reste lisible. */
+    }
+  };
+  const fit = (text, weight, family, size, max) => {
+    let px = size;
+    do {
+      ctx.font = `${weight} ${Math.round(px)}px ${family}`;
+      px *= 0.94;
+    } while (ctx.measureText(text).width > max && px > size * 0.4);
+  };
+  const serif = '"Cormorant Garamond", Georgia, serif';
+  const sans = 'Inter, "Helvetica Neue", sans-serif';
+  const top = ctx.createLinearGradient(0, 0, 0, h * 0.3);
+  top.addColorStop(0, "rgba(12,10,8,0.9)");
+  top.addColorStop(0.62, "rgba(12,10,8,0.55)");
+  top.addColorStop(1, "rgba(12,10,8,0)");
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, w, h * 0.3);
+  const bottom = ctx.createLinearGradient(0, h * 0.7, 0, h);
+  bottom.addColorStop(0, "rgba(12,10,8,0)");
+  bottom.addColorStop(0.45, "rgba(12,10,8,0.6)");
+  bottom.addColorStop(1, "rgba(12,10,8,0.92)");
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, h * 0.7, w, h * 0.3);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e3c27a";
+  spaced(`${Math.round(w * 0.014)}px`);
+  ctx.font = `500 ${Math.round(w * 0.034)}px ${sans}`;
+  ctx.fillText(t("poster.preview").toUpperCase(), w / 2, h * 0.075);
+  spaced("0px");
+  ctx.fillStyle = "#fbf6ec";
+  fit(name, 600, serif, w * 0.12, w * 0.86);
+  ctx.fillText(name, w / 2, h * 0.145);
+  if (title) {
+    ctx.fillStyle = "#f4efe6";
+    fit(`« ${title} »`, "italic 500", serif, w * 0.058, w * 0.86);
+    ctx.fillText(`« ${title} »`, w / 2, h * 0.868);
+  }
+  ctx.fillStyle = "#e3c27a";
+  spaced(`${Math.round(w * 0.01)}px`);
+  ctx.font = `500 ${Math.round(w * 0.044)}px ${serif}`;
+  ctx.fillText("THE UNREAL MUSEUM", w / 2, h * 0.922);
+  spaced("0px");
+  ctx.fillStyle = "rgba(244,239,230,0.86)";
+  ctx.font = `400 ${Math.round(w * 0.027)}px ${sans}`;
+  ctx.fillText(`gbostudio.fr/the-unreal-museum · ${t("poster.free")}`, w / 2, h * 0.957);
+}
+
+/**
+ * Affiche d’avant-première : la photo de l’œuvre dans son cadre, le nom de l’artiste et le titre.
+ * Faite pour être publiée. Elle ne prétend pas que l’œuvre est déjà visible de tous : c’est un avant-goût.
+ */
+async function capturePoster(exhibit) {
+  if (clip || !exhibit) return null;
+  if (!exhibit.caption?.text) {
+    // Pas encore signée : on demande le nom, puis l’affiche se fait toute seule.
+    say(t("poster.sign"), 6000);
+    openCaption(exhibit);
+    posterAfterCaption = exhibit;
+    return null;
+  }
+  const hero = typeof exhibit.posterView === "function" ? exhibit.posterView() : null;
+  const out = renderPortrait(hero);
+  posterText(out.getContext("2d"), out.width, out.height, {name: exhibit.caption.text, title: exhibit.caption.title || ""});
+  const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
+  if (!blob) {
+    say(t("photo.failed"));
+    return null;
+  }
+  overlay.dataset.rotondeAffiche = exhibit.id;
+  openShare({blob, kind: "image", name: "affiche-the-unreal-museum.jpg", title: exhibit.caption.title || t("title.name"), url: workLink(exhibit.id, location.href), note: t("poster.note")});
+  return {width: out.width, height: out.height, size: blob.size};
 }
 
 async function capturePhoto() {
@@ -3604,6 +3696,8 @@ function measureWhitePixels() {
 /* ---------- Ce que les modules annexes peuvent voir et faire ---------- */
 const app = {
   polishFloor,
+  openCaption,
+  sharePoster: capturePoster,
   THREE,
   scene,
   camera,

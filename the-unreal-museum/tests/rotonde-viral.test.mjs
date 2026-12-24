@@ -570,7 +570,7 @@ test("French and English say the same things, and every text the rotunda asks fo
     ...NEON_FONT_IDS.map(id => `neon.font.${id}`),
     ...COACH_STEPS.flatMap(step => [`coach.${step}`, `coach.${step}Desk`]),
     "coach.done", "sound.on", "sound.off", "phase.toDay", "phase.toNight", "veil.doors", "veil.room",
-    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto",
+    "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title",
     ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat"
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
