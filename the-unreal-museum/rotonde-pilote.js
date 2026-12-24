@@ -123,6 +123,7 @@ import {initReserve} from "./rotonde-reserve.js?v=20261224portail1";
 import {initReel} from "./rotonde-reel.js?v=20261224portail1";
 import {initMurs} from "./rotonde-murs.js?v=20261224portail1";
 import {initGalerie} from "./rotonde-galerie.js?v=20261224portail1";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261224portail1";
 import {initPassage} from "./rotonde-passage.js?v=20261224portail1";
 
 const overlay = document.getElementById("walkOverlay");
@@ -1376,6 +1377,8 @@ let lastStop = null;
 let intro = null;
 let clip = null;
 let entrance = null;
+// Mise en scène en cours : un module tient la caméra (traversée d’un portail).
+let director = null;
 let flashOut = null;
 let hang = null;
 let shareItem = null;
@@ -2889,7 +2892,8 @@ function cancelClip() {
 
 function tickClip(now) {
   const k = Math.min(1, (now - clip.started) / (CLIP_SECONDS * 1000));
-  const cam = clipCamera(k, clip.end, clip.exhibit);
+  // Dans la Rotonde la caméra tourne autour du centre ; dans la galerie elle longe la nef.
+  const cam = roomOfStop(clip.exhibit.id) === "galerie" ? galleryClipCamera(k, clip.end, clip.exhibit) : clipCamera(k, clip.end, clip.exhibit);
   camera.position.set(cam.x, cam.y, cam.z);
   camera.rotation.order = "YXZ";
   camera.lookAt(cam.lookX, cam.lookY, cam.lookZ);
@@ -2984,7 +2988,6 @@ function tickEntrance(now) {
 }
 
 /* ---------- Mise en scène : un module prend la caméra le temps d’un passage ---------- */
-let director = null;
 function direct(scenePlay) {
   if (director || clip || entrance || typeof scenePlay?.tick !== "function") return false;
   setAuto(false, true);

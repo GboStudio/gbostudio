@@ -8,7 +8,7 @@
  */
 import "./gallery-mix.js?v=20261224portail1";
 import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261224portail1";
-import {GALLERY} from "./rotonde-layout.mjs?v=20261224portail1";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261224portail1";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -99,3 +99,37 @@ export function galleryOrder() {
 }
 
 export const GALLERY_PORTAL_ID = "portail";
+
+const smooth = value => {
+  const k = Math.max(0, Math.min(1, value));
+  return k * k * (3 - 2 * k);
+};
+
+/**
+ * Vidéo verticale d’un mur de la galerie : un travelling le long de la nef, qui s’arrête face au mur puis
+ * s’en approche un peu. `end` est la pose d’arrêt devant le mur, `target` le mur. Même contrat que la vidéo
+ * de la Rotonde : position, point regardé, et apparition de la signature en fin de plan.
+ */
+export function galleryClipCamera(t, end, target) {
+  const k = smooth(Math.max(0, t) / 0.78);
+  // On vient du côté du portail ; si l’on est trop près de lui, on vient du fond de la nef.
+  const run = 5.5;
+  const fromPortal = end.z + run <= GALLERY.portal.z - ROTONDE.benchRadius - 1.1;
+  const startZ = fromPortal ? end.z + run : Math.max(GALLERY.farZ + 1.2, end.z - run);
+  const hold = Math.max(0, (t - 0.78) / 0.22);
+  const x = end.x;
+  const z = startZ + (end.z - startZ) * k;
+  const dx = target.x - x;
+  const dz = target.z - z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const step = Math.min(smooth(hold) * 0.22, Math.max(0, dist - 1.2));
+  return {
+    x: x + dx / dist * step,
+    y: ROTONDE.eye + (1 - k) * 0.45,
+    z: z + dz / dist * step,
+    lookX: target.x,
+    lookY: (target.y ?? 1.7) + (1 - k) * 0.2,
+    lookZ: target.z,
+    signature: smooth((t - 0.62) / 0.16)
+  };
+}

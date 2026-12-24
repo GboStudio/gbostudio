@@ -23,6 +23,7 @@ import {
   DISPLAY,
   GALLERY_FORMAT_IDS,
   GALLERY_PORTAL_ID,
+  galleryClipCamera,
   galleryCount,
   galleryModuleId,
   galleryModules,
@@ -360,4 +361,34 @@ test("the engine lends its camera for the crossing and nothing else changes hand
   const gallery = read("rotonde-galerie.js");
   assert.doesNotMatch(gallery, /TextureLoader|loadAsync|loadModel|\.webp|\.jpg|\.png|\.gltf|\.glb/);
   assert.match(gallery, /directLight\.color \*= galerieSoleil;/, "the sun of the rotunda does not light the closed nave");
+});
+
+test("the video of a gallery wall is filmed in the gallery, along the nave", () => {
+  for (const module of galleryModules()) {
+    if (module.partner) continue;
+    const target = {x: module.x, y: DISPLAY.bottom + DISPLAY.height / 2, z: module.z};
+    // Pose d’arrêt : face au mur, à quelques mètres, dans la nef.
+    for (const stand of [2.6, 4.2, 6.2]) {
+      const end = {x: module.x + module.nx * stand, z: module.z};
+      let last = null;
+      for (let t = 0; t <= 1.0001; t += 0.02) {
+        const cam = galleryClipCamera(t, end, target);
+        assert.equal(roomAt(cam.x, cam.z), "galerie", module.id + " is filmed in the gallery");
+        assert.ok(Math.abs(cam.x) < GALLERY.halfWidth - 0.3 && cam.z < GALLERY.nearZ - 0.5 && cam.z > GALLERY.farZ + 0.5, module.id + ": the camera stays between the walls");
+        assert.ok(Math.hypot(cam.x - GALLERY.portal.x, cam.z - GALLERY.portal.z) > ROTONDE.benchRadius + 0.3, module.id + ": the camera does not cross the portal steps");
+        assert.ok(cam.y >= ROTONDE.eye - 1e-9 && cam.y < ROTONDE.eye + 0.5);
+        assert.deepEqual([cam.lookX, cam.lookZ], [target.x, target.z]);
+        assert.ok(cam.signature >= 0 && cam.signature <= 1);
+        if (last) assert.ok(Math.hypot(cam.x - last.x, cam.z - last.z) < 0.45, "no jump in the travelling");
+        last = cam;
+      }
+      const stop = galleryClipCamera(0.78, end, target);
+      assert.ok(Math.hypot(stop.x - end.x, stop.z - end.z) < 1e-6, "the travelling stops at the stand");
+      assert.equal(galleryClipCamera(1, end, target).signature, 1);
+      assert.equal(galleryClipCamera(0, end, target).signature, 0);
+      assert.ok(Math.abs(galleryClipCamera(0, end, target).z - end.z) > 5, "the shot starts well to the side");
+    }
+  }
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /roomOfStop\(clip\.exhibit\.id\) === "galerie" \? galleryClipCamera\(k, clip\.end, clip\.exhibit\) : clipCamera\(k, clip\.end, clip\.exhibit\)/);
 });
