@@ -829,3 +829,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - Vérifié en local, bureau et mobile, jour et nuit : aucune erreur console, zéro pixel blanc pur ; fichier refusé, GLB posé (ordinateur), STL posé (téléphone), cartel mis à jour, vidéo MP4 du socle ; fiche ouverte depuis le cartel, erreurs de saisie, demande prête, lien `mailto` complet, fermeture à la touche Échap. 100 tests unitaires et le contrôle de cohérence passent.
 - Non vérifié : ouverture réelle de l’application de courrier et copie sur téléphone, modèles lourds ou exotiques, appareils réels.
 - État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé. Les seize points sont maintenant tous proposés dans cette PR.
+
+## Rotonde Pilote, écran simplifié — 24 décembre 2026 (même PR brouillon #123, non fusionnée, non déployée)
+- Consigne de Guillaume (24 décembre, 1 h 12) : « surtout quelque chose de beau, de simple, et qui sera viral ».
+- L’écran de la salle ne montre plus que trois commandes en haut — les éclats, la photo, un menu — et un seul gros bouton en bas, « Œuvre suivante » (avec la flèche de retour). Jour/nuit, son, plan, visite guidée, aide, gyroscope, langue et « Musée classique » sont rangés dans le menu, en huit pastilles légendées. Rien n’a été retiré : tout reste à un toucher du menu.
+- Toucher la salle referme le volet ouvert. Le cadrage des œuvres au téléphone tient compte de la barre du haut, devenue plus basse.
+- Le chemin de partage reste : portail → premier arrêt = un cadre libre → « Choisir mon image » → « Vidéo 8 s » → partage.
+- Préparation du précalcul de la lumière (pas encore branché) : les surfaces de la salle sont nommées et la scène est accessible à l’outil d’export.
+- Chaîne `?v=20261224simple1`. Vérifié en local, bureau et mobile, jour et nuit : menu, bascule jour/nuit, son, plan, fermeture au toucher, « Œuvre suivante » ; aucune erreur console, zéro pixel blanc pur ; 100 tests et le contrôle de cohérence passent.
+- État : **proposé** dans la PR brouillon #123. Ni fusionné, ni déployé.

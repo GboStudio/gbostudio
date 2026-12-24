@@ -34,7 +34,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261224socle1";
+} from "./rotonde-layout.mjs?v=20261224simple1";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -83,7 +83,7 @@ import {
   workLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261224socle1";
+} from "./rotonde-viral.mjs?v=20261224simple1";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -96,16 +96,16 @@ import {
   neonTubeParts,
   ornateFrameParts,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261224socle1";
+} from "./rotonde-decor.js?v=20261224simple1";
 import {CC0_FONT} from "./assets/fonts/dream-orphans.js?v=20261218cc0";
-import {buildEntrance} from "./rotonde-entree.js?v=20261224socle1";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224socle1";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224socle1";
-import {initCiel} from "./rotonde-ciel.js?v=20261224socle1";
-import {initLuciole} from "./rotonde-luciole.js?v=20261224socle1";
-import {initSons} from "./rotonde-sons.js?v=20261224socle1";
-import {initSocle} from "./rotonde-socle.js?v=20261224socle1";
-import {initReserve} from "./rotonde-reserve.js?v=20261224socle1";
+import {buildEntrance} from "./rotonde-entree.js?v=20261224simple1";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261224simple1";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261224simple1";
+import {initCiel} from "./rotonde-ciel.js?v=20261224simple1";
+import {initLuciole} from "./rotonde-luciole.js?v=20261224simple1";
+import {initSons} from "./rotonde-sons.js?v=20261224simple1";
+import {initSocle} from "./rotonde-socle.js?v=20261224simple1";
+import {initReserve} from "./rotonde-reserve.js?v=20261224simple1";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -130,7 +130,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261224socle1";
+style.href = "./rotonde-pilote.css?v=20261224simple1";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -328,14 +328,14 @@ function buildArchitecture() {
     plinth.translate(pose.x + pose.nx * 0.06, 0.14, pose.z + pose.nz * 0.06);
     trimGeoms.push(plinth);
   }
-  addMesh(mergeGeometries(wallGeoms, false), marble);
-  addMesh(mergeGeometries(nicheGeoms, false), panelPlaster, {cast: false});
+  addMesh(mergeGeometries(wallGeoms, false), marble).name = "rotonde-walls";
+  addMesh(mergeGeometries(nicheGeoms, false), panelPlaster, {cast: false}).name = "rotonde-niches";
   addMesh(mergeGeometries(filletGeoms, false), brass, {cast: false});
   const friezeMap = friezeTexture(THREE);
   world.friezeMap = friezeMap;
   const friezeMaterial = new THREE.MeshStandardMaterial({map: friezeMap, roughness: 0.7, metalness: 0.05, emissive: 0xffffff, emissiveMap: friezeMap, emissiveIntensity: 0});
   nightGlow.push({material: friezeMaterial, max: 0.3});
-  addMesh(mergeGeometries(friezeGeoms, false), friezeMaterial, {cast: false});
+  addMesh(mergeGeometries(friezeGeoms, false), friezeMaterial, {cast: false}).name = "rotonde-frieze";
   const coveMaterial = new THREE.MeshBasicMaterial({color: 0xffd9a0, fog: false});
   addMesh(mergeGeometries(coveGeoms, false), coveMaterial, {cast: false, receive: false});
   world.coveStrip = coveMaterial;
@@ -347,12 +347,13 @@ function buildArchitecture() {
     mesh.position.y = y;
     mesh.receiveShadow = true;
     mesh.userData.floor = true;
+    mesh.name = "rotonde-band";
     scene.add(mesh);
   };
   band(6.72, 7.12, new THREE.MeshStandardMaterial({color: 0x26332d, roughness: 0.2, metalness: 0.12}), 0.015);
   band(6.66, 6.72, brass, 0.016);
   band(7.12, 7.18, brass, 0.016);
-  addMesh(mergeGeometries(trimGeoms, false), travertine);
+  addMesh(mergeGeometries(trimGeoms, false), travertine).name = "rotonde-trims";
 
   // Colonnes cannelées, base et chapiteau.
   const shafts = [];
@@ -364,6 +365,7 @@ function buildArchitecture() {
     new THREE.CircleGeometry(3.5, 64),
     new THREE.MeshStandardMaterial({map: rosaceTexture(THREE), transparent: true, roughness: 0.22, metalness: 0.06, depthWrite: false})
   );
+  rosace.name = "rotonde-rosace";
   rosace.rotation.x = -Math.PI / 2;
   rosace.position.y = 0.006;
   rosace.receiveShadow = true;
@@ -404,6 +406,7 @@ function buildArchitecture() {
     new THREE.MeshBasicMaterial({map: softGlowMap(), color: 0x1e160c, transparent: true, opacity: 0.5, depthWrite: false, fog: false})
   );
   contactMesh.renderOrder = 3;
+  contactMesh.name = "rotonde-contact";
   scene.add(contactMesh);
 
   // Voûte à caissons et oculus : le ciel n’entre plus que par le sommet.
@@ -424,6 +427,7 @@ function buildArchitecture() {
   );
   dome.castShadow = false;
   dome.receiveShadow = false;
+  dome.name = "rotonde-dome";
   scene.add(dome);
   world.dome = dome.material;
   // Lumière de corniche : un voile chaud qui monte de la base de la voûte et s’éteint vers l’oculus.
@@ -525,6 +529,7 @@ function buildArchitecture() {
     mesh.rotation.set(index * 0.7, index * 1.3, index * 0.4);
     mesh.castShadow = !mobile && block.y < DOME.topY;
     mesh.receiveShadow = false;
+    mesh.userData.moving = true;
     scene.add(mesh);
     floaters.push({mesh, block, spin: 0.05 + (index % 3) * 0.025, drift: 0.14 + (index % 4) * 0.05, phase: index * 1.9});
   });
@@ -811,6 +816,7 @@ async function placeSculptures() {
 }
 
 let neonGroup = new THREE.Group();
+neonGroup.userData.moving = true;
 let neonColor = "rose";
 const neonAcrylic = new THREE.MeshStandardMaterial({color: 0x0d0b0c, transparent: true, opacity: 0.66, roughness: 0.06, metalness: 0.25, depthWrite: false});
 // L’enseigne regarde l’endroit où le visiteur s’arrête pour la lire.
@@ -937,6 +943,7 @@ function placeShards(found) {
     hit.userData.exhibit = {id: spot.id, kind: "shard", x: spot.x, y: spot.y, z: spot.z};
     scene.add(hit);
     clickables.push(hit);
+    mesh.userData.moving = true;
     shardMeshes.set(spot.id, {mesh, hit, spot, leaving: 0});
   }
 }
@@ -1024,11 +1031,19 @@ hud.innerHTML = `
     <div class="rotonde-tools">
       <button type="button" class="rotonde-chip" data-rotonde-hunt aria-expanded="false" aria-label="${tx("hunt.aria")}" title="${tx("hunt.aria")}">${iconMarkup("eclat")}<span data-rotonde-hunt-count>0/${HUNT_SIZE}</span></button>
       <button type="button" data-rotonde-photo aria-label="${tx("photo.aria")}" title="${tx("photo.aria")}">${iconMarkup("photo")}</button>
-      <button type="button" data-rotonde-phase aria-pressed="false" aria-label="${tx("phase.toNight")}">${iconMarkup("lune")}${iconMarkup("soleil")}</button>
-      <button type="button" data-rotonde-map aria-expanded="false" aria-label="${tx("map.aria")}" title="${tx("map.aria")}">${iconMarkup("plan")}</button>
-      <button type="button" data-rotonde-help aria-expanded="false" aria-label="${tx("help.aria")}" title="${tx("help.aria")}">${iconMarkup("aide")}</button>
+      <button type="button" data-rotonde-menu aria-expanded="false" aria-label="${tx("menu.aria")}" title="${tx("menu.aria")}">${iconMarkup("menu")}</button>
     </div>
   </div>
+  <aside class="rotonde-menu-card" hidden aria-label="${tx("menu.aria")}">
+    <div class="rotonde-tile"><button type="button" data-rotonde-phase aria-pressed="false" aria-label="${tx("phase.toNight")}">${iconMarkup("lune")}${iconMarkup("soleil")}</button><span>${tx("menu.light")}</span></div>
+    <div class="rotonde-tile" data-rotonde-sound><span>${tx("menu.sound")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-map aria-expanded="false" aria-label="${tx("map.aria")}">${iconMarkup("plan")}</button><span>${tx("menu.map")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-auto aria-pressed="false" aria-label="${tx("tour.auto")}">${iconMarkup("lecture")}${iconMarkup("pause")}</button><span>${tx("menu.tour")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-help aria-expanded="false" aria-label="${tx("help.aria")}">${iconMarkup("aide")}</button><span>${tx("menu.help")}</span></div>
+    <div class="rotonde-tile" data-rotonde-gyro-tile hidden><button type="button" data-rotonde-gyro aria-pressed="false" aria-label="${tx("gyro.aria")}">${iconMarkup("telephone")}</button><span>${tx("menu.gyro")}</span></div>
+    <div class="rotonde-tile"><button type="button" class="rotonde-lang" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("menu.langCode")}</button><span>${tx("lang.label")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-classic aria-label="${tx("classic")}">${iconMarkup("porte")}</button><span>${tx("menu.classic")}</span></div>
+  </aside>
   <canvas class="rotonde-map" width="296" height="296" hidden role="img" aria-label="${tx("map.aria")}"></canvas>
   <aside class="rotonde-help-card" hidden aria-label="${tx("help.title")}">
     <small>${tx("help.title")}</small>
@@ -1042,8 +1057,6 @@ hud.innerHTML = `
     </ul>
     <p class="rotonde-help-keys">${tx("help.keys")}</p>
     <div class="rotonde-actions">
-      <button type="button" data-rotonde-gyro aria-pressed="false" hidden>${iconMarkup("telephone")}<span>${tx("gyro.aria")}</span></button>
-      <button type="button" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("lang.label")}</button>
       <button type="button" class="is-primary" data-rotonde-help-close>${tx("help.close")}</button>
     </div>
   </aside>
@@ -1062,9 +1075,7 @@ hud.innerHTML = `
       <button type="button" data-rotonde-hunt-close>${tx("hunt.close")}</button>
     </div>
   </aside>
-  <button type="button" class="rotonde-back" data-rotonde-classic aria-label="${tx("classic")}">${iconMarkup("porte")}<span>${tx("classic")}</span></button>
   <nav class="rotonde-tour" aria-label="${tx("tour.aria")}">
-    <button type="button" data-rotonde-auto aria-pressed="false" aria-label="${tx("tour.auto")}" title="${tx("tour.auto")}">${iconMarkup("lecture")}${iconMarkup("pause")}</button>
     <button type="button" data-rotonde-prev aria-label="${tx("tour.prev")}">${iconMarkup("gauche")}</button>
     <button type="button" class="is-primary" data-rotonde-next><span>${tx("tour.next")}</span>${iconMarkup("droite")}</button>
   </nav>
@@ -1132,7 +1143,12 @@ const gyroButton = $("[data-rotonde-gyro]");
 const coachBox = $(".rotonde-coach");
 const zoomExit = $("[data-rotonde-zoom-exit]");
 const skipButton = $("[data-rotonde-skip]");
-const ambient = createAmbientSound({overlay, tools: $(".rotonde-tools")});
+const menuCard = $(".rotonde-menu-card");
+const menuButton = $("[data-rotonde-menu]");
+// Le bouton du son du musée vient se ranger dans le menu, au-dessus de son libellé.
+const soundTile = $("[data-rotonde-sound]");
+const ambient = createAmbientSound({overlay, tools: soundTile});
+soundTile.append(soundTile.querySelector("span"));
 ambient.setVisitOpen(true);
 function syncSoundLabel() {
   const label = t(ambient.isEnabled() ? "sound.off" : "sound.on");
@@ -1219,6 +1235,7 @@ function say(text, ms = 5200) {
 
 /* ---------- Volets du haut : plan, aide, chasse. Un seul ouvert à la fois. ---------- */
 const popovers = [
+  {panel: menuCard, button: menuButton},
   {panel: mapCanvas, button: $("[data-rotonde-map]")},
   {panel: helpCard, button: $("[data-rotonde-help]")},
   {panel: huntCard, button: huntButton}
@@ -1580,7 +1597,7 @@ function freeArea() {
   const H = box.height || innerHeight;
   let left = 0;
   let right = W;
-  const top = mobile ? 116 : 64;
+  const top = mobile ? 72 : 64;
   let bottom = H - (mobile ? 74 : 64);
   const panel = [cartel, neonPanel].find(item => !item.hidden);
   const rect = panel?.getBoundingClientRect();
@@ -2586,6 +2603,7 @@ function tickFlash(now) {
 }
 
 /* ---------- Boutons ---------- */
+menuButton.addEventListener("click", () => togglePopover(menuCard));
 $("[data-rotonde-map]").addEventListener("click", () => togglePopover(mapCanvas));
 $("[data-rotonde-help]").addEventListener("click", () => togglePopover(helpCard));
 $("[data-rotonde-help-close]").addEventListener("click", () => togglePopover(null));
@@ -2612,7 +2630,10 @@ $("[data-rotonde-prev]").addEventListener("click", () => {
   setAuto(false, true);
   tourGo(-1);
 });
-autoButton.addEventListener("click", () => setAuto(!auto.on));
+autoButton.addEventListener("click", () => {
+  setAuto(!auto.on);
+  togglePopover(null);
+});
 $("[data-rotonde-photo]").addEventListener("click", () => {
   capturePhoto();
 });
@@ -2754,6 +2775,7 @@ canvas.addEventListener("pointerdown", event => {
   }
   intro = null;
   setAuto(false);
+  if (popovers.some(item => !item.panel.hidden)) togglePopover(null);
   pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
   canvas.setPointerCapture(event.pointerId);
   if (pointers.size === 2) {
@@ -3123,7 +3145,7 @@ applyQuality(quality);
 renderHunt();
 resize();
 applyCamera();
-gyroButton.hidden = !(mobile && typeof DeviceOrientationEvent !== "undefined");
+$("[data-rotonde-gyro-tile]").hidden = !(mobile && typeof DeviceOrientationEvent !== "undefined");
 
 Promise.all([hangArtworks(), placeSculptures()]).then(() => {
   overlay.dataset.rotondeReady = "1";
@@ -3197,6 +3219,8 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
     },
     skipEntrance: finishEntrance,
     feature: name => features.find(item => item.name === name) || null,
+    /** Pour l’atelier de précalcul de la lumière : la scène telle qu’elle est construite. */
+    studio: () => ({THREE, scene, camera, renderer, world}),
     shareItem: () => shareItem && {kind: shareItem.kind, name: shareItem.name, size: shareItem.size, type: shareItem.type}
   };
   // Une image de la salle est rendue sous le voile de chargement : programmes et textures sont prêts

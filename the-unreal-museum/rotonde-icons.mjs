@@ -5,6 +5,7 @@
 const FILLED = {fill: "currentColor", stroke: "none"};
 
 export const ICONS = {
+  menu: [["path", {d: "M5 7.5h14M5 12h14M5 16.5h14"}]],
   eclat: [["path", {d: "M12 2.8 18.2 12 12 21.2 5.8 12Z", ...FILLED}]],
   photo: [["path", {d: "M4 8.4h3.2l1.5-2.2h6.6l1.5 2.2H20v10.4H4Z"}], ["circle", {cx: 12, cy: 13.3, r: 3.3}]],
   lune: [["path", {d: "M19.6 14.4A8 8 0 0 1 9.6 4.4a8 8 0 1 0 10 10Z"}]],

@@ -10,7 +10,7 @@
   display: none !important;
 }
 
-#walkOverlay.is-rotonde .rotonde-tools .neon-studio-sound-btn {
+#walkOverlay.is-rotonde .rotonde-menu-card .neon-studio-sound-btn {
   display: inline-flex !important;
 }
 
@@ -102,6 +102,7 @@
 .rotonde-cartel,
 .rotonde-neon-panel,
 .rotonde-share,
+.rotonde-menu-card,
 .rotonde-help-card,
 .rotonde-hunt-card,
 .rotonde-status,
@@ -121,6 +122,7 @@
 .rotonde-cartel,
 .rotonde-neon-panel,
 .rotonde-share,
+.rotonde-menu-card,
 .rotonde-help-card,
 .rotonde-hunt-card,
 .rotonde-reserve {
@@ -199,8 +201,8 @@
 }
 
 .rotonde-tools button,
+.rotonde-tile button,
 #walkOverlay.is-rotonde #museumAmbientSound,
-.rotonde-back,
 .rotonde-tour button,
 .rotonde-zoom-exit,
 .rotonde-skip {
@@ -232,13 +234,13 @@
 }
 
 .rotonde-tools button:hover,
-.rotonde-back:hover,
+.rotonde-tile button:hover,
 .rotonde-tour button:hover {
   border-color: var(--rh-brass);
 }
 
 .rotonde-tools button:active,
-.rotonde-back:active,
+.rotonde-tile button:active,
 .rotonde-tour button:active {
   transform: scale(0.96);
 }
@@ -270,8 +272,7 @@
   color: var(--rh-primary-ink);
 }
 
-.rotonde-actions [aria-pressed="true"],
-.rotonde-tools [aria-pressed="true"],
+.rotonde-tile [aria-pressed="true"],
 .rotonde-tools [aria-expanded="true"] {
   border-color: var(--rh-brass);
   box-shadow: inset 0 0 0 1px var(--rh-brass), var(--rh-shadow-small);
@@ -283,6 +284,39 @@
 [data-rotonde-auto][aria-pressed="false"] .rotonde-icon:last-child,
 [data-rotonde-auto][aria-pressed="true"] .rotonde-icon:first-child {
   display: none;
+}
+
+/* ---------- Menu : tout ce qui n’est pas essentiel tient ici, en huit pastilles ---------- */
+.rotonde-menu-card {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 54px);
+  right: 18px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 6px;
+  width: min(320px, calc(100vw - 36px));
+  padding: 18px 12px 14px;
+}
+
+.rotonde-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rotonde-tile span {
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--rh-muted);
+}
+
+.rotonde-tile .rotonde-lang {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 /* ---------- Volets du haut : plan, aide, chasse ---------- */
@@ -403,14 +437,6 @@
 }
 
 /* ---------- Bas de l’écran ---------- */
-.rotonde-back {
-  position: absolute;
-  left: 18px;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  height: 48px;
-  padding: 0 18px 0 14px;
-}
-
 .rotonde-tour {
   position: absolute;
   left: 50%;
@@ -1023,8 +1049,8 @@
   }
   .rotonde-title strong { font-size: 20px; }
   .rotonde-tools {
-    max-width: 176px;
     gap: 6px;
+    flex-wrap: nowrap;
   }
   .rotonde-tools button,
   #walkOverlay.is-rotonde #museumAmbientSound {
@@ -1033,9 +1059,10 @@
   }
   .rotonde-help { display: none; }
   #walkOverlay .rotonde-hud .rotonde-map,
+  .rotonde-menu-card,
   .rotonde-help-card,
   .rotonde-hunt-card {
-    top: calc(max(14px, env(safe-area-inset-top)) + 104px);
+    top: calc(max(14px, env(safe-area-inset-top)) + 58px);
     right: 12px;
   }
   .rotonde-help-card,
@@ -1047,12 +1074,6 @@
     width: 156px;
     height: 156px;
   }
-  .rotonde-back {
-    left: 12px;
-    width: 48px;
-    padding: 0;
-  }
-  .rotonde-back span { display: none; }
   .rotonde-tour {
     left: auto;
     right: 12px;
@@ -1061,7 +1082,7 @@
   }
   .rotonde-tour .is-primary { padding: 0 10px 0 16px; }
   .rotonde-status {
-    top: calc(max(14px, env(safe-area-inset-top)) + 108px);
+    top: calc(max(14px, env(safe-area-inset-top)) + 62px);
     border-radius: 18px;
   }
   /* Un volet ouvert occupe le haut de l’écran : le message passe en bas. */
