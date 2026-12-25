@@ -250,6 +250,41 @@ export function paintingPlan(word) {
       plan.city = {towers};
     }
   }
+  // Plusieurs gabarits par sujet (passe « réel 18 », décision du propriétaire du 25 décembre 2026) : deux marines
+  // ou deux villes ne sont plus la même carte postale recolorée. Le choix vient d’une suite de nombres à part :
+  // rien d’autre ne change dans un tableau, et les autres sujets gardent leur plan.
+  const cast = paintingRandom(paintingSeed(key + "\u0001gabarit"));
+  const kind = cast();
+  if (plan.marine && kind >= 0.4) {
+    if (kind < 0.7) {
+      // Une pointe basse : une longue langue de terre, son phare au bout, la voile au large.
+      plan.marine.shape = "pointe";
+      plan.marine.cape = between(cast, 0.5, 0.62);
+      plan.marine.rise = between(cast, 0.04, 0.065);
+      plan.marine.lighthouse = true;
+    } else {
+      // Une falaise : haute, étroite, sans phare ; le soleil bas, plus grand.
+      plan.marine.shape = "falaise";
+      plan.marine.cape = between(cast, 0.16, 0.22);
+      plan.marine.rise = between(cast, 0.2, 0.27);
+      plan.marine.lighthouse = false;
+      planet.radius *= 1.25;
+    }
+  } else if (plan.city && kind >= 0.4) {
+    const towers = plan.city.towers;
+    if (kind < 0.7) {
+      // Deux rives : la ville s’ouvre sur un chenal, là où l’astre se reflète.
+      plan.city.shape = "rives";
+      const half = between(cast, 0.11, 0.16);
+      plan.city.towers = towers.filter(tower => tower.x + tower.width < planet.x - half || tower.x > planet.x + half);
+    } else {
+      // Une vieille ville : des toits bas, et un campanile qui les domine.
+      plan.city.shape = "campanile";
+      for (const tower of towers) tower.height *= tower.row ? 0.5 : 0.42;
+      const side = planet.x < 0.5 ? 1 : -1;
+      towers.push({row: 0, x: 0.5 + side * between(cast, 0.12, 0.26), width: between(cast, 0.034, 0.044), height: between(cast, 0.3, 0.36), lit: 0.12, seed: 3 * Math.floor(cast() * 3e5)});
+    }
+  }
   return plan;
 }
 
@@ -1001,8 +1036,9 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt =
     const x = (slot.x0 + slot.x1) / 2 - starSpan(part) * size / 2;
     const y = slot.y + line * size * 1.6;
     // L’encre se choisit lettre par lettre : claire sur un ciel sombre, sombre sur un ciel clair ou sur un astre.
-    const pales = [...part].map((letter, at) => lightAt(x + (at * 7 + 2) * size / 6, y + size / 2) > 0.52);
-    return {text: part, x, y, size, pales, pale: pales.filter(Boolean).length * 2 > pales.length};
+    const lights = [...part].map((letter, at) => lightAt(x + (at * 7 + 2) * size / 6, y + size / 2));
+    const pales = lights.map(light => light > 0.52);
+    return {text: part, x, y, size, pales, lights, pale: pales.filter(Boolean).length * 2 > pales.length};
   });
 }
 
@@ -1212,7 +1248,12 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     };
     const inside = (x, y) => x > 1 && y > 1 && x < width - 1 && y < height - 1;
     // Une lueur n’est pas une forme : rien ne cerne le feu d’un phare, une lune, une fenêtre, un éclat.
-    const shape = (x, y, found) => found[2] >= 46 && found[3] < 0.84 && !(beacon && Math.hypot(x - beacon[0], y - beacon[1]) < beacon[2]);
+    // Un horizon non plus : le cerne y laissait des segments noirs isolés (critique n° 8).
+    const level = plan.horizon * height;
+    const shape = (x, y, found) => found[2] >= 46 && found[3] < 0.84 && !(beacon && Math.hypot(x - beacon[0], y - beacon[1]) < beacon[2])
+      && !(Math.abs(y - level) < height * 0.022 && Math.abs(found[0]) < Math.abs(found[1]) * 0.6)
+      // Ni un relief (crêtes, dunes, vagues) : le cerne reste aux formes fermées — astre, anneau, cap, tours, troncs.
+      && !(y > level - height * 0.05 && !plan.marine && !plan.city && !plan.forest);
     let found = edge(item.x, item.y);
     if (!inside(item.x, item.y) || !shape(item.x, item.y, found) || inked[inkAt(item.x, item.y)]) return;
     const walk = turn => {
@@ -1372,7 +1413,22 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       const light = luma([ref[at], ref[at + 1], ref[at + 2]]);
       return plan.touch === "lavis" ? light * 0.55 + 0.36 : light;
     };
-    for (const line of starLines(plan, width, height, panes, lightAt, share, word)) {
+    const written = starLines(plan, width, height, panes, lightAt, share, word);
+    // Des étoiles ne brillent pas sur un ciel clair : là où le mot s’écrit sur un ciel pâle (un lavis, un
+    // couchant), le haut du ciel fonce vers le zénith — un glacis de nuit, plein en haut, fondu sous le mot. Le
+    // mot garde ainsi une seule encre, celle des étoiles (critique n° 8).
+    const dim = written.filter(line => line.pale);
+    if (dim.length) {
+      const foot = Math.max(...dim.map(line => line.y + line.size)) + dim[0].size * 2.2;
+      const night = ctx.createLinearGradient(0, 0, 0, foot);
+      const dusk = mixRgb(rgbOf(plan.palette.sky[0]), [6, 8, 26], 0.62);
+      night.addColorStop(0, css(dusk, 0.86));
+      night.addColorStop(0.62, css(dusk, 0.66));
+      night.addColorStop(1, css(dusk, 0));
+      ctx.fillStyle = night;
+      ctx.fillRect(0, 0, width, foot);
+    }
+    for (const line of written) {
       const cell = line.size / 6;
       // Sur un ciel clair (un lavis, un nuage, un astre), les étoiles se posent à l’encre, de la couleur du
       // ciel le plus profond ; sur un ciel sombre, elles brillent : le mot se lit toujours, lettre par lettre.
@@ -1386,7 +1442,10 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
           return dots;
         });
         return {
-          pale: line.pales[index],
+          // Une seule encre pour tout le mot (critique n° 8 : « GUILL » à l’encre, « AUME » en blanc) : des étoiles.
+          pale: false,
+          // (Sous le glacis de nuit, le ciel n’est plus clair.)
+          light: line.pale ? line.lights[index] * 0.4 : line.lights[index],
           traits: [...traits, ...(STAR_MARKS[mark] || [])].map(trait => trait.map(([gx, gy]) => [left + (gx + (twinkle() - 0.5) * 0.5) * cell, line.y + (gy + (twinkle() - 0.5) * 0.5) * cell]))
         };
       });
@@ -1400,10 +1459,15 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       // clarté sous l’encre. Sur un ciel de demi-teinte (un couchant, un astre), le mot reste lisible.
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      for (const [wide, alpha] of [[2.7, 0.1], [1.5, 0.13]]) {
+      // Plus de voile gris sous tout le mot : seulement là où une lettre croise un ciel contraire à son encre
+      // (une étoile claire devant un astre, de l’encre devant une ombre), un halo étroit qui suit son tracé —
+      // de la nuit sous l’étoile, de la clarté sous l’encre —, d’autant plus fort que le contraste manque.
+      for (const [wide, alpha] of [[2.4, 0.22], [1.3, 0.34]]) {
         ctx.lineWidth = cell * wide;
         for (const letter of letters) {
-          ctx.strokeStyle = letter.pale ? css(mixRgb(glow, [255, 255, 255], 0.7), alpha * 0.8) : css(deep, alpha);
+          const lack = Math.min(1, Math.max(0, letter.pale ? (0.62 - letter.light) / 0.3 : (letter.light - 0.3) / 0.3));
+          if (!lack) continue;
+          ctx.strokeStyle = letter.pale ? css(mixRgb(glow, [255, 255, 255], 0.7), alpha * 0.7 * lack) : css(deep, alpha * lack);
           letter.traits.forEach(trace);
         }
       }

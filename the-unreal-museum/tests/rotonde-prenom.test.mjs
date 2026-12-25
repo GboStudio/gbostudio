@@ -126,7 +126,11 @@ test("eight subjects share the paintings — three of them without any star — 
     if (plan.bare) assert.ok(plan.ring === null && plan.moons.length === 0 && !plan.twin && !plan.comet && !plan.aurora);
     if (plan.subject === "marine") {
       assert.equal(plan.terrain, "mer");
-      assert.ok(plan.marine.cape > 0.2 && plan.marine.cape < 0.45 && plan.marine.rise > 0.05 && Math.abs(plan.marine.side) === 1);
+      // (Passe « réel 18 » : trois gabarits — le cap, la pointe basse et son phare, la falaise sans phare.)
+      assert.ok(plan.marine.cape > 0.15 && plan.marine.cape < 0.63 && plan.marine.rise >= 0.04 && plan.marine.rise < 0.28 && Math.abs(plan.marine.side) === 1);
+      assert.ok([undefined, "pointe", "falaise"].includes(plan.marine.shape));
+      if (plan.marine.shape === "pointe") assert.ok(plan.marine.lighthouse && plan.marine.cape >= 0.5);
+      if (plan.marine.shape === "falaise") assert.ok(!plan.marine.lighthouse && plan.marine.rise >= 0.2);
       assert.ok(plan.horizon >= 0.5 && plan.horizon <= 0.66);
       if (plan.marine.sail) assert.ok(plan.marine.sail.x > 0.15 && plan.marine.sail.x < 0.85);
     }
@@ -137,8 +141,13 @@ test("eight subjects share the paintings — three of them without any star — 
     }
     if (plan.subject === "ville") {
       assert.equal(plan.terrain, "mer");
-      assert.ok(plan.city.towers.length >= 12 && plan.city.towers.some(tower => tower.row === 0) && plan.city.towers.some(tower => tower.row === 1));
-      assert.ok(plan.city.towers.every(tower => tower.height > 0.05 && tower.height <= 0.3 && tower.lit > 0.2 && tower.lit < 0.75));
+      // (Passe « réel 18 » : trois gabarits — les tours, deux rives ouvertes sur un chenal, une vieille ville
+      // basse et son campanile.)
+      assert.ok([undefined, "rives", "campanile"].includes(plan.city.shape));
+      assert.ok(plan.city.towers.length >= 8 && plan.city.towers.some(tower => tower.row === 0) && plan.city.towers.some(tower => tower.row === 1));
+      assert.ok(plan.city.towers.every(tower => tower.height > 0.025 && tower.height <= 0.36 && tower.lit > 0.1 && tower.lit < 0.75));
+      if (plan.city.shape === "rives") assert.ok(plan.city.towers.every(tower => tower.x + tower.width < plan.planet.x - 0.1 || tower.x > plan.planet.x + 0.1), "the channel stays open under the light");
+      if (plan.city.shape === "campanile") assert.ok(plan.city.towers.at(-1).height >= 0.3 && plan.city.towers.at(-1).width < 0.05);
     }
     assert.equal(plan.arch, undefined);
     assert.ok(plan.planet.radius > 0.05 && plan.planet.y < plan.horizon);

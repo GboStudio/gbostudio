@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261225reel17";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel17";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel17";
+import "./gallery-mix.js?v=20261225reel18";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel18";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel18";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -381,11 +381,12 @@ export function galleryBespokeShares(text, panes, {width, unit, tall, span, plan
   const middle = (count - 1) / 2;
   const home = count % 2 ? middle : planetX < 0.5 ? count / 2 : count / 2 - 1;
   const words = text.split(" ").filter(Boolean);
-  const letters = [...words.join("")];
   const pair = text.split(" & ");
   const down = word => [...word];
   const on = places => panes.map((pane, index) => places[index] || []);
-  if (count > 3 && letters.length === count && words.length === 1) return letters.map(letter => [letter]);
+  // (Jusqu’à la passe « réel 17 », un mot d’autant de lettres que de toiles s’écrivait une lettre par toile :
+  // « M · E · R · C · I » sur l’arche, à cinq hauteurs, illisible — critique n° 8. Il suit la règle générale :
+  // entier, de haut en bas, sur la toile du milieu.)
   // Deux prénoms simples : un de chaque côté. (Des prénoms composés suivent la règle générale, plus bas.)
   if (pair.length === 2 && !pair.some(name => name.includes(" "))) {
     if (count === 2) return [[pair[0]], ["& " + pair[1]]];
@@ -432,7 +433,9 @@ export function galleryBespokeShares(text, panes, {width, unit, tall, span, plan
     }
   }
   // De haut en bas : un mot seul sur la toile du milieu ; plusieurs, de part et d’autre.
-  if (words.length === 1) ways.push([on({[home]: down(words[0])}), 0.6]);
+  // (Sur un triptyque, deux lignes au milieu passent avant l’écriture de haut en bas, à contre-habitude.)
+  const upright = count > 3 ? 0.6 : 0.4;
+  if (words.length === 1) ways.push([on({[home]: down(words[0])}), upright]);
   else if (words.length <= count) {
     const first = count % 2 && words.length % 2 === 0 ? middle - words.length / 2 : Math.floor((count - words.length) / 2);
     const places = {};
@@ -440,7 +443,7 @@ export function galleryBespokeShares(text, panes, {width, unit, tall, span, plan
       // Un nombre pair de mots sur un nombre impair de toiles : la toile du milieu reste libre.
       places[first + index + (count % 2 && words.length % 2 === 0 && index >= words.length / 2 ? 1 : 0)] = down(word);
     });
-    ways.push([on(places), 0.6]);
+    ways.push([on(places), upright]);
     // Deux mots sur une arche : le plus long peut aussi prendre la toile du milieu, la plus haute.
     if (words.length === 2 && count > 3) {
       ways.push([on({[middle]: down(words[0]), [middle + 1]: down(words[1])}), 0.55]);

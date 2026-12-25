@@ -71,7 +71,7 @@ test("five hands share the paintings: three ways of laying oil, flat colour ring
   // Passe « réel 13 » (critique n° 7 : « un feutre passé sur une image », « un lavis gris, peu contrasté ») : le
   // cerne est un trait d’encre continu, fin, effilé aux deux bouts, qui remonte et descend le bord d’une forme
   // en se recalant dessus ; il ne cerne ni une lueur ni un bord déjà cerné. Le lavis porte plus de pigment.
-  assert.match(painter, /const shape = \(x, y, found\) => found\[2\] >= 46 && found\[3\] < 0\.84 && !\(beacon && Math\.hypot\(x - beacon\[0\], y - beacon\[1\]\) < beacon\[2\]\);/);
+  assert.match(painter, /const shape = \(x, y, found\) => found\[2\] >= 46 && found\[3\] < 0\.84 && !\(beacon && Math\.hypot\(x - beacon\[0\], y - beacon\[1\]\) < beacon\[2\]\)\s*&& !\(Math\.abs\(y - level\) < height \* 0\.022 && Math\.abs\(found\[0\]\) < Math\.abs\(found\[1\]\) \* 0\.6\)\s*\/\/[^\n]*\n\s*&& !\(y > level - height \* 0\.05 && !plan\.marine && !plan\.city && !plan\.forest\);/);
   assert.match(painter, /const points = \[\.\.\.walk\(-1\)\.reverse\(\), \[item\.x, item\.y\], \.\.\.walk\(1\)\];\s*if \(points\.length < 7\) return;\s*for \(const \[qx, qy\] of points\) inked\[inkAt\(qx, qy\)\] = 1;/);
   assert.match(painter, /coatCtx\.lineWidth = Math\.max\(0\.6, full \* \(0\.28 \+ 0\.72 \* Math\.sin\(Math\.PI \* i \/ last\) \*\* 0\.7\)\);/);
   assert.match(painter, /if \(part >= 1 && plan\.touch === "lavis"\) \{\s*\/\/[^\n]*\n\s*primed\(\);\s*ctx\.globalAlpha = 0\.72;/);
@@ -158,11 +158,13 @@ test("the nave and the bespoke walls show the new painter: every subject is on a
   assert.deepEqual([walls.lancement.subject, walls.hommage.subject, walls.mariage.subject, walls.naissance.subject], ["ville", "marine", "jumeaux", "astre"]);
   assert.deepEqual([walls.lancement.palette.id, walls.hommage.palette.id, walls.mariage.palette.id, walls.naissance.palette.id], ["corail", "or", "givre", "ambre"]);
   assert.ok(walls.naissance.ring, "the birth wall shows the museum’s ringed planet");
-  // Sur l’arche, les cinq lettres de l’hommage suivent les cinq toiles, une par toile.
+  // Sur l’arche, l’hommage s’écrit entier, de haut en bas, sur la toile du milieu — la plus haute. (Jusqu’à la
+  // passe « réel 17 » : une lettre par toile, à cinq hauteurs ; la critique n° 8 ne pouvait pas le lire.)
   const arch = galleryBespokeLayout("arche");
   const letters = starLines(walls.hommage, 1500, Math.round(1500 * arch.height / arch.width), galleryBespokePanes(arch), undefined, galleryBespokeShares);
   assert.deepEqual(letters.map(line => line.text), ["M", "E", "R", "C", "I"]);
-  assert.ok(letters[2].y < letters[1].y && letters[1].y < letters[0].y && letters[3].y < letters[4].y, "the letters climb and come down with the arch");
+  assert.ok(letters.every((line, index) => !index || (line.y > letters[index - 1].y && Math.abs(line.x + line.size * 0.5 - letters[0].x - letters[0].size * 0.5) < line.size)), "one letter under the other");
+  assert.ok(Math.abs(letters[0].x + letters[0].size / 2 - 750) < 1500 * 0.07, "on the middle canvas");
 });
 
 test("the word is written in the stars: at the top of the sky, at full size, in the order and with the accents it was written", () => {
@@ -287,7 +289,8 @@ test("the word is written in the stars: at the top of the sky, at full size, in 
   }
   // Les quatre exemples du musée.
   assert.equal(read2("triptyque", "Collection"), "COL | LEC | TION");
-  assert.equal(read2("arche", "Merci"), "M | E | R | C | I");
+  // (Passe « réel 18 » : le mot entier sur la toile du milieu, de haut en bas.)
+  assert.equal(read2("arche", "Merci"), " |  | MERCI↓ |  | ");
   assert.equal(read2("diptyque", "Toi & Moi"), "TOI | & MOI");
   assert.deepEqual(texts(wall("toile", "Alba")), ["ALBA"]);
   // Un nom court d’un seul tenant sur la toile du milieu ; deux prénoms de part et d’autre.
@@ -344,7 +347,7 @@ test("the word is written in the stars: at the top of the sky, at full size, in 
   }
   // Le mot ne change rien au reste du tableau (sa suite de nombres est à part), et il se pose à la fin.
   assert.match(painter, /const twinkle = paintingRandom\(paintingSeed\(plan\.word \+ "\\u0001etoiles"\)\);/);
-  assert.match(painter, /for \(const line of starLines\(plan, width, height, panes, lightAt, share, word\)\) \{/);
+  assert.match(painter, /const written = starLines\(plan, width, height, panes, lightAt, share, word\);/);
   // L’encre se choisit lettre par lettre : claire sur un ciel sombre, sombre sur un ciel clair ou sur un astre.
   const plan = paintingPlan("Guillaume");
   const dark = starLines(plan, width, height);
@@ -353,7 +356,12 @@ test("the word is written in the stars: at the top of the sky, at full size, in 
   const half = starLines(plan, width, height, undefined, x => (x > width / 2 ? 0.9 : 0.1));
   assert.ok(half[0].pales.includes(true) && half[0].pales.includes(false), "dark ink on one side, bright stars on the other");
   // Sous chaque lettre, un voile qui suit son tracé : le mot se lit aussi sur un ciel de demi-teinte.
-  assert.match(painter, /for \(const \[wide, alpha\] of \[\[2\.7, 0\.1\], \[1\.5, 0\.13\]\]\) \{/);
+  // (Passe « réel 18 » : plus de voile gris sous tout le mot. Une seule encre, celle des étoiles ; le haut d’un
+  // ciel pâle fonce vers le zénith, et un halo étroit ne vient que sous la lettre qui manque de contraste.)
+  assert.match(painter, /const dim = written\.filter\(line => line\.pale\);/);
+  assert.match(painter, /pale: false,/);
+  assert.match(painter, /for \(const \[wide, alpha\] of \[\[2\.4, 0\.22\], \[1\.3, 0\.34\]\]\) \{/);
+  assert.ok(half[0].lights.length === half[0].pales.length);
   // Le peintre ne relit jamais la toile qu’il vient de peindre (une relecture ralentit le navigateur) : seulement
   // son ébauche et l’ébauche de référence.
   assert.equal((painter.match(/getImageData\(/g) || []).length, 2, "only the two sketches are read back");
@@ -382,8 +390,8 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
     ["Léa", "marine", "rose-noir", "mer", "cerne", "647dee560fa7"], ["Guillaume", "jumeaux", "azur", "nuages", "cerne", "4e473e96a30e"],
     ["Camille", "foret", "aube", "dunes", "lavis", "7fc691f16f6e"], ["Noah", "foret", "rose-noir", "dunes", "cerne", "9c826910fe99"],
     ["Inès", "aurore", "azur", "nuages", "tourbillons", "f8706c676ca1"], ["Lucas", "comete", "orage", "dunes", "lavis", "23b78fc4446a"],
-    ["Emma", "marine", "aube", "mer", "aplats", "bfd9295c52b0"], ["Mohamed", "foret", "rose-noir", "dunes", "aplats", "e5ee52267e69"],
-    ["Jade", "ville", "rose-noir", "mer", "touches", "c0b79fa760ff"], ["Louis", "marine", "aube", "mer", "lavis", "62daa78c9764"],
+    ["Emma", "marine", "aube", "mer", "aplats", "1bd3c8c50af9"], ["Mohamed", "foret", "rose-noir", "dunes", "aplats", "e5ee52267e69"],
+    ["Jade", "ville", "rose-noir", "mer", "touches", "06beebee6b9c"], ["Louis", "marine", "aube", "mer", "lavis", "932caba934b7"],
     ["Chloé", "jumeaux", "lavande", "montagnes", "tourbillons", "4b9b58a33d9b"], ["Gabriel", "aurore", "givre", "montagnes", "aplats", "d9cac8db13ad"],
     ["Manon", "astre", "givre", "mer", "cerne", "c85f938bcc3e"], ["Raphaël", "comete", "azur", "mer", "lavis", "aed0c7639a4b"],
     ["Zoé", "aurore", "orage", "montagnes", "cerne", "4dcc23c9d2e5"], ["Arthur", "comete", "corail", "mer", "lavis", "e58771ed8aa7"],
@@ -392,7 +400,7 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
     ["Alice", "foret", "rose-noir", "dunes", "touches", "caa3acd3bdba"], ["Jules", "astre", "lavande", "mer", "touches", "4d924eaf393a"],
     ["Rose", "ville", "emeraude", "mer", "cerne", "3a6dc6ed0fcc"], ["Tom", "marine", "braise", "mer", "touches", "f86e8e7998eb"],
     ["Léa & Tom", "jumeaux", "aube", "dunes", "aplats", "ef6427135af4"], ["Aurore", "ville", "aube", "mer", "lavis", "407d5970b220"],
-    ["Collection", "ville", "corail", "mer", "touches", "4f18957b61b5"], ["Merci", "marine", "or", "mer", "aplats", "bdd5cb18d16f"],
+    ["Collection", "ville", "corail", "mer", "touches", "4f18957b61b5"], ["Merci", "marine", "or", "mer", "aplats", "f57fcf76b92e"],
     ["Toi & Moi", "jumeaux", "givre", "mer", "aplats", "976e79de005e"], ["Alba", "astre", "ambre", "dunes", "tourbillons", "de1e21029496"],
     ["Pour toujours", "aurore", "lavande", "mer", "tourbillons", "2599a90ae3d9"], ["Premier matin", "astre", "aube", "mer", "tourbillons", "2ae2ebc9f4f7"],
     ["Jean-Baptiste", "comete", "lavande", "montagnes", "tourbillons", "075208ee79f4"], ["Anne-Sophie & Marc", "jumeaux", "or", "dunes", "lavis", "67b84f49670d"]
@@ -414,5 +422,10 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
   // Et le trait lui-même : l’empreinte du code du peintre, commentaires et blancs retirés. Un commentaire peut
   // changer ; une ligne de code, non — pas sans une décision écrite dans le registre du projet.
   const code = read("rotonde-peintre.mjs").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s+/g, " ");
-  assert.equal(digest(code), "326a98f0e2c6", "the painter’s hand has changed");
+  // Passe « réel 18 » (25 décembre 2026) : décision du propriétaire, écrite en réponse à la critique n° 8
+  // (« 3/4/5 » : plusieurs gabarits par sujet, une seule encre pour le mot en étoiles). Quatre plans sur
+  // trente-quatre changent — des marines et des villes qui prennent un autre gabarit (« Emma », « Louis »,
+  // « Merci » : une pointe basse ; « Jade » : une vieille ville et son campanile) ; la place du mot n’a pas
+  // bougé ; le trait change (cerne réservé aux formes fermées, glacis de nuit sous un mot écrit sur ciel pâle).
+  assert.equal(digest(code), "17c4f5bae8cf", "the painter’s hand has changed");
 });
