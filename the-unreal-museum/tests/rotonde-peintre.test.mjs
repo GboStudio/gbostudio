@@ -139,14 +139,17 @@ test("the nave and the bespoke walls show the new painter: every subject is on a
   const collection = new Set(GALLERY_COLLECTION.map(item => paintingPlan(item.word).subject));
   assert.equal(collection.size, PAINTING_SUBJECTS.length, "the collection shows every subject: " + [...collection].join(", "));
   assert.ok(new Set(GALLERY_COLLECTION.map(item => paintingPlan(item.word).touch)).size === PAINTING_TOUCHES.length, "and every hand");
-  // Les quatre murs sur mesure : une ville pour un lancement, une aurore pour un hommage, deux astres pour un
-  // mariage, un astre à l’aube pour une naissance.
+  // Les quatre murs sur mesure : une ville pour un lancement, une marine pour un hommage, deux astres pour un
+  // mariage, un astre à anneaux pour une naissance — quatre sujets, quatre palettes.
   const walls = Object.fromEntries(GALLERY_BESPOKE.map(item => [item.use, paintingPlan(item.word)]));
-  assert.equal(walls.lancement.subject, "ville");
-  assert.equal(walls.hommage.subject, "aurore");
-  assert.equal(walls.mariage.subject, "jumeaux");
-  assert.equal(walls.naissance.subject, "astre");
-  assert.equal(walls.naissance.palette.id, "aube");
+  assert.deepEqual([walls.lancement.subject, walls.hommage.subject, walls.mariage.subject, walls.naissance.subject], ["ville", "marine", "jumeaux", "astre"]);
+  assert.deepEqual([walls.lancement.palette.id, walls.hommage.palette.id, walls.mariage.palette.id, walls.naissance.palette.id], ["corail", "or", "givre", "ambre"]);
+  assert.ok(walls.naissance.ring, "the birth wall shows the museum’s ringed planet");
+  // Sur l’arche, les cinq lettres de l’hommage suivent les cinq toiles, une par toile.
+  const arch = galleryBespokeLayout("arche");
+  const letters = starLines(walls.hommage, 1500, Math.round(1500 * arch.height / arch.width), galleryBespokePanes(arch));
+  assert.deepEqual(letters.map(line => line.text), ["M", "E", "R", "C", "I"]);
+  assert.ok(letters[2].y < letters[1].y && letters[1].y < letters[0].y && letters[3].y < letters[4].y, "the letters climb and come down with the arch");
 });
 
 test("the word is written in the stars: one constellation per letter, beside the planets, never cut by a frame", () => {
@@ -214,11 +217,31 @@ test("the word is written in the stars: one constellation per letter, beside the
     assert.ok(lines.every((line, index) => !index || line.x > lines[index - 1].x), kind + ": left to right");
     assert.ok(new Set(lines.map(line => line.size)).size === 1, kind + ": one letter size");
   }
+  // Un mot n’est jamais écrit à moitié : même quand un astre emplit le ciel d’une toile, toutes ses lettres y sont.
+  for (const kind of ["triptyque", "arche", "diptyque", "toile"]) {
+    const layout = galleryBespokeLayout(kind);
+    const panes = galleryBespokePanes(layout);
+    const h = Math.round(1500 * layout.height / layout.width);
+    for (const word of ["Mémé", "Abuela", "Simone", "Paul", "Lumière", "Maison Lune", "Léa & Tom", "Anne-Sophie & Marc", "Nike", "Boulangerie Martin", "A"]) {
+      const lines = starLines(paintingPlan(word), 1500, h, panes);
+      assert.equal(lines.map(line => line.text).join("").replace(/ /g, ""), paintingStars(word).replace(/ /g, ""), `${kind}: ${word}`);
+      assert.ok(lines.every(line => line.size > 0 && Number.isFinite(line.x) && Number.isFinite(line.y)), `${kind}: ${word}`);
+    }
+  }
   // Le mot ne change rien au reste du tableau (sa suite de nombres est à part), et il se pose à la fin.
   assert.match(painter, /const twinkle = paintingRandom\(paintingSeed\(plan\.word \+ "\\u0001etoiles"\)\);/);
-  assert.match(painter, /for \(const line of starLines\(plan, width, height, panes\)\) \{/);
-  // Sur un ciel clair, les étoiles se posent à l’encre : le mot se lit toujours.
-  assert.match(painter, /const pale = light \/ Math\.ceil\(under\.length \/ 64\) > 0\.52;/);
+  assert.match(painter, /for \(const line of starLines\(plan, width, height, panes, lightAt\)\) \{/);
+  // Un ciel sombre d’abord (les étoiles y brillent) ; sur un ciel clair, les étoiles se posent à l’encre.
+  const plan = paintingPlan("Guillaume");
+  const dark = starLines(plan, width, height);
+  const bright = starLines(plan, width, height, undefined, () => 0.9);
+  assert.ok(dark.every(line => line.pale === false) && bright.every(line => line.pale === true));
+  // Clair en bas seulement : le mot reste dans le haut du ciel, quitte à s’écrire plus petit.
+  const upper = starLines(plan, width, height, undefined, (x, y) => (y > height * 0.2 ? 0.9 : 0.1));
+  assert.ok(upper[0].pale === false && upper[0].y < height * 0.2 && upper[0].size <= dark[0].size);
+  assert.match(painter, /const lightAt = \(x, y\) => \(plan\.touch === "lavis" \? luma\(colorAt\(x, y\)\) \* 0\.55 \+ 0\.36 : luma\(colorAt\(x, y\)\)\);/);
+  // Le peintre ne relit jamais la toile qu’il vient de peindre (une relecture ralentit le navigateur).
+  assert.equal((painter.match(/getImageData\(/g) || []).length, 1, "only the sketch is read back");
   // La galerie donne au peintre les toiles de chaque mur, pour l’exemple du musée comme pour les mots du visiteur.
   const gallery = read("rotonde-galerie.js");
   assert.match(gallery, /panes: next\.whole \? galleryBespokePanes\(next\.entry\.bespoke\.layout\) : undefined\}\)/);
@@ -229,7 +252,7 @@ test("the word is written in the stars: one constellation per letter, beside the
 });
 
 test("the painter is frozen: a name already sent to a friend keeps its painting", () => {
-  // L’empreinte du plan de trente-deux tableaux (tout ce que le mot décide). Si ce test échoue, le peintre a
+  // L’empreinte du plan de trente-quatre tableaux (tout ce que le mot décide). Si ce test échoue, le peintre a
   // changé : tous les liens déjà partagés montreraient un autre tableau. Ne pas mettre ces empreintes à jour
   // sans une décision écrite dans le registre du projet.
   const frozen = [
@@ -246,8 +269,9 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
     ["Alice", "foret", "rose-noir", "dunes", "touches", "453828cbcd12"], ["Jules", "astre", "lavande", "mer", "touches", "78fc60805566"],
     ["Rose", "ville", "emeraude", "mer", "cerne", "cf89e0af614c"], ["Tom", "marine", "braise", "mer", "touches", "e9da73152761"],
     ["Léa & Tom", "jumeaux", "aube", "dunes", "aplats", "e5def45b062a"], ["Aurore", "ville", "aube", "mer", "lavis", "e106f7c914f3"],
-    ["Collection", "ville", "corail", "mer", "touches", "85b449cca99d"], ["Pour toujours", "aurore", "lavande", "mer", "tourbillons", "43be2ef86253"],
-    ["Toi & Moi", "jumeaux", "givre", "mer", "aplats", "500904daa194"], ["Premier matin", "astre", "aube", "mer", "tourbillons", "d34609f3458f"],
+    ["Collection", "ville", "corail", "mer", "touches", "85b449cca99d"], ["Merci", "marine", "or", "mer", "aplats", "bc94b5ca6599"],
+    ["Toi & Moi", "jumeaux", "givre", "mer", "aplats", "500904daa194"], ["Alba", "astre", "ambre", "dunes", "tourbillons", "27730ff21cff"],
+    ["Pour toujours", "aurore", "lavande", "mer", "tourbillons", "43be2ef86253"], ["Premier matin", "astre", "aube", "mer", "tourbillons", "d34609f3458f"],
     ["Jean-Baptiste", "comete", "lavande", "montagnes", "tourbillons", "c2105d8a7dcc"], ["Anne-Sophie & Marc", "jumeaux", "or", "dunes", "lavis", "317a1c8d9a70"]
   ];
   for (const [word, subject, palette, terrain, touch, print] of frozen) {

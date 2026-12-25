@@ -219,12 +219,16 @@ export function galleryPaintingSize(slot, side) {
  * Murs sur mesure : les quatre murs réservés, voisins du portail, montrent ce qu’une demande particulière
  * peut devenir. Chaque mur porte UNE image peinte par le musée, répartie sur plusieurs toiles encadrées.
  * Ce sont des exemples : aucun de ces murs n’a de cadre à réserver.
+ * Les quatre mots sont choisis à l’œil (passe « réel 9 ») : quatre sujets, quatre couleurs, et un mot qui se lit
+ * dans les étoiles de chaque composition — une ville pour un lancement, une marine d’or dont les cinq lettres
+ * suivent l’arche pour un hommage, deux astres et un prénom au-dessus de chacun pour un mariage, un astre à
+ * anneaux dans l’aube pour une naissance (« Alba » : l’aube).
  */
 export const GALLERY_BESPOKE = [
   {module: 1, kind: "triptyque", word: "Collection", use: "lancement"},
-  {module: 2, kind: "arche", word: "Pour toujours", use: "hommage"},
+  {module: 2, kind: "arche", word: "Merci", use: "hommage"},
   {module: 3, kind: "diptyque", word: "Toi & Moi", use: "mariage"},
-  {module: 4, kind: "toile", word: "Premier matin", use: "naissance"}
+  {module: 4, kind: "toile", word: "Alba", use: "naissance"}
 ];
 /** Largeur de la moulure des toiles sur mesure (m). */
 export const GALLERY_BESPOKE_BAR = 0.058;

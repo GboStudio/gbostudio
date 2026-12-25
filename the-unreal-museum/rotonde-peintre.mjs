@@ -887,11 +887,12 @@ export function paintingStars(word) {
 const starSpan = text => (text.length * 7 - 3) / 6;
 
 /**
- * Où s’écrit le mot : une liste de lignes `{text, x, y, size}` (coin haut gauche et hauteur des lettres), dans
- * le ciel, à côté des astres. `panes` : les toiles d’un mur en plusieurs toiles (parts de l’image) ; le mot s’y
- * répartit, sans qu’une lettre soit coupée.
+ * Où s’écrit le mot : une liste de lignes `{text, x, y, size, pale}` (coin haut gauche, hauteur des lettres, et
+ * si le ciel y est clair), dans le ciel, à côté des astres. `panes` : les toiles d’un mur en plusieurs toiles
+ * (parts de l’image) ; le mot s’y répartit, sans qu’une lettre soit coupée. `lightAt(x, y)` : la clarté du ciel
+ * en un point, de 0 à 1 (sans elle, le ciel est tenu pour sombre).
  */
-export function starLines(plan, width, height, panes = [[0, 0, 1, 1]]) {
+export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt = () => 0) {
   const text = paintingStars(plan.word);
   if (!text) return [];
   const unit = paintingUnit(width, height);
@@ -900,21 +901,47 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]]) {
   const at = planetAt(plan, width, height);
   const bodies = plan.bare ? [] : [[at.px, at.py, at.pr * 1.14]];
   if (plan.twin) bodies.push([at.px + Math.cos(plan.twin.angle) * at.pr * plan.twin.gap, at.py + Math.sin(plan.twin.angle) * at.pr * plan.twin.gap, at.pr * plan.twin.scale * 1.14]);
-  // Sur une seule toile, un mot long s’écrit sur deux lignes, coupé à l’espace le plus proche du milieu.
-  let rows = [text];
-  if (panes.length === 1 && text.length > 11 && text.includes(" ")) {
-    let cut = -1;
-    for (let i = 0; i < text.length; i++) if (text[i] === " " && (cut < 0 || Math.abs(i - text.length / 2) < Math.abs(cut - text.length / 2))) cut = i;
-    rows = [text.slice(0, cut), text.slice(cut + 1)];
+  // Ce que chaque toile reçoit. Sur une seule toile, un mot long s’écrit sur deux lignes, coupé à l’espace le
+  // plus proche du milieu. Sur un mur en plusieurs toiles, les lettres se répartissent selon la largeur des
+  // toiles, d’un seul tenant (les espaces tombent entre deux toiles).
+  let shares;
+  if (panes.length === 1) {
+    shares = [[text]];
+    if (text.length > 11 && text.includes(" ")) {
+      let cut = -1;
+      for (let i = 0; i < text.length; i++) if (text[i] === " " && (cut < 0 || Math.abs(i - text.length / 2) < Math.abs(cut - text.length / 2))) cut = i;
+      shares = [[text.slice(0, cut), text.slice(cut + 1)]];
+    }
+  } else {
+    const letters = text.replace(/ /g, "");
+    const whole = panes.reduce((sum, pane) => sum + pane[2], 0);
+    let from = 0;
+    let passed = 0;
+    shares = panes.map((pane, index) => {
+      passed += pane[2];
+      let to = index === panes.length - 1 ? letters.length : Math.round(passed / whole * letters.length);
+      // Une coupe ne tombe pas juste après un « & » : il reste avec le mot qui le suit.
+      if (to < letters.length && letters[to - 1] === "&") to -= 1;
+      const part = letters.slice(from, Math.max(from, to));
+      from = Math.max(from, to);
+      return part ? [part] : [];
+    });
   }
-  const block = tall * (rows.length * 1.6 - 0.6);
-  // Pour chaque toile : la bande de ciel la plus large, de préférence en haut.
-  const slots = panes.map(([fx, fy, fw, fh]) => {
-    const left = fx * width + unit * 0.05;
-    const right = (fx + fw) * width - unit * 0.05;
+  // Pour chaque toile : la meilleure bande de ciel pour ses lettres. Un ciel sombre d’abord (les étoiles y
+  // brillent), le haut de préférence ; un ciel clair ne l’emporte que s’il laisse des lettres presque deux fois
+  // plus grandes.
+  const lines = [];
+  panes.forEach(([fx, fy, fw, fh], index) => {
+    const rows = shares[index];
+    if (!rows.length) return;
+    const widest = Math.max(...rows.map(starSpan));
+    const block = tall * (rows.length * 1.6 - 0.6);
+    const edge = Math.min(unit * 0.05, fw * width * 0.09);
+    const left = fx * width + edge;
+    const right = (fx + fw) * width - edge;
     const top = fy * height + unit * 0.06;
     const floor = Math.min(sky - unit * 0.05, (fy + fh) * height) - block;
-    let best = {x0: left, x1: right, y: top, score: -Infinity};
+    let best = null;
     for (let k = 0; k < 24; k++) {
       const y = top + k * unit * 0.04;
       if (k && y > floor) break;
@@ -926,37 +953,27 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]]) {
         free = free.flatMap(([a, b]) => [[a, Math.min(b, cx - dx)], [Math.max(a, cx + dx), b]]).filter(([a, b]) => b > a);
       }
       const [a, b] = free.reduce((wide, part) => (part[1] - part[0] > wide[1] - wide[0] ? part : wide), [0, 0]);
-      // Plus bas, le ciel est plus clair et le mot se lit moins : il n’y descend que pour y gagner de la place.
-      const score = (b - a) * (1 - 0.45 * Math.min(1, (y - top) / Math.max(1, sky - top)));
-      if (score > best.score) best = {x0: a, x1: b, y, score};
+      if (b <= a) continue;
+      const fit = Math.min(tall, (b - a) / widest);
+      let light = 0;
+      for (let n = 0; n < 5; n++) light += lightAt((a + b) / 2 + fit * widest * (n - 2) / 5, y + block / 2) / 5;
+      const pale = light > 0.52;
+      const score = fit * (pale ? 0.55 : 1) * (1 - 0.12 * Math.min(1, (y - top) / Math.max(1, sky - top)));
+      if (!best || score > best.score) best = {x0: a, x1: b, y, pale, fit, score};
     }
-    return best;
+    // Aucune bande libre (un astre emplit le ciel de cette toile) : les lettres se posent en haut, sur l’astre
+    // s’il le faut — à l’encre s’il est clair. On n’écrit jamais un mot à moitié.
+    if (!best) best = {x0: left, x1: right, y: top, fit: Math.min(tall, (right - left) / widest), pale: lightAt((left + right) / 2, top + block / 2) > 0.52};
+    rows.forEach((row, line) => lines.push({text: row, slot: best, line}));
   });
-  // Les lettres vont aux toiles selon la place qu’elles offrent.
-  const room = slots.reduce((sum, slot) => sum + Math.max(0, slot.x1 - slot.x0), 0);
-  if (room <= 0) return [];
-  const lines = [];
-  if (slots.length === 1) rows.forEach((row, index) => lines.push({text: row, slot: slots[0], line: index}));
-  else {
-    let from = 0;
-    let passed = 0;
-    slots.forEach((slot, index) => {
-      passed += Math.max(0, slot.x1 - slot.x0);
-      let to = index === slots.length - 1 ? text.length : Math.round(passed / room * text.length);
-      // Une coupe ne tombe pas juste après un « & » : il reste avec le mot qui le suit.
-      if (to < text.length && text[to - 1] === "&") to -= 1;
-      const part = text.slice(from, Math.max(from, to)).trim();
-      from = Math.max(from, to);
-      if (part) lines.push({text: part, slot, line: 0});
-    });
-  }
   // Une seule taille de lettre pour tout le mot.
-  const size = Math.min(tall, ...lines.map(line => (line.slot.x1 - line.slot.x0) / starSpan(line.text)));
+  const size = Math.min(...lines.map(line => line.slot.fit));
   return lines.map(({text: part, slot, line}) => ({
     text: part,
     x: (slot.x0 + slot.x1) / 2 - starSpan(part) * size / 2,
     y: slot.y + line * size * 1.6,
-    size
+    size,
+    pale: slot.pale
   }));
 }
 
@@ -1268,14 +1285,13 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     // Le mot s’écrit dans le ciel : une constellation par lettre, ses étoiles reliées d’un trait fin. Sa suite
     // de nombres est à part : le reste du tableau n’en dépend pas.
     const twinkle = paintingRandom(paintingSeed(plan.word + "\u0001etoiles"));
-    for (const line of starLines(plan, width, height, panes)) {
+    // La clarté du ciel se lit sur l’ébauche ; au lavis, le papier reste visible sous la couleur et l’éclaircit.
+    const lightAt = (x, y) => (plan.touch === "lavis" ? luma(colorAt(x, y)) * 0.55 + 0.36 : luma(colorAt(x, y)));
+    for (const line of starLines(plan, width, height, panes, lightAt)) {
       const cell = line.size / 6;
-      // Le mot se lit sur le ciel tel qu’il vient d’être peint : sur un ciel clair (un lavis, un horizon), les
-      // étoiles se posent à l’encre, de la couleur du ciel le plus profond.
-      const under = ctx.getImageData(Math.max(0, Math.round(line.x)), Math.max(0, Math.round(line.y)), Math.max(1, Math.round(starSpan(line.text) * line.size)), Math.max(1, Math.round(line.size))).data;
-      let light = 0;
-      for (let i = 0; i < under.length; i += 64) light += luma([under[i], under[i + 1], under[i + 2]]);
-      const pale = light / Math.ceil(under.length / 64) > 0.52;
+      // Sur un ciel clair (un lavis, un horizon), les étoiles se posent à l’encre, de la couleur du ciel le plus
+      // profond : le mot se lit toujours.
+      const pale = line.pale;
       const ink = pale ? mixRgb(rgbOf(plan.palette.sky[0]), [0, 0, 0], 0.25) : mixRgb(glow, [255, 255, 255], 0.6);
       [...line.text].forEach((letter, index) => {
         const left = line.x + index * cell * 7;
