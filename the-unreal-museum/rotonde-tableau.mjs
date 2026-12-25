@@ -8,8 +8,8 @@
  * devant le tableau accroché dans la Rotonde.
  * Module volontairement petit : c’est tout ce que la page légère charge, avec le peintre et le filtre des mots.
  */
-import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel6";
+import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel7";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel7";
 
 /** Le mot tel qu’il sera peint et montré, ou une chaîne vide s’il est vide, illisible, une adresse, ou refusé par le filtre. */
 export function paintableName(text) {
@@ -20,9 +20,12 @@ export function paintableName(text) {
 
 const paramsOf = search => (search instanceof URLSearchParams ? search : new URLSearchParams(String(search || "").replace(/^\?/, "")));
 
-/** Le prénom porté par la fin d’une adresse (`#tableau=Léa`), décodé puis filtré ; rien pour toute autre ancre. */
+/**
+ * Le prénom porté par la fin d’une adresse (`#tableau=Léa`), décodé puis filtré ; rien pour toute autre ancre.
+ * `#mon-tableau=Léa` porte le même prénom : c’est le lien que suit l’auteur lui-même (voir `ownNameHash`).
+ */
 export function nameFromHash(hash) {
-  const match = String(hash || "").match(/^#?tableau=(.*)$/i);
+  const match = String(hash || "").match(/^#?(?:mon-)?tableau=(.*)$/i);
   if (!match) return null;
   let raw = match[1];
   try {
@@ -31,6 +34,16 @@ export function nameFromHash(hash) {
     return null;
   }
   return paintableName(raw) || null;
+}
+
+/**
+ * Vrai quand l’adresse dit « c’est le mien » (`#mon-tableau=Léa`) : la page du tableau l’écrit dans le lien
+ * « Le voir accroché au musée » de celui qui vient de peindre son prénom. La visite l’accueille alors comme
+ * l’auteur, puis remet l’adresse sous sa forme ordinaire : un lien recopié ne transmet pas ce signe.
+ * Il ne change que des mots et l’ordre des boutons ; il n’ouvre aucun droit.
+ */
+export function ownNameHash(hash) {
+  return /^#?mon-tableau=/i.test(String(hash || "")) && Boolean(nameFromHash(hash));
 }
 
 /** Le prénom porté par un lien d’avant (`?tableau=Léa`), filtré de la même façon. */
@@ -68,13 +81,16 @@ export function nameLink(name, href) {
   return url.toString();
 }
 
-/** Lien de la visite en 3D, devant le tableau accroché, sans rejouer l’entrée. */
-export function nameVisitLink(name, href) {
+/**
+ * Lien de la visite en 3D, devant le tableau accroché, sans rejouer l’entrée. `own` : le lien que suit celui
+ * qui vient de peindre ce prénom — la visite lui dit « votre tableau », pas « le tableau de… ».
+ */
+export function nameVisitLink(name, href, own = false) {
   const url = museumHome(href);
   url.searchParams.set("visit", "immersive");
   url.searchParams.set("scene", "rotonde");
   const clean = paintableName(name);
-  url.hash = clean ? "tableau=" + encodeURIComponent(clean) : "";
+  url.hash = clean ? (own ? "mon-tableau=" : "tableau=") + encodeURIComponent(clean) : "";
   return url.toString();
 }
 
@@ -82,4 +98,20 @@ export function nameVisitLink(name, href) {
 export function printedAddress(href) {
   const url = museumHome(href);
   return (url.host + url.pathname).replace(/\/$/, "");
+}
+
+/**
+ * L’adresse imprimée sur l’affiche et le film d’un prénom : la page du tableau, pas l’accueil. Celui qui la
+ * recopie arrive sur la page la plus légère du musée, celle qui lui demande son prénom.
+ */
+export function printedNameAddress(href) {
+  return printedAddress(href) + "/" + NAME_PAGE.replace(/\/$/, "");
+}
+
+/**
+ * Nom de fichier tiré d’un prénom : les accents ramenés à leur lettre, lettres et chiffres reliés par des tirets
+ * (« Léa & Tom » → « lea-tom »). Un fichier « tableau-lea-tom.jpg » se retrouve mieux que « tableau-l-a-tom.jpg ».
+ */
+export function nameFileSlug(name) {
+  return String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "prenom";
 }

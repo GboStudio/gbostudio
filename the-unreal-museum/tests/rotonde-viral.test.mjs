@@ -104,7 +104,7 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261225reel6";
+const VERSION = "20261225reel7";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -578,6 +578,8 @@ test("French and English say the same things, and every text the rotunda asks fo
     // Les compositions des murs sur mesure, l’usage que chacune illustre, et ce que dit le cartel après un essai.
     ...GALLERY_BESPOKE.flatMap(item => [`gallery.bespoke.${item.kind}`, `gallery.use.${item.use}`]),
     "gallery.bespokeTried", "gallery.bespokeExample",
+    // Le mur peint aux mots du visiteur : le bouton, le champ et la plaque suivent l’usage du mur.
+    ...GALLERY_BESPOKE.flatMap(item => [`gallery.bespokeWrite.${item.use}`, `gallery.bespokeWord.${item.use}`, `gallery.useShort.${item.use}`, `short.write.${item.use}`]),
     // Le tableau à deux prénoms : ses textes au pluriel.
     "name.cartelTextDuo", "name.cartelGuestDuo", "name.shareTextDuo", "name.shareText"
   ];

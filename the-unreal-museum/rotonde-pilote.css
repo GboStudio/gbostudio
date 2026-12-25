@@ -268,6 +268,11 @@
   color: #c2983f;
 }
 
+/* Le compteur de la chasse ne paraît qu’au premier éclat trouvé : « 0/5 » ne dit rien à qui arrive. */
+.rotonde-tools .rotonde-chip.is-idle {
+  display: none;
+}
+
 .rotonde-chip.is-complete {
   background: var(--rh-primary);
   color: var(--rh-primary-ink);
@@ -636,6 +641,11 @@
 
 .rotonde-cartel.is-folded:not(.is-open) .rotonde-actions > :not(.rotonde-more) .rotonde-icon {
   display: none;
+}
+
+/* Un libellé court laisse la place à son icône : la plume dit « écrire », l’image dit « mon image ». */
+.rotonde-cartel.is-folded:not(.is-open) .rotonde-actions > [data-short] .rotonde-icon {
+  display: inline-block;
 }
 
 /* Sur ordinateur, le cartel d’un mur est un peu plus large : la ligne du prix (ou de la taille) tient sur une ligne. */
@@ -1714,15 +1724,38 @@
     gap: 6px;
   }
   .rotonde-tour .is-primary { padding: 0 10px 0 16px; }
+  /* Le message prend la place du titre de la salle, à gauche des boutons : il ne couvre ni la lampe ni l’œuvre. */
   .rotonde-status {
-    top: calc(max(14px, env(safe-area-inset-top)) + 62px);
-    border-radius: 18px;
+    left: 12px;
+    right: 114px;
+    top: max(14px, env(safe-area-inset-top));
+    transform: none;
+    width: auto;
+    max-width: none;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    line-height: 1.25;
+    text-align: left;
   }
-  /* Un volet ouvert occupe le haut de l’écran : le message passe en bas. */
+  .rotonde-status:not([hidden]) {
+    display: flex;
+    align-items: center;
+  }
+  .rotonde-hud.has-chip .rotonde-status { right: 190px; }
+  .rotonde-hud.has-status .rotonde-title { visibility: hidden; }
+  /* Un volet ouvert occupe le haut de l’écran : le message passe en bas, centré. */
   .rotonde-hud.has-popover .rotonde-status {
+    left: 16px;
+    right: 16px;
     top: auto;
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 128px);
+    justify-content: center;
+    text-align: center;
+    border-radius: 18px;
   }
+  .rotonde-hud.has-popover .rotonde-title { visibility: visible; }
   .rotonde-coach {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px);
     border-radius: 22px;

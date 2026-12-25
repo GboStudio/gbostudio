@@ -466,6 +466,13 @@ body.um figure.um-matiere img{display:block;width:100%;max-width:100%;height:aut
   body.um #pricing #aisle-price-table td:nth-child(2)::before{content:"1 jour"}
   body.um #pricing #aisle-price-table td:nth-child(3)::before{content:"1 semaine"}
   body.um #pricing #aisle-price-table td:nth-child(4)::before{content:"30 jours"}
+  /* Sur téléphone, chaque ligne de la grille est une carte : le mot « démonstration » est écrit dans chacune,
+     pour qu’aucune capture d’une carte ne montre un prix nu (passe « réel 7 »). */
+  body.um #pricing #wall-price-table tbody tr::after,
+  body.um #pricing #aisle-price-table tbody tr::after{
+    content:"Tarif de démonstration";display:block;padding:10px 0 0;
+    font:500 12px/1.35 var(--sans);letter-spacing:.12em;text-transform:uppercase;text-align:right;color:var(--gold)
+  }
 }
 
 /* ——— Design n°4 — typographie et rythme vertical (5 décembre 2026)

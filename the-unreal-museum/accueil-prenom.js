@@ -7,9 +7,9 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {nameLink, nameVisitLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel6";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel7";
+import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel7";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel7";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -43,6 +43,8 @@ const TEXT = {
   posterFootDuo: "et le vôtre ?",
   posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
+  // Le film : sept secondes en hauteur, le tableau qui naît, prêt à poster.
+  filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
   pageTitle: name => `Le tableau de ${name} — The Unreal Museum`,
   canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
 };
@@ -161,12 +163,13 @@ function start(home) {
     say(isDuo(name) ? (guest ? TEXT.duoGuest : TEXT.duo) : guest ? TEXT.guest : TEXT.mine);
     // « Envoyer ce tableau » et « Faire l’affiche » viennent après avoir peint ; l’invité a d’abord le champ.
     if (actions) actions.hidden = guest;
-    if (visit) visit.setAttribute("href", nameVisitLink(name, location.href));
+    if (visit) visit.setAttribute("href", nameVisitLink(name, location.href, !guest));
     // La visite saura que ce tableau est celui du visiteur, pas celui d’un ami (tant que la page n’est pas rechargée).
     window.__TUM_PRENOM_AUTEUR = guest ? "" : name;
     home.dataset.prenom = name;
     home.dataset.prenomEtat = "peint";
     hideSheet();
+    hideFilm();
   }
   function show(name, {guest = false, seconds = PAINT_SECONDS} = {}) {
     home.dataset.prenomEtat = "en cours";
@@ -235,13 +238,13 @@ function start(home) {
     const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
-    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
+    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
     const blob = await new Promise(resolve => poster.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) {
       say(TEXT.posterFailed);
       return;
     }
-    const file = new File([blob], "tableau-" + name.toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") + ".jpg", {type: "image/jpeg"});
+    const file = new File([blob], "tableau-" + nameFileSlug(name) + ".jpg", {type: "image/jpeg"});
     if (navigator.canShare?.({files: [file]})) {
       try {
         await navigator.share({files: [file], title: TEXT.pageTitle(name), text: TEXT.shareText(name) + " " + nameLink(name, location.href)});
@@ -268,6 +271,52 @@ function start(home) {
   $("copy")?.addEventListener("click", () => {
     if (shown) copyLink(nameLink(shown, location.href));
   });
+
+  /* ---------- Filmer : le tableau se peint sous l’objectif ---------- */
+  // La page dessine le film image par image et le navigateur l’enregistre : rien ne part sur le réseau.
+  // Le bouton n’apparaît que là où le navigateur sait enregistrer une toile. Tout l’atelier du film (la prise,
+  // l’écran, le partage) vit dans un module chargé au premier toucher : la page du tableau reste légère.
+  const filmButton = $("film");
+  const canFilm = typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+  let studio = null;
+  function hideFilm() {
+    studio?.hide();
+  }
+  if (filmButton && $("film-sheet") && $("film-screen") && canFilm) {
+    filmButton.hidden = false;
+    filmButton.addEventListener("click", async () => {
+      if (!shown) return;
+      try {
+        const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel7");
+        studio ||= filmStudio({
+          home,
+          button: filmButton,
+          sheet: $("film-sheet"),
+          screen: $("film-screen"),
+          share: $("film-share"),
+          save: $("film-save"),
+          say,
+          failed: TEXT.filmFailed,
+          calm: reducedMotion,
+          makeCanvas,
+          createPainting,
+          current: () => shown,
+          // Ce qui dépend du prénom : les textes de l’affiche, le nom du fichier, le message du partage.
+          describe: name => ({
+            ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
+            texts: {kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot},
+            file: "tableau-" + nameFileSlug(name),
+            title: TEXT.pageTitle(name),
+            message: TEXT.shareText(name) + " " + nameLink(name, location.href)
+          })
+        });
+      } catch {
+        say(TEXT.filmFailed);
+        return;
+      }
+      studio.record();
+    });
+  }
 
   /* ---------- Départ : le tableau d’un ami, ou un exemple ---------- */
   const fromLink = () => parseNameLink(location.search, location.hash);

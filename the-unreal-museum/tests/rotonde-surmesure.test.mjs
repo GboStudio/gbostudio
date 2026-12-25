@@ -177,7 +177,11 @@ test("the four reserved walls show what a special request can become, without be
   assert.ok(plans.size >= 3, "the four walls do not look alike");
   assert.ok(new Set(GALLERY_BESPOKE.map(item => paintingPlan(item.word).palette.id)).size === GALLERY_BESPOKE.length, "four walls, four colours");
   assert.ok(new Set(GALLERY_BESPOKE.map(item => paintingPlan(item.word).subject)).size >= 3, "at least three subjects on the bespoke walls");
-  // Le cartel dit que c’est un exemple, peint par le musée, et que le mur se demande sur devis.
+  // Le cartel dit que c’est un exemple, peint par le musée, et que le mur se demande sur devis — dès sa
+  // deuxième ligne, celle qui reste visible sur un téléphone, avec l’usage du mur.
+  assert.match(STRINGS.fr["gallery.bespokeFor"], /^Pour \{use\} · .*sur devis/);
+  assert.match(STRINGS.en["gallery.bespokeFor"], /^For \{use\} · .*on quotation/);
+  assert.match(read("rotonde-galerie.js"), /const lines = \[t\("gallery\.partnerText"\)\];\s*if \(item\) \{\s*\/\/[^\n]*\n\s*lines\.push\(t\("gallery\.bespokeFor", \{use: t\(`gallery\.use\.\$\{item\.use\}`\)\}\)\);/);
   assert.match(STRINGS.fr["gallery.bespokeExample"], /Exemple.*peint par le musée/);
   assert.match(STRINGS.en["gallery.bespokeExample"], /Example.*painted by the museum/);
   assert.match(STRINGS.fr["gallery.bespokeQuote"], /^Sur devis/);
@@ -244,12 +248,13 @@ test("the visitor’s image covers a whole bespoke composition without being str
   }
   const gallery = read("rotonde-galerie.js");
   // L’essai : la même porte que les autres murs (une image choisie sur l’appareil), puis la demande, puis l’exemple.
+  // Depuis la passe « réel 7 », un troisième chemin passe devant : écrire un nom, que le musée peint sur tout le mur.
   assert.match(gallery, /const tryOn = \(\) => app\.pickImage\(texture => hangBespoke\(module\.id, texture\)\);/);
-  assert.match(gallery, /return \[\{label: t\("gallery\.try"\), run: tryOn, icon: "image", primary: true\}, \{label: t\("gallery\.partnerAsk"\), run: ask, icon: "plume"\}\];/);
-  assert.match(gallery, /\{label: t\("gallery\.bespokeAsk"\), run: ask, icon: "plume", primary: true\},\s*\{label: t\("gallery\.change"\), run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
+  assert.match(gallery, /\{label: t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: t\(`short\.write\.\$\{use\}`\), run: write, icon: "plume", primary: true\},\s*\{label: t\("gallery\.try"\), short: t\("short\.try"\), run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\}/);
+  assert.match(gallery, /\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place", primary: true\},\s*\{label: shown\.word \? t\("gallery\.bespokeRewrite"\) : t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: [^\n]*, run: write, icon: "plume"\},\s*\{label: shown\.word \? t\("gallery\.try"\) : t\("gallery\.change"\), short: [^\n]*, run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
   assert.match(gallery, /const cover = galleryBespokeCover\(bespoke\.layout, texture\.image\?\.width, texture\.image\?\.height\);/);
   // La demande porte le mur essayé ; le cartel ne dit jamais que l’image est exposée.
-  assert.match(gallery, /const what = shown\?\.tried \? t\("gallery\.bespokeWhat", \{wall: number, kind: t\(`gallery\.bespoke\.\$\{shown\.kind\}`\)\}\) : "";/);
+  assert.match(gallery, /let what = shown\?\.tried \? t\("gallery\.bespokeWhat", \{wall: number, kind: t\(`gallery\.bespoke\.\$\{shown\.kind\}`\)\}\) : "";/);
   assert.match(STRINGS.fr["gallery.bespokeTried"], /reste sur votre appareil/);
   assert.match(STRINGS.fr["gallery.bespokeHung"], /Rien n’est envoyé/);
   for (const key of ["gallery.bespokeTried", "gallery.bespokeHung"]) assert.doesNotMatch(STRINGS.fr[key] + STRINGS.en[key], /expos[ée]|exhibited|en ligne|online|publi/i, key);
@@ -299,7 +304,13 @@ test("a price is never shown without the word « démonstration », even in the 
   // Après l’essai, sur téléphone : l’affiche et la pré-réservation restent les deux gestes visibles.
   const gallery = read("rotonde-galerie.js");
   assert.match(gallery, /return \[\s*\{label: t\("poster\.make"\), run: \(\) => app\.sharePoster\(exhibit\), icon: "cadre", primary: true\},\s*reserve,/);
-  assert.match(gallery, /if \(!exhibit\.filled\) return \[\{label: t\("gallery\.try"\), run: choose, icon: "image", primary: true\}, reserve\];/);
+  assert.match(gallery, /if \(!exhibit\.filled\) return \[\{label: t\("gallery\.try"\), short: t\("short\.try"\), run: choose, icon: "image", primary: true\}, reserve\];/);
+  // Repliés, les boutons portent un libellé d’un ou deux mots : ils tiennent sur une ligne (passe « réel 7 »).
+  assert.match(gallery, /const reserve = \{label: t\("gallery\.reserve"\), short: t\("short\.reserve"\),/);
+  assert.match(read("rotonde-pilote.js"), /cartel\.classList\.toggle\("is-folded", fold\);\s*labelActions\(fold\);/);
+  for (const lang of ["fr", "en"]) {
+    for (const key of Object.keys(STRINGS[lang]).filter(name => name.startsWith("short."))) assert.ok(STRINGS[lang][key].length <= 12, key + " fits half a phone line");
+  }
   assert.match(read("rotonde-pilote.js"), /items\.forEach\(\(node, index\) => node\.classList\.toggle\("is-more", fold && index >= 2\)\);/);
   // « Plus » tient sur la ligne des deux actions.
   assert.match(read("rotonde-pilote.css"), /\.rotonde-cartel\.is-folded:not\(\.is-open\) \.rotonde-actions \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) auto;/);
