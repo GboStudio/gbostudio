@@ -773,23 +773,15 @@ export function paintingSketch(ctx, plan, w, h) {
   // Sous-bois : la clarté tombe entre les troncs ; ceux du fond sont fins et pâles, ceux du premier plan larges
   // et sombres, éclairés sur leur bord tourné vers la clairière.
   if (plan.forest) {
-    // Des rais de lumière, de la clairière vers le sol.
+    // La clarté de la clairière descend vers le sol : une nappe douce, étirée en hauteur, sans bord net.
     ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    for (let i = 0; i < 5; i++) {
-      const lean = (i - 2) * 0.22 + 0.1 * Math.sin(plan.forest.phase + i);
-      const beam = ctx.createLinearGradient(px, py, px + lean * h * 0.6, h);
-      beam.addColorStop(0, css(glow, 0.06));
-      beam.addColorStop(1, css(glow, 0));
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(px - pr * 0.45, py);
-      ctx.lineTo(px + pr * 0.45, py);
-      ctx.lineTo(px + lean * h * 0.62 + w * 0.07, h);
-      ctx.lineTo(px + lean * h * 0.62 - w * 0.07, h);
-      ctx.closePath();
-      ctx.fill();
-    }
+    ctx.translate(px, py + (h - py) * 0.42);
+    ctx.scale(0.55, 1.7);
+    const fall = ctx.createRadialGradient(0, 0, 0, 0, 0, pr * 1.7);
+    fall.addColorStop(0, css(glow, 0.3));
+    fall.addColorStop(1, css(glow, 0));
+    ctx.fillStyle = fall;
+    ctx.fillRect(-pr * 1.7, -pr * 1.7, pr * 3.4, pr * 3.4);
     ctx.restore();
     for (const trunk of plan.forest.trunks) {
       const shape = trunkShape(trunk, w, h, hy);
@@ -1036,6 +1028,10 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
   let done = 0;
   let finished = false;
 
+  /** Le feu du phare d’une marine (centre et rayon de sa lueur), que le cerne laisse en paix. */
+  const beacon = plan.marine && plan.marine.lighthouse
+    ? (([fx, foot]) => [fx, foot - paintingUnit(width, height) * 0.119, paintingUnit(width, height) * 0.075])(capePoints(plan, width, height)[14])
+    : null;
   /**
    * Le cerne des aplats : un trait sombre qui suit le bord d’une forme. Il part d’un point, cherche la pente de
    * couleur la plus forte, et avance le long du bord tant qu’il y en a un ; ailleurs, il ne trace rien.
@@ -1045,6 +1041,8 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     const points = [];
     let x = item.x;
     let y = item.y;
+    // Une lueur n’est pas une forme : rien ne cerne le feu d’un phare.
+    if (beacon && Math.hypot(x - beacon[0], y - beacon[1]) < beacon[2]) return;
     for (let i = 0; i < 10; i++) {
       const right = colorAt(x + reach, y);
       const left = colorAt(x - reach, y);

@@ -288,8 +288,10 @@ test("a bespoke wall can be painted from the visitor’s own words, on the devic
   assert.match(gallery, /work\.painting\.stepTo\(app\.reducedMotion \? 1 : Math\.min\(1, \(now - work\.since\) \/ \(BESPOKE_PAINT_SECONDS \* 1000\)\)\);/);
   const seconds = Number(gallery.match(/const BESPOKE_PAINT_SECONDS = ([0-9.]+);/)[1]);
   assert.ok(seconds >= 3 && seconds <= 8, "long enough to watch, short enough not to wait");
-  // Jamais un grand mur en mosaïque : au moins 256 points sur l’appareil le plus lent, 512 sur téléphone.
-  assert.match(gallery, /const size = galleryBespokeSize\(bespoke\.layout, app\.quality === "legere" \? 256 : mobile \? 512 : 900\);/);
+  // Jamais un grand mur en mosaïque : au moins 384 points sur l’appareil le plus lent, 512 sur téléphone — pour
+  // le mur peint aux mots du visiteur comme pour l’exemple du musée (passe « réel 9 »).
+  assert.match(gallery, /const size = galleryBespokeSize\(bespoke\.layout, app\.quality === "legere" \? 384 : mobile \? 512 : 900\);/);
+  assert.match(gallery, /const side = app\.quality === "legere" \? \(next\.whole \? 384 : 192\) :/);
   // La plaque de laiton porte les mots du visiteur, puis retrouve son texte quand le mur revient à l’exemple.
   assert.match(gallery, /engravePlate\(id, note && note\.length <= 30 \? t\("gallery\.bespokePlate", \{word, note\}\) : word\);/);
   assert.equal((gallery.match(/engravePlate\(id\);/g) || []).length, 2, "the plate is restored by an image and by the example");

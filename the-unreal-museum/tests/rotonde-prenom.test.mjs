@@ -7,10 +7,13 @@ import {
   PAINTING_NAME_MAX,
   PAINTING_PALETTES,
   PAINTING_PORTRAIT,
+  PAINTING_BARE,
   PAINTING_SUBJECTS,
   PAINTING_TERRAINS,
+  PAINTING_TOUCH_SHARES,
   PAINTING_TOUCHES,
   createPainting,
+  paintingCard,
   paintingKey,
   paintingName,
   paintingPair,
@@ -98,9 +101,14 @@ test("the same word always gives the same painting, and words differ from one an
   assert.ok(PAINTING_PALETTES.length >= 6);
 });
 
-test("six subjects share the paintings, and a subject never changes a word’s colours", () => {
+test("eight subjects share the paintings — three of them without any star — and a subject never changes a word’s colours", () => {
   assert.equal(PAINTING_SUBJECTS.reduce((sum, [, share]) => sum + share, 0), 100);
-  assert.deepEqual(PAINTING_SUBJECTS.map(([name]) => name), ["astre", "jumeaux", "croissant", "comete", "aurore", "arche"]);
+  // Passe « réel 9 » : cinq ciels, puis une marine, un sous-bois et une ville la nuit. L’anneau de pierre, qui
+  // se lisait comme un astre ébréché, est retiré.
+  assert.deepEqual(PAINTING_SUBJECTS.map(([name]) => name), ["astre", "jumeaux", "croissant", "comete", "aurore", "marine", "foret", "ville"]);
+  assert.deepEqual(PAINTING_BARE, ["marine", "foret", "ville"]);
+  const bareShare = PAINTING_SUBJECTS.filter(([name]) => PAINTING_BARE.includes(name)).reduce((sum, [, share]) => sum + share, 0);
+  assert.ok(bareShare >= 30 && bareShare <= 45, "about a third of the paintings show no star at all");
   // Sur beaucoup de mots, chaque sujet revient à peu près à sa part.
   const seen = Object.fromEntries(PAINTING_SUBJECTS.map(([name]) => [name, 0]));
   const total = 1200;
@@ -112,16 +120,37 @@ test("six subjects share the paintings, and a subject never changes a word’s c
     if (plan.subject === "croissant") assert.ok(plan.crescent > 0.3 && plan.crescent <= 0.5 && plan.ring === null);
     if (plan.subject === "comete") assert.ok(plan.comet.y < plan.horizon && plan.comet.x > 0.15 && plan.comet.x < 0.85 && Math.sin(plan.comet.angle) < 0, "the tail climbs into the sky");
     if (plan.subject === "aurore") assert.ok(plan.aurora.curtains >= 3 && plan.ring === null);
-    if (plan.subject === "arche") assert.ok(plan.arch.size > 0.1 && plan.arch.x > 0.15 && plan.arch.x < 0.85 && plan.temple === null, "one building at most on the horizon");
+    // Les trois sujets sans astre : ni anneau, ni lune, ni temple ; chacun apporte ses formes.
+    assert.equal(Boolean(plan.bare), PAINTING_BARE.includes(plan.subject));
+    if (plan.bare) assert.ok(plan.ring === null && plan.moons.length === 0 && plan.temple === null && !plan.twin && !plan.comet && !plan.aurora);
+    if (plan.subject === "marine") {
+      assert.equal(plan.terrain, "mer");
+      assert.ok(plan.marine.cape > 0.2 && plan.marine.cape < 0.45 && plan.marine.rise > 0.05 && Math.abs(plan.marine.side) === 1);
+      assert.ok(plan.horizon >= 0.5 && plan.horizon <= 0.66);
+      if (plan.marine.sail) assert.ok(plan.marine.sail.x > 0.15 && plan.marine.sail.x < 0.85);
+    }
+    if (plan.subject === "foret") {
+      assert.ok(plan.forest.trunks.length >= 7 && plan.forest.trunks.length <= 11 && plan.stars === 0 && plan.clouds.length === 0);
+      assert.ok(plan.forest.trunks.every(trunk => trunk.x >= 0 && trunk.x < 1 && trunk.width > 0.01 && trunk.near >= 0 && trunk.near <= 1));
+      assert.ok(plan.horizon >= 0.74, "the forest floor is a low strip");
+    }
+    if (plan.subject === "ville") {
+      assert.equal(plan.terrain, "mer");
+      assert.ok(plan.city.towers.length >= 12 && plan.city.towers.some(tower => tower.row === 0) && plan.city.towers.some(tower => tower.row === 1));
+      assert.ok(plan.city.towers.every(tower => tower.height > 0.05 && tower.height <= 0.3 && tower.lit > 0.2 && tower.lit < 0.75));
+    }
+    assert.equal(plan.arch, undefined);
     assert.ok(plan.planet.radius > 0.05 && plan.planet.y < plan.horizon);
+    assert.ok(plan.horizon >= 0.5 && plan.horizon <= 0.84, "the horizon moves from the middle of the canvas to its lower fifth");
   }
   for (const [name, share] of PAINTING_SUBJECTS) {
     const part = seen[name] / total * 100;
     assert.ok(Math.abs(part - share) < 5, `${name}: ${part.toFixed(1)} % for ${share} %`);
   }
-  // Le sujet vient d’une suite à part : la palette, le relief et la touche de « Léa » sont ceux d’avant les sujets.
+  // Le sujet vient d’une suite à part : la palette de « Léa » est celle d’avant les sujets. Depuis la passe
+  // « réel 9 », un sujet sans astre impose son décor (une marine est sur la mer) et les mains ont été rebattues.
   const lea = paintingPlan("Léa");
-  assert.deepEqual([lea.palette.id, lea.terrain, lea.touch], ["rose-noir", "dunes", "aplats"]);
+  assert.deepEqual([lea.palette.id, lea.subject, lea.terrain], ["rose-noir", "marine", "mer"]);
   assert.equal(paintingPlan("LÉA").subject, lea.subject);
   // Des prénoms courants ne tombent pas tous sur le même sujet.
   const common = ["Léa", "Emma", "Jade", "Louise", "Alice", "Gabriel", "Raphaël", "Louis", "Noah", "Arthur", "Lucas", "Adam", "Maël", "Jules", "Hugo", "Liam"];
