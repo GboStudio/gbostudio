@@ -894,9 +894,10 @@ const starSpan = text => (text.length * 7 - 3) / 6;
  * Où s’écrit le mot : une liste de lignes `{text, x, y, size, pale}` (coin haut gauche, hauteur des lettres, et
  * si le ciel y est clair), dans le ciel, à côté des astres. `panes` : les toiles d’un mur en plusieurs toiles
  * (parts de l’image) ; le mot s’y répartit, sans qu’une lettre soit coupée. `lightAt(x, y)` : la clarté du ciel
- * en un point, de 0 à 1 (sans elle, le ciel est tenu pour sombre).
+ * en un point, de 0 à 1 (sans elle, le ciel est tenu pour sombre). `share(text, panes, mesures)` : la règle de
+ * répartition d’un mur, fournie par la galerie (`galleryBespokeShares`).
  */
-export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt = () => 0) {
+export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt = () => 0, share = null) {
   const text = paintingStars(plan.word);
   if (!text) return [];
   const unit = paintingUnit(width, height);
@@ -906,8 +907,7 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt =
   const bodies = plan.bare ? [] : [[at.px, at.py, at.pr * 1.14]];
   if (plan.twin) bodies.push([at.px + Math.cos(plan.twin.angle) * at.pr * plan.twin.gap, at.py + Math.sin(plan.twin.angle) * at.pr * plan.twin.gap, at.pr * plan.twin.scale * 1.14]);
   // Ce que chaque toile reçoit. Sur une seule toile, un mot long s’écrit sur deux lignes, coupé à l’espace le
-  // plus proche du milieu. Sur un mur en plusieurs toiles, les lettres se répartissent selon la largeur des
-  // toiles, d’un seul tenant (les espaces tombent entre deux toiles).
+  // plus proche du milieu.
   let shares;
   if (panes.length === 1) {
     shares = [[text]];
@@ -917,19 +917,9 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt =
       shares = [[text.slice(0, cut), text.slice(cut + 1)]];
     }
   } else {
-    const letters = text.replace(/ /g, "");
-    const whole = panes.reduce((sum, pane) => sum + pane[2], 0);
-    let from = 0;
-    let passed = 0;
-    shares = panes.map((pane, index) => {
-      passed += pane[2];
-      let to = index === panes.length - 1 ? letters.length : Math.round(passed / whole * letters.length);
-      // Une coupe ne tombe pas juste après un « & » : il reste avec le mot qui le suit.
-      if (to < letters.length && letters[to - 1] === "&") to -= 1;
-      const part = letters.slice(from, Math.max(from, to));
-      from = Math.max(from, to);
-      return part ? [part] : [];
-    });
+    // Sur un mur, c’est la galerie qui dit quelles lettres vont à quelle toile (`share`) ; sans elle, le mot
+    // s’écrit sur la première.
+    shares = share ? share(text, panes, {width, unit, tall, span: starSpan, planetX: plan.planet.x}) : panes.map((pane, index) => (index ? [] : [text]));
   }
   // Pour chaque toile : la meilleure bande de ciel pour ses lettres. Un ciel sombre d’abord (les étoiles y
   // brillent), le haut de préférence ; un ciel clair ne l’emporte que s’il laisse des lettres presque deux fois
@@ -1000,7 +990,7 @@ const PASS_TIME = [0.36, 0.3, 0.2, 0.14];
  * une toile de travail. Renvoie le plan, le nombre de touches, et `step(n)` qui en pose `n` de plus (vrai
  * quand le tableau est fini) : on peut ainsi peindre sous les yeux du visiteur, ou d’un seul coup.
  */
-export function createPainting(ctx, word, {width, height, makeCanvas, signature = "", live = true, panes}) {
+export function createPainting(ctx, word, {width, height, makeCanvas, signature = "", live = true, panes, share}) {
   const plan = paintingPlan(word);
   const random = paintingRandom(plan.seed ^ 0x9e3779b9);
   // L’ébauche est au tiers de la toile (au quart, les bords des astres se lisaient en marches d’escalier).
@@ -1293,7 +1283,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     const twinkle = paintingRandom(paintingSeed(plan.word + "\u0001etoiles"));
     // La clarté du ciel se lit sur l’ébauche ; au lavis, le papier reste visible sous la couleur et l’éclaircit.
     const lightAt = (x, y) => (plan.touch === "lavis" ? luma(colorAt(x, y)) * 0.55 + 0.36 : luma(colorAt(x, y)));
-    for (const line of starLines(plan, width, height, panes, lightAt)) {
+    for (const line of starLines(plan, width, height, panes, lightAt, share)) {
       const cell = line.size / 6;
       // Sur un ciel clair (un lavis, un horizon), les étoiles se posent à l’encre, de la couleur du ciel le plus
       // profond : le mot se lit toujours.

@@ -653,7 +653,7 @@ test("a bespoke wall can be painted from the visitor’s own words, on the devic
   assert.match(gallery, /if \(!paintingKey\(word\)\) \{\s*unhangBespoke\(id\);\s*return;\s*\}/);
   // Peint sous les yeux du visiteur, en quelques secondes ; d’un coup si l’appareil demande moins de mouvement.
   // (Passe « réel 9 » : le peintre reçoit les toiles du mur, pour y répartir le mot écrit en étoiles.)
-  assert.match(gallery, /const work = createPainting\(sheet\.getContext\("2d"\), word, \{width: size\.width, height: size\.height, makeCanvas: paintSheet, live: true, panes: galleryBespokePanes\(bespoke\.layout\)\}\);/);
+  assert.match(gallery, /const work = createPainting\(sheet\.getContext\("2d"\), word, \{width: size\.width, height: size\.height, makeCanvas: paintSheet, live: true, panes: galleryBespokePanes\(bespoke\.layout\), share: galleryBespokeShares\}\);/);
   assert.match(gallery, /work\.painting\.stepTo\(app\.reducedMotion \? 1 : Math\.min\(1, \(now - work\.since\) \/ \(BESPOKE_PAINT_SECONDS \* 1000\)\)\);/);
   const seconds = Number(gallery.match(/const BESPOKE_PAINT_SECONDS = ([0-9.]+);/)[1]);
   assert.ok(seconds >= 3 && seconds <= 8, "long enough to watch, short enough not to wait");

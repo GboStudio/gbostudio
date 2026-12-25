@@ -19,6 +19,7 @@ import {
   galleryBespokeCover,
   galleryBespokeLayout,
   galleryBespokePanes,
+  galleryBespokeShares,
   galleryBespokeSize,
   GALLERY_FORMAT_IDS,
   GALLERY_PORTAL_ID,
@@ -1185,7 +1186,7 @@ export function initGalerie(app) {
       const size = next.whole ? galleryBespokeSize(next.entry.bespoke.layout, side) : galleryPaintingSize(next.slot, side);
       const sheet = paintSheet(size.width, size.height);
       // Peint en coulisse : la toile n’est montrée qu’une fois finie.
-      underBrush = {...next, sheet, side, work: createPainting(sheet.getContext("2d"), next.item.word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: false, panes: next.whole ? galleryBespokePanes(next.entry.bespoke.layout) : undefined})};
+      underBrush = {...next, sheet, side, work: createPainting(sheet.getContext("2d"), next.item.word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: false, panes: next.whole ? galleryBespokePanes(next.entry.bespoke.layout) : undefined, share: galleryBespokeShares})};
       return;
     }
     // Quelques millisecondes de peinture par image, pas plus : la visite reste fluide pendant que le musée peint.
@@ -1323,7 +1324,7 @@ export function initGalerie(app) {
     }
     const size = galleryBespokeSize(bespoke.layout, app.quality === "legere" ? 384 : mobile ? 512 : 900);
     const sheet = paintSheet(size.width, size.height);
-    const work = createPainting(sheet.getContext("2d"), word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: true, panes: galleryBespokePanes(bespoke.layout)});
+    const work = createPainting(sheet.getContext("2d"), word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: true, panes: galleryBespokePanes(bespoke.layout), share: galleryBespokeShares});
     const texture = new THREE.CanvasTexture(sheet);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = mobile ? 2 : 8;
