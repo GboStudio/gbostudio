@@ -6,10 +6,10 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261225reel4";
-import {nameLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel4";
-import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel4";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel4";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel5";
+import {nameLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel5";
+import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel5";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel5";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -121,7 +121,9 @@ export function initPrenom(app) {
 
   /* ---------- Le tableau ---------- */
   let work = null;
-  const share = () => app.shareLink(nameLink(state.painted, location.href), t("name.shareText", {name: state.painted}), t("name.copied"));
+  /** Deux prénoms réunis (« Léa & Tom ») : leur tableau porte deux astres, et les textes se disent au pluriel. */
+  const duo = name => paintingPair(paintingKey(name));
+  const share = () => app.shareLink(nameLink(state.painted, location.href), t(duo(state.painted) ? "name.shareTextDuo" : "name.shareText", {name: state.painted}), t("name.copied"));
   const actions = () => {
     if (!state.painted) {
       return [
@@ -195,7 +197,7 @@ export function initPrenom(app) {
     exhibit.posterView = posterView;
     exhibit.actions = actions;
     // Un tableau remplit son cadre : pas de lin autour, et il est là tout de suite, à l’état d’ébauche.
-    app.hangInFree(NAME_FRAME, texture, {margin: 0, opaque: true, title: t("name.cartelTitle", {name}), text: t(guest ? "name.cartelGuest" : "name.cartelText", {name}), plate: t("name.plate", {name})});
+    app.hangInFree(NAME_FRAME, texture, {margin: 0, opaque: true, title: t("name.cartelTitle", {name}), text: t(duo(name) ? (guest ? "name.cartelGuestDuo" : "name.cartelTextDuo") : guest ? "name.cartelGuest" : "name.cartelText", {name}), plate: t("name.plate", {name})});
     app.overlay.dataset.rotondeTableau = "en cours";
     if (app.focused?.id === NAME_FRAME) work.started = performance.now();
     else app.travelTo(exhibit);
@@ -242,9 +244,7 @@ export function initPrenom(app) {
       // Sans arrivée constatée (visiteur reparti ailleurs), la peinture commence quand même au bout d’un moment.
       if (!work.started && now - work.since > 4200) work.started = now;
       if (!work.started) return;
-      const part = Math.min(1, (now - work.started) / (PAINT_SECONDS * 1000));
-      const due = Math.ceil(work.painting.total * part * part * (3 - 2 * part));
-      if (due > work.painting.done) work.painting.step(due - work.painting.done);
+      work.painting.stepTo(Math.min(1, (now - work.started) / (PAINT_SECONDS * 1000)));
       work.frame++;
       // Sur téléphone, la toile ne remonte à la carte graphique qu’une image sur deux.
       if (work.painting.finished || !mobile || work.frame % 2 === 0) work.texture.needsUpdate = true;

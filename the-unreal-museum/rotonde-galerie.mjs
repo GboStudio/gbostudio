@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261225reel4";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel4";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel4";
+import "./gallery-mix.js?v=20261225reel5";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel5";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel5";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -169,12 +169,12 @@ export const GALLERY_EXAMPLES = [
 export const GALLERY_COLLECTION = [
   {module: 5, slot: 1, word: "Solstice"},
   {module: 7, slot: 1, word: "Écume"},
-  {module: 7, slot: 4, word: "Braise"},
+  {module: 7, slot: 4, word: "Cosmos"},
   {module: 10, slot: 2, word: "Vertige"},
   {module: 10, slot: 3, word: "Lueur"},
   {module: 11, slot: 1, word: "Mirage"},
   {module: 12, slot: 1, word: "Brume"},
-  {module: 12, slot: 3, word: "Comète"},
+  {module: 12, slot: 3, word: "Vestige"},
   {module: 12, slot: 6, word: "Songe"},
   {module: 12, slot: 8, word: "Rivage"},
   {module: 15, slot: 2, word: "Orage"},
@@ -192,11 +192,11 @@ export const GALLERY_COLLECTION = [
   {module: 28, slot: 2, word: "Crépuscule"},
   {module: 30, slot: 3, word: "Fugue"},
   {module: 31, slot: 1, word: "Infini"},
-  {module: 32, slot: 2, word: "Ambre"},
+  {module: 32, slot: 2, word: "Méridien"},
   {module: 32, slot: 5, word: "Écho"},
-  {module: 32, slot: 8, word: "Jade"},
+  {module: 32, slot: 8, word: "Élan"},
   {module: 32, slot: 11, word: "Nacre"},
-  {module: 32, slot: 14, word: "Onde"},
+  {module: 32, slot: 14, word: "Sonate"},
   {module: 34, slot: 4, word: "Poussière"},
   {module: 34, slot: 5, word: "Miroir"},
   {module: 36, slot: 2, word: "Ivresse"},
@@ -221,19 +221,24 @@ export function galleryPaintingSize(slot, side) {
  * Ce sont des exemples : aucun de ces murs n’a de cadre à réserver.
  */
 export const GALLERY_BESPOKE = [
-  {module: 1, kind: "triptyque", word: "Odyssée"},
-  {module: 2, kind: "arche", word: "Éternité"},
-  {module: 3, kind: "diptyque", word: "Présage"},
-  {module: 4, kind: "panorama", word: "Lointain"}
+  {module: 1, kind: "triptyque", word: "Légende", use: "lancement"},
+  {module: 2, kind: "arche", word: "Éternité", use: "hommage"},
+  {module: 3, kind: "diptyque", word: "Toi & Moi", use: "mariage"},
+  {module: 4, kind: "toile", word: "Bienvenue", use: "naissance"}
 ];
 /** Largeur de la moulure des toiles sur mesure (m). */
 export const GALLERY_BESPOKE_BAR = 0.058;
+/**
+ * Hauteur d’accrochage d’un mur sur mesure (m) : il monte vers la corniche, bien au-dessus des murs à cadres
+ * (2,4 m). C’est ce qui le distingue d’un « très grand format » : une pièce monumentale.
+ */
+export const GALLERY_BESPOKE_HEIGHT = 4.2;
 /** Largeurs des toiles (m, cadre compris), écart entre elles, hauteurs, et bas de la plus basse au-dessus du bas du mur d’exposition. */
 const BESPOKE_SHAPES = {
-  triptyque: {widths: [0.7, 1.1, 0.7], gap: 0.08, heights: [2, 2, 2], bottom: 0.2},
-  arche: {widths: [0.48, 0.48, 0.48, 0.48, 0.48], gap: 0.065, heights: [1.4, 1.75, 2.05, 1.75, 1.4], bottom: 0.175},
-  diptyque: {widths: [1.29, 1.29], gap: 0.08, heights: [1.9, 1.9], bottom: 0.25},
-  panorama: {widths: [2.66], gap: 0, heights: [1.2], bottom: 0.6}
+  triptyque: {widths: [0.7, 1.1, 0.7], gap: 0.08, heights: [3.7, 3.7, 3.7], bottom: 0.25},
+  arche: {widths: [0.48, 0.48, 0.48, 0.48, 0.48], gap: 0.065, heights: [2.4, 3.05, 3.7, 3.05, 2.4], bottom: 0.25},
+  diptyque: {widths: [1.29, 1.29], gap: 0.08, heights: [3.5, 3.5], bottom: 0.35},
+  toile: {widths: [2.66], gap: 0, heights: [3.7], bottom: 0.25}
 };
 
 /**
@@ -268,6 +273,18 @@ export function galleryBespokeLayout(kind, bar = GALLERY_BESPOKE_BAR) {
       v1: (frame.bottom + frame.h - bar - low) / height
     }))
   };
+}
+
+/**
+ * Une image posée sur toute une composition : elle la couvre sans se déformer, centrée, et ce qui dépasse est
+ * rogné (comme un recadrage). Rend la part de l’image montrée : `repeat` et `offset`, de 0 à 1, en largeur et
+ * en hauteur.
+ */
+export function galleryBespokeCover(layout, width, height) {
+  const wall = layout.width / layout.height;
+  const ratio = Number(width) > 0 && Number(height) > 0 ? width / height : wall;
+  if (ratio > wall) return {repeatX: wall / ratio, repeatY: 1, offsetX: (1 - wall / ratio) / 2, offsetY: 0};
+  return {repeatX: 1, repeatY: ratio / wall, offsetX: 0, offsetY: (1 - ratio / wall) / 2};
 }
 
 /** Taille de la toile peinte d’un mur sur mesure, en points : `side` est son plus grand côté. */

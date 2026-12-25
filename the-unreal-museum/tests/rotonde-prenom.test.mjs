@@ -3,17 +3,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {
+  PAINTING_GROUND,
   PAINTING_NAME_MAX,
   PAINTING_PALETTES,
   PAINTING_PORTRAIT,
+  PAINTING_SUBJECTS,
   PAINTING_TERRAINS,
   PAINTING_TOUCHES,
   createPainting,
   paintingKey,
   paintingName,
+  paintingPair,
   paintingPlan,
   paintingRandom,
-  paintingSeed
+  paintingSeed,
+  planetAt
 } from "../rotonde-peintre.mjs";
 import {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "../rotonde-viral.mjs";
 import {STRINGS} from "../rotonde-i18n.mjs";
@@ -45,10 +49,13 @@ function fakeCanvas(w, h, trace) {
   return canvas;
 }
 function paint(word, {width = 96, height = 128} = {}) {
+  // `trace` : ce qui est dessiné sur la toile montrée ; `inner` : l’ébauche, le calque des touches et les calques
+  // de finition, là où le tableau se fait vraiment.
   const trace = {sum: 7, calls: 0};
+  const inner = {sum: 7, calls: 0};
   const sheet = fakeCanvas(width, height, trace);
-  const painting = createPainting(sheet.getContext("2d"), word, {width, height, makeCanvas: (w, h) => fakeCanvas(w, h, null), signature: word});
-  return {painting, trace};
+  const painting = createPainting(sheet.getContext("2d"), word, {width, height, makeCanvas: (w, h) => fakeCanvas(w, h, inner), signature: word});
+  return {painting, trace, inner};
 }
 
 test("a word is cleaned the same way everywhere, and its key ignores case and accents", () => {
@@ -91,6 +98,93 @@ test("the same word always gives the same painting, and words differ from one an
   assert.ok(PAINTING_PALETTES.length >= 6);
 });
 
+test("six subjects share the paintings, and a subject never changes a word’s colours", () => {
+  assert.equal(PAINTING_SUBJECTS.reduce((sum, [, share]) => sum + share, 0), 100);
+  assert.deepEqual(PAINTING_SUBJECTS.map(([name]) => name), ["astre", "jumeaux", "croissant", "comete", "aurore", "arche"]);
+  // Sur beaucoup de mots, chaque sujet revient à peu près à sa part.
+  const seen = Object.fromEntries(PAINTING_SUBJECTS.map(([name]) => [name, 0]));
+  const total = 1200;
+  for (let i = 0; i < total; i++) {
+    const plan = paintingPlan("mot" + String.fromCharCode(97 + (i % 26)) + i);
+    seen[plan.subject]++;
+    // Ce que le sujet ajoute au plan, et ce qu’il retire.
+    if (plan.subject === "jumeaux") assert.ok(plan.twin.scale > 0.3 && plan.twin.scale < 0.7 && plan.twin.gap > 1);
+    if (plan.subject === "croissant") assert.ok(plan.crescent > 0.3 && plan.crescent <= 0.5 && plan.ring === null);
+    if (plan.subject === "comete") assert.ok(plan.comet.y < plan.horizon && plan.comet.x > 0.15 && plan.comet.x < 0.85 && Math.sin(plan.comet.angle) < 0, "the tail climbs into the sky");
+    if (plan.subject === "aurore") assert.ok(plan.aurora.curtains >= 3 && plan.ring === null);
+    if (plan.subject === "arche") assert.ok(plan.arch.size > 0.1 && plan.arch.x > 0.15 && plan.arch.x < 0.85 && plan.temple === null, "one building at most on the horizon");
+    assert.ok(plan.planet.radius > 0.05 && plan.planet.y < plan.horizon);
+  }
+  for (const [name, share] of PAINTING_SUBJECTS) {
+    const part = seen[name] / total * 100;
+    assert.ok(Math.abs(part - share) < 5, `${name}: ${part.toFixed(1)} % for ${share} %`);
+  }
+  // Le sujet vient d’une suite à part : la palette, le relief et la touche de « Léa » sont ceux d’avant les sujets.
+  const lea = paintingPlan("Léa");
+  assert.deepEqual([lea.palette.id, lea.terrain, lea.touch], ["rose-noir", "dunes", "aplats"]);
+  assert.equal(paintingPlan("LÉA").subject, lea.subject);
+  // Des prénoms courants ne tombent pas tous sur le même sujet.
+  const common = ["Léa", "Emma", "Jade", "Louise", "Alice", "Gabriel", "Raphaël", "Louis", "Noah", "Arthur", "Lucas", "Adam", "Maël", "Jules", "Hugo", "Liam"];
+  assert.ok(new Set(common.map(name => paintingPlan(name).subject)).size >= 5);
+});
+
+test("two names share one painting, whatever the order, and it shows two bodies whole in the sky", () => {
+  // Le même tableau pour les deux, dans un sens comme dans l’autre, quelle que soit la façon de les réunir.
+  const key = paintingKey("Léa & Tom");
+  assert.equal(key, "lea & tom");
+  for (const written of ["Tom & Léa", "tom et léa", "Léa + Tom", "LÉA&TOM", "  Tom   and   Léa "]) assert.equal(paintingKey(written), key, written);
+  assert.deepEqual(paintingPlan("Tom & Léa"), paintingPlan("Léa & Tom"));
+  assert.ok(paintingPair(key));
+  // Un prénom composé reste un prénom ; deux fois le même n’est pas un couple ; trois ne le sont pas non plus.
+  for (const single of ["Léa", "Anne-Sophie", "Jean Baptiste", "Léa & Léa", "A & B & C", "Léa &", "& Tom", "Marguerite"]) {
+    assert.ok(!paintingPair(paintingKey(single)), single);
+    assert.equal(paintingPlan(single).duo, undefined, single);
+  }
+  assert.equal(paintingKey("Anne-Sophie & Jean-Baptiste"), "anne sophie & jean baptiste");
+  // Le prénom s’écrit tel qu’il a été donné, il voyage dans le lien, et le filtre des mots s’applique à l’ensemble.
+  assert.equal(paintableName("Léa & Tom"), "Léa & Tom");
+  assert.ok(PAINTING_NAME_MAX >= "Anne-Sophie & Jean-Baptiste".length);
+  assert.equal(nameFromHash(new URL(nameLink("Léa & Tom", HOME)).hash), "Léa & Tom");
+  assert.match(nameLink("Léa & Tom", HOME), /#tableau=L%C3%A9a%20%26%20Tom$/);
+  // Un lien recopié avec un « & » nu garde ses deux prénoms.
+  assert.equal(nameFromHash("#tableau=Léa & Tom"), "Léa & Tom");
+  assert.equal(paintableName("Léa & merde"), "");
+  // Deux astres de taille voisine, côte à côte, sans anneau : ils tiennent entiers dans le ciel à tous les formats.
+  for (const pair of ["Léa & Tom", "Jean & Marie", "Toi & Moi", "Papa & Maman", "Anne-Sophie & Jean-Baptiste", "Zoé & Max", "Inès & Noah"]) {
+    const plan = paintingPlan(pair);
+    assert.equal(plan.subject, "jumeaux", pair);
+    assert.ok(plan.duo && plan.twin && plan.ring === null, pair);
+    assert.ok(plan.twin.scale >= 0.72 && plan.twin.scale <= 0.9, pair + " sizes");
+    // Ils se touchent à peine : ni éloignés, ni l’un sur l’autre.
+    assert.ok(plan.twin.gap < 1 + plan.twin.scale && plan.twin.gap > 1 + plan.twin.scale - 0.31, pair + " gap");
+    for (const [w, h] of [[400, 300], [300, 400], [1064, 480], [254, 358], [720, 720], [1080, 1350]]) {
+      const {px, py, pr} = planetAt(plan, w, h);
+      const tx = px + Math.cos(plan.twin.angle) * pr * plan.twin.gap;
+      const ty = py + Math.sin(plan.twin.angle) * pr * plan.twin.gap;
+      const tr = pr * plan.twin.scale;
+      for (const [x, y, radius] of [[px, py, pr], [tx, ty, tr]]) {
+        assert.ok(x - radius >= 0 && x + radius <= w, `${pair} ${w}×${h}: inside the canvas`);
+        assert.ok(y - radius >= 0 && y + radius <= plan.horizon * h + 1e-6, `${pair} ${w}×${h}: above the horizon`);
+      }
+      // Le couple est centré.
+      assert.ok(Math.abs((Math.min(px - pr, tx - tr) + Math.max(px + pr, tx + tr)) / 2 - w / 2) < 1e-6, pair + " centred");
+      assert.ok(pr > Math.min(w, h) * 0.07, pair + " not tiny");
+    }
+  }
+  // Un seul prénom : rien ne change à la place de son astre.
+  const single = paintingPlan("Léa");
+  assert.deepEqual(planetAt(single, 400, 300), {px: single.planet.x * 400, py: single.planet.y * 300, pr: single.planet.radius * 400});
+  // Ni nuage ni lune ne passe devant les deux astres.
+  const painter = read("rotonde-peintre.mjs");
+  assert.match(painter, /if \(discs\.some\(\(\[x, y, radius\]\) => Math\.abs\(cx - x\) < radius \+ rx \* 0\.7 && Math\.abs\(cy - y\) < radius \+ ry \* 0\.7\)\) continue;/);
+  assert.match(painter, /if \(discs\.some\(\(\[x, y, radius\]\) => Math\.hypot\(mx - x, my - y\) < radius \+ mr \* 1\.6\)\) continue;/);
+  // L’accueil et la page du tableau invitent à peindre à deux, et le disent quand c’est fait.
+  const page = read("accueil-prenom.js");
+  assert.match(page, /Léa & Tom/);
+  assert.match(page, /say\(isDuo\(name\) \? \(guest \? TEXT\.duoGuest : TEXT\.duo\) : guest \? TEXT\.guest : TEXT\.mine\);/);
+  for (const file of ["index.html", "tableau/index.html"]) assert.match(read(file), /maxlength="32" placeholder="Votre prénom" aria-label="Votre prénom, ou deux prénoms réunis par &amp;"/, file);
+});
+
 test("the painter paints stroke by stroke, the same strokes for the same word", () => {
   const first = paint("Léa");
   assert.ok(first.painting.total > 500, "many strokes");
@@ -103,14 +197,24 @@ test("the painter paints stroke by stroke, the same strokes for the same word", 
   assert.equal(first.painting.finished, true);
   first.painting.step(50);
   assert.equal(first.painting.done, first.painting.total, "nothing is painted twice");
-  // Peint d’un seul geste ou touche après touche : les mêmes gestes, dans le même ordre.
+  // Peint d’un seul geste ou touche après touche : les mêmes touches, dans le même ordre, sur le calque.
   const second = paint("léa");
   second.painting.step();
-  assert.equal(second.trace.sum, first.trace.sum);
-  assert.equal(second.trace.calls, first.trace.calls);
+  assert.equal(second.inner.sum, first.inner.sum);
+  assert.equal(second.inner.calls, first.inner.calls);
+  // Au même rythme, la toile montrée reçoit elle aussi les mêmes gestes.
+  const third = paint("Léa");
+  third.painting.step(100);
+  third.painting.step();
+  assert.equal(third.trace.sum, first.trace.sum);
+  assert.equal(third.trace.calls, first.trace.calls);
   const other = paint("Guillaume");
   other.painting.step();
-  assert.notEqual(other.trace.sum, first.trace.sum);
+  assert.notEqual(other.inner.sum, first.inner.sum, "another word, other strokes");
+  // Avant la première touche, la toile est apprêtée et porte son dessin : rien du tableau n’est encore montré.
+  const blank = paint("Léa");
+  assert.ok(blank.trace.calls > 0 && blank.trace.calls < 40, "a primed canvas and a light drawing");
+  assert.match(PAINTING_GROUND, /^#[0-9a-f]{6}$/);
   assert.deepEqual(PAINTING_PORTRAIT, {w: 3, h: 4});
 });
 

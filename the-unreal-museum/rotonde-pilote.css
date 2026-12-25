@@ -943,15 +943,7 @@
   text-align: left;
 }
 
-.rotonde-formats-head button {
-  flex-direction: row;
-  min-width: 0;
-  min-height: 34px;
-  padding: 4px 12px;
-  border-color: var(--rh-brass);
-  border-radius: 999px;
-  white-space: nowrap;
-}
+
 
 /* Fiche d’une demande particulière : des exemples à toucher. */
 .rotonde-reserve-kinds {
@@ -1018,6 +1010,63 @@
   color: var(--rh-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Le titre de la barre : un bouton sans habillage, qui la replie ou la déplie. */
+.rotonde-formats .rotonde-formats-head .rotonde-formats-toggle {
+  flex: 1 1 auto;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+/* Sa seconde ligne (« Tarifs de démonstration · voir les formats ») ne sert que repliée : dépliée, la note du bas le dit. */
+.rotonde-formats-toggle small + small {
+  display: none;
+}
+
+.rotonde-formats.is-folded .rotonde-formats-toggle small + small {
+  display: block;
+  color: var(--rh-brass);
+}
+
+.rotonde-formats.is-folded .rotonde-formats-row,
+.rotonde-formats.is-folded .rotonde-formats-note {
+  display: none;
+}
+
+/* Repliée : une bande de deux lignes, sur toute la largeur utile du téléphone. */
+.rotonde-formats.is-folded {
+  width: min(420px, calc(100vw - 24px));
+  padding-bottom: 10px;
+}
+
+.rotonde-formats.is-folded .rotonde-formats-toggle small {
+  white-space: nowrap;
+}
+
+/* La pastille « Sur mesure » : écrite après la règle des boutons de format, pour garder sa forme. */
+.rotonde-formats .rotonde-formats-head button[data-format="special"] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 14px;
+  border-color: var(--rh-brass);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.rotonde-formats .rotonde-formats-head button[data-format="special"] strong {
+  line-height: 1;
 }
 
 /* Un message de la salle a la priorité sur le choix du format. */

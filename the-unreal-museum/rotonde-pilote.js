@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel4";
+} from "./rotonde-layout.mjs?v=20261225reel5";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel4";
+} from "./rotonde-viral.mjs?v=20261225reel5";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -111,25 +111,25 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel4";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel4";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel4";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel4";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel4";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel4";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel4";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel4";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel4";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel4";
-import {initSons} from "./rotonde-sons.js?v=20261225reel4";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel4";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel4";
-import {initReel} from "./rotonde-reel.js?v=20261225reel4";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel4";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel4";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel4";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel4";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel4";
+} from "./rotonde-decor.js?v=20261225reel5";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel5";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel5";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel5";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel5";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel5";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel5";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel5";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel5";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel5";
+import {initSons} from "./rotonde-sons.js?v=20261225reel5";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel5";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel5";
+import {initReel} from "./rotonde-reel.js?v=20261225reel5";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel5";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel5";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel5";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel5";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel5";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -154,7 +154,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel4";
+style.href = "./rotonde-pilote.css?v=20261225reel5";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -903,7 +903,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel4`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel5`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1177,6 +1177,9 @@ hud.innerHTML = `
     </div>
   </div>
   <aside class="rotonde-menu-card" hidden aria-label="${tx("menu.aria")}">
+    <div class="rotonde-tile"><button type="button" data-rotonde-name aria-label="${tx("menu.name")}">${iconMarkup("cadre")}</button><span>${tx("menu.name")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-bespoke aria-label="${tx("menu.bespoke")}">${iconMarkup("plume")}</button><span>${tx("menu.bespoke")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-share-room aria-label="${tx("finale.share")}">${iconMarkup("partager")}</button><span>${tx("menu.share")}</span></div>
     <div class="rotonde-tile"><button type="button" data-rotonde-phase aria-pressed="false" aria-label="${tx("phase.toNight")}">${iconMarkup("lune")}${iconMarkup("soleil")}</button><span>${tx("menu.light")}</span></div>
     <div class="rotonde-tile" data-rotonde-sound><span>${tx("menu.sound")}</span></div>
     <div class="rotonde-tile"><button type="button" data-rotonde-map aria-expanded="false" aria-label="${tx("map.aria")}">${iconMarkup("plan")}</button><span>${tx("menu.map")}</span></div>
@@ -1184,9 +1187,6 @@ hud.innerHTML = `
     <div class="rotonde-tile"><button type="button" data-rotonde-help aria-expanded="false" aria-label="${tx("help.aria")}">${iconMarkup("aide")}</button><span>${tx("menu.help")}</span></div>
     <div class="rotonde-tile" data-rotonde-gyro-tile hidden><button type="button" data-rotonde-gyro aria-pressed="false" aria-label="${tx("gyro.aria")}">${iconMarkup("telephone")}</button><span>${tx("menu.gyro")}</span></div>
     <div class="rotonde-tile"><button type="button" class="rotonde-lang" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("menu.langCode")}</button><span>${tx("lang.label")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-share-room aria-label="${tx("finale.share")}">${iconMarkup("partager")}</button><span>${tx("menu.share")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-name aria-label="${tx("menu.name")}">${iconMarkup("cadre")}</button><span>${tx("menu.name")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-bespoke aria-label="${tx("menu.bespoke")}">${iconMarkup("plume")}</button><span>${tx("menu.bespoke")}</span></div>
   </aside>
   <canvas class="rotonde-map" width="296" height="296" hidden role="img" aria-label="${tx("map.aria")}"></canvas>
   <aside class="rotonde-help-card" hidden aria-label="${tx("help.title")}">
@@ -1723,7 +1723,9 @@ function showCartel(exhibit) {
   moreActions.lastChild.textContent = t("action.more");
   moreActions.setAttribute("aria-expanded", "false");
   const items = [...cartelActions.children].filter(node => node !== moreActions);
-  const fold = mobile && items.length > 3;
+  // Sur téléphone, un cartel bavard se replie aussi : l’œuvre garde la place, « Plus » le déplie.
+  const wordy = String(exhibit.artist || "").split("\n").length > 2;
+  const fold = mobile && (items.length > 3 || wordy);
   items.forEach((node, index) => node.classList.toggle("is-more", fold && index >= 2));
   cartel.classList.toggle("is-folded", fold);
   if (fold) cartelActions.append(moreActions);
@@ -1943,7 +1945,8 @@ function standPose(exhibit, fov = BASE_FOV, aspect = camera.aspect, area = FULL_
     // même sur un téléphone tenu droit.
     const byWidth = ((exhibit.w || 1.6) / 2 + 0.42) / (Math.tan(halfH) * area.w);
     const byHeight = ((exhibit.h || 1.4) / 2 + 0.3) / (Math.tan(halfV) * area.h);
-    stand = Math.min(6.2, Math.max(fitDistance(exhibit.w || 1.6, fov, aspect), byWidth, byHeight));
+    // Une pièce monumentale (un mur sur mesure) se regarde de plus loin : `standMax` le permet.
+    stand = Math.min(exhibit.standMax || 6.2, Math.max(fitDistance(exhibit.w || 1.6, fov, aspect), byWidth, byHeight));
     // On reste dans l’axe de l’œuvre : si un socle occupe la place, on s’arrête juste devant
     // plutôt que de se décaler de côté.
     const ux = exhibit.lookX - exhibit.x;
@@ -2038,11 +2041,20 @@ function travelTo(exhibit) {
   emit("travel", exhibit);
 }
 
-/** Pose d’arrivée dans une salle : devant son portail, dos à lui. */
+/**
+ * Pose d’arrivée dans une salle : devant son portail, dos à lui. Dans la galerie, le regard se lève vers les
+ * murs monumentaux ; sur un téléphone tenu droit, dont le champ est étroit, on arrive de trois quarts, face au
+ * premier grand mur — dans l’axe, la nef n’y serait qu’une bande étroite entre le sol et la voûte.
+ */
 function arrivalPose(room) {
   const front = room === "galerie" ? galleryFront() : ringFront();
   const centre = room === "galerie" ? GALLERY.portal : {x: 0, z: 0};
-  return {x: centre.x + front.x * 3.4, z: centre.z + front.z * 3.4, yaw: Math.atan2(-front.x, -front.z), pitch: 0.02};
+  const yaw = Math.atan2(-front.x, -front.z);
+  if (room !== "galerie") return {x: centre.x + front.x * 3.4, z: centre.z + front.z * 3.4, yaw, pitch: 0.02};
+  if (!mobile || camera.aspect > 0.9) return {x: centre.x + front.x * 3.4, z: centre.z + front.z * 3.4, yaw, pitch: 0.08};
+  // À droite de l’axe (pour qui entre), tourné vers le mur de gauche.
+  const side = {x: -front.z, z: front.x};
+  return {x: centre.x + front.x * 3 + side.x * 2.2, z: centre.z + front.z * 3 + side.z * 2.2, yaw: yaw + 0.7, pitch: 0.14};
 }
 
 /** Passe d’une salle à l’autre sans trajet : la vue se pose devant le portail de la salle d’arrivée. */
@@ -2895,7 +2907,41 @@ function startHang(id) {
   return true;
 }
 
+/**
+ * L’image vient d’être choisie pour un cadre que le visiteur n’a pas sous les yeux (la porte de la carte
+ * d’arrivée, le menu) : on le mène au cadre, son cartel s’ouvre, et l’accrochage se joue à l’arrivée.
+ */
+let pendingHang = "";
+let pendingHangUntil = 0;
+function hangWhenThere(target) {
+  const exhibit = exhibits.get(target);
+  if (focused?.id === target || !exhibit || clip) return startHang(target);
+  pendingHang = target;
+  // Garde-fou : si le trajet est interrompu (le visiteur se met à marcher), l’image apparaît quand même.
+  pendingHangUntil = performance.now() + 5000;
+  travelTo(exhibit);
+  return true;
+}
+on("arrive", exhibit => {
+  if (!pendingHang || exhibit?.id !== pendingHang) return;
+  const target = pendingHang;
+  pendingHang = "";
+  startHang(target);
+});
+// Parti ailleurs avant d’arriver : l’image ne reste pas invisible dans son cadre.
+on("travel", exhibit => {
+  if (!pendingHang || exhibit?.id === pendingHang) return;
+  const target = pendingHang;
+  pendingHang = "";
+  startHang(target);
+});
+
 function tickHang(now) {
+  if (pendingHang && now > pendingHangUntil) {
+    const target = pendingHang;
+    pendingHang = "";
+    startHang(target);
+  }
   if (!hang) return;
   const seconds = hang.hold ?? (now - hang.started) / 1000;
   const state = hangState(seconds);
@@ -3407,7 +3453,7 @@ fileInput.addEventListener("change", () => {
       return;
     }
     if (hangInFree(target, texture)) {
-      startHang(target);
+      hangWhenThere(target);
       say(t("free.hung"));
     }
     URL.revokeObjectURL(url);
