@@ -3,7 +3,7 @@
  * point où le rayon de l’oculus se pose, trajectoires des météores, place de la planète.
  * Rien ici ne vient d’un serveur : tout se déduit de l’horloge de l’appareil.
  */
-import {DOME, GALLERY, ROTONDE, octagonApothem, startPose} from "./rotonde-layout.mjs?v=20261225reel18";
+import {DOME, GALLERY, ROTONDE, octagonApothem, startPose} from "./rotonde-layout.mjs?v=20261225reel19";
 
 const DEG = Math.PI / 180;
 

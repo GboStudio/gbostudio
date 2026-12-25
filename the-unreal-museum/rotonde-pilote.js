@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel18";
+} from "./rotonde-layout.mjs?v=20261225reel19";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel18";
+} from "./rotonde-viral.mjs?v=20261225reel19";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel18";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel18";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel18";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel18";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel18";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel18";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel18";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel18";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel18";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel18";
-import {initSons} from "./rotonde-sons.js?v=20261225reel18";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel18";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel18";
-import {initReel} from "./rotonde-reel.js?v=20261225reel18";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel18";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel18";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel18";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel18";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel18";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel18";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel18";
-import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel18";
+} from "./rotonde-decor.js?v=20261225reel19";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel19";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel19";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel19";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel19";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel19";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel19";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel19";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel19";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel19";
+import {initSons} from "./rotonde-sons.js?v=20261225reel19";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel19";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel19";
+import {initReel} from "./rotonde-reel.js?v=20261225reel19";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel19";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel19";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel19";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel19";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel19";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel19";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel19";
+import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel19";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel18";
+style.href = "./rotonde-pilote.css?v=20261225reel19";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -603,6 +603,11 @@ function buildArchitecture() {
   const blockMarble = marble.clone();
   blockMarble.flatShading = true;
   blockMarble.roughness = 0.5;
+  // La nuit, ils gardent la clarté chaude de la salle, comme les entablements : sans elle, on lisait des cubes
+  // noirs flottant devant la voûte (critiques n° 7 et n° 8).
+  blockMarble.emissive = new THREE.Color(0x8a7458);
+  blockMarble.emissiveIntensity = 0;
+  nightGlow.push({material: blockMarble, max: 0.26});
   FLOATING_BLOCKS.forEach((block, index) => {
     const mesh = new THREE.Mesh(hewnBlockGeometry(THREE, index + 1), blockMarble);
     mesh.scale.setScalar(block.s);
@@ -1000,7 +1005,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel18`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel19`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1252,13 +1257,17 @@ if (!style.sheet) {
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const neonArrival = parseNeonLink(location.search);
 const deepWork = parseWorkParam(location.search);
-const playEntrance = shouldPlayEntrance({
+const firstArrival = shouldPlayEntrance({
   search: location.search,
   reducedMotion,
   seen: readStore(sessionStorage, ENTRANCE_SEEN_KEY) === "1",
   // Un lien de tableau mène droit à lui : l’ami ne repasse pas par les portes.
   hasTarget: Boolean(deepWork) || neonArrival.state !== null || Boolean(parseNameLink(location.search, location.hash))
 });
+// Passe « réel 19 » : la première image de la visite n’est plus le portail (un rectangle crème à rayons — « la
+// pire seconde du site », critique n° 8). Le visiteur est déjà dans la salle, dans la pénombre, et la lumière
+// monte. Le portail ne se joue plus que sur demande (`?entree=oui`).
+const playEntrance = firstArrival && new URLSearchParams(location.search).get("entree") === "oui";
 if (playEntrance) overlay.classList.add("is-entering");
 
 const html = text => String(text).replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[ch]));
@@ -1585,7 +1594,9 @@ function applyPhase(k) {
     world.rays.uniforms.tint.value.copy(tint("ray"));
     world.rays.uniforms.opacity.value = mix("rayOpacity");
   }
-  renderer.toneMappingExposure = mix("exposure");
+  world.exposure = mix("exposure");
+  // (Pendant l’arrivée, la lumière monte : `tickMove` règle alors l’exposition.)
+  if (!intro?.rise) renderer.toneMappingExposure = world.exposure;
   // Le halo des lumières vives est celui du néon et des lampes dans la nuit. Le jour, un mur clair le dépassait :
   // tout un côté de la salle se voilait de blanc (critique n° 6 : « son côté gauche est brûlé »). Il se fait discret.
   if (world.bloom) {
@@ -3866,9 +3877,11 @@ addEventListener("resize", resize);
 function tickMove(dt) {
   if (intro) {
     // Arrivée : le regard descend du ciel de l’oculus vers les œuvres.
-    intro.t = Math.min(1, intro.t + dt / 2.8);
+    intro.t = Math.min(1, intro.t + dt / (intro.rise ? 3.4 : 2.8));
     const k = intro.t * intro.t * (3 - 2 * intro.t);
     view.pitch = intro.from + (intro.to - intro.from) * k;
+    // Première arrivée : la salle sort de la pénombre pendant que le regard descend.
+    if (intro.rise) renderer.toneMappingExposure = world.exposure * (0.05 + 0.95 * Math.min(1, intro.t * 1.25) ** 1.6);
     if (intro.t >= 1) intro = null;
     return;
   }
@@ -4296,8 +4309,12 @@ Promise.all([hangArtworks(), placeSculptures()]).then(() => {
   } else if (playEntrance) {
     startEntrance();
   } else if (!reducedMotion) {
-    intro = {t: 0, from: 0.5, to: start.pitch};
+    intro = {t: 0, from: 0.5, to: start.pitch, rise: firstArrival};
     view.pitch = 0.5;
+    if (firstArrival) {
+      renderer.toneMappingExposure = world.exposure * 0.05;
+      writeStore(sessionStorage, ENTRANCE_SEEN_KEY, "1");
+    }
   }
   if (!playEntrance) overlay.dataset.rotondeEntree = "dedans";
   coach.active = readStore(localStorage, COACH_KEY) !== "1";

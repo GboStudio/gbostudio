@@ -1381,3 +1381,17 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : le gabarit « falaise » à l’œil ; un vrai téléphone ; le film et l’affiche avec les nouveaux tableaux (même peintre, non rejoués).
 - **Ma critique** : la pointe basse ressemble encore au cap (même famille de silhouette) ; le sous-bois et les cinq ciels n’ont toujours qu’un gabarit ; le glacis de nuit est un dégradé lisse posé sur une peinture à touches ; « Suzanne » reste moins lisible que « Guillaume ».
 - État : construit sur la branche `feat/reel-r18-20261225` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Passe « réel 19 » : l’arrivée dans la pénombre, les blocs éclaircis, deux silhouettes dans la nef — 25 décembre 2026
+- **Ce que cette passe traite** : le défaut n° 5 de la critique n° 8 (décision du propriétaire « 3/4/5 » du 25 décembre 2026).
+- **Livré dans cette passe**
+  1. **La première image de la visite** : plus de portail (le rectangle crème à rayons). Le visiteur est déjà dans la Rotonde, dans la pénombre ; la lumière monte en trois secondes et demie pendant que le regard descend de l’oculus. Le portail ne se joue plus que sur demande (`?entree=oui`).
+  2. **Les blocs en apesanteur** gardent la nuit la clarté chaude de la salle, comme les entablements : ils ne se lisent plus comme des cubes noirs.
+  3. **Deux silhouettes de visiteurs, de dos, dans la nef** (dessinées, plates, sombres ; 1,74 m et 1,66 m), chacune devant un trumeau entre deux murs : le témoin de la hauteur d’un mur de 3,70 m. Elles pivotent pour rester de face à la caméra.
+- **Décisions prises seul, à confirmer par le propriétaire** : le portail d’entrée n’est plus montré par défaut (il existe toujours) ; les silhouettes sont des aplats sombres, sans visage ni détail.
+- **Invariants conservés** : aucun appel réseau, aucun stockage nouveau ; un seul `innerHTML` dans le moteur ; prix inchangés ; rien de téléchargé (les silhouettes sont dessinées dans la page).
+- **Tests** : 232 tests passent ; un test s’ajoute (`tests/rotonde-salle.test.mjs`).
+- **Vérifié en local** : l’arrivée de nuit à quatre instants sur téléphone (pénombre, la planète par l’oculus, la salle), l’arrivée de jour (état lu, images non regardées), quatre vues de la nef de nuit sur ordinateur, parcours de bout en bout rejoués.
+- **Non vérifié** : un vrai téléphone ; la nef de jour avec les silhouettes ; la qualité « légère ».
+- **Ma critique** : la carte du prénom s’ouvre par-dessus la montée de lumière au lieu d’attendre sa fin ; les silhouettes tiennent du pictogramme vues de près ; restent du défaut n° 5 : le tableau du visiteur seul et décentré, l’anneau du portail gris vu de la nef, le voile blanc de jour en haut à gauche.
+- État : construit sur la branche `feat/reel-r19-20261225` ; fusion et déploiement à constater dans l’historique de `main`.
