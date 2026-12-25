@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel15";
+} from "./rotonde-layout.mjs?v=20261225reel16";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel15";
+} from "./rotonde-viral.mjs?v=20261225reel16";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel15";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel15";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel15";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel15";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel15";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel15";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel15";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel15";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel15";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel15";
-import {initSons} from "./rotonde-sons.js?v=20261225reel15";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel15";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel15";
-import {initReel} from "./rotonde-reel.js?v=20261225reel15";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel15";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel15";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel15";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel15";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel15";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel15";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel15";
-import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel15";
+} from "./rotonde-decor.js?v=20261225reel16";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel16";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel16";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel16";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel16";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel16";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel16";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel16";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel16";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel16";
+import {initSons} from "./rotonde-sons.js?v=20261225reel16";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel16";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel16";
+import {initReel} from "./rotonde-reel.js?v=20261225reel16";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel16";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel16";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel16";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel16";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel16";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel16";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel16";
+import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel16";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel15";
+style.href = "./rotonde-pilote.css?v=20261225reel16";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -808,6 +808,31 @@ function clampArtTexture(texture) {
   return texture;
 }
 
+/** Grand côté, en points, d’une image de visiteur une fois accrochée. */
+const VISITOR_ART_SIDE = mobile ? 1600 : 2048;
+
+/**
+ * L’image d’un visiteur, prête pour le mur. Une photo de téléphone (12 à 48 millions de points) est ramenée à
+ * `VISITOR_ART_SIDE` de grand côté : le même rendu dans son cadre, et de quoi ne pas saturer la mémoire d’un
+ * téléphone. Le passage par un canevas respecte aussi le sens de la photo (son orientation EXIF).
+ */
+function visitorArtTexture(texture) {
+  const image = texture.image;
+  const width = image?.naturalWidth || image?.width || 0;
+  const height = image?.naturalHeight || image?.height || 0;
+  const side = Math.max(width, height);
+  if (side <= VISITOR_ART_SIDE) return clampArtTexture(texture);
+  const sheet = document.createElement("canvas");
+  sheet.width = Math.max(1, Math.round(width * VISITOR_ART_SIDE / side));
+  sheet.height = Math.max(1, Math.round(height * VISITOR_ART_SIDE / side));
+  const ctx = sheet.getContext("2d");
+  if (!ctx) return clampArtTexture(texture);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0, sheet.width, sheet.height);
+  texture.dispose();
+  return clampArtTexture(new THREE.CanvasTexture(sheet));
+}
+
 async function hangArtworks() {
   const texLoader = new THREE.TextureLoader();
   for (const art of ARTWORKS) {
@@ -975,7 +1000,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel15`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel16`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1825,11 +1850,22 @@ function reserveLink(what, kind = "") {
   return link;
 }
 
+/**
+ * Le texte du cartel tel qu’il se montre : replié (téléphone), ses deux premières lignes seulement — des lignes
+ * entières, que « Plus » complète. Des points de suspension ne paraissent plus que si une ligne est vraiment
+ * coupée. (Passe « réel 16 » ; la critique n° 7 lisait « … » au bout d’une ligne pourtant entière.)
+ */
+function cartelText(exhibit) {
+  const full = String(exhibit.artist || "");
+  return cartel.classList.contains("is-folded") && !cartel.classList.contains("is-open") ? full.split("\n").slice(0, 2).join("\n") : full;
+}
+
 /** Sur téléphone, le cartel laisse voir l’œuvre : deux actions, puis « Plus » pour les autres. */
 const moreActions = actionButton(t("action.more"), () => {
   const open = cartel.classList.toggle("is-open");
   moreActions.lastChild.textContent = t(open ? "action.less" : "action.more");
   moreActions.setAttribute("aria-expanded", open ? "true" : "false");
+  if (focused) cartel.querySelector("p").textContent = cartelText(focused);
   labelActions(!open);
   reframe();
 }, "menu", "rotonde-more");
@@ -1846,6 +1882,7 @@ function showCartel(exhibit) {
   items.forEach((node, index) => node.classList.toggle("is-more", fold && index >= 2));
   cartel.classList.toggle("is-folded", fold);
   labelActions(fold);
+  cartel.querySelector("p").textContent = cartelText(exhibit);
   if (fold) cartelActions.append(moreActions);
   else moreActions.remove();
   // Un cartel refait (une image posée, un mur peint) n’a plus la même hauteur : la vue se recadre.
@@ -1856,7 +1893,7 @@ function showCartel(exhibit) {
 function refreshCartel(exhibit) {
   if (cartel.hidden || focused?.id !== exhibit.id) return;
   const text = cartel.querySelector("p");
-  const next = String(exhibit.artist || "");
+  const next = cartelText(exhibit);
   if (text.textContent !== next) text.textContent = next;
 }
 
@@ -3078,6 +3115,8 @@ function hangInFree(target, texture, {margin = FREE_MAT, title, text, plate, opa
   exhibit.caption = null;
   exhibit.title = title || t("free.filledTitle", {n: exhibit.number});
   exhibit.artist = text || t("free.filledText");
+  // Sa propre image : la place n’est plus « libre », le cartel dit que son œuvre y est à l’essai.
+  if (!title) exhibit.kindLabel = t("kind.own");
   setFreePlate(group, plate || t("free.plateTry", {n: exhibit.number}));
   if (focused?.id === target) {
     showCartel(exhibit);
@@ -3654,8 +3693,8 @@ fileInput.addEventListener("change", () => {
     return;
   }
   const url = URL.createObjectURL(file);
-  new THREE.TextureLoader().load(url, texture => {
-    clampArtTexture(texture);
+  new THREE.TextureLoader().load(url, loaded => {
+    const texture = visitorArtTexture(loaded);
     if (pick) {
       // Un module annexe (la galerie) pose lui-même l’image.
       pick(texture);
@@ -3982,6 +4021,30 @@ const app = {
   sharePoster: capturePoster,
   hangInFree,
   shareLink,
+  /**
+   * Accroche dans un cadre libre une image déjà choisie sur la page d’accueil (une adresse `blob:` de cette
+   * page, rien d’autre), puis la signe par la fiche du cartel : même filtre de mots que partout.
+   */
+  hangOwn(id, {url, title = "", name = ""} = {}) {
+    if (!/^blob:/.test(String(url)) || !exhibits.get(id)) return;
+    new THREE.TextureLoader().load(url, loaded => {
+      URL.revokeObjectURL(url);
+      const texture = visitorArtTexture(loaded);
+      if (!hangInFree(id, texture)) return;
+      if (title || name) {
+        captionFor = exhibits.get(id);
+        captionAsk = null;
+        captionTitle.value = String(title).slice(0, 80);
+        captionText.value = String(name).slice(0, 80);
+        saveCaption();
+      }
+      hangWhenThere(id);
+      say(t("free.hung"));
+    }, undefined, () => {
+      URL.revokeObjectURL(url);
+      say(t("free.unreadable"));
+    });
+  },
   /** Ouvre le choix d’une image pour un cadre libre de la Rotonde. */
   chooseFor(id) {
     pendingFree = id;

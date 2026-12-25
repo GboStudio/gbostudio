@@ -6,10 +6,10 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel15";
-import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel15";
-import {POSTER_SIZE, drawNamePoster, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel15";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel15";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel16";
+import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel16";
+import {POSTER_SIZE, drawNamePoster, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel16";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel16";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -58,8 +58,12 @@ export function initPrenom(app) {
   const later = el("button", "rotonde-prenom-close", "×");
   later.type = "button";
   later.setAttribute("aria-label", t("name.later"));
+  // Une œuvre essayée sur la page d’accueil arrive avec son auteur, par la mémoire de la page (rien n’est envoyé
+  // ni gardé) : elle s’accroche dans ce cadre dès que la salle est prête, et la carte du prénom ne s’offre pas.
+  let brought = globalThis.__TUM_OEUVRE?.url ? globalThis.__TUM_OEUVRE : null;
+  globalThis.__TUM_OEUVRE = null;
   /** La carte s’offre d’elle-même à l’arrivée ; une fois écartée ou servie, elle ne revient que sur demande. */
-  let offered = true;
+  let offered = !brought;
   let forced = false;
   let shown = false;
   const show = on => {
@@ -214,7 +218,7 @@ export function initPrenom(app) {
     state.painted = "";
     state.guest = false;
     work = null;
-    delete exhibit.kindLabel;
+    // (La mention du cartel : le moteur vient d’y écrire « Votre œuvre, à l’essai ».)
     delete exhibit.noCount;
     delete exhibit.poster;
     delete exhibit.posterView;
@@ -234,6 +238,10 @@ export function initPrenom(app) {
   if (mine) history.replaceState(history.state, "", location.pathname + location.search + "#tableau=" + encodeURIComponent(guest));
   let welcomed = false;
   state.tick = (dt, now) => {
+    if (brought && !app.busy) {
+      app.hangOwn(NAME_FRAME, brought);
+      brought = null;
+    }
     // Lien reçu : dès que la salle est prête, on mène au cadre et le tableau se peint.
     if (guest && !welcomed && !app.busy) {
       welcomed = true;

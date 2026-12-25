@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel15";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel15";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel15";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel15";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel16";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel16";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel16";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel16";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -55,6 +55,7 @@ const TEXT = {
   posterFailed: "L’affiche n’a pas pu être préparée.",
   // Le film : huit secondes en hauteur, le tableau qui naît, prêt à poster. Il finit sur l’invitation, en grand.
   filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
+  workFailed: "L’essai de votre image n’a pas pu s’ouvrir. Dans le musée, « Mon image » fonctionne toujours.",
   // Dès la première image, deux lignes disent ce qu’on regarde : « LE MUSÉE PEINT » · « Guillaume ».
   filmKicker: "Le musée peint",
   filmFoot: "Et le tien\u00a0?",
@@ -201,7 +202,10 @@ function start(home) {
     hideSheet();
     hideFilm();
   }
+  /** Le dernier tableau montré : l’essai d’une œuvre le rend en partant. */
+  let last = null;
   function show(name, {guest = false, seconds = PAINT_SECONDS} = {}) {
+    last = {name, guest};
     home.dataset.prenomEtat = "en cours";
     // La fiche du tableau d’avant s’efface : celle-ci vient avec le tableau fini.
     if (sheetOf) sheetOf.hidden = true;
@@ -209,10 +213,12 @@ function start(home) {
     paint(name, seconds, () => settle(name, guest));
   }
 
+  /** L’atelier de l’artiste (l’essai d’une œuvre), une fois chargé. */
+  let workshop = null;
   // Toucher le tableau le fait repeindre sous les yeux : rien d’autre ne change.
   let busy = false;
   canvas.addEventListener("click", () => {
-    if (busy || !shown || home.dataset.prenomEtat === "en cours" || reducedMotion) return;
+    if (busy || !shown || home.dataset.prenomEtat === "en cours" || workshop?.busy || reducedMotion) return;
     busy = true;
     home.dataset.prenomRevoir = "en cours";
     paint(shown, REPLAY_SECONDS, () => {
@@ -342,7 +348,7 @@ function start(home) {
   }
   async function filmStudioOf() {
     if (studio) return studio;
-    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel15");
+    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel16");
     studio = filmStudio({
       home,
       button: filmButton,
@@ -409,6 +415,37 @@ function start(home) {
     }
   });
 
+  /* ---------- L’artiste : essayer son image, sans charger la visite ---------- */
+  // Tout l’atelier (le cadre à la forme de l’image, la signature, l’affiche, le passage à la visite) vit dans un
+  // module chargé au premier toucher. L’image reste dans la mémoire de la page : rien n’est envoyé ni gardé.
+  const workFile = $("oeuvre-file");
+  $("oeuvre")?.addEventListener("click", () => workFile?.click());
+  workFile?.addEventListener("change", async () => {
+    const file = workFile.files?.[0];
+    workFile.value = "";
+    if (!file) return;
+    try {
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel16")).workStudio({
+        home,
+        canvas,
+        say,
+        heading,
+        makeCanvas,
+        address: () => printedNameAddress(location.href).replace(/\/tableau$/, ""),
+        pause() {
+          cancelAnimationFrame(frame);
+          hideSheet();
+          hideFilm();
+        },
+        // Le tableau de prénom revient tel qu’il était, d’un coup.
+        resume: () => (last ? show(last.name, {guest: last.guest, seconds: 0}) : open())
+      });
+      await workshop.open(file);
+    } catch {
+      say(TEXT.workFailed);
+    }
+  });
+
   /* ---------- Départ : le tableau d’un ami, ou un exemple ---------- */
   const fromLink = () => parseNameLink(location.search, location.hash);
   function open() {
@@ -433,7 +470,8 @@ function start(home) {
     resizing = setTimeout(() => {
       // La toile change de taille (rotation du téléphone) : on la refait, le tableau revient d’un coup.
       const name = shown;
-      if (fitCanvas() && name) paint(name, 0);
+      if (workshop?.busy) workshop.redraw();
+      else if (fitCanvas() && name) paint(name, 0);
     }, 220);
   });
   // Les caractères du musée d’abord, pour la plaque gravée ; sans eux, la page s’affiche quand même.

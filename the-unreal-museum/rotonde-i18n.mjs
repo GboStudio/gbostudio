@@ -4,7 +4,7 @@
  * puis la langue du navigateur. Tout autre cas reste en français.
  * Données seules : aucun texte de visiteur ne passe par ici.
  */
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel15";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel16";
 
 export const LANG_STORAGE_KEY = "tum.rotonde.langue.v1";
 export const LANGS = ["fr", "en"];
@@ -57,6 +57,7 @@ export const STRINGS = {
     "help.close": "Compris",
     "kind.artwork": "Œuvre exposée",
     "kind.free": "Place libre",
+    "kind.own": "Votre œuvre, à l’essai",
     "kind.sculpture": "Sculpture",
     "kind.plinth": "Socle libre",
     "kind.neon": "Néon 3D",
@@ -442,6 +443,7 @@ export const STRINGS = {
     "help.close": "Got it",
     "kind.artwork": "Work on display",
     "kind.free": "Free place",
+    "kind.own": "Your work, on trial",
     "kind.sculpture": "Sculpture",
     "kind.plinth": "Free plinth",
     "kind.neon": "3D neon",

@@ -625,6 +625,8 @@
   margin: 0 0 14px;
   color: var(--rh-muted);
   font-size: 13px;
+  /* Une ligne par idée : le nom de l’artiste garde sa ligne, au-dessus de la mention de l’appareil. */
+  white-space: pre-line;
 }
 
 /* Cartel replié (téléphone) : deux lignes de texte, deux actions, et « Plus » pour le reste. */
@@ -636,15 +638,6 @@
   overflow: hidden;
 }
 
-/* Deux lignes entières, sans points de suspension : « Plus » dit déjà qu’il y a une suite. */
-@supports (height: 1lh) {
-  .rotonde-cartel.is-folded:not(.is-open) p {
-    display: block;
-    max-height: 2lh;
-    -webkit-line-clamp: none;
-    line-clamp: none;
-  }
-}
 
 .rotonde-cartel.is-folded:not(.is-open) .rotonde-actions .is-more {
   display: none;
