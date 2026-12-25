@@ -115,3 +115,23 @@ export function printedNameAddress(href) {
 export function nameFileSlug(name) {
   return String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "prenom";
 }
+
+/* ---------- Navigateur interne d’une appli ---------- */
+/**
+ * Nom de l’appli quand la page est ouverte dans son navigateur interne (TikTok, Instagram…), sinon "".
+ * Dans ces navigateurs, un téléchargement peut échouer sans rien dire : la visite propose alors autre chose.
+ * "appli" désigne un navigateur interne non reconnu.
+ */
+export function inAppBrowser(userAgent) {
+  const ua = String(userAgent || "");
+  if (/musical_ly|BytedanceWebview|TikTok|trill_\d/i.test(ua)) return "TikTok";
+  if (/Instagram/i.test(ua)) return "Instagram";
+  if (/FBAN|FBAV|FB_IAB|FB4A/.test(ua)) return "Facebook";
+  if (/Snapchat/i.test(ua)) return "Snapchat";
+  if (/LinkedInApp/i.test(ua)) return "LinkedIn";
+  if (/Pinterest/i.test(ua)) return "Pinterest";
+  if (/\bLine\//.test(ua)) return "Line";
+  // Vue web Android sans nom d’appli.
+  if (/Android/.test(ua) && /; wv\)/.test(ua)) return "appli";
+  return "";
+}

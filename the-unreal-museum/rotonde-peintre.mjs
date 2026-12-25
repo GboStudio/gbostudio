@@ -1272,6 +1272,8 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     }
   }
 
+  /** Les étoiles du mot, une fois le tableau fini : `[x, y, taille]`. Un film peut les faire s’allumer. */
+  const sparks = [];
   /** Derniers gestes : étoiles, éclats sur l’eau, relief de la pâte, trame de la toile, signature. */
   function finish() {
     const star = rgbOf(plan.palette.accent);
@@ -1311,6 +1313,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
             // Des étoiles de grandeurs inégales : une sur trois brille, avec son halo et ses aigrettes.
             const bright = twinkle() < 0.34;
             const size = Math.max(0.9, cell * (bright ? 0.36 + twinkle() * 0.12 : 0.2 + twinkle() * 0.1));
+            sparks.push([x, y, size]);
             if (bright && !pale) {
               ctx.fillStyle = css(ink, 0.16);
               ctx.beginPath();
@@ -1574,6 +1577,9 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     },
     get finished() {
       return finished;
+    },
+    get stars() {
+      return sparks;
     },
     /** Pose `n` touches de plus. Renvoie vrai quand le tableau est fini (derniers gestes compris). */
     step(n = Infinity) {

@@ -9,8 +9,8 @@
  */
 import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel9";
 import {ofName} from "./rotonde-mots.mjs?v=20261225reel9";
-import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel9";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel9";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel9";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel9";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -48,8 +48,12 @@ const TEXT = {
   posterFootDuo: "et le vôtre ?",
   posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
-  // Le film : sept secondes en hauteur, le tableau qui naît, prêt à poster.
+  // Le film : huit secondes en hauteur, le tableau qui naît, prêt à poster. Il finit sur l’invitation, en grand.
   filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
+  filmFoot: "Et le tien\u00a0?",
+  filmFootDuo: "Et le vôtre\u00a0?",
+  filmLead: "Écris ton prénom sur",
+  filmLeadDuo: "Écrivez vos prénoms sur",
   pageTitle: name => `Le tableau ${ofName(name)} — The Unreal Museum`,
   canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
 };
@@ -251,7 +255,7 @@ function start(home) {
     const name = shown;
     // L’affiche se peint à sa propre taille : un tableau net, pas une image agrandie.
     const poster = makeCanvas(POSTER_SIZE.width, POSTER_SIZE.height);
-    const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
+    const pose = posterLayout(poster.width, poster.height, {width: PAINTING_PORTRAIT.w, height: PAINTING_PORTRAIT.h});
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
     drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
@@ -290,49 +294,93 @@ function start(home) {
 
   /* ---------- Filmer : le tableau se peint sous l’objectif ---------- */
   // La page dessine le film image par image et le navigateur l’enregistre : rien ne part sur le réseau.
-  // Le bouton n’apparaît que là où le navigateur sait enregistrer une toile. Tout l’atelier du film (la prise,
-  // l’écran, le partage) vit dans un module chargé au premier toucher : la page du tableau reste légère.
+  // Le bouton n’apparaît que là où le navigateur sait enregistrer une toile et garder le fichier : dans le
+  // navigateur interne d’une application (TikTok, Instagram…), une vidéo ne se garde pas — l’affiche y reste le
+  // second geste, et la peinture se rejoue en plein écran pour qui filme son écran. Tout l’atelier du film (la
+  // prise, l’écran, le son, le partage) vit dans un module chargé au premier toucher : la page reste légère.
   const filmButton = $("film");
-  const canFilm = typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+  const posterButton = $("poster");
+  const replayButton = $("film-replay");
+  const canFilm = !inAppBrowser(navigator.userAgent) && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
   let studio = null;
+  let sound = null;
+  /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */
+  function openSound() {
+    try {
+      sound ||= new (window.AudioContext || window.webkitAudioContext)();
+      sound.resume?.()?.catch?.(() => {});
+    } catch {
+      sound = null;
+    }
+  }
+  async function filmStudioOf() {
+    if (studio) return studio;
+    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel9");
+    studio = filmStudio({
+      home,
+      button: filmButton,
+      sheet: $("film-sheet"),
+      screen: $("film-screen"),
+      share: $("film-share"),
+      save: $("film-save"),
+      say,
+      failed: TEXT.filmFailed,
+      onFail: withoutFilm,
+      calm: reducedMotion,
+      audio: () => sound,
+      makeCanvas,
+      createPainting,
+      current: () => shown,
+      // Ce qui dépend du prénom : les textes du film, le nom du fichier, le message du partage.
+      describe: name => ({
+        ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
+        texts: {
+          kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker,
+          foot: isDuo(name) ? TEXT.filmFootDuo : TEXT.filmFoot,
+          lead: isDuo(name) ? TEXT.filmLeadDuo : TEXT.filmLead,
+          address: printedNameAddress(location.href)
+        },
+        file: "tableau-" + nameFileSlug(name),
+        title: TEXT.pageTitle(name),
+        message: TEXT.shareText(name) + " " + nameLink(name, location.href)
+      })
+    });
+    return studio;
+  }
   function hideFilm() {
     studio?.hide();
   }
+  /** Sans film : l’affiche revient sous le tableau, et la peinture se rejoue en plein écran depuis son volet. */
+  function withoutFilm() {
+    if (filmButton) filmButton.hidden = true;
+    if (posterButton && actions) actions.append(posterButton);
+    if (replayButton) replayButton.hidden = false;
+  }
   if (filmButton && $("film-sheet") && $("film-screen") && canFilm) {
     filmButton.hidden = false;
+    // Deux gestes sous le tableau : l’envoyer, le filmer. L’affiche attend dans le volet du film.
+    if (posterButton) $("film-row")?.append(posterButton);
     filmButton.addEventListener("click", async () => {
       if (!shown) return;
+      openSound();
+      hideSheet();
       try {
-        const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel9");
-        studio ||= filmStudio({
-          home,
-          button: filmButton,
-          sheet: $("film-sheet"),
-          screen: $("film-screen"),
-          share: $("film-share"),
-          save: $("film-save"),
-          say,
-          failed: TEXT.filmFailed,
-          calm: reducedMotion,
-          makeCanvas,
-          createPainting,
-          current: () => shown,
-          // Ce qui dépend du prénom : les textes de l’affiche, le nom du fichier, le message du partage.
-          describe: name => ({
-            ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
-            texts: {kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot},
-            file: "tableau-" + nameFileSlug(name),
-            title: TEXT.pageTitle(name),
-            message: TEXT.shareText(name) + " " + nameLink(name, location.href)
-          })
-        });
+        (await filmStudioOf()).record();
       } catch {
         say(TEXT.filmFailed);
-        return;
+        withoutFilm();
       }
-      studio.record();
     });
-  }
+  } else withoutFilm();
+  replayButton?.addEventListener("click", async () => {
+    if (!shown) return;
+    openSound();
+    try {
+      (await filmStudioOf()).watch();
+    } catch {
+      say(TEXT.filmFailed);
+    }
+  });
 
   /* ---------- Départ : le tableau d’un ami, ou un exemple ---------- */
   const fromLink = () => parseNameLink(location.search, location.hash);

@@ -1,5 +1,7 @@
 /**
  * Passe « réel 7 » : le film de la naissance du tableau, et le mur sur mesure peint aux mots du visiteur.
+ * Passe « réel 10 » : le film refait — il s’ouvre sur le tableau fini, l’objectif s’avance, les étoiles
+ * s’allument, l’invitation s’écrit en grand au milieu de l’image, et la page fabrique sa musique.
  * Le film se fait dans la page (le navigateur enregistre sa propre toile) et son module ne se charge qu’au
  * toucher ; le mur se peint sous les yeux du visiteur, sur son appareil. Rien n’est envoyé ni gardé.
  */
@@ -7,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gzipSync} from "node:zlib";
-import {FILM, FILM_TEXT, FILM_TYPES, drawFilmFrame, filmLayers, filmPart, filmSeconds, filmStudio, pickFilmType, recordFilm} from "../accueil-film.mjs";
+import {FILM, FILM_SOUND_TYPES, FILM_TEXT, FILM_TYPES, drawFilmEnd, drawFilmFrame, filmLayers, filmNote, filmScene, filmSeconds, filmShow, filmSound, filmStudio, pickFilmType, playFilm, recordFilm} from "../accueil-film.mjs";
 import {STRINGS} from "../rotonde-i18n.mjs";
 import {GALLERY_BESPOKE} from "../rotonde-galerie.mjs";
 import {CAPTION_TITLE_MAX, captionOf} from "../rotonde-viral.mjs";
@@ -44,27 +46,84 @@ const fakeCanvas = (width, height) => {
   return {width, height, calls, getContext: () => ctx};
 };
 
-test("the film is short, upright, and spends most of its time on the painting being born", () => {
+/** Contexte sonore de remplacement : il note les nœuds créés, leurs réglages et ce qu’on y programme. */
+function fakeAudio() {
+  const made = [];
+  const param = () => {
+    const plan = [];
+    return new Proxy({value: 0, plan}, {
+      get(target, key) {
+        if (key in target) return target[key];
+        return (...args) => {
+          plan.push([key, ...args]);
+        };
+      },
+      set(target, key, value) {
+        target[key] = value;
+        return true;
+      }
+    });
+  };
+  const node = kind => {
+    const item = {kind, links: [], cut: false, gain: param(), frequency: param(), Q: param(), connect(to) { this.links.push(to); }, disconnect() { this.cut = true; }, start(when) { this.from = when; }, stop(when) { this.until = when; }};
+    made.push(item);
+    return item;
+  };
+  const track = {kind: "audio", stopped: false, stop() { this.stopped = true; }};
+  return {
+    made,
+    track,
+    currentTime: 2,
+    state: "running",
+    sampleRate: 8000,
+    destination: {speaker: true},
+    createGain: () => node("gain"),
+    createOscillator: () => node("voice"),
+    createBiquadFilter: () => node("filter"),
+    createBufferSource: () => node("source"),
+    createBuffer: (channels, length) => ({length, getChannelData: () => new Float32Array(length)}),
+    createMediaStreamDestination: () => ({line: true, stream: {getAudioTracks: () => [track]}})
+  };
+}
+
+test("the film is short and upright: it opens on the finished painting, then spends most of its time on the painting being born", () => {
   assert.equal(FILM.width / FILM.height, 9 / 16);
   assert.ok(FILM.width >= 720 && FILM.fps === 30);
   const total = filmSeconds();
-  assert.ok(total >= 6 && total <= 8, "six to eight seconds: " + total);
-  assert.ok(FILM.paint / total > 0.55, "the painting takes most of the film");
-  // La toile apprêtée d’abord, le tableau qui naît, puis le tableau fini qu’on laisse voir.
-  assert.equal(filmPart(0), 0);
-  assert.equal(filmPart(FILM.lead), 0);
-  assert.ok(filmPart(FILM.lead + FILM.paint / 2) > 0.49 && filmPart(FILM.lead + FILM.paint / 2) < 0.51);
-  assert.equal(filmPart(FILM.lead + FILM.paint), 1);
-  assert.equal(filmPart(total), 1);
-  assert.equal(filmPart(999), 1);
-  assert.equal(filmPart(NaN), 0);
-  assert.equal(filmPart(-3), 0);
-  let last = 0;
-  for (let t = 0; t <= total; t += 0.05) {
-    const part = filmPart(t);
-    assert.ok(part >= last, "never goes back");
-    last = part;
+  assert.equal(total, FILM.cover + FILM.wipe + FILM.paint + FILM.hold + FILM.end);
+  assert.ok(total >= 7 && total <= 9, "seven to nine seconds: " + total);
+  assert.ok(FILM.paint / total > 0.5, "the painting takes most of the film");
+  // La première image est le tableau fini : c’est elle qu’une vignette montre (critique n° 6 : le film
+  // commençait par une toile vide).
+  assert.deepEqual(filmScene(0), {cover: 1, part: 0, stars: 0, end: 0, zoom: 1});
+  assert.equal(filmScene(FILM.cover).cover, 1);
+  // Puis la toile se vide, et le tableau renaît.
+  const paintAt = FILM.cover + FILM.wipe;
+  assert.ok(filmScene(FILM.cover + FILM.wipe / 2).cover > 0.4 && filmScene(FILM.cover + FILM.wipe / 2).cover < 0.6);
+  assert.equal(filmScene(paintAt).cover, 0);
+  assert.equal(filmScene(paintAt).part, 0);
+  const half = filmScene(paintAt + FILM.paint / 2).part;
+  assert.ok(half > 0.49 && half < 0.51);
+  // Le tableau fini, ses étoiles s’allument ; l’invitation ne vient qu’ensuite.
+  const holdAt = paintAt + FILM.paint;
+  assert.deepEqual([filmScene(holdAt).part, filmScene(holdAt).stars, filmScene(holdAt).end], [1, 0, 0]);
+  assert.equal(filmScene(holdAt + FILM.hold).stars, 1);
+  assert.equal(filmScene(holdAt + FILM.hold).end, 0);
+  assert.equal(filmScene(total).end, 1);
+  assert.ok(filmScene(holdAt + FILM.hold + 0.5).end === 1, "the invitation is fully written a second before the end");
+  // L’objectif s’avance pendant la peinture, sans à-coup, et s’arrête quand l’invitation paraît.
+  assert.ok(FILM.zoom >= 0.06 && FILM.zoom <= 0.14);
+  let last = filmScene(0);
+  for (let t = 0; t <= total + 0.2; t += 0.05) {
+    const scene = filmScene(t);
+    assert.ok(scene.part >= last.part && scene.stars >= last.stars && scene.end >= last.end && scene.cover <= last.cover, "nothing goes back");
+    assert.ok(scene.zoom >= last.zoom && scene.zoom - last.zoom < 0.004, "the lens only moves forward, gently");
+    last = scene;
   }
+  assert.ok(Math.abs(filmScene(holdAt + FILM.hold).zoom - (1 + FILM.zoom)) < 1e-9);
+  assert.equal(filmScene(total).zoom, filmScene(holdAt + FILM.hold).zoom);
+  for (const odd of [NaN, -3, undefined]) assert.deepEqual(filmScene(odd), filmScene(0));
+  assert.equal(filmScene(999).end, 1);
 });
 
 test("the film is recorded as MP4 where the browser can, WebM otherwise, and not at all where it cannot", () => {
@@ -75,24 +134,160 @@ test("the film is recorded as MP4 where the browser can, WebM otherwise, and not
   assert.equal(pickFilmType(undefined), "");
   assert.equal(pickFilmType(function Recorder() {}), "");
   assert.ok(FILM_TYPES.indexOf("video/mp4") < FILM_TYPES.indexOf("video/webm"), "MP4 first: it posts everywhere");
+  // Avec le son : H.264 et AAC, le seul MP4 que lisent tous les téléphones et toutes les applications.
+  assert.equal(FILM_SOUND_TYPES[0], "video/mp4;codecs=avc1.42E01E,mp4a.40.2");
+  assert.equal(pickFilmType(knows(["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1.42E01E", "video/mp4"]), true), "video/mp4;codecs=avc1.42E01E,mp4a.40.2");
+  // Un navigateur qui sait le MP4 mais pas l’AAC : le film reste un MP4 muet, plutôt qu’un MP4 qu’on ne
+  // pourrait pas poster (le banc Linux en est un : il proposerait de l’Opus dans un MP4).
+  assert.equal(pickFilmType(knows(["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9,opus", "video/mp4;codecs=avc1.42E01E,opus"]), true), "");
+  // Sans MP4 du tout, le WebM porte le son.
+  assert.equal(pickFilmType(knows(["video/webm;codecs=vp8", "video/webm", "video/webm;codecs=vp8,opus"]), true), "video/webm;codecs=vp8,opus");
+  assert.equal(pickFilmType(knows([]), true), "");
+  assert.ok(!FILM_SOUND_TYPES.includes("video/mp4"), "never an MP4 whose codecs the browser picks alone");
 });
 
-test("a frame of the film is the poster of the name: wall and texts behind, canvas, then frame and light", () => {
-  const layers = filmLayers(FILM.width, FILM.height, fakeCanvas, {ratio: 3 / 4, name: "Léa", kicker: "Le tableau de", address: "gbostudio.fr/the-unreal-museum", foot: "Et le vôtre ?"});
+test("a frame of the film: the name above, the canvas hung high, the bottom fifth left to the wall", () => {
+  const layers = filmLayers(FILM.width, FILM.height, fakeCanvas, {ratio: 3 / 4, name: "Léa", kicker: "Tableau de prénom"});
   assert.equal(layers.behind.width, FILM.width);
   assert.equal(layers.before.height, FILM.height);
-  const {opening} = layers.layout;
+  const {opening, frame, plate} = layers.layout;
   assert.ok(opening.w > FILM.width * 0.5 && opening.h > FILM.height * 0.4, "the painting fills the film");
   assert.ok(Math.abs(opening.w / opening.h - 3 / 4) < 0.02, "at the painting’s proportions");
-  // Les textes sont écrits une fois, sur le calque de fond : le prénom, l’adresse, l’invitation.
-  const written = layers.behind.calls.filter(call => call[0] === "fillText").map(call => call[1]);
-  for (const text of ["Léa", "gbostudio.fr/the-unreal-museum", "Et le vôtre ?"]) assert.ok(written.some(item => String(item).includes(text)), text);
+  // Le cadre et sa plaque tiennent au-dessus du cinquième bas de l’image, où une application pose sa légende.
+  assert.ok(frame.y + frame.h < FILM.height * 0.76, "the frame ends above the caption zone");
+  assert.ok(plate.y + plate.h / 2 < FILM.height * 0.8, "so does the plate");
+  assert.ok(frame.y > FILM.height * 0.14, "and the name has room above");
+  // Sur le calque de fond : la nature de l’objet, le prénom et le nom du musée — plus d’adresse en bas.
+  const written = layers.behind.calls.filter(call => call[0] === "fillText").map(call => String(call[1]));
+  for (const text of ["Léa", "TABLEAU DE PRÉNOM", "THE UNREAL MUSEUM"]) assert.ok(written.some(item => item.includes(text)), text);
+  assert.ok(!written.some(item => /gbostudio|tableau$/.test(item)));
+  // Une image : le fond, la toile, puis le cadre et sa lumière ; le tableau fini par-dessus tant qu’il s’efface.
   const stage = fakeCanvas(FILM.width, FILM.height);
   const paper = fakeCanvas(Math.round(opening.w), Math.round(opening.h));
+  const done = fakeCanvas(paper.width, paper.height);
   drawFilmFrame(stage.getContext("2d"), layers, paper);
-  const drawn = stage.calls.filter(call => call[0] === "drawImage");
+  let drawn = stage.calls.filter(call => call[0] === "drawImage");
   assert.deepEqual(drawn.map(call => call[1]), [layers.behind, paper, layers.before]);
   assert.deepEqual(drawn[1].slice(2), [opening.x, opening.y, opening.w, opening.h]);
+  stage.calls.length = 0;
+  drawFilmFrame(stage.getContext("2d"), layers, paper, {done, cover: 0.5});
+  drawn = stage.calls.filter(call => call[0] === "drawImage");
+  assert.deepEqual(drawn.map(call => call[1]), [layers.behind, paper, done, layers.before]);
+  // Les étoiles ne s’allument que pendant leur moment : avant et après, aucun éclat.
+  const sparks = [[10, 20, 2], [200, 24, 3], [390, 22, 2]];
+  for (const [stars, lit] of [[0, false], [0.4, true], [1, false]]) {
+    stage.calls.length = 0;
+    drawFilmFrame(stage.getContext("2d"), layers, paper, {sparks, stars});
+    assert.equal(stage.calls.some(call => call[0] === "arc"), lit, "stars at " + stars);
+  }
+});
+
+test("the invitation is written large in the middle of the picture, clear of an app’s caption and buttons", () => {
+  // Critique n° 6 : l’adresse et « et le tien ? » étaient dans le cinquième bas de l’image, sous la légende.
+  const stage = fakeCanvas(FILM.width, FILM.height);
+  const texts = {foot: "Et le tien\u00a0?", lead: "Écris ton prénom sur", address: "gbostudio.fr/the-unreal-museum/tableau"};
+  drawFilmEnd(stage.getContext("2d"), FILM.width, FILM.height, texts, 1);
+  const written = stage.calls.filter(call => call[0] === "fillText");
+  assert.deepEqual(written.map(call => call[1]), [texts.foot, texts.lead, "THE UNREAL MUSEUM", texts.address]);
+  for (const [, text, x, y] of written) {
+    assert.equal(x, FILM.width / 2, text);
+    assert.ok(y > FILM.height * 0.38 && y < FILM.height * 0.6, `${text} at ${Math.round(y / FILM.height * 100)} %`);
+  }
+  // Chaque ligne est tenue dans les trois quarts de la largeur (les boutons d’une application sont à droite).
+  const film = read("accueil-film.mjs");
+  const end = film.slice(film.indexOf("export function drawFilmEnd"), film.indexOf("export function filmShow"));
+  assert.equal((end.match(/max: width \* 0\.72/g) || []).length, 4);
+  // Un voile assombrit le tableau derrière les mots ; à zéro, rien n’est dessiné.
+  assert.ok(stage.calls.some(call => call[0] === "fillRect" && call[3] === FILM.width && call[4] === FILM.height));
+  stage.calls.length = 0;
+  drawFilmEnd(stage.getContext("2d"), FILM.width, FILM.height, texts, 0);
+  assert.equal(stage.calls.length, 0);
+});
+
+test("the film paints the name twice — the cover, then the birth — and the lens moves forward from the top", () => {
+  const made = [];
+  const makeCanvas = (width, height) => fakeCanvas(width, height);
+  const show = filmShow({
+    name: "Léa",
+    texts: {kicker: "Tableau de prénom", foot: "Et le tien ?", lead: "Écris ton prénom sur", address: "gbostudio.fr/x"},
+    makeCanvas,
+    createPainting: (ctx, word, options) => {
+      const painting = createPainting(ctx, word, options);
+      made.push({painting, options});
+      return painting;
+    }
+  });
+  assert.equal(show.stage.width, FILM.width);
+  assert.equal(show.stage.height, FILM.height);
+  assert.equal(made.length, 2);
+  // Le premier tableau est fini d’avance (la couverture) ; le second se peint sous l’objectif.
+  assert.equal(made[0].painting.finished, true);
+  assert.equal(made[0].options.live, false);
+  assert.equal(made[1].options.live, true);
+  assert.equal(made[1].painting.finished, false);
+  assert.equal(show.seed, paintingPlan("Léa").seed);
+  // Le peintre rend les étoiles du mot : le film les fait s’allumer.
+  assert.ok(made[0].painting.stars.length >= 8, "LEA has its stars: " + made[0].painting.stars.length);
+  assert.ok(made[0].painting.stars.every(star => star.length === 3 && star.every(Number.isFinite)));
+  const total = filmSeconds();
+  show.draw(FILM.cover + FILM.wipe + FILM.paint / 2);
+  assert.ok(made[1].painting.done > 0 && !made[1].painting.finished);
+  show.draw(total);
+  assert.equal(made[1].painting.finished, true);
+  // L’objectif : la scène reçoit l’image entière, recadrée ; le haut de l’image ne perd presque rien.
+  const zoomed = show.stage.calls.filter(call => call[0] === "drawImage" && call.length === 10).at(-1);
+  const [, , sx, sy, sw, sh, dx, dy, dw, dh] = zoomed;
+  assert.deepEqual([dx, dy, dw, dh], [0, 0, FILM.width, FILM.height]);
+  assert.ok(Math.abs(sw - FILM.width / (1 + FILM.zoom)) < 1e-6 && Math.abs(sh - FILM.height / (1 + FILM.zoom)) < 1e-6);
+  assert.ok(Math.abs(sx - (FILM.width - sw) / 2) < 1e-6, "centred across");
+  assert.ok(sy < FILM.height * 0.015, "the name at the top stays whole: " + sy);
+  assert.ok(show.stage.calls.some(call => call[0] === "fillText" && call[1] === "Et le tien ?"), "the film ends on the invitation");
+  // Un appareil qui demande moins de mouvement : ni avancée, ni éclats.
+  const calm = filmShow({name: "Léa", makeCanvas, createPainting, calm: true});
+  calm.draw(FILM.cover + FILM.wipe + FILM.paint + FILM.hold * 0.4);
+  const still = calm.stage.calls.filter(call => call[0] === "drawImage" && call.length === 10).at(-1);
+  assert.deepEqual(still.slice(2, 6), [0, 0, FILM.width, FILM.height]);
+});
+
+test("the page makes the music of the film: one note per name, a pad, the brush, a chime, and silence at both ends", () => {
+  const notes = new Set([0, 1, 2, 3, 4, 5, 123456789].map(filmNote));
+  assert.equal(notes.size, 5, "five notes");
+  assert.ok([...notes].every(note => note >= 140 && note <= 225));
+  assert.equal(filmNote(7), filmNote(2));
+  const audio = fakeAudio();
+  let state = 7;
+  const out = filmSound(audio, {note: 220, at: 10, random: () => (state = (state * 16807) % 2147483647) / 2147483647});
+  assert.equal(out.kind, "gain");
+  const total = filmSeconds();
+  const voices = audio.made.filter(item => item.kind === "voice");
+  // La nappe (cinq voix), puis des cloches à trois partiels : une sur la couverture, cinq pour les étoiles, deux à la fin.
+  assert.equal(voices.length, 5 + 3 * (1 + 5 + 2));
+  for (const voice of voices) {
+    assert.ok(voice.from >= 10 && voice.until <= 10 + total + 0.11, "every voice starts and stops inside the film");
+    assert.ok(voice.frequency.value > 0 && voice.frequency.value < 8200);
+  }
+  // Jamais une note au-dessus de 2 700 Hz (sans ses partiels) : un téléphone y siffle.
+  const film = read("accueil-film.mjs");
+  assert.match(film, /\[6, 8, 9, 10, 12\]\.forEach/);
+  assert.ok(220 * 12 <= 2700);
+  // Le carillon tombe quand les étoiles s’allument, la dernière cloche quand l’invitation paraît.
+  const holdAt = 10 + FILM.cover + FILM.wipe + FILM.paint;
+  const starts = [...new Set(voices.map(voice => voice.from))].sort((a, b) => a - b);
+  assert.ok(starts.filter(when => when >= holdAt && when < holdAt + FILM.hold).length === 5);
+  assert.ok(starts.some(when => Math.abs(when - (holdAt + FILM.hold + 0.05)) < 1e-9));
+  // La brosse : un souffle, par gestes, pendant la peinture seulement.
+  const hiss = audio.made.find(item => item.kind === "source");
+  assert.equal(hiss.loop, true);
+  assert.ok(hiss.from === 10 && hiss.until <= 10 + total + 0.11);
+  // Rien ne clique : chaque cloche part de zéro et s’éteint ; la nappe aussi.
+  const gains = audio.made.filter(item => item.kind === "gain" && item.gain.plan.length);
+  assert.ok(gains.length >= 3 * 8 + 2);
+  for (const gain of gains) assert.equal(gain.gain.plan[0][0], "setValueAtTime");
+  for (const gain of gains) assert.equal(gain.gain.plan[0][1], 0);
+  const pad = gains.find(gain => gain.gain.plan.some(step => step[0] === "linearRampToValueAtTime" && step[1] === 0 && Math.abs(step[2] - (10 + total)) < 1e-9));
+  assert.ok(pad, "the pad fades to silence exactly at the end");
+  // Le module ne joue rien lui-même : il rend un nœud, que le film branche.
+  assert.deepEqual(out.links, []);
 });
 
 test("recording paints the whole painting, hands over one file, and frees the camera", async () => {
@@ -123,15 +318,20 @@ test("recording paints the whole painting, hands over one file, and frees the ca
     const canvas = fakeCanvas(width, height);
     canvas.captureStream = fps => {
       stages.push({canvas, fps});
-      return {getTracks: () => tracks};
+      return {getTracks: () => tracks, getVideoTracks: () => tracks};
     };
     return canvas;
   };
   let shownStage = null;
   let painted = null;
+  // Une horloge de banc : chaque image avance d’un dixième de seconde.
+  const frame = run => {
+    time += 100;
+    queueMicrotask(run);
+  };
   const film = await recordFilm({
     name: "Léa",
-    texts: {kicker: "Le tableau de", address: "gbostudio.fr", foot: "Et le vôtre ?"},
+    texts: {kicker: "Tableau de prénom", foot: "Et le tien ?"},
     makeCanvas,
     createPainting: (ctx, word, options) => {
       painted = createPainting(ctx, word, options);
@@ -141,17 +341,15 @@ test("recording paints the whole painting, hands over one file, and frees the ca
       shownStage = stage;
     },
     Recorder,
-    // Une horloge de banc : chaque image avance d’un dixième de seconde.
-    frame: run => {
-      time += 100;
-      queueMicrotask(run);
-    },
+    frame,
     clock: () => time
   });
   assert.equal(film.type, "video/webm");
   assert.equal(film.extension, "webm");
+  assert.equal(film.sound, false, "no sound without the page’s audio");
   assert.ok(film.blob.size > 0);
   assert.equal(Recorder.options.mimeType, "video/webm");
+  assert.equal(Recorder.stream.getTracks(), tracks, "the picture alone is recorded");
   assert.equal(stages.length, 1);
   assert.equal(stages[0].fps, FILM.fps);
   assert.equal(shownStage, stages[0].canvas, "the visitor watches the canvas being filmed");
@@ -160,6 +358,54 @@ test("recording paints the whole painting, hands over one file, and frees the ca
   assert.ok(tracks[0].stopped, "the stream is released");
   // Sans enregistreur, pas de film — et la page le dit au lieu de rester muette.
   await assert.rejects(() => recordFilm({name: "Léa", makeCanvas, createPainting, Recorder: undefined}), /film/);
+
+  // Avec le son de la page : la musique part dans le film et dans le haut-parleur, puis tout est rendu.
+  class Loud extends Recorder {
+    static isTypeSupported(type) {
+      return type === FILM_SOUND_TYPES[0] || type === FILM_TYPES[0];
+    }
+  }
+  const realStream = globalThis.MediaStream;
+  globalThis.MediaStream = class {
+    constructor(list) {
+      this.list = list;
+    }
+  };
+  try {
+    const audio = fakeAudio();
+    tracks[0].stopped = false;
+    const loud = await recordFilm({name: "Léa", makeCanvas, createPainting, audio, Recorder: Loud, frame, clock: () => time});
+    assert.equal(loud.sound, true);
+    assert.equal(loud.type, "video/mp4");
+    assert.equal(loud.extension, "mp4");
+    assert.equal(Recorder.options.mimeType, FILM_SOUND_TYPES[0]);
+    assert.deepEqual(Recorder.stream.list, [tracks[0], audio.track], "picture and sound in one stream");
+    const music = audio.made.find(item => item.kind === "gain" && item.links.length === 2);
+    assert.ok(music.links.some(link => link.line) && music.links.includes(audio.destination), "to the film and to the speaker");
+    assert.ok(music.cut && tracks[0].stopped && audio.track.stopped, "everything is released");
+    // Un navigateur qui refuse ce flux : le film se fait quand même, sans le son.
+    class Fussy extends Loud {
+      constructor(stream, options) {
+        if (stream instanceof globalThis.MediaStream) throw new Error("refused");
+        super(stream, options);
+      }
+    }
+    const quiet = await recordFilm({name: "Léa", makeCanvas, createPainting, audio: fakeAudio(), Recorder: Fussy, frame, clock: () => time});
+    assert.equal(quiet.sound, false);
+    assert.equal(Recorder.options.mimeType, FILM_TYPES[0]);
+    // Un contexte sonore encore endormi (le navigateur ne l’a pas réveillé) : pas de musique décalée, un film muet.
+    const asleep = Object.assign(fakeAudio(), {state: "suspended"});
+    const dozing = await recordFilm({name: "Léa", makeCanvas, createPainting, audio: asleep, Recorder: Loud, frame, clock: () => time});
+    assert.equal(dozing.sound, false);
+    assert.equal(asleep.made.length, 0);
+    // Un MP4 sans AAC : le son n’est même pas fabriqué.
+    const plain = fakeAudio();
+    const mute = await recordFilm({name: "Léa", makeCanvas, createPainting, audio: plain, Recorder: Object.assign(class extends Recorder {}, {isTypeSupported: type => type === FILM_TYPES[0]}), frame, clock: () => time});
+    assert.equal(mute.sound, false);
+    assert.equal(plain.made.length, 0);
+  } finally {
+    globalThis.MediaStream = realStream;
+  }
 });
 
 test("the film module loads only on demand, stays small, and talks to no server", () => {
@@ -169,22 +415,45 @@ test("the film module loads only on demand, stays small, and talks to no server"
   assert.match(page, /const \{filmStudio\} = await import\("\.\/accueil-film\.mjs\?v=[0-9a-z]+"\);/);
   assert.doesNotMatch(page, /from "\.\/accueil-film\.mjs/);
   assert.deepEqual([...film.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]), ["rotonde-cimaise.mjs"]);
-  assert.ok(gzipSync(readFileSync(at("accueil-film.mjs"))).length < 4 * 1024, "under 4 KB compressed");
+  // 4 Ko jusqu’à la passe « réel 9 » ; 9,5 Ko depuis la passe « réel 10 » : le film a une couverture, une
+  // avancée, des étoiles qui s’allument, une invitation, sa musique et une lecture en plein écran. Il n’est
+  // chargé qu’au toucher : l’ouverture de la page n’en porte rien.
+  assert.ok(gzipSync(readFileSync(at("accueil-film.mjs"))).length < 9.5 * 1024, "under 9.5 KB compressed");
   assert.doesNotMatch(film, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|https?:\/\//);
-  // Le bouton n’existe que là où le navigateur sait enregistrer une toile, et sur les deux pages.
-  assert.match(page, /const canFilm = typeof window\.MediaRecorder === "function" && typeof HTMLCanvasElement\.prototype\.captureStream === "function";/);
+  // Le bouton n’existe que là où le navigateur sait enregistrer une toile ET garder le fichier : pas dans le
+  // navigateur interne d’une application (critique n° 6 : on y filmait une vidéo qu’on ne pouvait pas garder).
+  assert.match(page, /const canFilm = !inAppBrowser\(navigator\.userAgent\) && typeof window\.MediaRecorder === "function" && typeof HTMLCanvasElement\.prototype\.captureStream === "function";/);
   assert.match(page, /if \(filmButton && \$\("film-sheet"\) && \$\("film-screen"\) && canFilm\) \{\s*filmButton\.hidden = false;/);
+  // Deux gestes sous le tableau : l’affiche passe dans le volet du film… et en revient si le film est impossible.
+  assert.match(page, /if \(posterButton\) \$\("film-row"\)\?\.append\(posterButton\);/);
+  assert.match(page, /function withoutFilm\(\) \{\s*if \(filmButton\) filmButton\.hidden = true;\s*if \(posterButton && actions\) actions\.append\(posterButton\);\s*if \(replayButton\) replayButton\.hidden = false;\s*\}/);
+  assert.match(page, /\} else withoutFilm\(\);/);
+  assert.match(page, /onFail: withoutFilm,/);
+  // Le son s’ouvre dans le geste du visiteur, avant tout chargement ; l’affiche ouverte se referme.
+  assert.match(page, /filmButton\.addEventListener\("click", async \(\) => \{\s*if \(!shown\) return;\s*openSound\(\);\s*hideSheet\(\);\s*try \{\s*\(await filmStudioOf\(\)\)\.record\(\);/);
+  assert.match(page, /sound \|\|= new \(window\.AudioContext \|\| window\.webkitAudioContext\)\(\);\s*sound\.resume\?\.\(\)\?\.catch\?\.\(\(\) => \{\}\);/);
+  // Si le module ne se charge pas (réseau coupé), la page le dit au lieu de rester muette, et rend l’affiche.
+  assert.match(page, /\} catch \{\s*say\(TEXT\.filmFailed\);\s*withoutFilm\(\);\s*\}/);
+  // La peinture en plein écran, pour qui filme son écran.
+  assert.match(page, /replayButton\?\.addEventListener\("click", async \(\) => \{\s*if \(!shown\) return;\s*openSound\(\);\s*try \{\s*\(await filmStudioOf\(\)\)\.watch\(\);/);
   for (const file of ["index.html", "tableau/index.html"]) {
     const html = read(file);
     assert.match(html, /<button type="button" data-prenom-film hidden>Filmer la peinture<\/button>/, file);
     assert.match(html, /data-prenom-film-sheet/, file);
-    assert.match(html, /data-prenom-film-save/, file);
+    assert.match(html, /<div data-prenom-film-row><button type="button" class="is-primary" data-prenom-film-share hidden>Partager la vidéo<\/button><a href="[^"]*" download data-prenom-film-save>Enregistrer la vidéo<\/a><\/div>/, file);
+    assert.match(html, /<button type="button" data-prenom-film-replay hidden>La peinture en plein écran<\/button>/, file);
+    assert.match(html, /<button type="button" data-prenom-poster>Faire l’affiche<\/button>/, file);
   }
-  // Si le module ne se charge pas (réseau coupé), la page le dit au lieu de rester muette.
-  assert.match(page, /\} catch \{\s*say\(TEXT\.filmFailed\);\s*return;\s*\}\s*studio\.record\(\);/);
+  // L’écran du film laisse voir ses boutons ; le plein écran montre l’image entière.
+  const css = read("accueil-prenom.css");
+  assert.match(css, /\.um-tableau-ecran\{display:block;width:min\(70vw,300px,28vh\);aspect-ratio:9\/16;/);
+  assert.match(css, /\.um-film-plein canvas\{display:block;width:100%;height:100%;object-fit:contain\}/);
   // Un nouveau prénom peint referme le film précédent.
   assert.match(page, /function hideFilm\(\) \{\s*studio\?\.hide\(\);\s*\}/);
   assert.match(FILM_TEXT.ready, /Rien n’a quitté votre appareil\./);
+  assert.match(FILM_TEXT.ready, /huit secondes/);
+  assert.match(FILM_TEXT.filming, /huit secondes/);
+  assert.equal(filmSeconds(), 8);
 });
 
 test("the film studio shows the take, then the video, and throws away a film that is no longer the right one", async () => {
@@ -214,13 +483,14 @@ test("the film studio shows the take, then the video, and throws away a film tha
         assert.equal(parts.sheet.hidden, false);
         assert.deepEqual(parts.screen.children, [{stage: true}]);
         assert.equal(parts.button.disabled, true);
-        return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4"};
+        return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4", sound: true};
       }
     });
     await studio.record();
     assert.equal(says[0], FILM_TEXT.filming);
     assert.equal(says.at(-1), FILM_TEXT.ready);
     assert.equal(parts.home.dataset.prenomFilm, "Léa");
+    assert.equal(parts.home.dataset.prenomFilmSon, "oui");
     assert.equal(parts.save.download, "tableau-lea.mp4");
     assert.equal(parts.save.hidden, false);
     assert.equal(parts.button.disabled, false);
@@ -234,19 +504,117 @@ test("the film studio shows the take, then the video, and throws away a film tha
     assert.deepEqual(urls, ["made", "freed"]);
     // Un autre prénom peint pendant la prise : le film est jeté, sans message d’erreur.
     const before = says.length;
-    const late = filmStudio({...parts, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async () => { shown = "Tom"; return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4"}; }});
+    let failures = 0;
+    const late = filmStudio({...parts, say: text => says.push(text), failed: "raté", onFail: () => failures++, makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async () => { shown = "Tom"; return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4"}; }});
     await late.record();
     assert.equal(parts.sheet.hidden, true);
     assert.ok(!says.slice(before).includes("raté") && !says.slice(before).includes(FILM_TEXT.ready));
-    // Une prise qui échoue le dit.
-    const broken = filmStudio({...parts, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async () => { throw new Error("film"); }});
+    assert.equal(failures, 0);
+    // Une prise qui échoue le dit, et prévient la page (elle rend l’affiche).
+    const broken = filmStudio({...parts, say: text => says.push(text), failed: "raté", onFail: () => failures++, makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async () => { throw new Error("film"); }});
     await broken.record();
     assert.equal(says.at(-1), "raté");
+    assert.equal(failures, 1);
     assert.equal(parts.button.disabled, false);
+    // Une prise avec le son qui échoue se refait une fois sans lui : mieux vaut un film muet que pas de film.
+    const takes = [];
+    const context = {page: true};
+    const second = filmStudio({...parts, say: text => says.push(text), failed: "raté", onFail: () => failures++, audio: () => context, makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async ({audio}) => {
+      takes.push(audio);
+      if (audio) throw new Error("film");
+      return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4", sound: false};
+    }});
+    await second.record();
+    assert.deepEqual(takes, [context, null]);
+    assert.equal(says.at(-1), FILM_TEXT.ready);
+    assert.equal(parts.home.dataset.prenomFilmSon, "non");
+    assert.equal(failures, 1);
   } finally {
     URL.createObjectURL = realCreate;
     URL.revokeObjectURL = realRevoke;
   }
+});
+
+test("where a video cannot be kept, the painting replays full screen for whoever films their screen", async () => {
+  // Critique n° 6 : dans le navigateur interne de TikTok ou d’Instagram, rien n’était prévu si le fichier ne sortait pas.
+  const listeners = {};
+  const body = {children: [], append(item) { this.children.push(item); }};
+  const page = {
+    body,
+    createElement: tag => ({tag, children: [], attrs: {}, listeners: {}, className: "", textContent: "", setAttribute(key, value) { this.attrs[key] = value; }, append(item) { this.children.push(item); }, prepend(item) { this.children.unshift(item); }, addEventListener(name, run) { this.listeners[name] = run; }, remove() { body.children = body.children.filter(item => item !== this); }}),
+    addEventListener(name, run) { listeners[name] = run; },
+    removeEventListener(name) { delete listeners[name]; }
+  };
+  const home = {dataset: {}, ownerDocument: page};
+  const says = [];
+  let quitNow = null;
+  let finish = null;
+  const context = {page: true};
+  const studio = filmStudio({
+    home,
+    button: {},
+    sheet: {},
+    screen: {},
+    say: text => says.push(text),
+    failed: "raté",
+    audio: () => context,
+    makeCanvas: () => ({}),
+    createPainting: () => ({}),
+    current: () => "Inès",
+    describe: () => ({ratio: 3 / 4, texts: {foot: "Et le tien ?"}}),
+    play: ({mount, quit, audio, texts}) => {
+      assert.equal(audio, context);
+      assert.equal(texts.foot, "Et le tien ?");
+      mount({stage: true});
+      quitNow = quit;
+      return new Promise(resolve => {
+        finish = resolve;
+      });
+    }
+  });
+  const run = studio.watch();
+  await Promise.resolve();
+  const veil = body.children[0];
+  assert.equal(veil.className, "um-film-plein");
+  assert.equal(veil.attrs.role, "dialog");
+  assert.deepEqual(veil.children[0], {stage: true});
+  assert.equal(veil.children[1].textContent, FILM_TEXT.watching);
+  assert.equal(quitNow(), false);
+  // Une seule lecture à la fois.
+  await studio.watch();
+  assert.equal(body.children.length, 1);
+  // À la dernière image, la scène reste : on arrête sa capture d’écran, puis un toucher referme.
+  finish();
+  await run;
+  assert.equal(home.dataset.prenomFilmVu, "Inès");
+  assert.equal(veil.children[1].textContent, FILM_TEXT.close);
+  veil.listeners.click();
+  assert.equal(body.children.length, 0);
+  assert.equal(listeners.keydown, undefined);
+  // Fermé pendant la lecture (un toucher, ou Échap) : la lecture s’arrête, et l’on peut la relancer.
+  const again = studio.watch();
+  await Promise.resolve();
+  listeners.keydown({key: "Escape"});
+  assert.equal(quitNow(), true);
+  assert.equal(body.children.length, 0);
+  finish();
+  await again;
+  assert.equal(says.length, 0);
+  // Une lecture qui échoue le dit et ne laisse rien à l’écran.
+  const broken = filmStudio({home, button: {}, sheet: {}, screen: {}, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => "Inès", describe: () => ({}), play: () => Promise.reject(new Error("film"))});
+  await broken.watch();
+  assert.equal(body.children.length, 0);
+  assert.deepEqual(says, ["raté"]);
+  // La vraie lecture : elle joue le film jusqu’au bout sur une scène, sans rien enregistrer.
+  let time = 0;
+  let mounted = null;
+  await playFilm({name: "Inès", makeCanvas: fakeCanvas, createPainting, mount: stage => { mounted = stage; }, frame: run2 => { time += 250; queueMicrotask(run2); }, clock: () => time});
+  assert.equal(mounted.width, FILM.width);
+  assert.ok(time >= filmSeconds() * 1000);
+  // Et elle s’arrête dès qu’on le lui dit.
+  time = 0;
+  await playFilm({name: "Inès", makeCanvas: fakeCanvas, createPainting, quit: () => time >= 500, frame: run2 => { time += 250; queueMicrotask(run2); }, clock: () => time});
+  assert.ok(time <= 750);
 });
 
 test("files are named after the name, accents brought back to their letter", () => {
