@@ -10,13 +10,13 @@
  * Tout se dessine dans la page et le navigateur enregistre sa propre toile : rien ne part sur le réseau, rien
  * n’est gardé. La page fournit le peintre (`createPainting`), ses toiles (`makeCanvas`) et ses éléments.
  */
-import {drawBefore, drawBehind, drawPosterTexts, fitText, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel13";
+import {drawBefore, drawBehind, drawPosterTexts, fitText, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel14";
 
 /**
  * Le film, en secondes : le tableau fini (`cover`), la toile qui se vide (`wipe`), le tableau qui naît (`paint`),
  * ses étoiles qui s’allument (`hold`), l’invitation (`end`). `zoom` : de combien l’objectif s’avance.
  */
-export const FILM = {width: 720, height: 1280, fps: 30, cover: 0.5, wipe: 0.4, paint: 4.4, hold: 1.2, end: 1.5, zoom: 0.1, bits: 5000000};
+export const FILM = {width: 720, height: 1280, fps: 30, cover: 0.5, wipe: 0.4, paint: 4.1, hold: 1, end: 2, zoom: 0.1, bits: 5000000};
 
 /** Durée du film, en secondes. */
 export const filmSeconds = (film = FILM) => film.cover + film.wipe + film.paint + film.hold + film.end;
@@ -64,11 +64,13 @@ export function pickFilmType(Recorder, sound = false) {
 
 /**
  * Les deux calques fixes du film, dessinés une fois : derrière la toile (le mur, la plaque, le prénom) et devant
- * elle (la lumière de l’applique, le cadre). Le cadre est accroché un peu haut : le cinquième bas de l’image
- * reste au mur, là où une application pose sa légende. Rend aussi la place de la toile (`layout.opening`).
+ * elle (la lumière de l’applique, le cadre). Le cadre prend les quatre cinquièmes de la largeur. Le prénom
+ * commence sous les 13 % du haut de l’image, là où une application pose ses onglets ; le haut du tableau — son
+ * ciel, où le prénom s’écrit en étoiles — reste au-dessus de la légende. Rend aussi la place de la toile
+ * (`layout.opening`).
  */
 export function filmLayers(width, height, makeCanvas, {ratio = 3 / 4, name = "", kicker = ""} = {}) {
-  const layout = hangLayout(width, height, {ratio, span: 0.74, centre: 0.455});
+  const layout = hangLayout(width, height, {ratio, span: 0.8, centre: 0.56});
   const behind = makeCanvas(width, height);
   const back = behind.getContext("2d");
   drawBehind(back, layout, {plate: name});
@@ -203,7 +205,7 @@ export function filmShow({name, texts = {}, ratio = 3 / 4, makeCanvas, createPai
   // entier), le cadre grandit vers le bas.
   const flat = makeCanvas(film.width, film.height);
   const ink = flat.getContext("2d");
-  const focus = 0.12;
+  const focus = 0.14;
   function draw(seconds) {
     const scene = filmScene(seconds, film);
     painting.stepTo(scene.part);
@@ -266,7 +268,7 @@ export function filmSound(audio, {note = 146.83, film = FILM, at = audio.current
   pad.gain.setValueAtTime(1, endAt);
   pad.gain.linearRampToValueAtTime(0.55, endAt + 0.5);
   pad.gain.linearRampToValueAtTime(0, stop);
-  for (const [ratio, level] of [[1, 0.04], [2, 0.08], [2.006, 0.045], [3, 0.045], [4, 0.03]]) {
+  for (const [ratio, level] of [[1, 0.06], [1.5, 0.03], [2, 0.08], [2.006, 0.045], [3, 0.045], [4, 0.03]]) {
     const voice = audio.createOscillator();
     voice.type = "sine";
     voice.frequency.value = note * ratio;
@@ -293,12 +295,15 @@ export function filmSound(audio, {note = 146.83, film = FILM, at = audio.current
   band.Q.value = 0.7;
   const brush = audio.createGain();
   brush.gain.setValueAtTime(0, at);
-  const gestures = Math.max(1, Math.round(film.paint / 0.36));
-  for (let i = 0; i < gestures; i++) {
-    const when = paintAt + (i + random() * 0.4) * (film.paint / gestures);
+  // Des gestes inégaux, comme une main : jamais un métronome.
+  for (let when = paintAt + random() * 0.15; when < holdAt - 0.3;) {
+    const long = 0.16 + random() * 0.34;
+    const done = (when - paintAt) / film.paint;
     brush.gain.setValueAtTime(0, when);
-    brush.gain.linearRampToValueAtTime(0.05 * (1 - 0.6 * i / gestures), when + 0.07);
-    brush.gain.linearRampToValueAtTime(0, when + 0.3);
+    brush.gain.linearRampToValueAtTime(0.05 * (0.55 + random() * 0.7) * (1 - 0.6 * done), when + long * 0.25);
+    brush.gain.linearRampToValueAtTime(0, when + long);
+    band.frequency.setValueAtTime(1300 + random() * 1000, when);
+    when += long + 0.04 + random() * 0.3;
   }
   hiss.connect(band);
   band.connect(brush);
@@ -323,7 +328,9 @@ export function filmSound(audio, {note = 146.83, film = FILM, at = audio.current
   };
   // Une note seule sur le tableau fini ; cinq notes qui montent quand les étoiles s’allument, de plus en plus
   // légères (jamais au-dessus de 2 700 Hz : un téléphone y siffle) ; la note et sa quinte sur l’invitation.
-  bell(at + 0.02, note * 8, 0.07, 1.1);
+  // L’ouverture s’entend dès la première image.
+  bell(at + 0.02, note * 8, 0.12, 1.5);
+  bell(at + 0.02, note * 4, 0.09, 1.7);
   [6, 8, 9, 10, 12].forEach((ratio, index) => bell(holdAt + index * film.hold * 0.13, note * ratio, 0.075 - index * 0.006, 0.9));
   const last = Math.max(0.4, film.end - 0.1);
   bell(endAt + 0.05, note * 4, 0.11, last);
