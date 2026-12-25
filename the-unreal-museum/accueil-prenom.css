@@ -52,3 +52,7 @@ body.um .um-hero-temple h2.um-hero-title em{color:var(--gold-text);font-style:it
   body.um .um-tableau-affiche{align-items:flex-start}
   body.um .um-tableau-affiche div{justify-content:flex-start}
 }
+/* La fiche du tableau : son sujet, sa palette, sa main ; en dessous, sa rareté. */
+body.um .um-tableau-fiche{margin:6px 0 0;font:500 14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#e9c877;text-align:center}
+body.um .um-tableau-fiche[hidden]{display:none}
+body.um .um-tableau-fiche small{display:block;font-weight:400;font-size:12.5px;color:rgba(244,239,230,.72)}

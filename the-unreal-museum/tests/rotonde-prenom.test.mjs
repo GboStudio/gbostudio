@@ -7,10 +7,13 @@ import {
   PAINTING_NAME_MAX,
   PAINTING_PALETTES,
   PAINTING_PORTRAIT,
+  PAINTING_BARE,
   PAINTING_SUBJECTS,
   PAINTING_TERRAINS,
+  PAINTING_TOUCH_SHARES,
   PAINTING_TOUCHES,
   createPainting,
+  paintingCard,
   paintingKey,
   paintingName,
   paintingPair,
@@ -20,7 +23,8 @@ import {
   planetAt
 } from "../rotonde-peintre.mjs";
 import {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "../rotonde-viral.mjs";
-import {STRINGS} from "../rotonde-i18n.mjs";
+import {STRINGS, makeT} from "../rotonde-i18n.mjs";
+import {ofName} from "../rotonde-mots.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde&oeuvre=neon#x";
@@ -98,9 +102,14 @@ test("the same word always gives the same painting, and words differ from one an
   assert.ok(PAINTING_PALETTES.length >= 6);
 });
 
-test("six subjects share the paintings, and a subject never changes a word’s colours", () => {
+test("eight subjects share the paintings — three of them without any star — and a subject never changes a word’s colours", () => {
   assert.equal(PAINTING_SUBJECTS.reduce((sum, [, share]) => sum + share, 0), 100);
-  assert.deepEqual(PAINTING_SUBJECTS.map(([name]) => name), ["astre", "jumeaux", "croissant", "comete", "aurore", "arche"]);
+  // Passe « réel 9 » : cinq ciels, puis une marine, un sous-bois et une ville la nuit. L’anneau de pierre, qui
+  // se lisait comme un astre ébréché, est retiré.
+  assert.deepEqual(PAINTING_SUBJECTS.map(([name]) => name), ["astre", "jumeaux", "croissant", "comete", "aurore", "marine", "foret", "ville"]);
+  assert.deepEqual(PAINTING_BARE, ["marine", "foret", "ville"]);
+  const bareShare = PAINTING_SUBJECTS.filter(([name]) => PAINTING_BARE.includes(name)).reduce((sum, [, share]) => sum + share, 0);
+  assert.ok(bareShare >= 30 && bareShare <= 45, "about a third of the paintings show no star at all");
   // Sur beaucoup de mots, chaque sujet revient à peu près à sa part.
   const seen = Object.fromEntries(PAINTING_SUBJECTS.map(([name]) => [name, 0]));
   const total = 1200;
@@ -112,16 +121,37 @@ test("six subjects share the paintings, and a subject never changes a word’s c
     if (plan.subject === "croissant") assert.ok(plan.crescent > 0.3 && plan.crescent <= 0.5 && plan.ring === null);
     if (plan.subject === "comete") assert.ok(plan.comet.y < plan.horizon && plan.comet.x > 0.15 && plan.comet.x < 0.85 && Math.sin(plan.comet.angle) < 0, "the tail climbs into the sky");
     if (plan.subject === "aurore") assert.ok(plan.aurora.curtains >= 3 && plan.ring === null);
-    if (plan.subject === "arche") assert.ok(plan.arch.size > 0.1 && plan.arch.x > 0.15 && plan.arch.x < 0.85 && plan.temple === null, "one building at most on the horizon");
+    // Les trois sujets sans astre : ni anneau, ni lune ; chacun apporte ses formes.
+    assert.equal(Boolean(plan.bare), PAINTING_BARE.includes(plan.subject));
+    if (plan.bare) assert.ok(plan.ring === null && plan.moons.length === 0 && !plan.twin && !plan.comet && !plan.aurora);
+    if (plan.subject === "marine") {
+      assert.equal(plan.terrain, "mer");
+      assert.ok(plan.marine.cape > 0.2 && plan.marine.cape < 0.45 && plan.marine.rise > 0.05 && Math.abs(plan.marine.side) === 1);
+      assert.ok(plan.horizon >= 0.5 && plan.horizon <= 0.66);
+      if (plan.marine.sail) assert.ok(plan.marine.sail.x > 0.15 && plan.marine.sail.x < 0.85);
+    }
+    if (plan.subject === "foret") {
+      assert.ok(plan.forest.trunks.length >= 7 && plan.forest.trunks.length <= 11 && plan.stars === 0 && plan.clouds.length === 0);
+      assert.ok(plan.forest.trunks.every(trunk => trunk.x >= 0 && trunk.x < 1 && trunk.width > 0.01 && trunk.near >= 0 && trunk.near <= 1));
+      assert.ok(plan.horizon >= 0.74, "the forest floor is a low strip");
+    }
+    if (plan.subject === "ville") {
+      assert.equal(plan.terrain, "mer");
+      assert.ok(plan.city.towers.length >= 12 && plan.city.towers.some(tower => tower.row === 0) && plan.city.towers.some(tower => tower.row === 1));
+      assert.ok(plan.city.towers.every(tower => tower.height > 0.05 && tower.height <= 0.3 && tower.lit > 0.2 && tower.lit < 0.75));
+    }
+    assert.equal(plan.arch, undefined);
     assert.ok(plan.planet.radius > 0.05 && plan.planet.y < plan.horizon);
+    assert.ok(plan.horizon >= 0.5 && plan.horizon <= 0.84, "the horizon moves from the middle of the canvas to its lower fifth");
   }
   for (const [name, share] of PAINTING_SUBJECTS) {
     const part = seen[name] / total * 100;
     assert.ok(Math.abs(part - share) < 5, `${name}: ${part.toFixed(1)} % for ${share} %`);
   }
-  // Le sujet vient d’une suite à part : la palette, le relief et la touche de « Léa » sont ceux d’avant les sujets.
+  // Le sujet vient d’une suite à part : la palette de « Léa » est celle d’avant les sujets. Depuis la passe
+  // « réel 9 », un sujet sans astre impose son décor (une marine est sur la mer) et les mains ont été rebattues.
   const lea = paintingPlan("Léa");
-  assert.deepEqual([lea.palette.id, lea.terrain, lea.touch], ["rose-noir", "dunes", "aplats"]);
+  assert.deepEqual([lea.palette.id, lea.subject, lea.terrain], ["rose-noir", "marine", "mer"]);
   assert.equal(paintingPlan("LÉA").subject, lea.subject);
   // Des prénoms courants ne tombent pas tous sur le même sujet.
   const common = ["Léa", "Emma", "Jade", "Louise", "Alice", "Gabriel", "Raphaël", "Louis", "Noah", "Arthur", "Lucas", "Adam", "Maël", "Jules", "Hugo", "Liam"];
@@ -286,4 +316,37 @@ test("the painter touches neither the page nor the network; the room hangs the p
     assert.match(STRINGS[lang]["name.done"], /\{name\}/);
     assert.match(STRINGS[lang]["name.shareText"], /\{name\}/);
   }
+});
+
+test("« le tableau d’Inès », « le tableau de Léa » : the name is introduced the way it is said", () => {
+  // Critique n° 6 : « Voici le tableau de Inès » dans le titre, l’onglet et la visite (32 prénoms courants sur 120).
+  const said = {
+    Inès: "d’Inès", Emma: "d’Emma", Alice: "d’Alice", Arthur: "d’Arthur", Émile: "d’Émile", Olivia: "d’Olivia", Ugo: "d’Ugo", Œdipe: "d’Œdipe",
+    Hugo: "d’Hugo", Hélène: "d’Hélène", Henri: "d’Henri", Hortense: "d’Hortense", Yves: "d’Yves", Yvonne: "d’Yvonne",
+    Léa: "de Léa", Tom: "de Tom", Guillaume: "de Guillaume", Hamza: "de Hamza", Harry: "de Harry", Hassan: "de Hassan", Yanis: "de Yanis",
+    Yasmine: "de Yasmine", Youssef: "de Youssef", "Inès & Tom": "d’Inès & Tom", "Léa & Inès": "de Léa & Inès", "Jean-Baptiste": "de Jean-Baptiste"
+  };
+  for (const [name, expected] of Object.entries(said)) assert.equal(ofName(name), expected);
+  // Le nom lui-même n’est jamais modifié, et rien d’autre qu’un nom ne passe par là.
+  assert.equal(ofName("  Anna "), "d’Anna");
+  assert.equal(ofName(""), "de ");
+  assert.equal(ofName("12 étoiles"), "de 12 étoiles");
+  // La visite : tous les textes français en « de {…} » s’élident ; l’anglais ne change pas.
+  const fr = makeT("fr");
+  const en = makeT("en");
+  assert.equal(fr("name.pageTitle", {name: "Inès"}), "Le tableau d’Inès — The Unreal Museum");
+  assert.equal(fr("name.pageTitle", {name: "Léa"}), "Le tableau de Léa — The Unreal Museum");
+  assert.equal(fr("name.painting", {name: "Hugo"}), "Le musée peint le tableau d’Hugo…");
+  assert.match(fr("name.done", {name: "Arthur"}), /^Voici le tableau d’Arthur\. /);
+  assert.equal(fr("gallery.signedName", {name: "Anna"}), "Œuvre d’Anna");
+  assert.equal(en("name.pageTitle", {name: "Inès"}), "Inès’s painting — The Unreal Museum");
+  // Un texte sans « de » devant son champ n’est pas touché ; un champ absent reste visible.
+  assert.equal(fr("name.cartelTitle", {name: "Inès"}), "« Inès »");
+  assert.equal(fr("name.pageTitle", {}), "Le tableau de {name} — The Unreal Museum");
+  // La page du tableau fait de même, et garde le prénom seul dans la partie mise en valeur du titre.
+  const page = read("accueil-prenom.js");
+  assert.match(page, /titleOf: name => \(ofName\(name\)\.startsWith\("d’"\) \? \["Voici le tableau ", ofName\(name\) \+ "\."\] : \["Voici le tableau de ", name \+ "\."\]\),/);
+  assert.match(page, /painting: name => `Le musée peint le tableau \$\{ofName\(name\)\}…`,/);
+  assert.match(page, /pageTitle: name => `Le tableau \$\{ofName\(name\)\} — The Unreal Museum`,/);
+  assert.doesNotMatch(page, /tableau de \$\{name\}/);
 });

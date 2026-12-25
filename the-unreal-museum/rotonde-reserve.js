@@ -19,7 +19,7 @@ import {
   specialError,
   specialRequest,
   specialSummary
-} from "./rotonde-demande.mjs?v=20261225reel8b";
+} from "./rotonde-demande.mjs?v=20261225reel9";
 
 export function initReserve(app) {
   const {t, hud} = app;
@@ -181,8 +181,10 @@ export function initReserve(app) {
   const written = {special: "", other: ""};
   /** L’usage coché d’avance par le dernier mur sur mesure d’où l’on est venu. */
   let offered = "";
+  /** Le projet et la date écrits d’avance par ce mur : remplacés s’ils n’ont pas été retouchés, jamais autrement. */
+  const drafted = {project: "", when: ""};
   let opened = false;
-  app.openReserve = ({what: subject = "", show = "", kind = "", use = ""} = {}) => {
+  app.openReserve = ({what: subject = "", show = "", kind = "", use = "", project = "", when: wished = ""} = {}) => {
     what = String(subject || "");
     if (opened) written[special ? "special" : "other"] = note.value;
     opened = true;
@@ -198,6 +200,12 @@ export function initReserve(app) {
       if (offered && offered !== use) pick(offered, false);
       offered = use;
       pick(use, true);
+    }
+    // Le mur sait déjà de quoi il s’agit : la phrase du projet et la date arrivent écrites, à corriger au besoin.
+    // Ce que le visiteur a écrit lui-même n’est jamais remplacé.
+    if (special) {
+      if (project && (!note.value.trim() || note.value === drafted.project)) note.value = drafted.project = String(project).slice(0, SPECIAL_LIMITS.project);
+      if (!when.value.trim() || when.value === drafted.when) when.value = drafted.when = String(wished || "").slice(0, SPECIAL_LIMITS.when);
     }
     const wanted = reservationFormatFor(kind);
     // Une demande particulière s’annonce comme telle ; revenir à un cadre ne garde pas ce format.

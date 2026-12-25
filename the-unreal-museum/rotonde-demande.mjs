@@ -66,6 +66,19 @@ export function reservationMailto(text, subject = RESERVE_SUBJECT) {
 /* ---------- Demande particulière : un projet à décrire, pas un cadre à choisir ---------- */
 export const SPECIAL_SUBJECT = "The Unreal Museum — demande sur mesure";
 export const SPECIAL_LIMITS = {project: 800, when: 60, link: 200, min: 12};
+
+/**
+ * Vrai si un texte court se lit comme une date : « 14 juin 2027 », « 14/06/2027 », « été 2027 », « June 14 ».
+ * La dédicace écrite sur un mur sur mesure devient alors la date souhaitée de la demande.
+ */
+export function looksLikeDate(text) {
+  const plain = String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (plain.length > SPECIAL_LIMITS.when) return false;
+  return /\b(?:19|20)\d\d\b/.test(plain)
+    || /\b\d{1,2}\s*[\/.-]\s*\d{1,2}\b/.test(plain)
+    || /\b\d{1,2}(?:er)?\s+(?:janv|fevr|mars|avr|mai|juin|juil|aout|sept|oct|nov|dec|jan|feb|mar|apr|may|jun|jul|aug)/.test(plain)
+    || /\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}\b/.test(plain);
+}
 /** Les exemples à toucher. Le libellé du résumé reste en français, comme le reste de la demande. */
 export const SPECIAL_KINDS = [
   // Un seul vocabulaire : les usages qu’illustrent les quatre murs sur mesure de la galerie, puis tout le reste

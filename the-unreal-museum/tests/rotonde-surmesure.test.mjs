@@ -14,12 +14,13 @@ import {
   SPECIAL_KINDS,
   SPECIAL_LIMITS,
   SPECIAL_SUBJECT,
+  looksLikeDate,
   reservationMailto,
   specialError,
   specialRequest,
   specialSummary
 } from "../rotonde-demande.mjs";
-import {STRINGS} from "../rotonde-i18n.mjs";
+import {STRINGS, makeT} from "../rotonde-i18n.mjs";
 import {
   DISPLAY,
   GALLERY_BESPOKE,
@@ -255,7 +256,9 @@ test("the visitor’s image covers a whole bespoke composition without being str
   // L’essai : la même porte que les autres murs (une image choisie sur l’appareil), puis la demande, puis l’exemple.
   // Depuis la passe « réel 7 », un troisième chemin passe devant : écrire un nom, que le musée peint sur tout le mur.
   assert.match(gallery, /const tryOn = \(\) => app\.pickImage\(texture => hangBespoke\(module\.id, texture\)\);/);
-  assert.match(gallery, /\{label: t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: t\(`short\.write\.\$\{use\}`\), run: write, icon: "plume", primary: true\},\s*\{label: t\("gallery\.try"\), short: t\("short\.try"\), run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\}/);
+  // Depuis la passe « réel 9 » (critique n° 6 : « Demander » était caché derrière « Plus » sur téléphone, alors
+  // que c’est la raison d’être du mur) : écrire, demander, puis l’image.
+  assert.match(gallery, /\{label: t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: t\(`short\.write\.\$\{use\}`\), run: write, icon: "plume", primary: true\},\s*(?:\/\/[^\n]*\n\s*)*\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\{label: t\("gallery\.try"\), short: t\("short\.try"\), run: tryOn, icon: "image"\}/);
   // Après l’essai (passe « réel 8 ») : l’affiche du mur d’abord, la demande juste après — les deux gestes
   // visibles sur téléphone —, puis le texte, l’image et le retour à l’exemple.
   assert.match(gallery, /return \[\s*poster,\s*\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\{label: shown\.said \? t\("gallery\.bespokeRewrite"\) : t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: [^\n]*, run: write, icon: "plume"\},\s*\{label: shown\.said \? t\("gallery\.try"\) : t\("gallery\.change"\), short: [^\n]*, run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
@@ -294,7 +297,8 @@ test("the wiring of the bespoke walls: painted once, split over the frames, lit 
   assert.match(read("rotonde-pilote.js"), /index >= 0 && !exhibit\.noCount && !mobile \? t\("kind\.count"/);
   // Le mur reste un arrêt « sur mesure » : il ne se réserve pas, il se demande.
   assert.match(gallery, /artist: module\.partner \? bespokeText\(module\) : offerText\(module, offer, first\)/);
-  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use\}\) : location\.assign\("\.\/#prereservation"\);/);
+  // (Passe « réel 9 » : la demande emporte aussi le projet écrit d’avance et la date lue sur le mur.)
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when\}\) : location\.assign\("\.\/#prereservation"\);/);
   // Sa tenture et son arrêt montent avec lui ; l’exemple du musée attend en réserve si le visiteur a posé son image.
   assert.match(gallery, /const reach = module\.partner \? GALLERY_BESPOKE_HEIGHT : DISPLAY\.height;/);
   assert.match(gallery, /bespoke\.painted = texture;\s*if \(!bespoke\.tried\) showBespoke\(entry, texture, PAINTED_GAIN, now\);/);
@@ -339,4 +343,38 @@ test("each bespoke wall shows its own example: the visitor’s words never repla
   // Quatre mots, quatre tableaux différents.
   assert.equal(new Set(GALLERY_BESPOKE.map(item => JSON.stringify(paintingPlan(item.word)))).size, GALLERY_BESPOKE.length);
   assert.ok(GALLERY_BESPOKE.every(item => paintingKey(item.word)), "every example has a word to paint");
+});
+
+test("the request already knows what the wall knows: its use, a sentence for the project, and the date", () => {
+  // Critique n° 6 : la fiche redemandait le projet et la date que le mur connaissait (passe « réel 9 »).
+  // Une dédicace qui se lit comme une date devient la date souhaitée ; une autre reste une dédicace.
+  for (const text of ["14 juin 2027", "14/06/2027", "été 2027", "le 1er mai", "June 14", "12.09"]) assert.equal(looksLikeDate(text), true, text);
+  for (const text of ["Pour toujours", "À ma grand-mère", "3 enfants", "", "x".repeat(SPECIAL_LIMITS.when + 1) + " 2027"]) assert.equal(looksLikeDate(text), false, text);
+  const gallery = read("rotonde-galerie.js");
+  assert.match(gallery, /const when = shown\?\.said && looksLikeDate\(shown\.note\) \? shown\.note : "";/);
+  // La phrase du projet : la composition, l’usage du mur, et ce que le visiteur y a mis.
+  assert.match(gallery, /const project = t\(`gallery\.bespokeProject\.\$\{use\}`, \{kind: kind\[0\]\.toUpperCase\(\) \+ kind\.slice\(1\)\}\)\s*\+ \(shown\?\.said \? t\("gallery\.bespokeProjectWord", \{word: shown\.said\}\) : shown\?\.tried \? t\("gallery\.bespokeProjectImage"\) : ""\) \+ "\.";/);
+  for (const lang of ["fr", "en"]) {
+    const t = makeT(lang);
+    for (const {use, kind} of GALLERY_BESPOKE) {
+      const label = t(`gallery.bespoke.${kind}`);
+      const sentence = t(`gallery.bespokeProject.${use}`, {kind: label[0].toUpperCase() + label.slice(1)}) + t("gallery.bespokeProjectWord", {word: "Léa & Tom"}) + ".";
+      // Assez longue pour passer le contrôle « décrivez votre projet », assez courte pour être relue d’un coup d’œil.
+      assert.ok(sentence.length >= SPECIAL_LIMITS.min && sentence.length < 110, sentence);
+      assert.match(sentence, /Léa & Tom/);
+      assert.equal(specialError(specialRequest({name: "Léa", email: "", kinds: [use], project: sentence, when: "14 juin 2027", link: "", tried: ""})), "", sentence);
+    }
+  }
+  assert.equal(makeT("fr")("gallery.bespokeProject.mariage", {kind: "Un diptyque"}) + makeT("fr")("gallery.bespokeProjectWord", {word: "Léa & Tom"}) + ".", "Un diptyque pour notre mariage, peint pour « Léa & Tom ».");
+  // La fiche écrit ces deux champs d’avance, sans jamais remplacer ce que le visiteur a écrit lui-même.
+  const sheet = read("rotonde-reserve.js");
+  assert.match(sheet, /app\.openReserve = \(\{what: subject = "", show = "", kind = "", use = "", project = "", when: wished = ""\} = \{\}\) => \{/);
+  assert.match(sheet, /if \(project && \(!note\.value\.trim\(\) \|\| note\.value === drafted\.project\)\) note\.value = drafted\.project = String\(project\)\.slice\(0, SPECIAL_LIMITS\.project\);/);
+  assert.match(sheet, /if \(!when\.value\.trim\(\) \|\| when\.value === drafted\.when\) when\.value = drafted\.when = String\(wished \|\| ""\)\.slice\(0, SPECIAL_LIMITS\.when\);/);
+  // Le visiteur garde la main : les champs restent des champs ordinaires, rien n’est envoyé sans son geste.
+  assert.doesNotMatch(sheet, /note\.readOnly|when\.readOnly|\.submit\(\)/);
+  // Sur téléphone, « Demander » reste visible sur un mur sur mesure ; les boutons tiennent sur une ligne.
+  for (const [key, max] of [["short.write.mariage", 8], ["short.write.naissance", 8], ["short.write.lancement", 8], ["short.rewrite", 9], ["short.ask", 9], ["short.name", 8]]) {
+    for (const lang of ["fr", "en"]) assert.ok(STRINGS[lang][key].length <= max, `${lang} ${key}: « ${STRINGS[lang][key]} »`);
+  }
 });

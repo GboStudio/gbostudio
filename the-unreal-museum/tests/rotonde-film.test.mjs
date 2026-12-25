@@ -284,12 +284,15 @@ test("a bespoke wall can be painted from the visitor’s own words, on the devic
   // Un champ vide rend le mur à l’exemple du musée.
   assert.match(gallery, /if \(!paintingKey\(word\)\) \{\s*unhangBespoke\(id\);\s*return;\s*\}/);
   // Peint sous les yeux du visiteur, en quelques secondes ; d’un coup si l’appareil demande moins de mouvement.
-  assert.match(gallery, /const work = createPainting\(sheet\.getContext\("2d"\), word, \{width: size\.width, height: size\.height, makeCanvas: paintSheet, live: true\}\);/);
+  // (Passe « réel 9 » : le peintre reçoit les toiles du mur, pour y répartir le mot écrit en étoiles.)
+  assert.match(gallery, /const work = createPainting\(sheet\.getContext\("2d"\), word, \{width: size\.width, height: size\.height, makeCanvas: paintSheet, live: true, panes: galleryBespokePanes\(bespoke\.layout\)\}\);/);
   assert.match(gallery, /work\.painting\.stepTo\(app\.reducedMotion \? 1 : Math\.min\(1, \(now - work\.since\) \/ \(BESPOKE_PAINT_SECONDS \* 1000\)\)\);/);
   const seconds = Number(gallery.match(/const BESPOKE_PAINT_SECONDS = ([0-9.]+);/)[1]);
   assert.ok(seconds >= 3 && seconds <= 8, "long enough to watch, short enough not to wait");
-  // Jamais un grand mur en mosaïque : au moins 256 points sur l’appareil le plus lent, 512 sur téléphone.
-  assert.match(gallery, /const size = galleryBespokeSize\(bespoke\.layout, app\.quality === "legere" \? 256 : mobile \? 512 : 900\);/);
+  // Jamais un grand mur en mosaïque : au moins 384 points sur l’appareil le plus lent, 512 sur téléphone — pour
+  // le mur peint aux mots du visiteur comme pour l’exemple du musée (passe « réel 9 »).
+  assert.match(gallery, /const size = galleryBespokeSize\(bespoke\.layout, app\.quality === "legere" \? 384 : mobile \? 512 : 900\);/);
+  assert.match(gallery, /const side = app\.quality === "legere" \? \(next\.whole \? 384 : 192\) :/);
   // La plaque de laiton porte les mots du visiteur, puis retrouve son texte quand le mur revient à l’exemple.
   assert.match(gallery, /engravePlate\(id, note && note\.length <= 30 \? t\("gallery\.bespokePlate", \{word, note\}\) : word\);/);
   assert.equal((gallery.match(/engravePlate\(id\);/g) || []).length, 2, "the plate is restored by an image and by the example");

@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel8b";
+} from "./rotonde-layout.mjs?v=20261225reel9";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel8b";
+} from "./rotonde-viral.mjs?v=20261225reel9";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel8b";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel8b";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel8b";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel8b";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel8b";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel8b";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel8b";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel8b";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel8b";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel8b";
-import {initSons} from "./rotonde-sons.js?v=20261225reel8b";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel8b";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel8b";
-import {initReel} from "./rotonde-reel.js?v=20261225reel8b";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel8b";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel8b";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel8b";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel8b";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel8b";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel8b";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel8b";
-import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel8b";
+} from "./rotonde-decor.js?v=20261225reel9";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel9";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel9";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel9";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel9";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel9";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel9";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel9";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel9";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel9";
+import {initSons} from "./rotonde-sons.js?v=20261225reel9";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel9";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel9";
+import {initReel} from "./rotonde-reel.js?v=20261225reel9";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel9";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel9";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel9";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel9";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel9";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel9";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel9";
+import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel9";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel8b";
+style.href = "./rotonde-pilote.css?v=20261225reel9";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -966,7 +966,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel8b`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel9`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1824,6 +1824,8 @@ function showCartel(exhibit) {
   labelActions(fold);
   if (fold) cartelActions.append(moreActions);
   else moreActions.remove();
+  // Un cartel refait (une image posée, un mur peint) n’a plus la même hauteur : la vue se recadre.
+  if (focused?.id === exhibit.id) reframe();
 }
 
 /** Met à jour le seul texte du cartel ouvert : ni les boutons ni « Plus » ne sont refaits. */
@@ -2143,10 +2145,19 @@ function portalDetour(from, to) {
   return {x: nx * amount, z: nz * amount};
 }
 
-/** Le cartel a changé de taille : l’œuvre devant soi se recadre dans la place qui reste. */
+/**
+ * Le cartel a changé de taille : l’œuvre devant soi se recadre dans la place qui reste. Un recadrage peut en
+ * interrompre un autre (on déplie puis on replie aussitôt) : sans cela, la vue restait reculée. Il n’interrompt
+ * jamais le trajet vers une œuvre.
+ */
 function reframe() {
-  if (!focused || !travelling?.done || clip || zoom > 1.01) return;
-  glideTo(standPose(focused, BASE_FOV, camera.aspect, freeArea()));
+  if (!focused || clip || zoom > 1.01 || !travelling || (!travelling.done && !travelling.reframe)) return;
+  const pose = standPose(focused, BASE_FOV, camera.aspect, freeArea());
+  // Déjà au bon endroit (ou en route vers lui) : on ne repart pas.
+  const to = travelling.to;
+  if (to && Math.hypot(pose.x - to.x, pose.z - to.z) < 0.02 && Math.abs(pose.pitch - to.pitch) < 0.004 && Math.abs((pose.lens?.y || 0) - (to.lens?.y || 0)) < 0.004) return;
+  glideTo(pose);
+  travelling.reframe = true;
 }
 
 function travelTo(exhibit) {

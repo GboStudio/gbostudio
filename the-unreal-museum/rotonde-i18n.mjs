@@ -4,6 +4,8 @@
  * puis la langue du navigateur. Tout autre cas reste en français.
  * Données seules : aucun texte de visiteur ne passe par ici.
  */
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel9";
+
 export const LANG_STORAGE_KEY = "tum.rotonde.langue.v1";
 export const LANGS = ["fr", "en"];
 
@@ -336,14 +338,14 @@ export const STRINGS = {
     "short.reserve": "Réserver",
     "short.ask": "Demander",
     "short.change": "Changer",
-    "short.rewrite": "Le texte",
-    "short.name": "Mon prénom",
+    "short.rewrite": "Réécrire",
+    "short.name": "Prénom",
     "short.send": "Envoyer",
     "short.caption": "Signer",
     "short.write.lancement": "Un nom",
     "short.write.hommage": "Un nom",
-    "short.write.mariage": "Nos prénoms",
-    "short.write.naissance": "Son prénom",
+    "short.write.mariage": "Prénoms",
+    "short.write.naissance": "Prénom",
     "gallery.bespokeWhatWord": ", peint pour « {word} »",
     "gallery.bespokePainted": "Peint pour vous : {kind}, « {word} ».",
     "gallery.bespokeWrite.lancement": "Écrire un nom",
@@ -351,6 +353,12 @@ export const STRINGS = {
     "gallery.bespokeWrite.mariage": "Écrire nos prénoms",
     "gallery.bespokeWrite.naissance": "Écrire son prénom",
     "gallery.bespokeRewrite": "Changer le texte",
+    "gallery.bespokeProject.lancement": "{kind} pour un lancement",
+    "gallery.bespokeProject.hommage": "{kind} pour un hommage",
+    "gallery.bespokeProject.mariage": "{kind} pour notre mariage",
+    "gallery.bespokeProject.naissance": "{kind} pour une naissance",
+    "gallery.bespokeProjectWord": ", peint pour « {word} »",
+    "gallery.bespokeProjectImage": ", avec mon image",
     "gallery.bespokeWord.lancement": "Le nom de la maison, de la marque ou du projet",
     "gallery.bespokeWord.hommage": "Le nom de la personne",
     "gallery.bespokeWord.mariage": "Vos deux prénoms (Léa & Tom)",
@@ -712,14 +720,14 @@ export const STRINGS = {
     "short.reserve": "Pre-book",
     "short.ask": "Ask",
     "short.change": "Change",
-    "short.rewrite": "The text",
-    "short.name": "My name",
+    "short.rewrite": "Rewrite",
+    "short.name": "Name",
     "short.send": "Send",
     "short.caption": "Sign",
     "short.write.lancement": "A name",
     "short.write.hommage": "A name",
-    "short.write.mariage": "Our names",
-    "short.write.naissance": "A first name",
+    "short.write.mariage": "Names",
+    "short.write.naissance": "Name",
     "gallery.bespokeWhatWord": ", painted for “{word}”",
     "gallery.bespokePainted": "Painted for you: {kind}, “{word}”.",
     "gallery.bespokeWrite.lancement": "Write a name",
@@ -727,6 +735,12 @@ export const STRINGS = {
     "gallery.bespokeWrite.mariage": "Write our names",
     "gallery.bespokeWrite.naissance": "Write a first name",
     "gallery.bespokeRewrite": "Change the text",
+    "gallery.bespokeProject.lancement": "{kind} for a launch",
+    "gallery.bespokeProject.hommage": "{kind} for a tribute",
+    "gallery.bespokeProject.mariage": "{kind} for our wedding",
+    "gallery.bespokeProject.naissance": "{kind} for a birth",
+    "gallery.bespokeProjectWord": ", painted for “{word}”",
+    "gallery.bespokeProjectImage": ", with my image",
     "gallery.bespokeWord.lancement": "The name of the house, brand or project",
     "gallery.bespokeWord.hommage": "The person’s name",
     "gallery.bespokeWord.mariage": "Your two first names (Lea & Tom)",
@@ -779,7 +793,12 @@ export function makeT(lang) {
   return function t(key, vars) {
     const template = Object.hasOwn(table, key) ? table[key] : Object.hasOwn(STRINGS.fr, key) ? STRINGS.fr[key] : key;
     if (!vars) return template;
-    return template.replace(/\{(\w+)\}/g, (match, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : match));
+    // En français, « de {name} » s’élide devant une voyelle ou un h muet : « le tableau d’Inès ».
+    return template.replace(/(\bde )?\{(\w+)\}/g, (match, de, name) => {
+      if (!Object.hasOwn(vars, name)) return match;
+      const value = String(vars[name]);
+      return de ? (table === STRINGS.fr ? ofName(value) : de + value) : value;
+    });
   };
 }
 

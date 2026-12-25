@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel8b";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel9";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -18,6 +18,7 @@ import {
   galleryBespokeComposition,
   galleryBespokeCover,
   galleryBespokeLayout,
+  galleryBespokePanes,
   galleryBespokeSize,
   GALLERY_FORMAT_IDS,
   GALLERY_PORTAL_ID,
@@ -34,13 +35,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel8b";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel8b";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel8b";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel8b";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel8b";
-import {WALL} from "./rotonde-murs.js?v=20261225reel8b";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel8b";
+} from "./rotonde-galerie.mjs?v=20261225reel9";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel9";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel9";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel9";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel9";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel9";
+import {WALL} from "./rotonde-murs.js?v=20261225reel9";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel9";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -689,7 +691,13 @@ export function initGalerie(app) {
         // La demande dit ce que le visiteur a essayé : le mur, sa composition, et le mot qu’il y a fait peindre.
         let what = shown?.tried ? t("gallery.bespokeWhat", {wall: number, kind: t(`gallery.bespoke.${shown.kind}`)}) : "";
         if (what && shown.said) what += t("gallery.bespokeWhatWord", {word: shown.said}) + (shown.note ? " — " + shown.note : "");
-        return app.openReserve ? app.openReserve({kind: "special", what, use}) : location.assign("./#prereservation");
+        // La fiche reprend ce que le mur sait déjà : le projet est écrit d’avance (une phrase à corriger, pas une
+        // page blanche), et la date vient de la dédicace quand elle se lit comme une date.
+        const kind = t(`gallery.bespoke.${entries.get(module.id)?.bespoke?.kind || "toile"}`);
+        const project = t(`gallery.bespokeProject.${use}`, {kind: kind[0].toUpperCase() + kind.slice(1)})
+          + (shown?.said ? t("gallery.bespokeProjectWord", {word: shown.said}) : shown?.tried ? t("gallery.bespokeProjectImage") : "") + ".";
+        const when = shown?.said && looksLikeDate(shown.note) ? shown.note : "";
+        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when}) : location.assign("./#prereservation");
       };
       // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
       // visiteur, sous ses yeux. La fiche du cartel sert à l’écrire (même filtre des mots que partout).
@@ -726,8 +734,10 @@ export function initGalerie(app) {
         if (!shown?.tried) {
           return [
             {label: t(`gallery.bespokeWrite.${use}`), short: t(`short.write.${use}`), run: write, icon: "plume", primary: true},
-            {label: t("gallery.try"), short: t("short.try"), run: tryOn, icon: "image"},
-            {label: t("gallery.partnerAsk"), short: t("short.ask"), run: ask, icon: "place"}
+            // « Demander » est la raison d’être de ce mur : il reste sous le doigt sur téléphone, l’image passe
+            // derrière « Plus ».
+            {label: t("gallery.partnerAsk"), short: t("short.ask"), run: ask, icon: "place"},
+            {label: t("gallery.try"), short: t("short.try"), run: tryOn, icon: "image"}
           ];
         }
         // Après l’essai : l’affiche du mur et la demande restent les deux gestes visibles sur téléphone.
@@ -1170,11 +1180,12 @@ export function initGalerie(app) {
       const reach = Math.max(next.slot.w, next.slot.h);
       // Une composition monumentale se regarde de loin et de près : elle reçoit davantage de points.
       const most = next.whole ? (mobile ? 512 : 900) : mobile ? 448 : 720;
-      const side = app.quality === "legere" ? 192 : mobile ? Math.max(192, Math.min(most, reach * 170)) : Math.max(256, Math.min(most, reach * 260));
+      // Un mur entier se regarde de près comme de loin : même sur un appareil lent, il n’est jamais une mosaïque.
+      const side = app.quality === "legere" ? (next.whole ? 384 : 192) : mobile ? Math.max(192, Math.min(most, reach * 170)) : Math.max(256, Math.min(most, reach * 260));
       const size = next.whole ? galleryBespokeSize(next.entry.bespoke.layout, side) : galleryPaintingSize(next.slot, side);
       const sheet = paintSheet(size.width, size.height);
       // Peint en coulisse : la toile n’est montrée qu’une fois finie.
-      underBrush = {...next, sheet, side, work: createPainting(sheet.getContext("2d"), next.item.word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: false})};
+      underBrush = {...next, sheet, side, work: createPainting(sheet.getContext("2d"), next.item.word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: false, panes: next.whole ? galleryBespokePanes(next.entry.bespoke.layout) : undefined})};
       return;
     }
     // Quelques millisecondes de peinture par image, pas plus : la visite reste fluide pendant que le musée peint.
@@ -1310,9 +1321,9 @@ export function initGalerie(app) {
       unhangBespoke(id);
       return;
     }
-    const size = galleryBespokeSize(bespoke.layout, app.quality === "legere" ? 256 : mobile ? 512 : 900);
+    const size = galleryBespokeSize(bespoke.layout, app.quality === "legere" ? 384 : mobile ? 512 : 900);
     const sheet = paintSheet(size.width, size.height);
-    const work = createPainting(sheet.getContext("2d"), word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: true});
+    const work = createPainting(sheet.getContext("2d"), word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: true, panes: galleryBespokePanes(bespoke.layout)});
     const texture = new THREE.CanvasTexture(sheet);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = mobile ? 2 : 8;
