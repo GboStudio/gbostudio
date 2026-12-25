@@ -8,8 +8,8 @@
  * devant le tableau accroché dans la Rotonde.
  * Module volontairement petit : c’est tout ce que la page légère charge, avec le peintre et le filtre des mots.
  */
-import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel7";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel7";
+import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel8";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel8";
 
 /** Le mot tel qu’il sera peint et montré, ou une chaîne vide s’il est vide, illisible, une adresse, ou refusé par le filtre. */
 export function paintableName(text) {

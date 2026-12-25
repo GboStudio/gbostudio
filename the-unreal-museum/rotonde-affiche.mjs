@@ -9,7 +9,7 @@
  * Aucun DOM, aucun réseau, aucun stockage : tout se dessine sur le contexte donné, à partir d’une image qui
  * ne quitte pas l’appareil.
  */
-import {drawBefore, drawBehind, drawCanvasLight, drawFrame, drawFrameShadow, drawLamp, drawPlate, drawPosterTexts, drawWall, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel7";
+import {drawBefore, drawBehind, drawCanvasLight, drawFrame, drawFrameShadow, drawLamp, drawPlate, drawPosterTexts, drawWall, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8";
 
 /** Taille d’une image, d’une toile ou d’une vidéo ; `null` si elle n’est pas lisible. */
 export function imageSize(image) {

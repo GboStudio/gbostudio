@@ -19,7 +19,7 @@ import {
   specialError,
   specialRequest,
   specialSummary
-} from "./rotonde-demande.mjs?v=20261225reel7";
+} from "./rotonde-demande.mjs?v=20261225reel8";
 
 export function initReserve(app) {
   const {t, hud} = app;
@@ -179,6 +179,8 @@ export function initReserve(app) {
 
   // Le projet d’une demande sur mesure et la note d’une pré-réservation ne se mélangent pas : chacun garde son texte.
   const written = {special: "", other: ""};
+  /** L’usage coché d’avance par le dernier mur sur mesure d’où l’on est venu. */
+  let offered = "";
   let opened = false;
   app.openReserve = ({what: subject = "", show = "", kind = "", use = ""} = {}) => {
     what = String(subject || "");
@@ -191,8 +193,12 @@ export function initReserve(app) {
     note.value = written[special ? "special" : "other"];
     tried.textContent = what ? t(place ? "reserve.place" : special ? "reserve.triedWall" : "reserve.tried", {what: String(show || what)}) : "";
     // Venue d’un mur sur mesure, la demande arrive avec son usage coché (un mariage, une naissance…) :
-    // le visiteur peut le décocher ou en cocher d’autres.
-    if (special && use && chips.has(use)) pick(use, true);
+    // le visiteur peut le décocher ou en cocher d’autres. L’usage coché pour un mur précédent ne reste pas.
+    if (special && use && chips.has(use)) {
+      if (offered && offered !== use) pick(offered, false);
+      offered = use;
+      pick(use, true);
+    }
     const wanted = reservationFormatFor(kind);
     // Une demande particulière s’annonce comme telle ; revenir à un cadre ne garde pas ce format.
     if (special) format.value = wanted;

@@ -131,7 +131,7 @@ test("a special request can be made from everywhere: the menu, the format bar, a
   // Le format ne se demande ni pour un projet sur mesure, ni pour un cadre déjà choisi dans la galerie.
   assert.match(sheet, /formatField\.hidden = special \|\| place;/);
   // Venue d’un mur sur mesure, la demande arrive avec l’usage de ce mur coché (passe « réel 8 »).
-  assert.match(sheet, /if \(special && use && chips\.has\(use\)\) pick\(use, true\);/);
+  assert.match(sheet, /if \(special && use && chips\.has\(use\)\) \{\s*if \(offered && offered !== use\) pick\(offered, false\);\s*offered = use;\s*pick\(use, true\);\s*\}/);
   for (const item of GALLERY_BESPOKE) assert.ok(SPECIAL_KINDS.some(kind => kind.id === item.use), item.use + " is a kind of request");
   assert.ok(SPECIAL_KINDS.some(kind => kind.id === "autre"), "anything else can still be asked");
   assert.match(sheet, /kinds\.hidden = !special;/);

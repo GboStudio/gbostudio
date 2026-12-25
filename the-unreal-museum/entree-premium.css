@@ -2,7 +2,10 @@
    Univers : marbre de Carrare blanc, ciel ouvert, lumière douce, sol miroir, cadres dorés.
    Polices auto-hébergées (compatibles CSP font-src 'self'), texte courant ≥ 4,5:1 sur fond clair, texte ≥ 12 px.
    Toutes les règles sont préfixées body.um pour ne pas toucher la visite 3D ni les dialogues. */
-@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/cormorant-garamond-latin-400-normal.woff2) format("woff2")}
+/* Une seule graisse de Cormorant pour tout l’accueil (passe « réel 8 ») : le fichier 500, le même que celui de
+   la page du tableau, sert de 400 à 600. Deux polices de moins à charger (46 Ko), et le fichier est déjà en
+   mémoire quand on arrive de la page du tableau. */
+@font-face{font-family:"Cormorant Garamond";font-style:normal;font-weight:400 600;font-display:swap;src:url(assets/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
 
 /* ——— Fondations : blanc marbre, ciel, or ——— */
@@ -763,6 +766,24 @@ body.um .um-gallery .bar button:active{color:#6e5224}
     letter-spacing:.04em;
     padding:0 10px
   }
+}
+
+/* ——— Passe « réel 8 » — en-tête d’une ligne sur téléphone (25 décembre 2026)
+   La question « Quel tableau porte votre prénom ? » et son tableau sont devenus le haut de la page : le bouton
+   doré de l’en-tête passait avant eux, plus large que « Peindre », et prenait une ligne entière collée en haut
+   de tous les écrans. Sur téléphone, l’en-tête tient désormais sur une ligne : la marque et le menu, qui garde
+   « Entrer dans le musée ». Le bouton reste dans l’en-tête au-dessus de 640 px, et sous le tableau partout. */
+@media (max-width:640px){
+  body.um{--header:56px}
+  body.um header.um-header{
+    grid-template-rows:auto;
+    row-gap:0;
+    padding-top:0;
+    padding-bottom:0
+  }
+  body.um header.um-header .um-brand{grid-column:1;grid-row:1}
+  body.um header.um-header .um-header-end{grid-column:2;grid-row:1;width:auto;justify-self:end}
+  body.um header.um-header .um-header-visit{display:none}
 }
 
 /* ——— Design v3 n°3 — cadres des quatre types d’œuvres (5 décembre 2026)
