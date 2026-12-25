@@ -47,7 +47,7 @@ test("an empty frame is an empty frame, and only a hung work is lit", () => {
   assert.match(gallery, /if \(!column\.some\(item => hungIn\(entry, item\.slot\)\)\) continue;/);
   // « Accroché » : l’image du visiteur, sinon un exemple visible, sinon un tableau visible de la collection du musée,
   // sinon la composition peinte d’un mur sur mesure.
-  assert.match(gallery, /const hungIn = \(entry, slot\) => entry\.arts\.has\(slot\.ordinal\) \|\| Boolean\(entry\.example && entry\.example\.slot === slot && entry\.example\.mesh\.visible\) \|\| Boolean\(entry\.collection\.get\(slot\.ordinal\)\?\.mesh\.visible\) \|\| Boolean\(entry\.bespoke\?\.mesh\);/);
+  assert.match(gallery, /const hungIn = \(entry, slot\) => entry\.arts\.has\(slot\.ordinal\) \|\| Boolean\(entry\.example && entry\.example\.slot === slot && entry\.example\.mesh\.visible\) \|\| Boolean\(entry\.collection\.get\(slot\.ordinal\)\?\.mesh\.visible\) \|\| Boolean\(entry\.bespoke\?\.mesh\?\.material\.map\);/);
   // Le mobilier se refait quand une image s’accroche et quand un exemple arrive.
   assert.ok((gallery.match(/\bfurnish\(\);/g) || []).length >= 3);
   // La lumière multiplie ce qu’elle éclaire, dans la nef comme dans la Rotonde : un fond sombre ne jaunit pas.
@@ -93,8 +93,9 @@ test("the gallery tour starts in front of frames, and the cheapest format comes 
   const cheapest = [...GALLERY_FORMAT_IDS].sort((a, b) => galleryOffer(a).monthly - galleryOffer(b).monthly)[0];
   assert.equal(cheapest, "small");
   for (const lang of ["fr", "en"]) assert.match(STRINGS[lang]["formats.title"], /\{price\}/);
-  // Un mur sur mesure a son bouton : il ouvre la demande particulière.
-  assert.match(gallery, /label: t\("gallery\.partnerAsk"\), run: \(\) => \(app\.openReserve \? app\.openReserve\(\{kind: "special"\}\)/);
+  // Un mur sur mesure a son bouton : il ouvre la demande sur mesure.
+  assert.match(gallery, /\{label: t\("gallery\.partnerAsk"\), run: ask, icon: "plume"\}/);
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what\}\) : location\.assign\("\.\/#prereservation"\);/);
 });
 
 test("a pre-reservation is one gesture, and says what happens next without promising a delay", () => {
@@ -117,4 +118,83 @@ test("a pre-reservation is one gesture, and says what happens next without promi
   assert.ok(reservationSummary(reservationRequest({...base, place: true})).includes("Emplacement choisi : Mur 07, cadre 1."));
   assert.ok(reservationSummary(reservationRequest(base)).includes("Essai fait dans la Rotonde : Mur 07, cadre 1."));
   assert.equal(reservationRequest({...base, place: "oui"}).place, false);
+});
+
+/* ---------- Passe « réel 5 » : ce que la critique n° 4 demandait sans attendre ---------- */
+test("an image chosen from elsewhere leads the visitor to its frame, and is never left invisible", () => {
+  const engine = read("rotonde-pilote.js");
+  // La porte de la carte d’arrivée, le menu : on est mené au cadre, son cartel s’ouvre, l’accrochage se joue à l’arrivée.
+  assert.match(engine, /if \(hangInFree\(target, texture\)\) \{\s*hangWhenThere\(target\);/);
+  assert.match(engine, /if \(focused\?\.id === target \|\| !exhibit \|\| clip\) return startHang\(target\);\s*pendingHang = target;/);
+  assert.match(engine, /on\("arrive", exhibit => \{\s*if \(!pendingHang \|\| exhibit\?\.id !== pendingHang\) return;/);
+  // Parti ailleurs, ou trajet interrompu : l’image apparaît quand même.
+  assert.match(engine, /on\("travel", exhibit => \{\s*if \(!pendingHang \|\| exhibit\?\.id === pendingHang\) return;/);
+  assert.match(engine, /if \(pendingHang && now > pendingHangUntil\) \{/);
+});
+
+test("a wall label is read when it is shown, and a long one folds on a phone", () => {
+  const gallery = read("rotonde-galerie.js");
+  // Le texte du cartel suit ce qui est accroché sans attendre qu’on touche un cadre.
+  assert.match(gallery, /Object\.defineProperty\(exhibit, "artist", \{\s*configurable: true,\s*enumerable: true,\s*get: \(\) => \(module\.partner \? bespokeText\(module\) : offerText\(module, offer, entry\.slots\[entry\.chosen - 1\] \|\| first\)\),/);
+  const engine = read("rotonde-pilote.js");
+  assert.match(engine, /const wordy = String\(exhibit\.artist \|\| ""\)\.split\("\\n"\)\.length > 2;\s*const fold = mobile && \(items\.length > 3 \|\| wordy\);/);
+  // Replié, le cartel montre deux lignes : pour un cadre, le prix et son mot « démonstration » ; pour un mur sur
+  // mesure, sa taille puis « Exemple peint par le musée ».
+  assert.match(STRINGS.fr["gallery.price"], /^Démonstration/);
+  assert.ok(STRINGS.fr["gallery.partnerText"].length <= 44, "the first line of a bespoke label fits a phone line");
+  assert.match(STRINGS.fr["gallery.bespokeExample"], /^Exemple peint par le musée/);
+  // Devant une pièce monumentale, on recule davantage.
+  assert.match(engine, /stand = Math\.min\(exhibit\.standMax \|\| 6\.2, /);
+  assert.match(gallery, /exhibit\.standMax = 8\.2;/);
+});
+
+test("the « Sur mesure » pill keeps its shape, and the menu starts with what serves the promise", () => {
+  const css = read("rotonde-pilote.css");
+  const general = css.indexOf("\n.rotonde-formats button {");
+  const pill = css.indexOf('\n.rotonde-formats .rotonde-formats-head button[data-format="special"] {');
+  assert.ok(general > 0 && pill > general, "the pill rule comes after the format-button rule, and is more specific");
+  assert.match(css.slice(pill, pill + 400), /flex-direction: row;[\s\S]*border-radius: 999px;/);
+  // Sur téléphone la barre s’ouvre repliée, et dit quand même que ses tarifs sont une démonstration.
+  const gallery = read("rotonde-galerie.js");
+  assert.match(gallery, /formatsToggle\.append\(formatsTitle, formatsFold\);/);
+  assert.match(gallery, /foldFormats\(mobile\);/);
+  for (const lang of ["fr", "en"]) assert.match(STRINGS[lang]["formats.fold"], /démonstration|demonstration/i);
+  assert.match(css, /\.rotonde-formats\.is-folded \.rotonde-formats-toggle small \+ small \{\s*display: block;/);
+  assert.match(css, /\.rotonde-formats\.is-folded \.rotonde-formats-row,\s*\.rotonde-formats\.is-folded \.rotonde-formats-note \{\s*display: none;/);
+  const engine = read("rotonde-pilote.js");
+  const card = engine.slice(engine.indexOf('<aside class="rotonde-menu-card"'));
+  const order = ["data-rotonde-name", "data-rotonde-bespoke", "data-rotonde-share-room"].map(name => card.indexOf(name));
+  assert.ok(order[0] > 0 && order[0] < order[1] && order[1] < order[2], "name, bespoke, share: in this order");
+  assert.ok(order[2] < card.indexOf('class="rotonde-tile"', order[2] + 10), "before every other tile");
+  for (const other of ["data-rotonde-phase", "data-rotonde-plan", "data-rotonde-help"]) {
+    const at = card.indexOf(other);
+    assert.ok(at < 0 || at > order[2], other + " comes after");
+  }
+});
+
+test("a pre-booking no longer requires an e-mail address: the request leaves from the visitor’s own mailbox", () => {
+  const request = reservationRequest({name: "Léa Martin", format: "frame", tried: "Mur 12, cadre 2", place: true});
+  const text = reservationSummary(request);
+  assert.ok(text.includes("E-mail : —"));
+  assert.ok(text.includes("Emplacement choisi : Mur 12, cadre 2."));
+  for (const lang of ["fr", "en"]) {
+    assert.equal(STRINGS[lang]["reserve.email"], undefined, "one label only: the optional one");
+    assert.match(STRINGS[lang]["reserve.emailOptional"], /facultatif|optional/);
+    assert.match(STRINGS[lang]["reserve.footTo"], /\{address\}/);
+  }
+  assert.match(read("rotonde-reserve.js"), /const emailField = field\(t\("reserve\.emailOptional"\), email\);/);
+});
+
+test("on a phone, the visitor arrives in the gallery facing a monumental wall, not a narrow strip", () => {
+  const engine = read("rotonde-pilote.js");
+  // Dans la galerie : le regard se lève ; sur un téléphone tenu droit, on arrive de trois quarts.
+  assert.match(engine, /if \(room !== "galerie"\) return \{x: centre\.x \+ front\.x \* 3\.4, z: centre\.z \+ front\.z \* 3\.4, yaw, pitch: 0\.02\};/);
+  assert.match(engine, /if \(!mobile \|\| camera\.aspect > 0\.9\) return \{x: centre\.x \+ front\.x \* 3\.4, z: centre\.z \+ front\.z \* 3\.4, yaw, pitch: 0\.08\};/);
+  assert.match(engine, /return \{x: centre\.x \+ front\.x \* 3 \+ side\.x \* 2\.2, z: centre\.z \+ front\.z \* 3 \+ side\.z \* 2\.2, yaw: yaw \+ 0\.7, pitch: 0\.14\};/);
+  // La traversée du portail finit sur cette pose, sans saut : elle y glisse pendant la sortie.
+  const passage = read("rotonde-passage.js");
+  assert.match(passage, /const out = app\.arrivalPose\(to\);/);
+  assert.match(passage, /view\.yaw = axis \+ \(turn\(axis, out\.yaw\) - axis\) \* ease;/);
+  // La pose de trois quarts reste dans la zone où l’on marche (la nef fait 10 m de large, marge 0,55 m).
+  assert.ok(2.2 < 5 - 0.55);
 });

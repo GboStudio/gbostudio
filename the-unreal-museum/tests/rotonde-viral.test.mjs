@@ -104,7 +104,7 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261225reel4";
+const VERSION = "20261225reel5";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -574,9 +574,12 @@ test("French and English say the same things, and every text the rotunda asks fo
     "tour.autoOn", "tour.autoOff", "zoom.hint", "zoom.hintDesk", "hunt.gold", "hunt.goldOn", "share.video", "share.photo", "share.inAppVideo", "share.inAppPhoto", "caption.signed", "caption.saved", "reserve.titleSpecial", "reserve.title", "reserve.next1", "reserve.next2", "reserve.next3", "reserve.place", "reserve.tried", "name.cartelGuest", "name.cartelText", "name.doneGuest", "name.done", "name.refused", "name.empty", "action.more", "action.less",
     ...RESERVE_FORMATS.map(item => `reserve.format.${item.id}`), "reserve.errEmail", "reserve.errName", "reserve.errFormat",
     // La fiche d’une demande particulière : libellés choisis selon le mode, et ses exemples à toucher.
-    ...SPECIAL_KINDS.map(item => `reserve.kind.${item.id}`), "reserve.emailOptional", "reserve.email", "reserve.project", "reserve.note", "reserve.errProject",
-    // Les compositions des murs sur mesure.
-    ...GALLERY_BESPOKE.map(item => `gallery.bespoke.${item.kind}`)
+    ...SPECIAL_KINDS.map(item => `reserve.kind.${item.id}`), "reserve.project", "reserve.note", "reserve.errProject", "reserve.quote", "reserve.demo", "reserve.nextSpecial1", "reserve.nextSpecial3", "reserve.triedWall",
+    // Les compositions des murs sur mesure, l’usage que chacune illustre, et ce que dit le cartel après un essai.
+    ...GALLERY_BESPOKE.flatMap(item => [`gallery.bespoke.${item.kind}`, `gallery.use.${item.use}`]),
+    "gallery.bespokeTried", "gallery.bespokeExample",
+    // Le tableau à deux prénoms : ses textes au pluriel.
+    "name.cartelTextDuo", "name.cartelGuestDuo", "name.shareTextDuo", "name.shareText"
   ];
   for (const key of composed) assert.ok(Object.hasOwn(STRINGS.fr, key), "missing text: " + key);
   // Aucune clé morte : tout texte écrit sert. Les textes d’un module annexe ne sont tolérés
@@ -750,19 +753,23 @@ test("the in-room pre-booking says exactly what the home page says, and sends no
   assert.ok(mailto.startsWith(`mailto:${RESERVE_MAILTO}?subject=`));
   assert.equal(decodeURIComponent(mailto.split("&body=")[1]), text);
   assert.ok(landing.includes(decodeURIComponent(mailto.split("subject=")[1].split("&")[0])), "same subject as the home page");
-  // Erreurs, dans l’ordre de l’accueil.
-  assert.equal(reservationError(reservationRequest({})), "reserve.errEmail");
-  assert.equal(reservationError(reservationRequest({email: "@x"})), "reserve.errEmail");
-  assert.equal(reservationError(reservationRequest({email: "a b@x.fr"})), "reserve.errEmail");
+  // Erreurs. Seule différence voulue avec l’accueil : ici l’e-mail est facultatif.
+  // Le nom d’abord ; l’e-mail est facultatif (la demande part de la messagerie du visiteur) mais lisible s’il est donné.
+  assert.equal(reservationError(reservationRequest({})), "reserve.errName");
   assert.equal(reservationError(reservationRequest({email: "a@x.fr"})), "reserve.errName");
-  assert.equal(reservationError(reservationRequest({email: "a@x.fr", name: "A", format: "gratuit"})), "reserve.errFormat");
+  assert.equal(reservationError(reservationRequest({name: "A", email: "@x"})), "reserve.errEmail");
+  assert.equal(reservationError(reservationRequest({name: "A", email: "a b@x.fr"})), "reserve.errEmail");
+  assert.equal(reservationError(reservationRequest({name: "A", format: "gratuit"})), "reserve.errFormat");
+  assert.equal(reservationError(reservationRequest({name: "A", format: "frame"})), "");
+  assert.ok(reservationSummary(reservationRequest({name: "A", format: "frame"})).includes("E-mail : —"));
   assert.equal(reservationRequest({note: "x".repeat(900)}).note.length, 500);
   assert.equal(reservationFormatFor("free"), "frame");
   assert.equal(reservationFormatFor("neon"), "neon");
   assert.equal(reservationFormatFor("plinth"), "");
   // La fiche reste une démonstration : elle le dit, et son module ne peut rien envoyer.
   assert.match(STRINGS.fr["reserve.demo"], /VERSION DÉMONSTRATION/);
-  assert.match(STRINGS.fr["reserve.foot"], /Rien n’est transmis à un serveur/);
+  assert.match(STRINGS.fr["reserve.footTo"], /Rien n’est transmis à un serveur/);
+  assert.match(STRINGS.en["reserve.footTo"], /Nothing is sent to a server/);
   const sheet = read("rotonde-reserve.js");
   assert.doesNotMatch(sheet, /\bfetch\s*\(|XMLHttpRequest|sendBeacon|\.submit\(|action\s*=|method\s*=/);
   assert.match(sheet, /t\("reserve\.demo"\)/);

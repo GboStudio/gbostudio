@@ -141,7 +141,31 @@ test("the light page sends nothing, stores nothing, and builds no HTML from the 
   for (const name of ["accueil-prenom.js", "rotonde-cimaise.mjs", "rotonde-tableau.mjs"]) assert.doesNotMatch(read(name), /https?:\/\//, name);
 });
 
-test("the light page stays light: its own modules weigh less than 30 KB compressed", () => {
+test("no price is shown on the landing page without the word « démonstration »", () => {
+  const home = read("index.html");
+  // Chaque endroit où un montant s’affiche : la légende de la grille, sa note, la fiche du sol, les fiches de l’ancienne visite.
+  const near = (anchor, span = 900) => {
+    const at = home.indexOf(anchor);
+    assert.ok(at >= 0, "missing: " + anchor);
+    return home.slice(Math.max(0, at - span), at + span);
+  };
+  assert.match(near('id="offer-title"'), /prix de démonstration/);
+  for (const table of ["wall-price-table", "aisle-price-table"]) {
+    const block = home.slice(home.indexOf(`id="${table}"`));
+    assert.match(block.slice(0, block.indexOf("</caption>")), /démonstration/, table + " caption");
+    assert.match(block.slice(block.indexOf("</table>"), block.indexOf("</table>") + 400), /Tarifs de démonstration/, table + " footnote");
+  }
+  assert.match(near('id="floorQuotedPrice"', 300), /Tarif de démonstration/);
+  assert.match(near('id="durationLabel"', 120), /TARIF DE DÉMONSTRATION/);
+  assert.match(near('class="reserve-pay"', 120), /TARIF DE DÉMONSTRATION/);
+  // Plus aucun « tarif indicatif » seul : le mot « démonstration » l’accompagne partout.
+  assert.doesNotMatch(home, /TARIF INDICATIF/);
+  for (const match of home.matchAll(/[^.<>]*\b(?:tarifs?|prix) indicatifs?\b[^.<>]*/gi)) assert.match(match[0], /démonstration/i, match[0].trim());
+  // Les montants eux-mêmes ne sont pas écrits dans la page : ils viennent du modèle commercial, inchangé.
+  assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ""), /\d\s?€/);
+});
+
+test("the light page stays light: its own modules weigh less than 33 KB compressed", () => {
   const page = read("accueil-prenom.js");
   const imports = [...page.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort();
   // Elle ne charge que le peintre, les adresses de tableau et la cimaise — pas le moteur, pas la visite.
@@ -151,5 +175,7 @@ test("the light page stays light: its own modules weigh less than 30 KB compress
   for (const name of ["rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-mots.mjs"]) assert.doesNotMatch(read(name), /^import /m, name + " imports nothing");
   const files = ["accueil-prenom.js", "accueil-prenom.css", "rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-tableau.mjs", "rotonde-mots.mjs"];
   const weight = files.reduce((sum, name) => sum + gzipSync(readFileSync(at(name))).length, 0);
-  assert.ok(weight < 30 * 1024, `${Math.round(weight / 1024)} KB compressed`);
+  // 30 Ko jusqu’à la passe « réel 4 » ; 33 Ko depuis que le peintre sait six sujets, la toile qui naît sous les
+  // yeux et le tableau à deux prénoms (+3 Ko). Toute hausse se décide ici, en connaissance de cause.
+  assert.ok(weight < 33 * 1024, `${Math.round(weight / 1024)} KB compressed`);
 });

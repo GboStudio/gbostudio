@@ -5,7 +5,7 @@
  * Le visiteur est mené devant le portail, monte ses deux marches, franchit le voile de lumière et ressort
  * par le portail de l’autre salle. Tout se passe dans la même scène : rien n’est chargé ni envoyé.
  */
-import {GALLERY, RING, ROTONDE, galleryFront, ringFront, slideMove} from "./rotonde-layout.mjs?v=20261225reel4";
+import {GALLERY, RING, ROTONDE, galleryFront, ringFront, slideMove} from "./rotonde-layout.mjs?v=20261225reel5";
 
 /** Distances (m), vitesse (m/s) et durées (s) du passage. */
 export const PASSAGE = {gate: 3.4, speed: 4.4, approachMax: 6, enter: 1.9, leave: 1.7, veilAt: 1.15};
@@ -157,8 +157,15 @@ export function initPassage(app) {
         }
         const k = Math.min(1, clock / PASSAGE.leave);
         const distance = PASSAGE.gate * smooth(k) ** 0.9;
-        view.x = there.centre.x + there.front.x * distance;
-        view.z = there.centre.z + there.front.z * distance;
+        // On sort dans l’axe du portail ; sur la fin, le pas et le regard glissent vers la pose d’arrivée de la
+        // salle (dans la galerie, tournée vers les murs monumentaux sur téléphone).
+        const out = app.arrivalPose(to);
+        const axis = Math.atan2(-there.front.x, -there.front.z);
+        const ease = smooth((k - 0.3) / 0.7);
+        view.x = there.centre.x + there.front.x * distance + (out.x - there.centre.x - there.front.x * PASSAGE.gate) * ease;
+        view.z = there.centre.z + there.front.z * distance + (out.z - there.centre.z - there.front.z * PASSAGE.gate) * ease;
+        view.yaw = axis + (turn(axis, out.yaw) - axis) * ease;
+        view.pitch = 0.03 + (out.pitch - 0.03) * ease;
         view.lift = liftAt(distance);
         app.flash(1 - smooth(clock / 1.15));
         if (k < 1) return true;

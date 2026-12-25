@@ -42,6 +42,12 @@ test("every work of the opening collection hangs in a real, saleable frame, alon
     plans.add(JSON.stringify(paintingPlan(item.word)));
   }
   assert.equal(plans.size, GALLERY_COLLECTION.length, "no two paintings are the same");
+  // Une collection, pas un papier peint : plusieurs sujets, plusieurs palettes, et aucun ne domine.
+  const subjects = GALLERY_COLLECTION.map(item => paintingPlan(item.word).subject);
+  const palettes = new Set(GALLERY_COLLECTION.map(item => paintingPlan(item.word).palette.id));
+  assert.ok(new Set(subjects).size >= 5, "at least five subjects in the nave");
+  assert.ok(palettes.size >= 8, "at least eight palettes in the nave");
+  for (const subject of new Set(subjects)) assert.ok(subjects.filter(item => item === subject).length <= GALLERY_COLLECTION.length * 0.4, subject + " does not dominate");
 });
 
 test("the nave looks inhabited near the portal, and most frames stay free", () => {

@@ -7,6 +7,7 @@
 import {
   RESERVE_FORMATS,
   RESERVE_LIMITS,
+  RESERVE_MAILTO,
   reservationError,
   reservationFormatFor,
   reservationMailto,
@@ -18,7 +19,7 @@ import {
   specialError,
   specialRequest,
   specialSummary
-} from "./rotonde-demande.mjs?v=20261225reel4";
+} from "./rotonde-demande.mjs?v=20261225reel5";
 
 export function initReserve(app) {
   const {t, hud} = app;
@@ -76,7 +77,7 @@ export function initReserve(app) {
   const steps = el("ol");
   for (const key of ["reserve.next1", "reserve.next2", "reserve.next3"]) steps.append(el("li", "", t(key)));
   next.append(el("strong", "", t("reserve.next")), steps);
-  const foot = el("p", "rotonde-reserve-foot", t("reserve.foot"));
+  const foot = el("p", "rotonde-reserve-foot", t("reserve.footTo", {address: RESERVE_MAILTO}));
   // Demande particulière : des exemples à toucher, une date souhaitée ; le projet s’écrit dans la note.
   const kinds = el("div", "rotonde-reserve-kinds");
   kinds.setAttribute("role", "group");
@@ -97,12 +98,20 @@ export function initReserve(app) {
   const when = el("input");
   when.type = "text";
   when.maxLength = SPECIAL_LIMITS.when;
-  const emailField = field(t("reserve.email"), email);
+  const emailField = field(t("reserve.emailOptional"), email);
   const formatField = field(t("reserve.format"), format);
   const noteField = field(t("reserve.note"), note);
   const whenField = field(t("reserve.when"), when);
   whenField.hidden = true;
-  form.append(demo, title, tried, kinds, field(t("reserve.name"), name), emailField, formatField, noteField, whenField, status, actions, next, foot);
+  const link = el("input");
+  link.type = "text";
+  link.inputMode = "url";
+  link.autocapitalize = "off";
+  link.spellcheck = false;
+  link.maxLength = SPECIAL_LIMITS.link;
+  const linkField = field(t("reserve.link"), link);
+  linkField.hidden = true;
+  form.append(demo, title, tried, kinds, field(t("reserve.name"), name), emailField, formatField, noteField, whenField, linkField, status, actions, next, foot);
   hud.append(veil, form);
 
   let what = "";
@@ -117,10 +126,18 @@ export function initReserve(app) {
     note.placeholder = asked ? t("reserve.specialHint") : "";
     kinds.hidden = !special;
     whenField.hidden = !special;
+    linkField.hidden = !special;
     formatField.hidden = special;
-    tried.hidden = special || !what;
-    emailField.firstChild.textContent = t(special ? "reserve.emailOptional" : "reserve.email");
+    tried.hidden = !what;
+    emailField.firstChild.textContent = t("reserve.emailOptional");
     noteField.firstChild.textContent = t(special ? "reserve.project" : "reserve.note");
+    // Une demande sur mesure n’affiche aucun prix : son bandeau dit « sur devis », pas « démonstration ».
+    demo.textContent = t(special ? "reserve.quote" : "reserve.demo");
+    const lines = steps.children;
+    lines[0].textContent = t(special ? "reserve.nextSpecial1" : "reserve.next1");
+    lines[1].textContent = t("reserve.next2");
+    lines[2].textContent = t(special ? "reserve.nextSpecial3" : "reserve.next3");
+    foot.textContent = t("reserve.footTo", {address: RESERVE_MAILTO});
     form.classList.toggle("is-special", special);
   }
   format.addEventListener("change", describe);
@@ -131,7 +148,7 @@ export function initReserve(app) {
 
   function prepared() {
     const request = special
-      ? specialRequest({name: name.value, email: email.value, kinds: [...picked], project: note.value, when: when.value})
+      ? specialRequest({name: name.value, email: email.value, kinds: [...picked], project: note.value, when: when.value, link: link.value, tried: what})
       : reservationRequest({email: email.value, name: name.value, format: format.value, note: note.value, tried: what, place});
     const error = special ? specialError(request) : reservationError(request);
     if (error) {
@@ -155,13 +172,19 @@ export function initReserve(app) {
     opener = null;
   }
 
+  // Le projet d’une demande sur mesure et la note d’une pré-réservation ne se mélangent pas : chacun garde son texte.
+  const written = {special: "", other: ""};
+  let opened = false;
   app.openReserve = ({what: subject = "", show = "", kind = ""} = {}) => {
     what = String(subject || "");
+    if (opened) written[special ? "special" : "other"] = note.value;
+    opened = true;
     // Un cadre de la galerie est un choix ; un cadre libre de la Rotonde, un essai. La fiche montre l’un ou
     // l’autre en clair, sans la référence interne (elle reste dans la demande envoyée).
     place = kind === "wall";
     special = kind === "special";
-    tried.textContent = what ? t(place ? "reserve.place" : "reserve.tried", {what: String(show || what)}) : "";
+    note.value = written[special ? "special" : "other"];
+    tried.textContent = what ? t(place ? "reserve.place" : special ? "reserve.triedWall" : "reserve.tried", {what: String(show || what)}) : "";
     const wanted = reservationFormatFor(kind);
     // Une demande particulière s’annonce comme telle ; revenir à un cadre ne garde pas ce format.
     if (special) format.value = wanted;
@@ -175,7 +198,7 @@ export function initReserve(app) {
     hud.classList.add("has-sheet");
     app.overlay.dataset.rotondeReserve = "ouverte";
     app.overlay.dataset.rotondeDemande = "";
-    (special ? name : email).focus({preventScroll: true});
+    name.focus({preventScroll: true});
   };
 
   form.addEventListener("submit", event => {

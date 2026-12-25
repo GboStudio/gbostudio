@@ -8,12 +8,14 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel4";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel5";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
   GALLERY_BESPOKE,
   GALLERY_BESPOKE_BAR,
+  GALLERY_BESPOKE_HEIGHT,
+  galleryBespokeCover,
   galleryBespokeLayout,
   galleryBespokeSize,
   GALLERY_FORMAT_IDS,
@@ -31,13 +33,13 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel4";
-import {createPainting} from "./rotonde-peintre.mjs?v=20261225reel4";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel4";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel4";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel4";
-import {WALL} from "./rotonde-murs.js?v=20261225reel4";
-import {DAMASK, damaskTexture} from "./rotonde-decor.js?v=20261225reel4";
+} from "./rotonde-galerie.mjs?v=20261225reel5";
+import {createPainting} from "./rotonde-peintre.mjs?v=20261225reel5";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel5";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel5";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel5";
+import {WALL} from "./rotonde-murs.js?v=20261225reel5";
+import {DAMASK, damaskTexture} from "./rotonde-decor.js?v=20261225reel5";
 
 /**
  * Profil de la moulure, du bord extérieur (0) au bord de la toile (1) : un filet haut, une gorge qui descend,
@@ -574,13 +576,21 @@ export function initGalerie(app) {
     const layout = item && galleryBespokeLayout(item.kind);
     if (!layout) return null;
     const slots = layout.panels.map((panel, index) => ({ordinal: index + 1, y: DISPLAY.bottom + panel.bottom + panel.h / 2, z: module.z + module.uz * panel.along, w: panel.w, h: panel.h}));
-    return {...item, layout, slots, mesh: null};
+    return {...item, layout, slots, mesh: null, painted: null, tried: null};
   };
-  /** Ce que dit le cartel d’un mur sur mesure : l’invitation, puis l’exemple accroché. */
+  /**
+   * Ce que dit le cartel d’un mur sur mesure : l’invitation, puis ce qui y est accroché — l’exemple peint par le
+   * musée et l’usage qu’il illustre, ou l’image du visiteur s’il l’a essayée — et enfin comment cela se demande.
+   */
   const bespokeText = module => {
     const item = GALLERY_BESPOKE.find(entry => entry.module === module.number);
     const lines = [t("gallery.partnerText")];
-    if (item) lines.push(t("gallery.bespokeExample", {kind: t(`gallery.bespoke.${item.kind}`), word: item.word}));
+    if (item) {
+      const kind = t(`gallery.bespoke.${item.kind}`);
+      const tried = Boolean(entries.get(module.id)?.bespoke?.tried);
+      lines.push(tried ? t("gallery.bespokeTried", {kind}) : t("gallery.bespokeExample", {kind, use: t(`gallery.use.${item.use}`), word: item.word}));
+    }
+    lines.push(t("gallery.bespokeQuote"));
     return lines.join("\n");
   };
   /** Moulure dorée d’un cadre : quatre côtés coupés d’onglet, au profil de `PROFILE`. */
@@ -657,7 +667,10 @@ export function initGalerie(app) {
     const number = String(module.number).padStart(2, "0");
     const slots = gallerySlots(module);
     // La tenture garde l’échelle de son motif d’un panneau à l’autre : ses coordonnées sont en mètres.
-    const panel = box(0.03, DISPLAY.height + 0.26, DISPLAY.width - 0.16, module.x + module.nx * 0.015, centreY, module.z);
+    // Un mur sur mesure monte vers la corniche : sa tenture aussi.
+    const reach = module.partner ? GALLERY_BESPOKE_HEIGHT : DISPLAY.height;
+    const middle = DISPLAY.bottom + reach / 2;
+    const panel = box(0.03, reach + 0.26, DISPLAY.width - 0.16, module.x + module.nx * 0.015, middle, module.z);
     for (let i = 0; i < panel.attributes.uv.count; i++) {
       panel.attributes.uv.setXY(i, (panel.attributes.position.getZ(i) - module.z) / DAMASK.w + 0.5, (panel.attributes.position.getY(i) - centreY) / DAMASK.h + 0.5);
     }
@@ -688,9 +701,9 @@ export function initGalerie(app) {
       title: module.partner ? t("gallery.partnerTitle", {n: number}) : t("gallery.wall", {n: number, format: t(`format.${module.formatId}`)}),
       artist: module.partner ? bespokeText(module) : offerText(module, offer, first),
       w: DISPLAY.width,
-      h: DISPLAY.height,
+      h: reach,
       x: module.x,
-      y: centreY,
+      y: middle,
       z: module.z,
       lookX: module.x + module.nx * 2.4,
       lookZ: module.z,
@@ -701,8 +714,29 @@ export function initGalerie(app) {
     if (module.partner) {
       exhibit.kindLabel = t("kind.partner");
       exhibit.noCount = true;
-      // Un mur entier se demande : la fiche s’ouvre sur une demande particulière.
-      exhibit.actions = () => [{label: t("gallery.partnerAsk"), run: () => (app.openReserve ? app.openReserve({kind: "special"}) : location.assign("./#prereservation")), icon: "plume", primary: true}];
+      // Haut de 3,70 m : on recule davantage pour le voir entier, surtout sur un téléphone tenu droit.
+      exhibit.standMax = 8.2;
+      // Un mur entier se demande : la fiche s’ouvre sur une demande sur mesure. Avant cela, le visiteur peut y
+      // voir sa propre image, en grand, à la place de l’exemple : rien ne quitte son appareil.
+      const tryOn = () => app.pickImage(texture => hangBespoke(module.id, texture));
+      const ask = () => {
+        const shown = entries.get(module.id)?.bespoke;
+        // La demande dit ce que le visiteur a essayé : le mur et sa composition.
+        const what = shown?.tried ? t("gallery.bespokeWhat", {wall: number, kind: t(`gallery.bespoke.${shown.kind}`)}) : "";
+        return app.openReserve ? app.openReserve({kind: "special", what}) : location.assign("./#prereservation");
+      };
+      exhibit.pickAlways = true;
+      exhibit.pick = tryOn;
+      exhibit.actions = () => {
+        if (!entries.get(module.id)?.bespoke?.tried) {
+          return [{label: t("gallery.try"), run: tryOn, icon: "image", primary: true}, {label: t("gallery.partnerAsk"), run: ask, icon: "plume"}];
+        }
+        return [
+          {label: t("gallery.bespokeAsk"), run: ask, icon: "plume", primary: true},
+          {label: t("gallery.change"), run: tryOn, icon: "image"},
+          {label: t("gallery.bespokeBack"), run: () => unhangBespoke(module.id), icon: "cadre"}
+        ];
+      };
     } else {
       const choose = () => app.pickImage(texture => hang(module.id, texture));
       // Toucher un cadre le choisit ; toucher le cadre déjà choisi ouvre le choix de l’image.
@@ -754,14 +788,23 @@ export function initGalerie(app) {
         ];
       };
     }
-    const hit = new THREE.Mesh(new THREE.PlaneGeometry(DISPLAY.width, DISPLAY.height + 0.5), new THREE.MeshBasicMaterial({visible: false}));
+    const hit = new THREE.Mesh(new THREE.PlaneGeometry(DISPLAY.width, reach + 0.5), new THREE.MeshBasicMaterial({visible: false}));
     hit.rotation.y = module.nx * Math.PI / 2;
-    hit.position.set(module.x + module.nx * 0.07, centreY - 0.1, module.z);
+    hit.position.set(module.x + module.nx * 0.07, middle - 0.1, module.z);
     hit.userData.exhibit = exhibit;
     scene.add(hit);
     app.clickables.push(hit);
     app.exhibits.set(module.id, exhibit);
-    entries.set(module.id, {module, exhibit, offer, slots, chosen: galleryFirstFree(module), bar: module.partner ? GALLERY_BESPOKE_BAR : BAR[module.formatId], arts: new Map(), captions: new Map(), rects: new Map(), example: null, collection: new Map(), bespoke: bespokeOf(module)});
+    const entry = {module, exhibit, offer, slots, chosen: galleryFirstFree(module), bar: module.partner ? GALLERY_BESPOKE_BAR : BAR[module.formatId], arts: new Map(), captions: new Map(), rects: new Map(), example: null, collection: new Map(), bespoke: bespokeOf(module)};
+    entries.set(module.id, entry);
+    // Le texte du cartel se lit au moment où il s’affiche : il suit ce qui est accroché (un tableau du musée
+    // peint entre-temps, l’image du visiteur) sans attendre qu’on touche un cadre.
+    Object.defineProperty(exhibit, "artist", {
+      configurable: true,
+      enumerable: true,
+      get: () => (module.partner ? bespokeText(module) : offerText(module, offer, entry.slots[entry.chosen - 1] || first)),
+      set() {}
+    });
     state.slots += slots.length;
   });
   state.modules = modules.length;
@@ -822,7 +865,7 @@ export function initGalerie(app) {
   const setGlows = living(lampGlow, "galerie-lamp-glows");
   const setPools = living(poolMaterial, "galerie-pools");
   /** Ce qu’un emplacement porte en ce moment : l’image du visiteur, sinon le tableau d’exemple, sinon rien. */
-  const hungIn = (entry, slot) => entry.arts.has(slot.ordinal) || Boolean(entry.example && entry.example.slot === slot && entry.example.mesh.visible) || Boolean(entry.collection.get(slot.ordinal)?.mesh.visible) || Boolean(entry.bespoke?.mesh);
+  const hungIn = (entry, slot) => entry.arts.has(slot.ordinal) || Boolean(entry.example && entry.example.slot === slot && entry.example.mesh.visible) || Boolean(entry.collection.get(slot.ordinal)?.mesh.visible) || Boolean(entry.bespoke?.mesh?.material.map);
   /**
    * Refait les cadres, leurs ombres et leurs appliques. Une applique par colonne de cadres, au-dessus du plus
    * haut ; elle n’est allumée que si la colonne porte une œuvre : un cadre libre attend dans la pénombre.
@@ -1114,10 +1157,13 @@ export function initGalerie(app) {
       const next = toPaint.splice(best, 1)[0];
       // Une grande toile reçoit plus de points qu’une petite ; le téléphone peint plus petit.
       const reach = Math.max(next.slot.w, next.slot.h);
-      const side = app.quality === "legere" ? 192 : mobile ? Math.max(192, Math.min(448, reach * 170)) : Math.max(256, Math.min(720, reach * 260));
+      // Une composition monumentale se regarde de loin et de près : elle reçoit davantage de points.
+      const most = next.whole ? (mobile ? 512 : 900) : mobile ? 448 : 720;
+      const side = app.quality === "legere" ? 192 : mobile ? Math.max(192, Math.min(most, reach * 170)) : Math.max(256, Math.min(most, reach * 260));
       const size = next.whole ? galleryBespokeSize(next.entry.bespoke.layout, side) : galleryPaintingSize(next.slot, side);
       const sheet = paintSheet(size.width, size.height);
-      underBrush = {...next, sheet, side, work: createPainting(sheet.getContext("2d"), next.item.word, {width: size.width, height: size.height, makeCanvas: paintSheet})};
+      // Peint en coulisse : la toile n’est montrée qu’une fois finie.
+      underBrush = {...next, sheet, side, work: createPainting(sheet.getContext("2d"), next.item.word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: false})};
       return;
     }
     // Quelques millisecondes de peinture par image, pas plus : la visite reste fluide pendant que le musée peint.
@@ -1133,23 +1179,10 @@ export function initGalerie(app) {
     texture.anisotropy = mobile ? 2 : 8;
     app.warmTexture?.(texture);
     if (whole) {
-      // Une seule image pour tout le mur : chaque toile en montre sa part, et l’image continue derrière les écarts.
-      const {bespoke, bar} = entry;
-      const parts = bespoke.layout.panels.map((panel, index) => {
-        const frame = bespoke.slots[index];
-        const part = onWall(module, frame.w - bar * 2 + 0.008, frame.h - bar * 2 + 0.008, panel.along, frame.y, canvasOut(bar) + 0.003);
-        const uv = part.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, panel.u0 + uv.getX(i) * (panel.u1 - panel.u0), panel.v0 + uv.getY(i) * (panel.v1 - panel.v0));
-        return part;
-      });
-      const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({map: texture, color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true}));
-      for (const part of parts) part.dispose();
-      mesh.name = "galerie-surmesure";
-      mesh.material.userData.gain = PAINTED_GAIN;
-      pictures.add(mesh.material);
-      if (hungAt > 0) mesh.material.color.setScalar(hungAt * PAINTED_GAIN);
-      scene.add(mesh);
-      bespoke.mesh = mesh;
+      // L’exemple du musée est prêt. Si le visiteur a déjà posé son image sur ce mur, l’exemple attend en réserve.
+      const {bespoke} = entry;
+      bespoke.painted = texture;
+      if (!bespoke.tried) showBespoke(entry, texture, PAINTED_GAIN, now);
       state.bespoke++;
       app.overlay.dataset.rotondeSurMesure = String(state.bespoke);
       furnishDue = furnishDue || now + 500;
@@ -1158,11 +1191,13 @@ export function initGalerie(app) {
     // Si le visiteur ou un exemple occupe déjà la place, le tableau reste en réserve.
     const taken = entry.arts.has(slot.ordinal) || entry.example?.slot === slot;
     const fit = taken ? openingOf(entry, slot) : fitFrame(entry, slot, sheet.width, sheet.height);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: texture, color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true}));
+    // Le tableau n’apparaît pas d’un coup : il monte en une seconde, comme une lampe qu’on allume sur lui.
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: texture, color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true, transparent: !taken, opacity: taken ? 1 : 0}));
     mesh.name = "galerie-collection";
     mesh.material.userData.gain = PAINTED_GAIN;
     pictures.add(mesh.material);
     if (hungAt > 0) mesh.material.color.setScalar(hungAt * PAINTED_GAIN);
+    if (!taken) fading.add({mesh, fade: 0, since: now, solid: true});
     mesh.rotation.y = module.nx * Math.PI / 2;
     mesh.position.set(module.x + module.nx * (canvasOut(entry.bar) + 0.003), slot.y, slot.z);
     mesh.scale.set(fit.w, fit.h, 1);
@@ -1173,6 +1208,81 @@ export function initGalerie(app) {
     app.overlay.dataset.rotondeCollection = String(state.collection);
     // Cadres, ombres et appliques se refont par petits lots, pas à chaque tableau.
     furnishDue = furnishDue || now + 500;
+  }
+
+  /* ---------- Murs sur mesure : une seule image pour tout le mur ---------- */
+  /** Les toiles d’un mur sur mesure : chacune montre sa part de l’image, qui continue derrière les écarts. */
+  function bespokeCanvas(entry) {
+    const {bespoke, bar, module} = entry;
+    if (bespoke.mesh) return bespoke.mesh;
+    const parts = bespoke.layout.panels.map((panel, index) => {
+      const frame = bespoke.slots[index];
+      const part = onWall(module, frame.w - bar * 2 + 0.008, frame.h - bar * 2 + 0.008, panel.along, frame.y, canvasOut(bar) + 0.003);
+      const uv = part.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, panel.u0 + uv.getX(i) * (panel.u1 - panel.u0), panel.v0 + uv.getY(i) * (panel.v1 - panel.v0));
+      return part;
+    });
+    const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({color: new THREE.Color(1.32, 1.3, 1.26), toneMapped: true, transparent: true, opacity: 0}));
+    for (const part of parts) part.dispose();
+    mesh.name = "galerie-surmesure";
+    pictures.add(mesh.material);
+    scene.add(mesh);
+    bespoke.mesh = mesh;
+    return mesh;
+  }
+  /** Montre une image sur les toiles d’un mur sur mesure, en fondu. `gain` : part de la lumière de salle reçue. */
+  function showBespoke(entry, texture, gain, now = performance.now()) {
+    const mesh = bespokeCanvas(entry);
+    const material = mesh.material;
+    material.map = texture;
+    material.userData.gain = gain;
+    if (hungAt > 0) material.color.setScalar(hungAt * gain);
+    material.transparent = true;
+    material.opacity = 0;
+    material.needsUpdate = true;
+    for (const art of fading) if (art.mesh === mesh) fading.delete(art);
+    fading.add({mesh, fade: 0, since: now, solid: true});
+  }
+  /**
+   * L’image du visiteur sur un mur sur mesure : elle couvre toute la composition, chaque toile en montre sa part.
+   * Comme partout dans la salle, elle reste sur son appareil ; l’exemple du musée revient d’un geste.
+   */
+  function hangBespoke(id, texture) {
+    const entry = entries.get(id);
+    const bespoke = entry?.bespoke;
+    if (!bespoke) return;
+    const cover = galleryBespokeCover(bespoke.layout, texture.image?.width, texture.image?.height);
+    texture.repeat.set(cover.repeatX, cover.repeatY);
+    texture.offset.set(cover.offsetX, cover.offsetY);
+    bespoke.tried?.dispose?.();
+    bespoke.tried = texture;
+    showBespoke(entry, texture, 1);
+    furnish();
+    state.tried++;
+    app.overlay.dataset.rotondeEssai = id;
+    app.overlay.dataset.rotondeEssaiCadre = "";
+    if (app.focused?.id === id) app.showCartel(entry.exhibit);
+    app.emit("essai", entry.exhibit);
+    app.say(t("gallery.bespokeHung"));
+  }
+  /** Retire l’image du visiteur : l’exemple peint par le musée revient (s’il est déjà peint). */
+  function unhangBespoke(id) {
+    const entry = entries.get(id);
+    const bespoke = entry?.bespoke;
+    if (!bespoke?.tried) return;
+    bespoke.tried.dispose?.();
+    bespoke.tried = null;
+    if (bespoke.painted) showBespoke(entry, bespoke.painted, PAINTED_GAIN);
+    else if (bespoke.mesh) {
+      // L’exemple n’est pas encore peint : les toiles redeviennent vides (on voit la tenture) en l’attendant.
+      for (const art of fading) if (art.mesh === bespoke.mesh) fading.delete(art);
+      bespoke.mesh.material.map = null;
+      bespoke.mesh.material.transparent = true;
+      bespoke.mesh.material.opacity = 0;
+      bespoke.mesh.material.needsUpdate = true;
+    }
+    furnish();
+    if (app.focused?.id === id) app.showCartel(entry.exhibit);
   }
 
   /* ---------- Sol poli : il reflète les murs, les cadres et la verrière ---------- */
@@ -1455,14 +1565,28 @@ export function initGalerie(app) {
   bespokeName.textContent = t("formats.bespoke");
   bespoke.append(bespokeName);
   bespoke.addEventListener("click", () => (app.openReserve ? app.openReserve({kind: "special"}) : location.assign("./#prereservation")));
+  // Le titre replie ou déplie la barre. Sur téléphone elle s’ouvre repliée, en deux lignes : la nef garde la
+  // place. Repliée, elle dit toujours que ces tarifs sont une démonstration.
+  const formatsToggle = document.createElement("button");
+  formatsToggle.type = "button";
+  formatsToggle.className = "rotonde-formats-toggle";
+  const formatsFold = document.createElement("small");
+  formatsFold.textContent = t("formats.fold");
+  formatsToggle.append(formatsTitle, formatsFold);
+  const foldFormats = folded => {
+    formats.classList.toggle("is-folded", folded);
+    formatsToggle.setAttribute("aria-expanded", folded ? "false" : "true");
+  };
+  formatsToggle.addEventListener("click", () => foldFormats(!formats.classList.contains("is-folded")));
   // Un bloc ordinaire, pas un « header » : la feuille de style de l’accueil habille cette balise.
   const formatsHead = document.createElement("div");
   formatsHead.className = "rotonde-formats-head";
-  formatsHead.append(formatsTitle, bespoke);
+  formatsHead.append(formatsToggle, bespoke);
   const formatsNote = document.createElement("small");
   formatsNote.className = "rotonde-formats-note";
   formatsNote.textContent = t("formats.note");
   formats.append(formatsHead, formatsRow, formatsNote);
+  foldFormats(mobile);
   app.hud.append(formats);
 
   /* ---------- Le portail jumeau : il ramène à la Rotonde ---------- */
@@ -1590,9 +1714,15 @@ export function initGalerie(app) {
       for (const item of mirrored) item.material.envMapIntensity = item.share * (1 - 0.7 * night);
     }
     for (const art of fading) {
-      art.fade = Math.min(1, (now - art.since) / 900);
+      art.fade = app.reducedMotion ? 1 : Math.min(1, (now - art.since) / 900);
       art.mesh.material.opacity = art.fade * art.fade * (3 - 2 * art.fade);
-      if (art.fade >= 1) fading.delete(art);
+      if (art.fade < 1) continue;
+      fading.delete(art);
+      // Une toile peinte redevient opaque une fois apparue : elle n’a plus à être triée avec les voiles de lumière.
+      if (art.solid) {
+        art.mesh.material.transparent = false;
+        art.mesh.material.needsUpdate = true;
+      }
     }
     // Le liseré du cadre choisi : seulement devant son mur, et il respire.
     const facing = app.focused?.kind === "wall" ? entries.get(app.focused.id) : null;

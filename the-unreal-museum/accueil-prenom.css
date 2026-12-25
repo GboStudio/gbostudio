@@ -13,6 +13,7 @@ body.um .um-tableau-form button:focus-visible,body.um .um-tableau-actions button
 body.um .um-tableau-status{min-height:2.9em;max-width:32em;margin:0 0 2px;font:400 14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:rgba(244,239,230,.84)}
 body.um .um-tableau-toile{display:block;width:min(88vw,400px);height:auto;aspect-ratio:100/124}
 body.um .um-figures[hidden]{display:none}
+body.um [data-prenom-etat="peint"] .um-tableau-toile{cursor:pointer}
 body.um .um-tableau-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:6px 0 0}
 body.um .um-tableau-actions[hidden],body.um .um-tableau-affiche[hidden]{display:none}
 body.um .um-tableau-actions button{width:auto;min-width:0;min-height:46px;margin:0;padding:0 18px;border:1px solid rgba(227,194,122,.62);border-radius:999px;background:transparent;color:#fbf6ec;font:500 14px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}

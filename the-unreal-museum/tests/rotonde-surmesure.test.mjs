@@ -24,14 +24,16 @@ import {
   DISPLAY,
   GALLERY_BESPOKE,
   GALLERY_BESPOKE_BAR,
+  GALLERY_BESPOKE_HEIGHT,
   GALLERY_COLLECTION,
   GALLERY_EXAMPLES,
+  galleryBespokeCover,
   galleryBespokeLayout,
   galleryBespokeSize,
   galleryModules,
   gallerySlots
 } from "../rotonde-galerie.mjs";
-import {paintingPlan, paintingUnit} from "../rotonde-peintre.mjs";
+import {paintingKey, paintingPlan, paintingUnit} from "../rotonde-peintre.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = name => readFileSync(join(root, name), "utf8");
@@ -51,7 +53,8 @@ test("a special request keeps only known kinds, in the list’s order, and bound
   assert.doesNotMatch(request.project, /[\u0000-\u001f]/);
   assert.equal(request.when.length, SPECIAL_LIMITS.when);
   // Rien d’inattendu ne casse la demande.
-  assert.deepEqual(specialRequest(), {name: "", email: "", kinds: [], project: "", when: ""});
+  assert.deepEqual(specialRequest(), {name: "", email: "", kinds: [], project: "", when: "", link: "", tried: ""});
+  assert.equal(specialRequest({link: "https://exemple.fr/" + "a".repeat(400)}).link.length, SPECIAL_LIMITS.link);
   assert.deepEqual(specialRequest({kinds: "grand"}).kinds, []);
   assert.equal(specialRequest({name: "n".repeat(500)}).name.length, RESERVE_LIMITS.name);
 });
@@ -79,7 +82,12 @@ test("the summary is written in French, on quotation, and leaves from the visito
   });
   const text = specialSummary(request);
   const lines = text.split("\n");
-  assert.equal(lines[0], "Demande particulière — The Unreal Museum");
+  assert.equal(lines[0], "Demande sur mesure — The Unreal Museum");
+  assert.ok(lines.includes("Lien (images, site) : —"));
+  // Venue d’un essai sur un mur sur mesure, la demande le dit ; un lien donné y figure.
+  const tried = specialSummary(specialRequest({name: "A", project: "Un projet décrit ici.", link: "https://exemple.fr/portfolio", tried: "Mur 01, triptyque"}));
+  assert.ok(tried.includes("Lien (images, site) : https://exemple.fr/portfolio"));
+  assert.ok(tried.includes("Essai fait dans la galerie : Mur 01, triptyque."));
   assert.ok(lines.includes("Nom ou marque : Atelier Lune"));
   assert.ok(lines.includes("E-mail : —"));
   assert.ok(lines.includes("Type de projet : Salle privée, Événement"));
@@ -114,7 +122,7 @@ test("a special request can be made from everywhere: the menu, the format bar, a
   assert.match(engine, /data-rotonde-bespoke aria-label="\$\{tx\("menu\.bespoke"\)\}"/);
   assert.match(engine, /\$\("\[data-rotonde-bespoke\]"\)\.addEventListener\("click", \(\) => \{\s*togglePopover\(null\);\s*app\.openReserve\?\.\(\{kind: "special"\}\);/);
   // La barre des formats : la pastille est dans l’en-tête, donc visible même quand les formats débordent.
-  assert.match(gallery, /formatsHead\.append\(formatsTitle, bespoke\);/);
+  assert.match(gallery, /formatsHead\.append\(formatsToggle, bespoke\);/);
   assert.match(gallery, /formats\.append\(formatsHead, formatsRow, formatsNote\);/);
   assert.doesNotMatch(gallery, /formatsRow\.append\(bespoke\)/);
   assert.match(gallery, /bespoke\.addEventListener\("click", \(\) => \(app\.openReserve \? app\.openReserve\(\{kind: "special"\}\)/);
@@ -122,6 +130,15 @@ test("a special request can be made from everywhere: the menu, the format bar, a
   assert.match(sheet, /special = kind === "special";/);
   assert.match(sheet, /formatField\.hidden = special;/);
   assert.match(sheet, /kinds\.hidden = !special;/);
+  // Le projet d’une demande sur mesure ne se retrouve jamais dans la note d’une pré-réservation, ni l’inverse.
+  assert.match(sheet, /if \(opened\) written\[special \? "special" : "other"\] = note\.value;/);
+  assert.match(sheet, /note\.value = written\[special \? "special" : "other"\];/);
+  // Aucun prix sur cette fiche : son bandeau dit « sur devis » ; l’adresse où part la demande est écrite en clair.
+  assert.match(sheet, /demo\.textContent = t\(special \? "reserve\.quote" : "reserve\.demo"\);/);
+  assert.match(sheet, /foot\.textContent = t\("reserve\.footTo", \{address: RESERVE_MAILTO\}\);/);
+  assert.match(STRINGS.fr["reserve.quote"], /SUR DEVIS/);
+  assert.match(STRINGS.fr["reserve.demo"], /DÉMONSTRATION/);
+  assert.match(STRINGS.fr["reserve.footTo"], /\{address\}/);
   assert.match(sheet, /mail\.href = special \? reservationMailto\(text, SPECIAL_SUBJECT\) : reservationMailto\(text\);/);
   // Toujours rien vers un serveur, et aucun texte du visiteur n’est interprété.
   assert.doesNotMatch(sheet, /innerHTML|\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage/);
@@ -146,13 +163,29 @@ test("the four reserved walls show what a special request can become, without be
     plans.add([plan.palette.id, plan.terrain].join("/"));
     for (const lang of ["fr", "en"]) {
       assert.ok(STRINGS[lang][`gallery.bespoke.${item.kind}`], item.kind);
-      assert.match(STRINGS[lang]["gallery.bespokeExample"], /\{kind\}.*\{word\}/);
+      // Chaque mur dit à quoi il peut servir : un lancement, un hommage, un mariage, une naissance.
+      assert.ok(STRINGS[lang][`gallery.use.${item.use}`], item.use);
+      assert.match(STRINGS[lang]["gallery.bespokeExample"], /\{kind\}.*\{use\}.*\{word\}/);
     }
   }
+  assert.equal(new Set(GALLERY_BESPOKE.map(item => item.use)).size, GALLERY_BESPOKE.length, "four different uses");
+  // Le mariage : deux toiles, deux astres — c’est le tableau de deux prénoms.
+  const wedding = GALLERY_BESPOKE.find(item => item.use === "mariage");
+  assert.equal(wedding.kind, "diptyque");
+  assert.equal(paintingKey(wedding.word), "moi & toi");
+  assert.ok(paintingPlan(wedding.word).duo);
   assert.ok(plans.size >= 3, "the four walls do not look alike");
-  // Le cartel dit que c’est un exemple, peint par le musée.
+  assert.ok(new Set(GALLERY_BESPOKE.map(item => paintingPlan(item.word).palette.id)).size === GALLERY_BESPOKE.length, "four walls, four colours");
+  assert.ok(new Set(GALLERY_BESPOKE.map(item => paintingPlan(item.word).subject)).size >= 3, "at least three subjects on the bespoke walls");
+  // Le cartel dit que c’est un exemple, peint par le musée, et que le mur se demande sur devis.
   assert.match(STRINGS.fr["gallery.bespokeExample"], /Exemple.*peint par le musée/);
   assert.match(STRINGS.en["gallery.bespokeExample"], /Example.*painted by the museum/);
+  assert.match(STRINGS.fr["gallery.bespokeQuote"], /^Sur devis/);
+  assert.match(STRINGS.en["gallery.bespokeQuote"], /^On quotation/);
+  // Aucun prix sur ces murs.
+  for (const key of ["gallery.partnerText", "gallery.bespokeExample", "gallery.bespokeTried", "gallery.bespokeQuote"]) {
+    assert.doesNotMatch(STRINGS.fr[key] + STRINGS.en[key], /€|\beuros?\b|\{monthly\}|\{price\}/i, key);
+  }
   assert.equal(galleryBespokeLayout("inconnu"), null);
   assert.equal(galleryBespokeLayout("constructor"), null);
 });
@@ -166,7 +199,7 @@ test("each bespoke composition fits its wall, and its canvases show one continuo
       // Dans le panneau de tenture, avec une marge ; au-dessus du bas du mur d’exposition, sous son haut.
       assert.ok(panel.along - panel.w / 2 >= -DISPLAY.width / 2 + 0.15, item.kind + " left margin");
       assert.ok(panel.along + panel.w / 2 <= DISPLAY.width / 2 - 0.15, item.kind + " right margin");
-      assert.ok(panel.bottom >= 0.1 && panel.bottom + panel.h <= DISPLAY.height - 0.1, item.kind + " height");
+      assert.ok(panel.bottom >= 0.1 && panel.bottom + panel.h <= GALLERY_BESPOKE_HEIGHT - 0.1, item.kind + " height");
       assert.ok(panel.w > GALLERY_BESPOKE_BAR * 4 && panel.h > GALLERY_BESPOKE_BAR * 4);
       // Les toiles ne se chevauchent pas, de gauche à droite.
       assert.ok(panel.along - panel.w / 2 >= edge - 1e-9, item.kind + " no overlap");
@@ -176,6 +209,10 @@ test("each bespoke composition fits its wall, and its canvases show one continuo
       assert.ok(Math.abs((panel.u1 - panel.u0) * layout.width - (panel.w - GALLERY_BESPOKE_BAR * 2)) < 1e-9);
       assert.ok(Math.abs((panel.v1 - panel.v0) * layout.height - (panel.h - GALLERY_BESPOKE_BAR * 2)) < 1e-9);
     }
+    // Monumentale : plus haute que le plus grand cadre à réserver (2,16 m), et que la zone des murs à cadres.
+    const tallest = Math.max(...layout.panels.map(panel => panel.h));
+    assert.ok(tallest > DISPLAY.height + 1, item.kind + " rises above the framed walls");
+    assert.ok(STRINGS.fr["gallery.partnerText"].includes("3,70 m") && tallest <= 3.7 + 1e-9, "the label says how high it goes");
     // L’image va d’un bord à l’autre de la composition.
     assert.ok(Math.abs(layout.panels[0].u0) < 1e-9 && Math.abs(layout.panels.at(-1).u1 - 1) < 1e-9, item.kind);
     assert.ok(layout.panels.some(panel => Math.abs(panel.v1 - 1) < 1e-9), item.kind + " reaches the top");
@@ -184,7 +221,38 @@ test("each bespoke composition fits its wall, and its canvases show one continuo
     assert.equal(Math.max(size.width, size.height), 720);
     assert.ok(Math.abs(size.width / size.height - layout.width / layout.height) < 0.01, item.kind);
   }
-  assert.deepEqual(galleryBespokeSize(galleryBespokeLayout("panorama"), 10).width, 64);
+  assert.equal(Math.max(...Object.values(galleryBespokeSize(galleryBespokeLayout("toile"), 10))), 64);
+  // Le mur monte vers la corniche sans la toucher (6,2 m).
+  assert.ok(DISPLAY.bottom + GALLERY_BESPOKE_HEIGHT < 5.6);
+});
+
+test("the visitor’s image covers a whole bespoke composition without being stretched", () => {
+  for (const item of GALLERY_BESPOKE) {
+    const layout = galleryBespokeLayout(item.kind);
+    const wall = layout.width / layout.height;
+    for (const [w, h] of [[1600, 900], [900, 1600], [1000, 1000], [4000, 500], [Math.round(1000 * wall), 1000]]) {
+      const cover = galleryBespokeCover(layout, w, h);
+      // Toute la composition est couverte : la part montrée ne dépasse jamais l’image.
+      assert.ok(cover.repeatX > 0 && cover.repeatX <= 1 + 1e-9 && cover.repeatY > 0 && cover.repeatY <= 1 + 1e-9, item.kind);
+      assert.ok(Math.abs(Math.max(cover.repeatX, cover.repeatY) - 1) < 1e-9, "one side is shown whole");
+      // Centrée, et sans déformation : la part montrée a les proportions de la composition.
+      assert.ok(Math.abs(cover.offsetX - (1 - cover.repeatX) / 2) < 1e-9 && Math.abs(cover.offsetY - (1 - cover.repeatY) / 2) < 1e-9);
+      assert.ok(Math.abs((cover.repeatX * w) / (cover.repeatY * h) - wall) < 0.01, item.kind + " " + w + "×" + h);
+    }
+    // Une image illisible (taille inconnue) ne casse rien.
+    assert.deepEqual(galleryBespokeCover(layout, 0, 0), {repeatX: 1, repeatY: 1, offsetX: 0, offsetY: 0});
+  }
+  const gallery = read("rotonde-galerie.js");
+  // L’essai : la même porte que les autres murs (une image choisie sur l’appareil), puis la demande, puis l’exemple.
+  assert.match(gallery, /const tryOn = \(\) => app\.pickImage\(texture => hangBespoke\(module\.id, texture\)\);/);
+  assert.match(gallery, /return \[\{label: t\("gallery\.try"\), run: tryOn, icon: "image", primary: true\}, \{label: t\("gallery\.partnerAsk"\), run: ask, icon: "plume"\}\];/);
+  assert.match(gallery, /\{label: t\("gallery\.bespokeAsk"\), run: ask, icon: "plume", primary: true\},\s*\{label: t\("gallery\.change"\), run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
+  assert.match(gallery, /const cover = galleryBespokeCover\(bespoke\.layout, texture\.image\?\.width, texture\.image\?\.height\);/);
+  // La demande porte le mur essayé ; le cartel ne dit jamais que l’image est exposée.
+  assert.match(gallery, /const what = shown\?\.tried \? t\("gallery\.bespokeWhat", \{wall: number, kind: t\(`gallery\.bespoke\.\$\{shown\.kind\}`\)\}\) : "";/);
+  assert.match(STRINGS.fr["gallery.bespokeTried"], /reste sur votre appareil/);
+  assert.match(STRINGS.fr["gallery.bespokeHung"], /Rien n’est envoyé/);
+  for (const key of ["gallery.bespokeTried", "gallery.bespokeHung"]) assert.doesNotMatch(STRINGS.fr[key] + STRINGS.en[key], /expos[ée]|exhibited|en ligne|online|publi/i, key);
 });
 
 test("on a panoramic canvas the planet is sized on the height, and nothing changes up to 4:3", () => {
@@ -193,7 +261,7 @@ test("on a panoramic canvas the planet is sized on the height, and nothing chang
   assert.equal(paintingUnit(400, 300), 400);
   assert.ok(paintingUnit(1064, 480) < 1064 * 0.65);
   const painter = read("rotonde-peintre.mjs");
-  assert.match(painter, /const pr = planet\.radius \* paintingUnit\(w, h\);/);
+  assert.match(painter, /let pr = plan\.planet\.radius \* paintingUnit\(w, h\);/);
   // Une terre n’est jamais un aplat noir : clarté plancher sur la crête, le pied et le premier plan.
   assert.match(painter, /const crest = lift\(/);
   assert.match(painter, /const foot = lift\(/);
@@ -210,9 +278,12 @@ test("the wiring of the bespoke walls: painted once, split over the frames, lit 
   // Voisin du portail mais dernier de la visite : son cartel ne porte pas de rang.
   assert.match(gallery, /exhibit\.noCount = true;/);
   assert.match(read("rotonde-pilote.js"), /index >= 0 && !exhibit\.noCount \? t\("kind\.count"/);
-  // Le mur reste un arrêt « sur mesure » : un seul bouton, qui ouvre la demande particulière.
+  // Le mur reste un arrêt « sur mesure » : il ne se réserve pas, il se demande.
   assert.match(gallery, /artist: module\.partner \? bespokeText\(module\) : offerText\(module, offer, first\)/);
-  assert.match(gallery, /label: t\("gallery\.partnerAsk"\), run: \(\) => \(app\.openReserve \? app\.openReserve\(\{kind: "special"\}\)/);
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what\}\) : location\.assign\("\.\/#prereservation"\);/);
+  // Sa tenture et son arrêt montent avec lui ; l’exemple du musée attend en réserve si le visiteur a posé son image.
+  assert.match(gallery, /const reach = module\.partner \? GALLERY_BESPOKE_HEIGHT : DISPLAY\.height;/);
+  assert.match(gallery, /bespoke\.painted = texture;\s*if \(!bespoke\.tried\) showBespoke\(entry, texture, PAINTED_GAIN, now\);/);
   // Une toile claire du musée reçoit moins de lumière de salle qu’une huile ancienne.
   assert.match(gallery, /material\.color\.setScalar\(hung \* \(material\.userData\.gain \|\| 1\)\);/);
 });

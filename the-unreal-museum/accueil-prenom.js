@@ -7,36 +7,50 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261225reel4";
-import {nameLink, nameVisitLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel4";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel4";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel5";
+import {nameLink, nameVisitLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel5";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel5";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
 /** Durée de la peinture sous les yeux du visiteur (s) ; un lien reçu se peint plus vite. */
-const PAINT_SECONDS = 1.7;
-const GUEST_SECONDS = 0.9;
+const PAINT_SECONDS = 2.8;
+const GUEST_SECONDS = 1.1;
+/** Revoir la peinture, en touchant le tableau : un peu plus lentement, pour qui veut la filmer. */
+const REPLAY_SECONDS = 4.2;
 
 const TEXT = {
   title: ["Quel tableau porte ", "votre prénom\u00a0?"],
   titleOf: name => ["Voici le tableau de ", name + "."],
   intro: "Écrivez un prénom\u00a0: le musée le peint sous vos yeux.",
-  example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez le vôtre.`,
+  example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez un prénom, le vôtre ou celui d’un proche.`,
   painting: name => `Le musée peint le tableau de ${name}…`,
-  mine: "Envoyez son lien\u00a0: vos amis verront le même tableau, et peindront le leur.",
-  guest: "Chaque prénom a le sien. Écrivez le vôtre.",
+  mine: "Envoyez-le, ou peignez le prénom d’un proche pour le lui offrir. À deux ? Écrivez « Léa & Tom » : un seul tableau, deux astres.",
+  guest: "Chaque prénom a le sien. Écrivez le vôtre, ou celui de quelqu’un à qui l’offrir.",
+  // Deux prénoms réunis : le même tableau pour les deux, dans un sens comme dans l’autre.
+  duo: "Deux prénoms, deux astres : ce tableau est le vôtre à tous les deux. Envoyez-lui le lien.",
+  duoGuest: "Deux prénoms, deux astres : ce tableau est le leur. Écrivez les vôtres, ou seulement le vôtre.",
   refused: "Ce mot ne peut pas être peint ici.",
   empty: "Écrivez un prénom.",
-  shareText: name => `The Unreal Museum a peint le tableau du prénom ${name}. Quel est le tien ?`,
+  shareText: name => (isDuo(name)
+    ? `Regarde notre tableau, ${name}, peint par The Unreal Museum : deux prénoms, deux astres.`
+    : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum. Chaque prénom a le sien.`),
   copied: "Lien copié\u00a0: il montre ce tableau, et invite à peindre le sien.",
   copyFailed: "La copie a échoué. Le lien est dans la barre d’adresse.",
   posterKicker: "Tableau de prénom",
+  posterKickerDuo: "Tableau à deux prénoms",
   posterFoot: "et le tien ?",
+  posterFootDuo: "et le vôtre ?",
   posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
   pageTitle: name => `Le tableau de ${name} — The Unreal Museum`,
   canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
 };
+
+/** Vrai si ce qui est écrit réunit deux prénoms (« Léa & Tom ») : leur tableau porte deux astres. */
+function isDuo(name) {
+  return paintingPair(paintingKey(name));
+}
 
 const root = document.querySelector("[data-prenom]");
 if (root) start(root);
@@ -115,10 +129,7 @@ function start(home) {
     }
     const started = performance.now();
     const turn = now => {
-      const part = Math.min(1, (now - started) / (seconds * 1000));
-      const due = Math.ceil(painting.total * part * part * (3 - 2 * part));
-      if (due > painting.done) painting.step(due - painting.done);
-      if (part >= 1) painting.step();
+      painting.stepTo(Math.min(1, (now - started) / (seconds * 1000)));
       compose();
       if (painting.finished) then?.();
       else frame = requestAnimationFrame(turn);
@@ -147,8 +158,8 @@ function start(home) {
     }
     document.title = TEXT.pageTitle(name);
     heading(TEXT.titleOf(name));
-    say(guest ? TEXT.guest : TEXT.mine);
-    // « Envoyer mon tableau » et « Mon affiche » sont pour celui qui a peint le sien ; l’invité a d’abord le champ.
+    say(isDuo(name) ? (guest ? TEXT.duoGuest : TEXT.duo) : guest ? TEXT.guest : TEXT.mine);
+    // « Envoyer ce tableau » et « Faire l’affiche » viennent après avoir peint ; l’invité a d’abord le champ.
     if (actions) actions.hidden = guest;
     if (visit) visit.setAttribute("href", nameVisitLink(name, location.href));
     // La visite saura que ce tableau est celui du visiteur, pas celui d’un ami (tant que la page n’est pas rechargée).
@@ -162,6 +173,18 @@ function start(home) {
     say(TEXT.painting(name));
     paint(name, seconds, () => settle(name, guest));
   }
+
+  // Toucher le tableau le fait repeindre sous les yeux : rien d’autre ne change.
+  let busy = false;
+  canvas.addEventListener("click", () => {
+    if (busy || !shown || home.dataset.prenomEtat === "en cours" || reducedMotion) return;
+    busy = true;
+    home.dataset.prenomRevoir = "en cours";
+    paint(shown, REPLAY_SECONDS, () => {
+      busy = false;
+      home.dataset.prenomRevoir = "fait";
+    });
+  });
 
   form.addEventListener("submit", event => {
     event.preventDefault();
@@ -212,7 +235,7 @@ function start(home) {
     const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
-    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: TEXT.posterKicker, address: printedAddress(location.href), foot: TEXT.posterFoot});
+    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
     const blob = await new Promise(resolve => poster.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) {
       say(TEXT.posterFailed);

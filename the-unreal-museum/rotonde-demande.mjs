@@ -36,8 +36,10 @@ export function reservationRequest(raw = {}) {
 
 /** Première erreur à montrer, sous forme de clé de texte ; chaîne vide si tout est bon. */
 export function reservationError(request) {
-  if (!request.email || request.email.indexOf("@") < 1 || /\s/.test(request.email)) return "reserve.errEmail";
+  // Le nom d’abord, comme dans la fiche. L’e-mail est facultatif : la demande part de la messagerie du visiteur,
+  // qui porte déjà son adresse ; s’il en écrit une, elle doit être lisible.
   if (!request.name) return "reserve.errName";
+  if (request.email && (request.email.indexOf("@") < 1 || /\s/.test(request.email))) return "reserve.errEmail";
   if (!request.format) return "reserve.errFormat";
   return "";
 }
@@ -47,7 +49,7 @@ export function reservationSummary(request) {
   const format = RESERVE_FORMATS.find(item => item.id === request.format);
   const lines = [
     "Pré-réservation — The Unreal Museum",
-    "E-mail : " + request.email,
+    "E-mail : " + (request.email || "—"),
     "Nom ou marque : " + request.name,
     "Format souhaité : " + (format ? format.label : "—"),
     "Note / lien : " + (request.note || "—")
@@ -62,8 +64,8 @@ export function reservationMailto(text, subject = RESERVE_SUBJECT) {
 }
 
 /* ---------- Demande particulière : un projet à décrire, pas un cadre à choisir ---------- */
-export const SPECIAL_SUBJECT = "The Unreal Museum — demande particulière";
-export const SPECIAL_LIMITS = {project: 800, when: 60, min: 12};
+export const SPECIAL_SUBJECT = "The Unreal Museum — demande sur mesure";
+export const SPECIAL_LIMITS = {project: 800, when: 60, link: 200, min: 12};
 /** Les exemples à toucher. Le libellé du résumé reste en français, comme le reste de la demande. */
 export const SPECIAL_KINDS = [
   {id: "grand", label: "Très grand format"},
@@ -81,7 +83,10 @@ export function specialRequest(raw = {}) {
     email: clean(raw.email, RESERVE_LIMITS.email),
     kinds: SPECIAL_KINDS.filter(item => wanted.has(item.id)).map(item => item.id),
     project: clean(raw.project, SPECIAL_LIMITS.project),
-    when: clean(raw.when, SPECIAL_LIMITS.when)
+    when: clean(raw.when, SPECIAL_LIMITS.when),
+    link: clean(raw.link, SPECIAL_LIMITS.link),
+    // Ce que le visiteur a essayé sur un mur sur mesure (« Mur 01, triptyque »), s’il vient de là.
+    tried: clean(raw.tried, RESERVE_LIMITS.tried)
   };
 }
 
@@ -95,16 +100,18 @@ export function specialError(request) {
 
 export function specialSummary(request) {
   const kinds = SPECIAL_KINDS.filter(item => request.kinds.includes(item.id)).map(item => item.label);
-  return [
-    "Demande particulière — The Unreal Museum",
+  const lines = [
+    "Demande sur mesure — The Unreal Museum",
     "Nom ou marque : " + request.name,
     "E-mail : " + (request.email || "—"),
     "Type de projet : " + (kinds.length ? kinds.join(", ") : "—"),
     "Projet : " + request.project,
     "Date souhaitée : " + (request.when || "—"),
-    "",
-    "Demande préparée sur la page, sur devis. Aucun paiement n’a été prélevé."
-  ].join("\n");
+    "Lien (images, site) : " + (request.link || "—")
+  ];
+  if (request.tried) lines.push("Essai fait dans la galerie : " + request.tried + ".");
+  lines.push("", "Demande préparée sur la page, sur devis. Aucun paiement n’a été prélevé.");
+  return lines.join("\n");
 }
 
 /** Format proposé d’office selon ce que le visiteur vient d’essayer. */
