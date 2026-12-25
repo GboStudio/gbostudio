@@ -22,6 +22,12 @@ body.um .um-tableau-visit{display:inline-flex;align-items:center;gap:8px;min-hei
 body.um .um-tableau-visit:hover{text-decoration-thickness:2px}
 body.um .um-tableau-affiche{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px}
 body.um .um-tableau-affiche img{display:block;width:min(70vw,300px);height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+/* Le film : l’écran montre d’abord la toile qu’on filme, puis la vidéo prête à partir. */
+body.um .um-tableau-ecran{display:block;width:min(70vw,300px);aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#0a141d;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+body.um .um-tableau-ecran canvas,body.um .um-tableau-ecran video{display:block;width:100%;height:100%;object-fit:cover}
+body.um .um-tableau-affiche button.is-primary{border-color:transparent;background:linear-gradient(180deg,#e9c877,#c79c45);color:#1c1408;font-weight:600}
+body.um .um-tableau-affiche [hidden],body.um .um-tableau-actions [hidden]{display:none}
+body.um .um-tableau-actions button:disabled{opacity:.55;cursor:default}
 body.um .um-tableau-affiche a,body.um .um-tableau-affiche button{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;min-height:44px;margin:0;padding:0 16px;border:1px solid rgba(227,194,122,.62);border-radius:999px;background:transparent;color:#fbf6ec;font:500 14px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer}
 body.um .um-tableau-affiche div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 /* Le temple, la nuit : l’image est sombre, le texte reste sur le papier en dessous. */

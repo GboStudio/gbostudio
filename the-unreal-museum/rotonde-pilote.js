@@ -1454,9 +1454,12 @@ const features = [];
 function say(text, ms = 5200) {
   statusLine.textContent = text;
   statusLine.hidden = !text;
+  // Sur téléphone, le message prend la place du titre de la salle, en haut à gauche : il ne couvre pas l’œuvre.
+  hud.classList.toggle("has-status", Boolean(text));
   clearTimeout(statusTimer);
   if (text && ms > 0) statusTimer = setTimeout(() => {
     statusLine.hidden = true;
+    hud.classList.remove("has-status");
   }, ms);
 }
 
@@ -1581,6 +1584,11 @@ function renderHunt() {
   const running = hunt.startedAt && !hunt.finishedMs;
   huntCount.textContent = `${hunt.found.length}/${HUNT_SIZE}${running ? " · " + formatChrono(huntElapsed()) : ""}`;
   huntButton.classList.toggle("is-complete", huntComplete(hunt));
+  // Tant qu’aucun éclat n’a été trouvé, le compteur ne s’affiche pas : « 0/5 » ne dit rien à qui arrive.
+  // Le premier éclat touché le fait paraître ; l’aide et le menu disent que la chasse existe.
+  const idle = !hunt.found.length && !hunt.bestMs && huntCard.hidden;
+  huntButton.classList.toggle("is-idle", idle);
+  hud.classList.toggle("has-chip", !idle);
   overlay.dataset.rotondeEclats = String(hunt.found.length);
   if (huntCard.hidden) return;
   huntSlots.forEach((slot, index) => slot.classList.toggle("is-found", index < hunt.found.length));
@@ -1724,7 +1732,7 @@ function hitExhibit(event) {
 let lastHit = null;
 
 /* ---------- Cartel et actions ---------- */
-function actionButton(label, onClick, icon = "", extraClass = "") {
+function actionButton(label, onClick, icon = "", extraClass = "", short = "") {
   const button = document.createElement("button");
   button.type = "button";
   if (icon) button.append(iconNode(icon));
@@ -1732,8 +1740,23 @@ function actionButton(label, onClick, icon = "", extraClass = "") {
   text.textContent = label;
   button.append(text);
   if (extraClass) button.className = extraClass;
+  // Sur le cartel replié d’un téléphone, un libellé d’un ou deux mots tient sur une ligne ; le nom complet
+  // reste celui que lit un lecteur d’écran.
+  if (short && short !== label) {
+    button.dataset.full = label;
+    button.dataset.short = short;
+    button.setAttribute("aria-label", label);
+  }
   button.addEventListener("click", onClick);
   return button;
+}
+
+/** Libellés des actions du cartel : courts quand il est replié, entiers quand il est déplié. */
+function labelActions(folded) {
+  for (const node of cartelActions.children) {
+    if (!node.dataset?.short) continue;
+    node.lastChild.textContent = folded ? node.dataset.short : node.dataset.full;
+  }
 }
 
 function reserveLink(what, kind = "") {
@@ -1757,6 +1780,7 @@ const moreActions = actionButton(t("action.more"), () => {
   const open = cartel.classList.toggle("is-open");
   moreActions.lastChild.textContent = t(open ? "action.less" : "action.more");
   moreActions.setAttribute("aria-expanded", open ? "true" : "false");
+  labelActions(!open);
   reframe();
 }, "menu", "rotonde-more");
 function showCartel(exhibit) {
@@ -1770,8 +1794,17 @@ function showCartel(exhibit) {
   const fold = mobile && (items.length > 3 || wordy);
   items.forEach((node, index) => node.classList.toggle("is-more", fold && index >= 2));
   cartel.classList.toggle("is-folded", fold);
+  labelActions(fold);
   if (fold) cartelActions.append(moreActions);
   else moreActions.remove();
+}
+
+/** Met à jour le seul texte du cartel ouvert : ni les boutons ni « Plus » ne sont refaits. */
+function refreshCartel(exhibit) {
+  if (cartel.hidden || focused?.id !== exhibit.id) return;
+  const text = cartel.querySelector("p");
+  const next = String(exhibit.artist || "");
+  if (text.textContent !== next) text.textContent = next;
 }
 
 function fillCartel(exhibit) {
@@ -1790,7 +1823,7 @@ function fillCartel(exhibit) {
   if (typeof exhibit.actions === "function") {
     // Un module annexe (socle libre…) fournit ses propres actions.
     for (const item of exhibit.actions()) {
-      cartelActions.append(item.node || actionButton(item.label, item.run, item.icon, item.primary ? "is-primary" : ""));
+      cartelActions.append(item.node || actionButton(item.label, item.run, item.icon, item.primary ? "is-primary" : "", item.short));
     }
     if (exhibit.filled && !exhibit.noClip) cartelActions.append(clipButton(false));
     if (!exhibit.noReserve) cartelActions.append(reserveLink(exhibit.title, exhibit.kind));
@@ -1804,12 +1837,12 @@ function fillCartel(exhibit) {
     if (exhibit.filled) {
       cartelActions.append(
         shareButton(exhibit),
-        actionButton(t("caption.open"), () => openCaption(exhibit), "cadre"),
+        actionButton(t("caption.open"), () => openCaption(exhibit), "cadre", "", t("short.caption")),
         actionButton(t("action.replay"), () => startHang(exhibit.id), "rejouer"),
-        actionButton(t("action.change"), choose, "image")
+        actionButton(t("action.change"), choose, "image", "", t("short.change"))
       );
     } else {
-      cartelActions.append(actionButton(t("action.choose"), choose, "image", "is-primary"));
+      cartelActions.append(actionButton(t("action.choose"), choose, "image", "is-primary", t("short.try")));
     }
     cartelActions.append(reserveLink(exhibit.title, exhibit.kind));
     return;
@@ -1849,6 +1882,9 @@ function openCaption(exhibit) {
   // Un mur de la galerie demande le titre de l’œuvre et le nom de l’artiste ; un cadre libre, titre et description.
   captionForm.querySelector('label[for="rotondeCaptionTitle"]').textContent = exhibit.captionLabels?.title || t("caption.title");
   captionForm.querySelector('label[for="rotondeCaptionText"]').textContent = exhibit.captionLabels?.text || t("caption.text");
+  // Un mur sur mesure se sert de la même fiche pour un mot à peindre : son bouton et sa note le disent.
+  captionForm.querySelector('button[type="submit"]').textContent = exhibit.captionLabels?.save || t("caption.save");
+  captionForm.querySelector(".rotonde-caption-actions small").textContent = exhibit.captionLabels?.hint || t("caption.hint");
   captionTitle.value = exhibit.caption?.title || "";
   captionText.value = exhibit.caption?.text || "";
   captionForm.hidden = false;
@@ -1881,7 +1917,7 @@ function saveCaption() {
   overlay.dataset.rotondeCaption = exhibit.id;
   closeCaption();
   if (focused?.id === exhibit.id) showCartel(exhibit);
-  say(t(exhibit.onCaption ? "caption.signed" : "caption.saved"));
+  if (exhibit.captionDone !== "") say(exhibit.captionDone || t(exhibit.onCaption ? "caption.signed" : "caption.saved"));
   if (wantsPoster && exhibit.caption.text) capturePoster(exhibit);
 }
 
@@ -2683,7 +2719,7 @@ function renderPortrait(hero = null) {
   return out;
 }
 
-/** Texte de l’affiche : bandeau du haut (avant-première, nom), bandeau du bas (titre, musée, adresse). */
+/** Texte de l’affiche : bandeau du haut (« à l’essai au musée », nom), bandeau du bas (titre, musée, adresse). */
 function posterText(ctx, w, h, {name, title, kicker = t("poster.preview"), foot = t("poster.free")}) {
   const spaced = value => {
     try {
@@ -3840,6 +3876,7 @@ const app = {
   say,
   travelTo,
   showCartel,
+  refreshCartel,
   plaque,
   plinth,
   goldDust,

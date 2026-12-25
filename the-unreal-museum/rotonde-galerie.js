@@ -34,7 +34,7 @@ import {
   galleryFirstFree,
   galleryPaintingSize
 } from "./rotonde-galerie.mjs?v=20261225reel6";
-import {createPainting} from "./rotonde-peintre.mjs?v=20261225reel6";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel6";
 import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel6";
 import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel6";
 import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel6";
@@ -467,6 +467,23 @@ export function initGalerie(app) {
   plateCtx.textAlign = "center";
   plateCtx.font = "600 27px Georgia";
   const centreY = DISPLAY.bottom + DISPLAY.height / 2;
+  /** Case de chaque plaque sur la planche commune, et son texte d’origine : un mur peint pour un visiteur la regrave. */
+  const plateCells = new Map();
+  /** Grave un texte sur une plaque de laiton (sa case de la planche). */
+  function engrave(col, row, label) {
+    plateCtx.fillStyle = "#c6a15a";
+    plateCtx.fillRect(col * PLATE.cellW, row * PLATE.cellH, PLATE.cellW, PLATE.cellH);
+    plateCtx.fillStyle = "#3a2a12";
+    plateCtx.fillText(label, col * PLATE.cellW + PLATE.cellW / 2, row * PLATE.cellH + PLATE.cellH / 2 + 9, PLATE.cellW - 24);
+  }
+  /** Regrave la plaque d’un mur : les mots du visiteur, ou le texte d’origine quand `label` est vide. */
+  function engravePlate(id, label = "") {
+    const cell = plateCells.get(id);
+    if (!cell) return;
+    engrave(cell.col, cell.row, label || cell.label);
+    if (plateMap) plateMap.needsUpdate = true;
+  }
+  let plateMap = null;
   /** Plan vertical posé contre le mur d’un module, face à la nef ; `u` croît vers la droite de qui regarde. */
   const onWall = (module, w, h, along, y, out) => flat(new THREE.PlaneGeometry(w, h))
     .rotateY(module.nx * Math.PI / 2)
@@ -488,8 +505,11 @@ export function initGalerie(app) {
     const caption = held?.arts.has(slot.ordinal) ? held.captions.get(slot.ordinal) : null;
     if (caption?.text) lines.unshift(caption.title ? t("gallery.signedBy", {title: caption.title, name: caption.text}) : t("gallery.signedName", {name: caption.text}));
     const vars = {count: offer.count, n: slot.ordinal, total: offer.count, w: metres.format(slot.w), h: metres.format(slot.h)};
-    // Sur un mur à plusieurs cadres, la ligne dit lequel est choisi.
-    lines.push(offer.count > 1 ? t("gallery.frameChosen", vars) : t("gallery.framesOne", vars));
+    // Deuxième ligne, celle qui reste visible sur un cartel replié : le cadre choisi, et qu’il est libre —
+    // ou que c’est l’image du visiteur qui s’y essaie.
+    const yours = Boolean(held?.arts.has(slot.ordinal));
+    if (offer.count > 1) lines.push(yours ? t("gallery.frameYours", vars) : t("gallery.frameChosen", vars));
+    else lines.push(yours ? t("gallery.framesOneYours", vars) : t("gallery.framesOne", vars));
     const example = galleryExample(module.number);
     // L’exemple n’est annoncé que tant qu’il est au mur : l’image du visiteur peut avoir pris sa place.
     if (example && !entries.get(module.id)?.arts.has(example.slot)) lines.push(t("gallery.example", {title: app.lang === "en" ? example.en : example.fr, artist: example.artist}));
@@ -504,7 +524,7 @@ export function initGalerie(app) {
     const layout = item && galleryBespokeLayout(item.kind);
     if (!layout) return null;
     const slots = layout.panels.map((panel, index) => ({ordinal: index + 1, y: DISPLAY.bottom + panel.bottom + panel.h / 2, z: module.z + module.uz * panel.along, w: panel.w, h: panel.h}));
-    return {...item, layout, slots, mesh: null, painted: null, tried: null};
+    return {...item, layout, slots, mesh: null, painted: null, tried: null, word: "", note: "", work: null};
   };
   /**
    * Ce que dit le cartel d’un mur sur mesure : l’invitation, puis ce qui y est accroché — l’exemple peint par le
@@ -514,9 +534,12 @@ export function initGalerie(app) {
     const item = GALLERY_BESPOKE.find(entry => entry.module === module.number);
     const lines = [t("gallery.partnerText")];
     if (item) {
+      // Deuxième ligne, visible sur un cartel replié : à quoi sert ce mur, et qu’il se demande sur devis.
+      lines.push(t("gallery.bespokeFor", {use: t(`gallery.use.${item.use}`)}));
       const kind = t(`gallery.bespoke.${item.kind}`);
-      const tried = Boolean(entries.get(module.id)?.bespoke?.tried);
-      lines.push(tried ? t("gallery.bespokeTried", {kind}) : t("gallery.bespokeExample", {kind, use: t(`gallery.use.${item.use}`), word: item.word}));
+      const shown = entries.get(module.id)?.bespoke;
+      if (shown?.word) lines.push(t("gallery.bespokePainted", {kind, word: shown.word}) + (shown.note ? " " + shown.note : ""));
+      else lines.push(shown?.tried ? t("gallery.bespokeTried", {kind}) : t("gallery.bespokeExample", {kind, use: t(`gallery.use.${item.use}`), word: item.word}));
     }
     lines.push(t("gallery.bespokeQuote"));
     return lines.join("\n");
@@ -604,13 +627,20 @@ export function initGalerie(app) {
     }
     panels.push(panel);
     // Plaque de laiton sous le panneau : numéro du mur et format.
+    const bespokeUse = module.partner ? GALLERY_BESPOKE.find(entry => entry.module === module.number)?.use : "";
     const label = module.partner
-      ? t("gallery.partnerPlate", {n: number})
+      ? t("gallery.partnerPlate", {n: number, use: bespokeUse ? t(`gallery.useShort.${bespokeUse}`) : ""}).replace(/ · $/, "")
       : t("gallery.plate", {n: number, format: t(`format.${module.formatId}`)});
     const col = index % PLATE.cols;
     const row = Math.floor(index / PLATE.cols);
-    plateCtx.fillText(label, col * PLATE.cellW + PLATE.cellW / 2, row * PLATE.cellH + PLATE.cellH / 2 + 9, PLATE.cellW - 24);
-    const plate = onWall(module, PLATE.w, PLATE.h, 0, DISPLAY.bottom - 0.2, 0.012);
+    engrave(col, row, label);
+    plateCells.set(module.id, {col, row, label});
+    // La plaque se pose sur la tenture, sous les cadres, comme un cartel de musée : plus bas, la cimaise du
+    // soubassement la cachait à moitié. Celle d’un mur sur mesure est deux fois plus grande : elle dit l’usage
+    // du mur, puis porte les mots du visiteur quand le musée peint le mur pour lui — elle se lit sur une photo.
+    const plate = module.partner
+      ? onWall(module, PLATE.w * 2, PLATE.h * 2, 0, DISPLAY.bottom + 0.04, PANEL + 0.008)
+      : onWall(module, PLATE.w, PLATE.h, 0, DISPLAY.bottom - 0.02, PANEL + 0.008);
     const plateUv = plate.attributes.uv;
     const rows = plateSheet.height / PLATE.cellH;
     for (let i = 0; i < plateUv.count; i++) {
@@ -649,19 +679,33 @@ export function initGalerie(app) {
       const tryOn = () => app.pickImage(texture => hangBespoke(module.id, texture));
       const ask = () => {
         const shown = entries.get(module.id)?.bespoke;
-        // La demande dit ce que le visiteur a essayé : le mur et sa composition.
-        const what = shown?.tried ? t("gallery.bespokeWhat", {wall: number, kind: t(`gallery.bespoke.${shown.kind}`)}) : "";
+        // La demande dit ce que le visiteur a essayé : le mur, sa composition, et le mot qu’il y a fait peindre.
+        let what = shown?.tried ? t("gallery.bespokeWhat", {wall: number, kind: t(`gallery.bespoke.${shown.kind}`)}) : "";
+        if (what && shown.word) what += t("gallery.bespokeWhatWord", {word: shown.word}) + (shown.note ? " — " + shown.note : "");
         return app.openReserve ? app.openReserve({kind: "special", what}) : location.assign("./#prereservation");
       };
+      // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
+      // visiteur, sous ses yeux. La fiche du cartel sert à l’écrire (même filtre des mots que partout).
+      const use = GALLERY_BESPOKE.find(entry => entry.module === module.number)?.use || "lancement";
+      exhibit.captionLabels = {title: t(`gallery.bespokeWord.${use}`), text: t("gallery.bespokeNote"), save: t("gallery.bespokePaint"), hint: t("gallery.bespokeWordHint")};
+      exhibit.captionDone = "";
+      exhibit.onCaption = caption => paintBespoke(module.id, caption.title, caption.text);
+      const write = () => app.openCaption(exhibit);
       exhibit.pickAlways = true;
       exhibit.pick = tryOn;
       exhibit.actions = () => {
-        if (!entries.get(module.id)?.bespoke?.tried) {
-          return [{label: t("gallery.try"), run: tryOn, icon: "image", primary: true}, {label: t("gallery.partnerAsk"), run: ask, icon: "plume"}];
+        const shown = entries.get(module.id)?.bespoke;
+        if (!shown?.tried) {
+          return [
+            {label: t(`gallery.bespokeWrite.${use}`), short: t(`short.write.${use}`), run: write, icon: "plume", primary: true},
+            {label: t("gallery.try"), short: t("short.try"), run: tryOn, icon: "image"},
+            {label: t("gallery.partnerAsk"), short: t("short.ask"), run: ask, icon: "place"}
+          ];
         }
         return [
-          {label: t("gallery.bespokeAsk"), run: ask, icon: "plume", primary: true},
-          {label: t("gallery.change"), run: tryOn, icon: "image"},
+          {label: t("gallery.bespokeAsk"), short: t("short.ask"), run: ask, icon: "place", primary: true},
+          {label: shown.word ? t("gallery.bespokeRewrite") : t(`gallery.bespokeWrite.${use}`), short: shown.word ? t("short.rewrite") : t(`short.write.${use}`), run: write, icon: "plume"},
+          {label: shown.word ? t("gallery.try") : t("gallery.change"), short: shown.word ? t("short.try") : t("short.change"), run: tryOn, icon: "image"},
           {label: t("gallery.bespokeBack"), run: () => unhangBespoke(module.id), icon: "cadre"}
         ];
       };
@@ -703,16 +747,16 @@ export function initGalerie(app) {
         const what = t("gallery.reserveWhat", {wall: number, n: slot.ordinal, id: slot.id, price: money.format(offer.monthly)});
         const show = t("gallery.reserveShow", {wall: number, n: slot.ordinal, price: money.format(offer.monthly)});
         const signed = Boolean(entry.captions.get(slot.ordinal)?.text);
-        const reserve = {label: t("gallery.reserve"), run: () => (app.openReserve ? app.openReserve({what, show, kind: "wall"}) : location.assign("./#prereservation")), icon: "place"};
+        const reserve = {label: t("gallery.reserve"), short: t("short.reserve"), run: () => (app.openReserve ? app.openReserve({what, show, kind: "wall"}) : location.assign("./#prereservation")), icon: "place"};
         // Avant l’essai : essayer, puis réserver. Une fois l’image accrochée : l’affiche (elle fait signer l’œuvre)
         // et la réservation restent les deux gestes visibles sur téléphone ; le reste suit.
-        if (!exhibit.filled) return [{label: t("gallery.try"), run: choose, icon: "image", primary: true}, reserve];
+        if (!exhibit.filled) return [{label: t("gallery.try"), short: t("short.try"), run: choose, icon: "image", primary: true}, reserve];
         return [
           {label: t("poster.make"), run: () => app.sharePoster(exhibit), icon: "cadre", primary: true},
           reserve,
           {label: t("action.share"), run: () => app.shareWork(exhibit), icon: "partager"},
           ...(signed ? [{label: t("gallery.sign"), run: () => app.openCaption(exhibit), icon: "plume"}] : []),
-          {label: t("gallery.change"), run: choose, icon: "image"}
+          {label: t("gallery.change"), short: t("short.change"), run: choose, icon: "image"}
         ];
       };
     }
@@ -831,7 +875,10 @@ export function initGalerie(app) {
         lit++;
         // Le dessous de la lampe : la fente d’où sort la lumière. Puis la lumière qu’elle pose sur la colonne.
         glows.push(box(0.016, 0.004, tube * 0.9, x, top - LAMP.radius - 0.001, head.z));
-        pools.push(onWall(module, head.w + LAMP.wide, top - bottom, (head.z - module.z) * module.uz, (top + bottom) / 2, PANEL + 0.125));
+        // Sur une composition à plusieurs toiles serrées, la nappe ne déborde pas sur la toile voisine :
+        // deux nappes superposées brûlaient le haut des toiles de l’arche.
+        const spill = entry.bespoke && columns.size > 1 ? Math.min(LAMP.wide, 0.05) : LAMP.wide;
+        pools.push(onWall(module, head.w + spill, top - bottom, (head.z - module.z) * module.uz, (top + bottom) / 2, PANEL + 0.125));
       }
     }
     setFrames(frames);
@@ -874,7 +921,7 @@ export function initGalerie(app) {
     }
   }
   merged(occlusion, new THREE.MeshBasicMaterial({color: 0x2a1c0e, alphaMap: soft, transparent: true, opacity: 0.34, depthWrite: false}), "galerie-occlusion");
-  const plateMap = new THREE.CanvasTexture(plateSheet);
+  plateMap = new THREE.CanvasTexture(plateSheet);
   plateMap.colorSpace = THREE.SRGBColorSpace;
   plateMap.anisotropy = mobile ? 2 : 8;
   const plateMaterial = reflect(indoor(new THREE.MeshStandardMaterial({map: plateMap, metalness: 0.7, roughness: 0.38, emissive: 0xffffff, emissiveMap: plateMap, emissiveIntensity: 0})), 1);
@@ -1139,6 +1186,8 @@ export function initGalerie(app) {
   }
 
   /* ---------- Murs sur mesure : une seule image pour tout le mur ---------- */
+  /** Durée de la peinture d’un mur écrit par le visiteur (s) : assez pour la voir naître, pas pour attendre. */
+  const BESPOKE_PAINT_SECONDS = 5.5;
   /** Les toiles d’un mur sur mesure : chacune montre sa part de l’image, qui continue derrière les écarts. */
   function bespokeCanvas(entry) {
     const {bespoke, bar, module} = entry;
@@ -1184,14 +1233,72 @@ export function initGalerie(app) {
     texture.offset.set(cover.offsetX, cover.offsetY);
     bespoke.tried?.dispose?.();
     bespoke.tried = texture;
+    bespoke.word = "";
+    bespoke.note = "";
+    bespoke.work = null;
+    entry.exhibit.caption = null;
+    engravePlate(id);
     showBespoke(entry, texture, 1);
     furnish();
     state.tried++;
     app.overlay.dataset.rotondeEssai = id;
     app.overlay.dataset.rotondeEssaiCadre = "";
+    app.overlay.dataset.rotondeMurPeint = "";
     if (app.focused?.id === id) app.showCartel(entry.exhibit);
     app.emit("essai", entry.exhibit);
     app.say(t("gallery.bespokeHung"));
+  }
+  /**
+   * Le mur peint pour le visiteur : son mot — un prénom, deux prénoms, un mot — devient toute la composition,
+   * peinte sous ses yeux, toile après toile. Deux prénoms donnent deux astres : sur le diptyque, un par toile.
+   * Rien n’est envoyé ni gardé ; « Revoir l’exemple » rend le mur au musée. Un champ vide rend aussi l’exemple.
+   */
+  function paintBespoke(id, word, note = "") {
+    const entry = entries.get(id);
+    const bespoke = entry?.bespoke;
+    if (!bespoke) return;
+    if (!paintingKey(word)) {
+      entry.exhibit.caption = null;
+      unhangBespoke(id);
+      return;
+    }
+    const size = galleryBespokeSize(bespoke.layout, app.quality === "legere" ? 256 : mobile ? 512 : 900);
+    const sheet = paintSheet(size.width, size.height);
+    const work = createPainting(sheet.getContext("2d"), word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: true});
+    const texture = new THREE.CanvasTexture(sheet);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = mobile ? 2 : 8;
+    bespoke.tried?.dispose?.();
+    bespoke.tried = texture;
+    bespoke.word = word;
+    bespoke.note = note;
+    bespoke.work = {painting: work, texture, since: performance.now(), frame: 0};
+    // La plaque du mur porte les mots du visiteur : « Léa & Tom · 14 juin 2027 ». Une dédicace longue reste au cartel.
+    engravePlate(id, note && note.length <= 30 ? t("gallery.bespokePlate", {word, note}) : word);
+    showBespoke(entry, texture, PAINTED_GAIN);
+    furnish();
+    state.tried++;
+    app.overlay.dataset.rotondeEssai = id;
+    app.overlay.dataset.rotondeEssaiCadre = "";
+    app.overlay.dataset.rotondeMurPeint = "en cours";
+    if (app.focused?.id === id) app.showCartel(entry.exhibit);
+    app.emit("essai", entry.exhibit);
+    app.say(t("gallery.bespokePainting", {word}), 6000);
+  }
+  /** Fait avancer la peinture des murs écrits par le visiteur : le tableau naît en quelques secondes. */
+  function tickBespoke(now) {
+    for (const entry of entries.values()) {
+      const work = entry.bespoke?.work;
+      if (!work) continue;
+      work.painting.stepTo(app.reducedMotion ? 1 : Math.min(1, (now - work.since) / (BESPOKE_PAINT_SECONDS * 1000)));
+      work.frame++;
+      // Sur téléphone, la toile ne remonte à la carte graphique qu’une image sur deux.
+      if (work.painting.finished || !mobile || work.frame % 2 === 0) work.texture.needsUpdate = true;
+      if (!work.painting.finished) continue;
+      entry.bespoke.work = null;
+      app.overlay.dataset.rotondeMurPeint = entry.module.id;
+      app.say(t("gallery.bespokeDone", {word: entry.bespoke.word}), 7000);
+    }
   }
   /** Retire l’image du visiteur : l’exemple peint par le musée revient (s’il est déjà peint). */
   function unhangBespoke(id) {
@@ -1200,6 +1307,12 @@ export function initGalerie(app) {
     if (!bespoke?.tried) return;
     bespoke.tried.dispose?.();
     bespoke.tried = null;
+    bespoke.word = "";
+    bespoke.note = "";
+    bespoke.work = null;
+    entry.exhibit.caption = null;
+    engravePlate(id);
+    app.overlay.dataset.rotondeMurPeint = "";
     if (bespoke.painted) showBespoke(entry, bespoke.painted, PAINTED_GAIN);
     else if (bespoke.mesh) {
       // L’exemple n’est pas encore peint : les toiles redeviennent vides (on voit la tenture) en l’attendant.
@@ -1597,16 +1710,15 @@ export function initGalerie(app) {
     loadExamples();
     askCollection();
     tickCollection(now, dt);
+    tickBespoke(now);
     if (furnishDue && now >= furnishDue) {
       furnishDue = 0;
       furnish();
       // Le cartel ouvert devant un mur suit ce qui vient d’y être accroché.
       const shown = app.focused && entries.get(app.focused.id);
-      // Un mur sur mesure n’a ni offre ni cadre choisi : son cartel ne change pas.
-      if (shown?.offer && shown.slots.length) {
-        shown.exhibit.artist = offerText(shown.module, shown.offer, shown.slots[shown.chosen - 1]);
-        app.showCartel(shown.exhibit);
-      }
+      // Seul le texte suit (il se lit au moment de l’affichage) : les boutons et « Plus » ne bougent pas sous
+      // le doigt pendant que le musée peint. Un mur sur mesure n’a ni offre ni cadre choisi : rien à suivre.
+      if (shown?.offer && shown.slots.length) app.refreshCartel(shown.exhibit);
     }
     // Le portail jumeau vit lui aussi : ses claveaux se relaient, sans l’assemblage d’ouverture.
     seconds += dt;

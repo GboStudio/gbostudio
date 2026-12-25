@@ -358,9 +358,20 @@ export function drawHanging(ctx, layout, painting, options = {}) {
  * L’affiche d’un tableau de prénom : le tableau accroché, éclairé, en grand ; le prénom au-dessus ; l’adresse qui
  * porte le prénom en dessous. Le haut et le bas restent calmes, pour l’habillage des stories.
  */
-export function drawNamePoster(ctx, width, height, {painting, name = "", kicker = "", brand = "THE UNREAL MUSEUM", address = "", foot = "", serif = '"Cormorant Garamond", Georgia, serif', sans = 'Inter, "Helvetica Neue", sans-serif'} = {}) {
-  const layout = hangLayout(width, height, {ratio: painting && painting.width > 0 && painting.height > 0 ? painting.width / painting.height : 3 / 4, span: 0.8, centre: 0.515});
+export function drawNamePoster(ctx, width, height, {painting, name = "", ...texts} = {}) {
+  const layout = posterLayout(width, height, painting);
   drawHanging(ctx, layout, painting, {plate: name});
+  drawPosterTexts(ctx, width, height, layout, {name, ...texts});
+  return layout;
+}
+
+/** Où pend le tableau sur l’affiche (et sur le film) : la même place, quelle que soit la taille de l’image. */
+export function posterLayout(width, height, painting) {
+  return hangLayout(width, height, {ratio: painting && painting.width > 0 && painting.height > 0 ? painting.width / painting.height : 3 / 4, span: 0.8, centre: 0.515});
+}
+
+/** Les textes de l’affiche : au-dessus, la nature de l’objet et le prénom ; en dessous, le musée, l’adresse, l’invitation. */
+export function drawPosterTexts(ctx, width, height, layout, {name = "", kicker = "", brand = "THE UNREAL MUSEUM", address = "", foot = "", serif = '"Cormorant Garamond", Georgia, serif', sans = 'Inter, "Helvetica Neue", sans-serif'} = {}) {
   const spaced = value => {
     try {
       ctx.letterSpacing = value;
@@ -407,5 +418,4 @@ export function drawNamePoster(ctx, width, height, {painting, name = "", kicker 
     ctx.fillText(foot, width / 2, below + left * 0.36 + width * 0.058 + width * 0.052);
   }
   ctx.restore();
-  return layout;
 }

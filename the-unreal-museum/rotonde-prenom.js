@@ -7,7 +7,7 @@
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
 import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {nameLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
+import {nameLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
 import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel6";
 import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel6";
 
@@ -127,15 +127,15 @@ export function initPrenom(app) {
   const actions = () => {
     if (!state.painted) {
       return [
-        {label: t("name.mine"), run: state.ask, icon: "plume", primary: true},
-        {label: t("action.choose"), run: () => app.chooseFor(NAME_FRAME), icon: "image"}
+        {label: t("name.mine"), short: t("short.name"), run: state.ask, icon: "plume", primary: true},
+        {label: t("action.choose"), short: t("short.try"), run: () => app.chooseFor(NAME_FRAME), icon: "image"}
       ];
     }
     return [
       // Celui qui arrive par le lien d’un ami est d’abord invité à peindre le sien.
-      ...(state.guest ? [{label: t("name.mine"), run: state.ask, icon: "plume", primary: true}] : []),
+      ...(state.guest ? [{label: t("name.mine"), short: t("short.name"), run: state.ask, icon: "plume", primary: true}] : []),
       {label: t("poster.make"), run: () => app.sharePoster(exhibit), icon: "cadre", primary: !state.guest},
-      {label: t("name.share"), run: share, icon: "partager"},
+      {label: t("name.share"), short: t("short.send"), run: share, icon: "partager"},
       ...(state.guest ? [] : [{label: t("name.other"), run: state.ask, icon: "plume"}]),
       {label: t("action.choose"), run: () => app.chooseFor(NAME_FRAME), icon: "image"}
     ];
@@ -160,7 +160,7 @@ export function initPrenom(app) {
     const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
-    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: t("poster.nameKicker"), address: printedAddress(location.href), foot: t("poster.nameFoot")});
+    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: t("poster.nameKicker"), address: printedNameAddress(location.href), foot: t("poster.nameFoot")});
     return poster;
   };
   /** L’adresse et le titre de la page suivent le tableau : ce qu’on partage depuis le navigateur porte le bon prénom. */

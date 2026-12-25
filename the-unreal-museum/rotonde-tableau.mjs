@@ -83,3 +83,19 @@ export function printedAddress(href) {
   const url = museumHome(href);
   return (url.host + url.pathname).replace(/\/$/, "");
 }
+
+/**
+ * L’adresse imprimée sur l’affiche et le film d’un prénom : la page du tableau, pas l’accueil. Celui qui la
+ * recopie arrive sur la page la plus légère du musée, celle qui lui demande son prénom.
+ */
+export function printedNameAddress(href) {
+  return printedAddress(href) + "/" + NAME_PAGE.replace(/\/$/, "");
+}
+
+/**
+ * Nom de fichier tiré d’un prénom : les accents ramenés à leur lettre, lettres et chiffres reliés par des tirets
+ * (« Léa & Tom » → « lea-tom »). Un fichier « tableau-lea-tom.jpg » se retrouve mieux que « tableau-l-a-tom.jpg ».
+ */
+export function nameFileSlug(name) {
+  return String(name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "prenom";
+}

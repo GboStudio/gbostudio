@@ -94,7 +94,7 @@ test("the gallery tour starts in front of frames, and the cheapest format comes 
   assert.equal(cheapest, "small");
   for (const lang of ["fr", "en"]) assert.match(STRINGS[lang]["formats.title"], /\{price\}/);
   // Un mur sur mesure a son bouton : il ouvre la demande sur mesure.
-  assert.match(gallery, /\{label: t\("gallery\.partnerAsk"\), run: ask, icon: "plume"\}/);
+  assert.match(gallery, /\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\}/);
   assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what\}\) : location\.assign\("\.\/#prereservation"\);/);
 });
 

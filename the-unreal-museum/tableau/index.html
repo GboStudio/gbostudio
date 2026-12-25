@@ -33,7 +33,12 @@ body.um.um-page-tableau .um-tableau{padding-top:14px}
     <canvas class="um-tableau-toile" width="640" height="794" role="img" aria-label="Un tableau accroché dans son cadre doré, sous son applique" data-prenom-canvas></canvas>
     <div class="um-tableau-actions" data-prenom-actions hidden>
       <button type="button" class="is-primary" data-prenom-share>Envoyer ce tableau</button>
+      <button type="button" data-prenom-film hidden>Filmer la peinture</button>
       <button type="button" data-prenom-poster>Faire l’affiche</button>
+    </div>
+    <div class="um-tableau-affiche um-tableau-film" data-prenom-film-sheet hidden>
+      <div class="um-tableau-ecran" data-prenom-film-screen></div>
+      <div><button type="button" class="is-primary" data-prenom-film-share hidden>Partager la vidéo</button><a href="./" download data-prenom-film-save>Enregistrer la vidéo</a></div>
     </div>
     <div class="um-tableau-affiche" data-prenom-affiche hidden>
       <img alt="Votre affiche : le tableau accroché, le prénom et l’adresse du musée" width="1080" height="1920">

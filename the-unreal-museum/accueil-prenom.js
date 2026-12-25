@@ -8,7 +8,7 @@
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
 import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {nameLink, nameVisitLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
+import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
 import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel6";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
@@ -43,6 +43,11 @@ const TEXT = {
   posterFootDuo: "et le vôtre ?",
   posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
+  // Le film : sept secondes en hauteur, le tableau qui naît, prêt à poster.
+  filming: "Le musée filme votre tableau\u00a0: sept secondes, ne quittez pas la page.",
+  filmReady: "Votre film est prêt\u00a0: sept secondes, en hauteur, à poster tel quel. Rien n’a quitté votre appareil.",
+  filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
+  filmLabel: "Le film de votre tableau qui se peint",
   pageTitle: name => `Le tableau de ${name} — The Unreal Museum`,
   canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
 };
@@ -167,6 +172,7 @@ function start(home) {
     home.dataset.prenom = name;
     home.dataset.prenomEtat = "peint";
     hideSheet();
+    hideFilm();
   }
   function show(name, {guest = false, seconds = PAINT_SECONDS} = {}) {
     home.dataset.prenomEtat = "en cours";
@@ -235,13 +241,13 @@ function start(home) {
     const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
-    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
+    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
     const blob = await new Promise(resolve => poster.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) {
       say(TEXT.posterFailed);
       return;
     }
-    const file = new File([blob], "tableau-" + name.toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") + ".jpg", {type: "image/jpeg"});
+    const file = new File([blob], "tableau-" + nameFileSlug(name) + ".jpg", {type: "image/jpeg"});
     if (navigator.canShare?.({files: [file]})) {
       try {
         await navigator.share({files: [file], title: TEXT.pageTitle(name), text: TEXT.shareText(name) + " " + nameLink(name, location.href)});
@@ -268,6 +274,91 @@ function start(home) {
   $("copy")?.addEventListener("click", () => {
     if (shown) copyLink(nameLink(shown, location.href));
   });
+
+  /* ---------- Filmer : le tableau se peint sous l’objectif ---------- */
+  // La page dessine le film image par image et le navigateur l’enregistre : rien ne part sur le réseau.
+  // Le bouton n’apparaît que là où le navigateur sait enregistrer une toile.
+  const filmButton = $("film");
+  const filmSheet = $("film-sheet");
+  const filmScreen = $("film-screen");
+  const filmShare = $("film-share");
+  const filmSave = $("film-save");
+  // Le module du film n’est chargé qu’au toucher : la page du tableau reste légère.
+  const canFilm = typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+  let filmUrl = "";
+  let filmFile = null;
+  let filming = false;
+  function hideFilm() {
+    if (!filmSheet) return;
+    filmSheet.hidden = true;
+    filmScreen?.replaceChildren();
+    if (filmUrl) URL.revokeObjectURL(filmUrl);
+    filmUrl = "";
+    filmFile = null;
+  }
+  if (filmButton && filmSheet && filmScreen && canFilm) {
+    filmButton.hidden = false;
+    filmButton.addEventListener("click", async () => {
+      if (!shown || filming) return;
+      const name = shown;
+      filming = true;
+      filmButton.disabled = true;
+      hideFilm();
+      try {
+        const {recordFilm} = await import("./accueil-film.mjs?v=20261225reel6");
+        const film = await recordFilm({
+          name,
+          ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
+          texts: {kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot},
+          makeCanvas,
+          createPainting,
+          // On regarde le film se faire : la toile filmée est à l’écran.
+          onStage: stage => {
+            filmScreen.replaceChildren(stage);
+            if (filmShare) filmShare.hidden = true;
+            if (filmSave) filmSave.hidden = true;
+            filmSheet.hidden = false;
+            filmSheet.scrollIntoView({block: "nearest", behavior: reducedMotion ? "auto" : "smooth"});
+            say(TEXT.filming);
+          }
+        });
+        // Un autre prénom a été peint entre-temps : ce film n’est plus celui du tableau affiché.
+        if (shown !== name) throw new Error("autre prénom");
+        filmFile = new File([film.blob], "tableau-" + nameFileSlug(name) + "." + film.extension, {type: film.type});
+        filmUrl = URL.createObjectURL(film.blob);
+        const video = document.createElement("video");
+        video.src = filmUrl;
+        video.muted = true;
+        video.loop = true;
+        video.controls = true;
+        video.playsInline = true;
+        video.setAttribute("aria-label", TEXT.filmLabel);
+        filmScreen.replaceChildren(video);
+        video.play().catch(() => {});
+        if (filmSave) {
+          filmSave.href = filmUrl;
+          filmSave.download = filmFile.name;
+          filmSave.hidden = false;
+        }
+        if (filmShare) filmShare.hidden = !navigator.canShare?.({files: [filmFile]});
+        home.dataset.prenomFilm = name;
+        say(TEXT.filmReady);
+      } catch (error) {
+        hideFilm();
+        if (error?.message !== "autre prénom") say(TEXT.filmFailed);
+      }
+      filming = false;
+      filmButton.disabled = false;
+    });
+    filmShare?.addEventListener("click", async () => {
+      if (!filmFile || !shown) return;
+      try {
+        await navigator.share({files: [filmFile], title: TEXT.pageTitle(shown), text: TEXT.shareText(shown) + " " + nameLink(shown, location.href)});
+      } catch {
+        /* Partage refermé ou refusé : la vidéo reste à l’écran, avec son lien pour l’enregistrer. */
+      }
+    });
+  }
 
   /* ---------- Départ : le tableau d’un ami, ou un exemple ---------- */
   const fromLink = () => parseNameLink(location.search, location.hash);
