@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel14";
+} from "./rotonde-layout.mjs?v=20261225reel15";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel14";
+} from "./rotonde-viral.mjs?v=20261225reel15";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel14";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel14";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel14";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel14";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel14";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel14";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel14";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel14";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel14";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel14";
-import {initSons} from "./rotonde-sons.js?v=20261225reel14";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel14";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel14";
-import {initReel} from "./rotonde-reel.js?v=20261225reel14";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel14";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel14";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel14";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel14";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel14";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel14";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel14";
-import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel14";
+} from "./rotonde-decor.js?v=20261225reel15";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel15";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel15";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel15";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel15";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel15";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel15";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel15";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel15";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel15";
+import {initSons} from "./rotonde-sons.js?v=20261225reel15";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel15";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel15";
+import {initReel} from "./rotonde-reel.js?v=20261225reel15";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel15";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel15";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel15";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel15";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel15";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel15";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel15";
+import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel15";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel14";
+style.href = "./rotonde-pilote.css?v=20261225reel15";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -975,7 +975,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel14`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel15`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1250,15 +1250,17 @@ hud.innerHTML = `
   </div>
   <aside class="rotonde-menu-card" hidden aria-label="${tx("menu.aria")}">
     <div class="rotonde-tile"><button type="button" data-rotonde-name aria-label="${tx("menu.name")}">${iconMarkup("cadre")}</button><span>${tx("menu.name")}</span></div>
+    <div class="rotonde-tile"><button type="button" data-rotonde-mine aria-label="${tx("menu.image")}">${iconMarkup("image")}</button><span>${tx("menu.image")}</span></div>
     <div class="rotonde-tile"><button type="button" data-rotonde-bespoke aria-label="${tx("menu.bespoke")}">${iconMarkup("plume")}</button><span>${tx("menu.bespoke")}</span></div>
     <div class="rotonde-tile"><button type="button" data-rotonde-share-room aria-label="${tx("finale.share")}">${iconMarkup("partager")}</button><span>${tx("menu.share")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-phase aria-pressed="false" aria-label="${tx("phase.toNight")}">${iconMarkup("lune")}${iconMarkup("soleil")}</button><span>${tx("menu.light")}</span></div>
-    <div class="rotonde-tile" data-rotonde-sound><span>${tx("menu.sound")}</span></div>
     <div class="rotonde-tile"><button type="button" data-rotonde-map aria-expanded="false" aria-label="${tx("map.aria")}">${iconMarkup("plan")}</button><span>${tx("menu.map")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-auto aria-pressed="false" aria-label="${tx("tour.auto")}">${iconMarkup("lecture")}${iconMarkup("pause")}</button><span>${tx("menu.tour")}</span></div>
-    <div class="rotonde-tile"><button type="button" data-rotonde-help aria-expanded="false" aria-label="${tx("help.aria")}">${iconMarkup("aide")}</button><span>${tx("menu.help")}</span></div>
-    <div class="rotonde-tile" data-rotonde-gyro-tile hidden><button type="button" data-rotonde-gyro aria-pressed="false" aria-label="${tx("gyro.aria")}">${iconMarkup("telephone")}</button><span>${tx("menu.gyro")}</span></div>
-    <div class="rotonde-tile"><button type="button" class="rotonde-lang" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("menu.langCode")}</button><span>${tx("lang.label")}</span></div>
+    <div class="rotonde-tile is-plus"><button type="button" data-rotonde-all aria-label="${tx("action.more")}">${iconMarkup("menu")}</button><span>${tx("action.more")}</span></div>
+    <div class="rotonde-tile is-extra"><button type="button" data-rotonde-phase aria-pressed="false" aria-label="${tx("phase.toNight")}">${iconMarkup("lune")}${iconMarkup("soleil")}</button><span>${tx("menu.light")}</span></div>
+    <div class="rotonde-tile is-extra" data-rotonde-sound><span>${tx("menu.sound")}</span></div>
+    <div class="rotonde-tile is-extra"><button type="button" data-rotonde-auto aria-pressed="false" aria-label="${tx("tour.auto")}">${iconMarkup("lecture")}${iconMarkup("pause")}</button><span>${tx("menu.tour")}</span></div>
+    <div class="rotonde-tile is-extra"><button type="button" data-rotonde-help aria-expanded="false" aria-label="${tx("help.aria")}">${iconMarkup("aide")}</button><span>${tx("menu.help")}</span></div>
+    <div class="rotonde-tile is-extra" data-rotonde-gyro-tile hidden><button type="button" data-rotonde-gyro aria-pressed="false" aria-label="${tx("gyro.aria")}">${iconMarkup("telephone")}</button><span>${tx("menu.gyro")}</span></div>
+    <div class="rotonde-tile is-extra"><button type="button" class="rotonde-lang" data-rotonde-lang lang="${lang === "en" ? "fr" : "en"}">${tx("menu.langCode")}</button><span>${tx("lang.label")}</span></div>
   </aside>
   <canvas class="rotonde-map" width="296" height="296" hidden role="img" aria-label="${tx("map.aria")}"></canvas>
   <aside class="rotonde-help-card" hidden aria-label="${tx("help.title")}">
@@ -1509,6 +1511,8 @@ function togglePopover(panel, force) {
     item.button.setAttribute("aria-expanded", open ? "true" : "false");
   }
   hud.classList.toggle("has-popover", popovers.some(item => !item.panel.hidden));
+  // Le menu se rouvre toujours sur ses six premières tuiles.
+  if (menuCard.hidden) menuCard.classList.remove("is-all");
   if (!huntCard.hidden) renderHunt();
 }
 
@@ -1837,7 +1841,8 @@ function showCartel(exhibit) {
   const items = [...cartelActions.children].filter(node => node !== moreActions);
   // Sur téléphone, un cartel bavard se replie aussi : l’œuvre garde la place, « Plus » le déplie.
   const wordy = String(exhibit.artist || "").split("\n").length > 2;
-  const fold = mobile && (items.length > 3 || wordy);
+  // (Dès trois actions depuis la passe « réel 15 » : devant le portail, « Traverser », une action, et « Plus ».)
+  const fold = mobile && (items.length > 2 || wordy);
   items.forEach((node, index) => node.classList.toggle("is-more", fold && index >= 2));
   cartel.classList.toggle("is-folded", fold);
   labelActions(fold);
@@ -1951,6 +1956,8 @@ function openCaption(exhibit, ask = null) {
   captionForm.hidden = false;
   cartel.classList.add("is-captioning");
   if (!mobile) captionTitle.focus();
+  // La fiche change la hauteur du cartel : ce qu’on signe ou ce qu’on va peindre se recadre au-dessus.
+  reframe();
 }
 function closeCaption() {
   captionFor = null;
@@ -3448,6 +3455,14 @@ $("[data-rotonde-hunt-close]").addEventListener("click", () => togglePopover(nul
 $("[data-rotonde-hunt-replay]").addEventListener("click", replayHunt);
 huntShare.addEventListener("click", () => {
   shareScore();
+});
+// Sur téléphone, le menu montre six tuiles ; « Plus » déplie les réglages (jour et nuit, son, visite guidée, aide…).
+$("[data-rotonde-all]").addEventListener("click", () => menuCard.classList.add("is-all"));
+// « Mon image » : le choix d’une image s’ouvre aussitôt ; elle s’accroche dans le premier cadre libre de la Rotonde.
+$("[data-rotonde-mine]").addEventListener("click", () => {
+  togglePopover(null);
+  pendingFree = FREE_FRAMES[0].id;
+  fileInput.click();
 });
 // Une demande particulière se fait d’où que l’on soit : la tuile du menu ouvre sa fiche.
 $("[data-rotonde-bespoke]").addEventListener("click", () => {

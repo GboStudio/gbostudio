@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel14";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel15";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,14 +36,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel14";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel14";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel14";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel14";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel14";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel14";
-import {WALL} from "./rotonde-murs.js?v=20261225reel14";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel14";
+} from "./rotonde-galerie.mjs?v=20261225reel15";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel15";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel15";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel15";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel15";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel15";
+import {WALL} from "./rotonde-murs.js?v=20261225reel15";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel15";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -1800,9 +1800,15 @@ export function initGalerie(app) {
   app.overlay.dataset.rotondeGalerie = `${state.modules} modules, ${state.slots} cadres`;
   let seconds = 0;
   let formatsShown = false;
+  // Le prix ne vient pas avant les œuvres : le choix du format (« Exposez dès… ») ne paraît qu’une fois un
+  // premier mur regardé. (Jusqu’à la passe « réel 14 », c’était le premier bandeau de la nef — critique n° 7.)
+  let wallSeen = false;
+  app.on("travel", exhibit => {
+    if (exhibit?.kind === "wall") wallSeen = true;
+  });
   state.tick = (dt, now) => {
     // Le choix du format ne paraît que dans la galerie, quand on marche librement.
-    const choosing = app.room === "galerie" && !app.focused && !app.busy && !app.zooming;
+    const choosing = wallSeen && app.room === "galerie" && !app.focused && !app.busy && !app.zooming;
     if (choosing !== formatsShown) {
       formatsShown = choosing;
       formats.hidden = !choosing;
