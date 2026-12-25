@@ -146,17 +146,30 @@ test("the film is recorded as MP4 where the browser can, WebM otherwise, and not
   assert.ok(!FILM_SOUND_TYPES.includes("video/mp4"), "never an MP4 whose codecs the browser picks alone");
 });
 
-test("a frame of the film: the name above, the canvas hung high, the bottom fifth left to the wall", () => {
+test("a frame of the film: the name under the tabs of an app, a frame four fifths of the width, the sky above the caption", () => {
   const layers = filmLayers(FILM.width, FILM.height, fakeCanvas, {ratio: 3 / 4, name: "Léa", kicker: "Tableau de prénom"});
   assert.equal(layers.behind.width, FILM.width);
   assert.equal(layers.before.height, FILM.height);
   const {opening, frame, plate} = layers.layout;
-  assert.ok(opening.w > FILM.width * 0.5 && opening.h > FILM.height * 0.4, "the painting fills the film");
+  // Passe « réel 14 » (critique n° 7 : « le tableau occupe un tiers de l’image », « le prénom est monté dans la
+  // zone des onglets »). Le cadre prend les quatre cinquièmes de la largeur ; le prénom et la ligne qui le
+  // précède commencent sous les 13 % du haut de l’image ; le bas du tableau passe sous la légende d’une
+  // application, mais son ciel — où le prénom s’écrit en étoiles — reste au-dessus.
+  assert.ok(Math.abs(frame.w - FILM.width * 0.8) < 0.5, "a frame four fifths of the width");
+  assert.ok(opening.w > FILM.width * 0.7 && opening.h > FILM.height * 0.5, "the painting fills the film");
   assert.ok(Math.abs(opening.w / opening.h - 3 / 4) < 0.02, "at the painting’s proportions");
-  // Le cadre et sa plaque tiennent au-dessus du cinquième bas de l’image, où une application pose sa légende.
-  assert.ok(frame.y + frame.h < FILM.height * 0.76, "the frame ends above the caption zone");
-  assert.ok(plate.y + plate.h / 2 < FILM.height * 0.8, "so does the plate");
-  assert.ok(frame.y > FILM.height * 0.14, "and the name has room above");
+  const head = layers.layout.lamp.y - layers.layout.bar * 1.1;
+  assert.ok(head - FILM.width * 0.125 >= FILM.height * 0.13, "the line above the name sits under the tabs");
+  assert.ok(head - FILM.width * 0.02 - FILM.width * 0.118 * 0.8 >= FILM.height * 0.13, "and so does the top of the name");
+  assert.ok(opening.y + opening.h * 0.6 < FILM.height * 0.8, "the sky of the painting stays above the caption zone");
+  // L’objectif s’avance d’un dixième : le cadre reste dans l’image, en largeur comme en hauteur.
+  const focus = Number(read("accueil-film.mjs").match(/const focus = ([0-9.]+);/)[1]);
+  const anchor = FILM.height * focus;
+  assert.ok(anchor + (frame.y + frame.h - anchor) * (1 + FILM.zoom) < FILM.height && frame.w * (1 + FILM.zoom) < FILM.width, "the frame stays inside the picture when the lens moves in");
+  assert.ok(plate.y > frame.y + frame.h, "the plate hangs under the frame");
+  // Dès la première image, deux lignes disent ce qu’on regarde : « LE MUSÉE PEINT » · le prénom.
+  assert.match(read("accueil-prenom.js"), /filmKicker: "Le musée peint",/);
+  assert.match(read("accueil-prenom.js"), /kicker: TEXT\.filmKicker,\s*foot: isDuo\(name\) \? TEXT\.filmFootDuo : TEXT\.filmFoot,/);
   // Sur le calque de fond : la nature de l’objet, le prénom et le nom du musée — plus d’adresse en bas.
   const written = layers.behind.calls.filter(call => call[0] === "fillText").map(call => String(call[1]));
   for (const text of ["Léa", "TABLEAU DE PRÉNOM", "THE UNREAL MUSEUM"]) assert.ok(written.some(item => item.includes(text)), text);
@@ -260,8 +273,9 @@ test("the page makes the music of the film: one note per name, a pad, the brush,
   assert.equal(out.kind, "gain");
   const total = filmSeconds();
   const voices = audio.made.filter(item => item.kind === "voice");
-  // La nappe (cinq voix), puis des cloches à trois partiels : une sur la couverture, cinq pour les étoiles, deux à la fin.
-  assert.equal(voices.length, 5 + 3 * (1 + 5 + 2));
+  // La nappe (six voix), puis des cloches à trois partiels : deux sur la couverture (passe « réel 14 » : la
+  // critique n° 7 mesurait « presque le silence au moment d’accrocher »), cinq pour les étoiles, deux à la fin.
+  assert.equal(voices.length, 6 + 3 * (2 + 5 + 2));
   for (const voice of voices) {
     assert.ok(voice.from >= 10 && voice.until <= 10 + total + 0.11, "every voice starts and stops inside the film");
     assert.ok(voice.frequency.value > 0 && voice.frequency.value < 8200);
@@ -281,7 +295,13 @@ test("the page makes the music of the film: one note per name, a pad, the brush,
   assert.ok(hiss.from === 10 && hiss.until <= 10 + total + 0.11);
   // Rien ne clique : chaque cloche part de zéro et s’éteint ; la nappe aussi.
   const gains = audio.made.filter(item => item.kind === "gain" && item.gain.plan.length);
-  assert.ok(gains.length >= 3 * 8 + 2);
+  assert.ok(gains.length >= 3 * 9 + 2);
+  // La brosse n’est pas un métronome : des gestes de longueurs et d’écarts inégaux.
+  const brush = gains.find(gain => gain.gain.plan.filter(step => step[0] === "setValueAtTime").length > 6);
+  const beats = brush.gain.plan.filter(step => step[0] === "setValueAtTime").map(step => step[2]).slice(1);
+  const gaps = beats.slice(1).map((when, index) => Math.round((when - beats[index]) * 100));
+  assert.ok(new Set(gaps).size >= Math.min(6, gaps.length - 1), "uneven gestures: " + gaps.join(","));
+  assert.ok(beats.every(when => when >= 10 + FILM.cover + FILM.wipe && when < holdAt), "only while the painting is born");
   for (const gain of gains) assert.equal(gain.gain.plan[0][0], "setValueAtTime");
   for (const gain of gains) assert.equal(gain.gain.plan[0][1], 0);
   const pad = gains.find(gain => gain.gain.plan.some(step => step[0] === "linearRampToValueAtTime" && step[1] === 0 && Math.abs(step[2] - (10 + total)) < 1e-9));

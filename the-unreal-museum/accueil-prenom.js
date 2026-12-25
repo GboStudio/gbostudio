@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel13";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel13";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel13";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel13";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel14";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel14";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel14";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel14";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -55,6 +55,8 @@ const TEXT = {
   posterFailed: "L’affiche n’a pas pu être préparée.",
   // Le film : huit secondes en hauteur, le tableau qui naît, prêt à poster. Il finit sur l’invitation, en grand.
   filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
+  // Dès la première image, deux lignes disent ce qu’on regarde : « LE MUSÉE PEINT » · « Guillaume ».
+  filmKicker: "Le musée peint",
   filmFoot: "Et le tien\u00a0?",
   filmFootDuo: "Et le vôtre\u00a0?",
   filmLead: "Écris ton prénom sur",
@@ -340,7 +342,7 @@ function start(home) {
   }
   async function filmStudioOf() {
     if (studio) return studio;
-    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel13");
+    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel14");
     studio = filmStudio({
       home,
       button: filmButton,
@@ -360,7 +362,7 @@ function start(home) {
       describe: name => ({
         ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
         texts: {
-          kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker,
+          kicker: TEXT.filmKicker,
           foot: isDuo(name) ? TEXT.filmFootDuo : TEXT.filmFoot,
           lead: isDuo(name) ? TEXT.filmLeadDuo : TEXT.filmLead,
           address: printedNameAddress(location.href)
