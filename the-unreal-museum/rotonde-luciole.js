@@ -3,7 +3,7 @@
  * Pendant la chasse, si rien n’a été trouvé depuis un moment, elle va tourner autour d’un éclat.
  * Elle s’efface devant une œuvre, pendant une vidéo et pendant l’entrée.
  */
-import {ROTONDE} from "./rotonde-layout.mjs?v=20261225reel10";
+import {ROTONDE} from "./rotonde-layout.mjs?v=20261225reel11";
 
 /** Secondes sans éclat trouvé, chasse en cours, avant que la luciole ne montre le chemin. */
 export const HINT_AFTER_S = 25;
@@ -69,9 +69,10 @@ export function initLuciole(app) {
     at: () => ({x: at.x, y: at.y, z: at.z, shown, mode: app.overlay.dataset.rotondeLuciole}),
     tick(dt, now) {
       const time = now / 1000;
-      const hidden = app.busy || Boolean(app.focused);
-      // Les éclats sont dans la Rotonde : dans la galerie, elle ne fait que guider.
-      if (app.hunting && !hidden && app.room === "rotonde") {
+      // La luciole est la compagne de la Rotonde, où sont les éclats. Dans la nef, elle s’efface : les tableaux
+      // s’y regardent sans une lueur dorée à leur pied (critiques n° 5 et n° 6).
+      const hidden = app.busy || Boolean(app.focused) || app.room !== "rotonde";
+      if (app.hunting && !hidden) {
         idle += dt;
         if (!hintLeft && idle > HINT_AFTER_S) startHint();
       } else if (!app.hunting) idle = 0;

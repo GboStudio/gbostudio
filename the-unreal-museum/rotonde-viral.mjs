@@ -18,10 +18,10 @@ import {
   columnPositions,
   octagonApothem,
   ringFront
-} from "./rotonde-layout.mjs?v=20261225reel10";
-import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel10";
-import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel10";
-import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel10";
+} from "./rotonde-layout.mjs?v=20261225reel11";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel11";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel11";
+import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel11";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;
@@ -110,7 +110,7 @@ export function workLink(id, href) {
 
 /* ---------- Tableau de prénom : le mot voyage dans le lien, le tableau se repeint à l’arrivée ---------- */
 // Ces fonctions vivent dans un petit module à part, que la page légère du musée charge sans le reste.
-export {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel10";
+export {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
 
 /** Jour de 7 h à 19 h, nuit le reste du temps, à l’heure de l’appareil du visiteur. */
 export function phaseForHour(hour) {
@@ -630,4 +630,4 @@ export function roomLink(href) {
 
 /* ---------- Navigateur interne d’une appli ---------- */
 // La détection vit dans le module léger du tableau (la page du tableau s’en sert aussi) ; elle reste exportée ici.
-export {inAppBrowser} from "./rotonde-tableau.mjs?v=20261225reel10";
+export {inAppBrowser} from "./rotonde-tableau.mjs?v=20261225reel11";

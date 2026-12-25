@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel10";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel11";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,14 +36,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel10";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel10";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel10";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel10";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel10";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel10";
-import {WALL} from "./rotonde-murs.js?v=20261225reel10";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel10";
+} from "./rotonde-galerie.mjs?v=20261225reel11";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel11";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel11";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel11";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel11";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel11";
+import {WALL} from "./rotonde-murs.js?v=20261225reel11";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel11";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -325,6 +325,48 @@ export function initGalerie(app) {
   // Encadrement de la fenêtre du fond.
   fillets.push(flat(new THREE.TorusGeometry(GALLERY.window.radius + 0.02, 0.035, 10, 72).translate(0, GALLERY.window.y, GALLERY.farZ + 0.03)));
   trims.push(flat(new THREE.TorusGeometry(GALLERY.window.radius + 0.16, 0.1, 10, 72).translate(0, GALLERY.window.y, GALLERY.farZ + 0.02)));
+  // Derrière le portail, une niche en plein cintre : la même tenture que les murs de la nef, dans un bandeau
+  // de pierre cerné de laiton. L’anneau ne se détache plus sur un mur nu (critiques n° 5 et n° 6).
+  const NICHE = {half: 3.1, foot: WALL.dadoTop, spring: 2.6, band: 0.22};
+  const arch = (reach, foot = NICHE.foot) => {
+    const outline = new THREE.Shape();
+    outline.moveTo(-reach, foot);
+    outline.lineTo(reach, foot);
+    outline.lineTo(reach, NICHE.spring);
+    outline.absarc(0, NICHE.spring, reach, 0, Math.PI, false);
+    outline.lineTo(-reach, foot);
+    return outline;
+  };
+  const nicheBack = flat(new THREE.ShapeGeometry(arch(NICHE.half), 40));
+  for (let i = 0, uv = nicheBack.attributes.uv, at = nicheBack.attributes.position; i < uv.count; i++) uv.setXY(i, at.getX(i) / DAMASK.w + 0.5, at.getY(i) / DAMASK.h);
+  merged([nicheBack.rotateY(Math.PI).translate(0, 0, GALLERY.nearZ - 0.012)], damask, "galerie-niche", {light: "wall"});
+  const surround = arch(NICHE.half + NICHE.band, NICHE.foot - 0.001);
+  surround.holes.push(arch(NICHE.half));
+  trims.push(flat(new THREE.ExtrudeGeometry(surround, {depth: 0.05, bevelEnabled: false, curveSegments: 40})).rotateY(Math.PI).translate(0, 0, GALLERY.nearZ));
+  fillets.push(flat(new THREE.TorusGeometry(NICHE.half + 0.012, 0.018, 8, 64, Math.PI).translate(0, NICHE.spring, GALLERY.nearZ - 0.055)));
+  for (const side of [-1, 1]) fillets.push(box(0.036, NICHE.spring - NICHE.foot, 0.036, side * (NICHE.half + 0.012), (NICHE.spring + NICHE.foot) / 2, GALLERY.nearZ - 0.055));
+  // Une lueur chaude au fond de la niche, derrière l’anneau : le passage s’annonce de loin.
+  const nicheGlow = new THREE.MeshBasicMaterial({
+    map: gradient(64, 64, (ctx, w, h) => {
+      const fall = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      fall.addColorStop(0, "#fff");
+      fall.addColorStop(0.55, "#555");
+      fall.addColorStop(1, "#000");
+      ctx.fillStyle = fall;
+      ctx.fillRect(0, 0, w, h);
+    }),
+    color: 0x000000,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false
+  });
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(NICHE.half * 2, NICHE.half * 2), nicheGlow);
+  halo.name = "galerie-niche-lueur";
+  halo.rotation.y = Math.PI;
+  halo.position.set(0, RING.y + RING.platform.top + 0.3, GALLERY.nearZ - 0.02);
+  halo.renderOrder = 2;
+  scene.add(halo);
   merged(trims, trimStone, "galerie-trims", {light: "wall"});
   merged(fillets, brass, "galerie-fillets");
   merged(pilasters, stone, "galerie-pilasters", {light: "wall"});
@@ -1792,6 +1834,7 @@ export function initGalerie(app) {
     const cloud = app.reducedMotion ? 0 : cloudPassing(now / 1000) * (1 - night);
     sunMaterial.color.setRGB(1, 0.886, 0.706).multiplyScalar((1 - 0.62 * cloud) * (1 - night));
     lampGlow.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.3 + 1.9 * night);
+    nicheGlow.color.setRGB(1, 0.76, 0.48).multiplyScalar(0.06 + 0.22 * night);
     // Rayons : chauds et francs le jour, un souffle bleuté sous la lune ; ils pâlissent quand un nuage passe.
     shafts.visible = shaftsLit && app.quality !== "legere";
     shaftMaterial.uniforms.strength.value = 0.038 * (1 - 0.62 * cloud) * (1 - night) + 0.012 * night;

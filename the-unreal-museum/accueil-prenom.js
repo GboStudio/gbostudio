@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel10";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel10";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel10";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel10";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel11";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel11";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel11";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -315,7 +315,7 @@ function start(home) {
   }
   async function filmStudioOf() {
     if (studio) return studio;
-    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel10");
+    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel11");
     studio = filmStudio({
       home,
       button: filmButton,

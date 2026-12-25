@@ -4,7 +4,7 @@
  * Tout est construit dans le navigateur, sans téléchargement, puis libéré une fois l’entrée passée.
  * Aucune lumière n’est ajoutée à la scène : les matériaux de la salle ne sont pas recompilés.
  */
-import {ENTRANCE} from "./rotonde-layout.mjs?v=20261225reel10";
+import {ENTRANCE} from "./rotonde-layout.mjs?v=20261225reel11";
 
 function seeded(seed) {
   let s = seed >>> 0 || 1;
