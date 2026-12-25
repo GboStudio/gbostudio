@@ -3982,6 +3982,30 @@ const app = {
   sharePoster: capturePoster,
   hangInFree,
   shareLink,
+  /**
+   * Accroche dans un cadre libre une image déjà choisie sur la page d’accueil (une adresse `blob:` de cette
+   * page, rien d’autre), puis la signe par la fiche du cartel : même filtre de mots que partout.
+   */
+  hangOwn(id, {url, title = "", name = ""} = {}) {
+    if (!/^blob:/.test(String(url)) || !exhibits.get(id)) return;
+    new THREE.TextureLoader().load(url, texture => {
+      URL.revokeObjectURL(url);
+      clampArtTexture(texture);
+      if (!hangInFree(id, texture)) return;
+      if (title || name) {
+        captionFor = exhibits.get(id);
+        captionAsk = null;
+        captionTitle.value = String(title).slice(0, 80);
+        captionText.value = String(name).slice(0, 80);
+        saveCaption();
+      }
+      hangWhenThere(id);
+      say(t("free.hung"));
+    }, undefined, () => {
+      URL.revokeObjectURL(url);
+      say(t("free.unreadable"));
+    });
+  },
   /** Ouvre le choix d’une image pour un cadre libre de la Rotonde. */
   chooseFor(id) {
     pendingFree = id;

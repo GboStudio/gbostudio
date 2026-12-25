@@ -50,6 +50,15 @@
     </div>
     <a class="um-tableau-visit" href="./?visit=immersive&amp;scene=rotonde" data-prenom-visit>Le voir accroché au musée <span aria-hidden="true">→</span></a>
     <p class="um-tableau-duo" data-prenom-duo hidden>À deux&nbsp;? Écrivez «&nbsp;Léa &amp; Tom&nbsp;»&nbsp;: un seul tableau, deux astres.</p>
+    <p class="um-tableau-ailleurs" data-prenom-artiste><span>Vous peignez, dessinez, photographiez&nbsp;?</span> <button type="button" data-prenom-oeuvre>Essayer mon image</button><input type="file" accept="image/jpeg,image/png,image/webp" hidden data-prenom-oeuvre-file></p>
+    <div class="um-tableau-affiche" data-prenom-oeuvre-sheet hidden>
+      <form class="um-tableau-form um-tableau-signe" data-prenom-oeuvre-form novalidate>
+        <input type="text" maxlength="60" placeholder="Titre de l’œuvre" aria-label="Titre de l’œuvre" data-prenom-oeuvre-title>
+        <input type="text" maxlength="40" placeholder="Votre nom d’artiste" aria-label="Votre nom d’artiste" autocomplete="name" data-prenom-oeuvre-name>
+        <button type="submit">Faire l’affiche</button>
+      </form>
+      <div><a href="./?visit=immersive&amp;scene=rotonde" data-prenom-oeuvre-visit>La voir dans le musée</a><button type="button" data-prenom-oeuvre-back>Revenir au tableau</button></div>
+    </div>
   </div>
 </section>
 <div class="um-demo demo-banner" role="status"><span>Les créations ajoutées restent sur votre appareil.</span></div>

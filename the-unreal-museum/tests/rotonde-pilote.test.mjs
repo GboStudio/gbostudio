@@ -65,9 +65,9 @@ test("on the landing page, « Entrer dans le musée » opens the rotunda", () =>
   const index = read("index.html");
   const links = [...index.matchAll(/<a\b[^>]*href="([^"]*visit=immersive[^"]*)"[^>]*>/g)].map(match => match[1]);
   const entrance = "./?visit=immersive&amp;scene=rotonde";
-  // L’en-tête, le menu, le tableau de prénom, le temple et la section finale ouvrent la Rotonde ;
-  // deux portes mènent droit devant un mur de sa galerie.
-  assert.equal(links.filter(href => href === entrance).length, 5);
+  // L’en-tête, le menu, le tableau de prénom, l’essai de l’artiste (« La voir dans le musée », passe « réel 16 »),
+  // le temple et la section finale ouvrent la Rotonde ; deux portes mènent droit devant un mur de sa galerie.
+  assert.equal(links.filter(href => href === entrance).length, 6);
   assert.deepEqual(links.filter(href => href !== entrance), [entrance + "&amp;oeuvre=mur-07", entrance + "&amp;oeuvre=mur-01"]);
   const stops = new Set(tourOrder("galerie"));
   for (const id of ["mur-07", "mur-01"]) assert.ok(stops.has(id), id + " is a stop of the gallery");

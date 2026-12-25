@@ -25,6 +25,9 @@ body.um .um-tableau-affiche{display:flex;flex-direction:column;align-items:cente
 body.um .um-tableau-affiche img{display:block;width:min(70vw,300px,30vh);height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
 body.um .um-tableau-geste,body.um .um-tableau-duo{margin:0;font:400 13px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:rgba(244,239,230,.74)}
 body.um .um-tableau-duo{margin-top:4px}
+/* L’artiste signe son œuvre : deux champs et un bouton, qui passent à la ligne sur un téléphone. */
+body.um .um-tableau-signe{flex-wrap:wrap;justify-content:center;margin:0}
+body.um .um-tableau-signe input{flex:1 1 150px}
 body.um .um-tableau-duo[hidden],body.um .um-tableau-ailleurs[hidden]{display:none}
 /* Dans une application : où se fait le film. */
 body.um .um-tableau-ailleurs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:8px 0 0;font:400 13.5px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#f4efe6}
