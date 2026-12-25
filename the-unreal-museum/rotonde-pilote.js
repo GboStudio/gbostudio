@@ -432,7 +432,12 @@ function buildArchitecture() {
   columnMarble.emissive = new THREE.Color(0x8a7458);
   columnMarble.emissiveIntensity = 0;
   nightGlow.push({material: columnMarble, max: 0.16});
-  addMesh(mergeGeometries(shafts, false), columnMarble).name = "rotonde-colonnes";
+  addMesh(mergeGeometries(shafts.filter(part => !part.userData.ressaut), false), columnMarble).name = "rotonde-colonnes";
+  // L’entablement de chaque colonne est tout près de la frise éclairée et de la rampe de la corniche : la nuit,
+  // il en garde la clarté. Sans elle, on lisait un bloc sombre posé sur la colonne (critique n° 6).
+  const ressautMarble = columnMarble.clone();
+  nightGlow.push({material: ressautMarble, max: 0.23});
+  addMesh(mergeGeometries(shafts.filter(part => part.userData.ressaut), false), ressautMarble).name = "rotonde-ressauts";
 
   // Centre de la salle : rosace incrustée, socle bas et grand anneau de marbre.
   const rosace = new THREE.Mesh(
@@ -1507,8 +1512,8 @@ function togglePopover(panel, force) {
 // La nuit est une vraie nuit : les murs tombent dans la pénombre, et ce sont les appliques, la rampe de la corniche,
 // le néon et le rayon de lune qui font la salle. (Jusqu’à la passe « réel 5 », elle restait presque aussi claire que le jour.)
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.055, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 2.6 : 3.2, exposure: mobile ? 0.78 : 0.8, env: mobile ? 0.095 : 0.09, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.015, pool: 0.6, dust: 0.3, spill: 0.1, cove: 0.3, sunPool: 0.1}
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, vault: 1, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.055, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 2.6 : 3.2, exposure: mobile ? 0.78 : 0.8, env: mobile ? 0.095 : 0.09, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.015, vault: 0.4, pool: 0.6, dust: 0.3, spill: 0.1, cove: 0.17, sunPool: 0.1}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
@@ -1562,7 +1567,11 @@ function applyPhase(k) {
     world.sunPool.color.copy(phaseColors.oculus.now);
   }
   for (const item of nightGlow) item.material.emissiveIntensity = item.max * k;
-  if (world.dome) world.dome.emissiveIntensity = mix("dome");
+  if (world.dome) {
+    world.dome.emissiveIntensity = mix("dome");
+    // La nuit, la voûte s’assombrit avec les murs : seule la rampe de la corniche y laisse un liseré.
+    world.dome.color.setScalar(mix("vault"));
+  }
   if (world.pools) world.pools.opacity = mix("pool");
   // Les appliques : une fente claire le jour, la lumière de la salle la nuit.
   if (world.slits) world.slits.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.1 + 2.3 * k);

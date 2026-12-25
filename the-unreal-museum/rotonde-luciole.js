@@ -69,9 +69,10 @@ export function initLuciole(app) {
     at: () => ({x: at.x, y: at.y, z: at.z, shown, mode: app.overlay.dataset.rotondeLuciole}),
     tick(dt, now) {
       const time = now / 1000;
-      const hidden = app.busy || Boolean(app.focused);
-      // Les éclats sont dans la Rotonde : dans la galerie, elle ne fait que guider.
-      if (app.hunting && !hidden && app.room === "rotonde") {
+      // La luciole est la compagne de la Rotonde, où sont les éclats. Dans la nef, elle s’efface : les tableaux
+      // s’y regardent sans une lueur dorée à leur pied (critiques n° 5 et n° 6).
+      const hidden = app.busy || Boolean(app.focused) || app.room !== "rotonde";
+      if (app.hunting && !hidden) {
         idle += dt;
         if (!hintLeft && idle > HINT_AFTER_S) startHint();
       } else if (!app.hunting) idle = 0;

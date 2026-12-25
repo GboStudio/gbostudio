@@ -17,7 +17,7 @@ import {
   mouldedFrameGeometry,
   ornateFrameParts
 } from "../rotonde-decor.js";
-import {ENTRANCE, ROTONDE, columnPositions, entranceCamera} from "../rotonde-layout.mjs";
+import {ENTRANCE, GALLERY, RING, ROTONDE, columnPositions, entranceCamera} from "../rotonde-layout.mjs";
 import {BAKE, bakeLamps} from "../rotonde-lumiere.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -200,4 +200,49 @@ test("the landing page opens on its question: nothing sits above the painting", 
   assert.equal(home.slice(main + '<main id="top">'.length, painting).trim(), "");
   // Le bandeau dit toujours la même chose, et reste annoncé aux lecteurs d’écran.
   assert.match(home, /<div class="um-demo demo-banner" role="status"><span>Les créations ajoutées restent sur votre appareil\.<\/span><\/div>/);
+});
+
+test("the room is finished: an entablature on each column, a vault that goes dark at night, a niche behind the twin portal", () => {
+  // Critique n° 6, défaut n° 8 (passe « réel 11 ») : « des enclumes sombres sur les colonnes », « une voûte de
+  // plein jour sur des murs de nuit », « un portail devant un mur nu », « la luciole au pied des tableaux ».
+  const engine = read("rotonde-pilote.js");
+  const column = columnPositions()[0];
+  const parts = columnParts(THREE, column, {ressaut: true});
+  const carried = parts.filter(part => part.userData.ressaut);
+  const shaft = parts.filter(part => !part.userData.ressaut);
+  // La poutre, sa corniche, et deux filets de laiton aux lignes de la frise des murs.
+  assert.equal(carried.length, 4);
+  assert.ok(shaft.length >= 6);
+  const fillets = carried.filter(part => Math.abs(part.attributes.color.getZ(0) - ENTABLATURE.fillet[2]) < 1e-6);
+  assert.equal(fillets.length, 2);
+  assert.ok(ENTABLATURE.fillet[0] > ENTABLATURE.fillet[1] && ENTABLATURE.fillet[1] > ENTABLATURE.fillet[2], "the colour of brass");
+  const heights = fillets.map(part => {
+    part.computeBoundingBox();
+    return (part.boundingBox.min.y + part.boundingBox.max.y) / 2;
+  }).sort();
+  // La frise des murs est centrée à 0,50 m sous le haut du mur, haute de 0,46 m : les filets la bordent.
+  assert.ok(Math.abs(heights[0] - (ROTONDE.wallHeight - 0.73)) < 1e-6 && Math.abs(heights[1] - (ROTONDE.wallHeight - 0.27)) < 1e-6);
+  assert.match(engine, /frieze\.translate\(pose\.x \+ pose\.nx \* 0\.2, ROTONDE\.wallHeight - 0\.5, pose\.z \+ pose\.nz \* 0\.2\);/);
+  // L’entablement a sa matière : la nuit, il garde la clarté de la frise et de la rampe de la corniche.
+  assert.match(engine, /addMesh\(mergeGeometries\(shafts\.filter\(part => !part\.userData\.ressaut\), false\), columnMarble\)\.name = "rotonde-colonnes";/);
+  assert.match(engine, /const ressautMarble = columnMarble\.clone\(\);\s*nightGlow\.push\(\{material: ressautMarble, max: 0\.23\}\);/);
+  assert.match(engine, /addMesh\(mergeGeometries\(shafts\.filter\(part => part\.userData\.ressaut\), false\), ressautMarble\)\.name = "rotonde-ressauts";/);
+  // La voûte s’assombrit la nuit avec les murs ; la rampe de la corniche y laisse un liseré plus discret.
+  const day = engine.match(/jour: \{[^}]*\}/)[0];
+  const night = engine.match(/nuit: \{[^}]*\}/)[0];
+  const value = (phase, key) => Number(phase.match(new RegExp(`\\b${key}: ([0-9.]+)`))[1]);
+  assert.equal(value(day, "vault"), 1);
+  assert.ok(value(night, "vault") >= 0.3 && value(night, "vault") <= 0.5);
+  assert.ok(value(night, "cove") < 0.2 && value(night, "cove") > value(day, "cove"));
+  assert.match(engine, /world\.dome\.color\.setScalar\(mix\("vault"\)\);/);
+  // La luciole est la compagne de la Rotonde : dans la nef, elle s’efface.
+  assert.match(read("rotonde-luciole.js"), /const hidden = app\.busy \|\| Boolean\(app\.focused\) \|\| app\.room !== "rotonde";/);
+  // Derrière le portail de la nef : une niche en plein cintre, tendue comme les murs, cernée de pierre et de laiton.
+  const gallery = read("rotonde-galerie.js");
+  const niche = gallery.match(/const NICHE = \{half: ([0-9.]+), foot: WALL\.dadoTop, spring: ([0-9.]+), band: ([0-9.]+)\};/);
+  const [half, spring] = [Number(niche[1]), Number(niche[2])];
+  assert.ok(half > RING.outer + 0.8, "wider than the ring it frames");
+  assert.ok(half < GALLERY.halfWidth - 1 && spring + half < GALLERY.wallHeight - 0.35, "inside the end wall, under its cornice");
+  assert.match(gallery, /merged\(\[nicheBack\.rotateY\(Math\.PI\)\.translate\(0, 0, GALLERY\.nearZ - 0\.012\)\], damask, "galerie-niche", \{light: "wall"\}\);/);
+  assert.match(gallery, /nicheGlow\.color\.setRGB\(1, 0\.76, 0\.48\)\.multiplyScalar\(0\.06 \+ 0\.22 \* night\);/);
 });

@@ -104,7 +104,7 @@ export function cofferTexture(THREE) {
  * Entablement en ressaut porté par chaque colonne : largeur, hauteur de son dessous (le dessus de l’abaque),
  * et avancée vers le centre de la salle à partir de l’axe de la colonne.
  */
-export const ENTABLATURE = {width: 0.62, bottom: 6.23, front: 0.34, tone: 0.86};
+export const ENTABLATURE = {width: 0.62, bottom: 6.23, front: 0.34, tone: 0.86, fillet: [0.86, 0.66, 0.34]};
 
 /** Pavé dont la matière garde son échelle : ses coordonnées de texture sont en mètres (un rapport par mètre). */
 function metricBox(THREE, width, height, depth) {
@@ -182,13 +182,20 @@ export function columnParts(THREE, column, {ressaut = false} = {}) {
   const carried = parts.length;
   lintel(ENTABLATURE.width, corniceBottom - ENTABLATURE.bottom, -ENTABLATURE.front, reach, (ENTABLATURE.bottom + corniceBottom) / 2);
   lintel(ENTABLATURE.width + 0.16, 0.22, -ENTABLATURE.front - 0.08, reach, corniceBottom + 0.11);
+  // Deux filets de laiton ceignent la poutre aux lignes de la frise des murs (elle passe derrière) : on lit une
+  // architrave, une frise et une corniche — un entablement, et non un bloc posé sur la colonne.
+  const filets = parts.length;
+  for (const y of [ROTONDE.wallHeight - 0.73, ROTONDE.wallHeight - 0.27]) lintel(ENTABLATURE.width + 0.036, 0.034, -ENTABLATURE.front - 0.018, reach, y);
   // Teinte par sommet : l’entablement, tout près de la lumière de l’oculus, reçoit une pierre un peu plus sourde,
-  // pour ne pas brûler ; le fût, la base et le chapiteau gardent le marbre clair.
+  // pour ne pas brûler ; le fût, la base et le chapiteau gardent le marbre clair ; les filets ont la couleur du laiton.
   return parts.map((part, index) => {
     const flat = part.index ? part.toNonIndexed() : part;
-    const tone = index >= carried ? ENTABLATURE.tone : 1;
-    const colour = new Float32Array(flat.attributes.position.count * 3).fill(tone);
+    const tone = index >= filets ? ENTABLATURE.fillet : index >= carried ? [ENTABLATURE.tone, ENTABLATURE.tone, ENTABLATURE.tone] : [1, 1, 1];
+    const colour = new Float32Array(flat.attributes.position.count * 3);
+    for (let i = 0; i < colour.length; i += 3) colour.set(tone, i);
     flat.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+    // L’entablement a sa matière à lui (la nuit, il reçoit la clarté de la frise et de la corniche).
+    flat.userData.ressaut = index >= carried;
     return flat;
   });
 }
