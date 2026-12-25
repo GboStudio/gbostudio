@@ -10,7 +10,7 @@
  * Tout se dessine dans la page et le navigateur enregistre sa propre toile : rien ne part sur le réseau, rien
  * n’est gardé. La page fournit le peintre (`createPainting`), ses toiles (`makeCanvas`) et ses éléments.
  */
-import {drawBefore, drawBehind, drawPosterTexts, fitText, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel11";
+import {drawBefore, drawBehind, drawPosterTexts, fitText, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel12";
 
 /**
  * Le film, en secondes : le tableau fini (`cover`), la toile qui se vide (`wipe`), le tableau qui naît (`paint`),
@@ -418,12 +418,25 @@ export function playFilm({name, texts = {}, ratio = 3 / 4, makeCanvas, createPai
   return runFilm(show, {film, frame, clock, delay: music ? 0.08 : 0, quit}).finally(() => music?.disconnect());
 }
 
+/**
+ * L’habit du plein écran : la scène sur fond noir, la consigne au milieu avant la peinture, le mot de fermeture
+ * en bas après. Il voyage avec ce module, chargé au toucher : la page du tableau ne le porte pas à l’ouverture.
+ */
+export const FILM_SCREEN_STYLE = [
+  ".um-film-plein{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#05070b;cursor:pointer}",
+  ".um-film-plein canvas{display:block;width:100%;height:100%;object-fit:contain}",
+  ".um-film-plein p{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));margin:0;text-align:center;font:500 13px/1.35 Inter,system-ui,-apple-system,\"Segoe UI\",Roboto,\"Helvetica Neue\",sans-serif;color:rgba(244,239,230,.72);pointer-events:none}",
+  ".um-film-plein p[hidden]{display:none}",
+  ".um-film-plein p.is-avant{left:28px;right:28px;top:50%;bottom:auto;transform:translateY(-50%);font-size:18px;line-height:1.4;color:#f4efe6}"
+].join("");
+
 /** Ce que dit la page pendant et après la prise. */
 export const FILM_TEXT = {
   filming: "Le musée filme votre tableau\u00a0: huit secondes, ne quittez pas la page.",
   ready: "Votre film est prêt\u00a0: huit secondes, en hauteur, à poster tel quel. Rien n’a quitté votre appareil.",
   label: "Le film de votre tableau qui se peint",
-  watching: "Filmez votre écran\u00a0: le tableau se peint en plein écran.",
+  // La consigne passe seule, avant la peinture : rien n’est écrit sur l’image pendant qu’on filme son écran.
+  countdown: left => `Lancez l’enregistrement de votre écran. La peinture commence dans ${left}…`,
   close: "Touchez l’écran pour fermer"
 };
 
@@ -433,7 +446,7 @@ export const FILM_TEXT = {
  * en dépend (`ratio`, `texts`, `file`, `title`, `message`). Rend `{record, watch, hide}` : `watch()` rejoue le
  * film en plein écran, sans l’enregistrer.
  */
-export function filmStudio({home, button, sheet, screen, share, save, say, failed, onFail = null, calm = false, audio = () => null, makeCanvas, createPainting, current, describe, record = recordFilm, play = playFilm}) {
+export function filmStudio({home, button, sheet, screen, share, save, say, failed, onFail = null, calm = false, audio = () => null, makeCanvas, createPainting, current, describe, record = recordFilm, play = playFilm, wait = ms => new Promise(resolve => setTimeout(resolve, ms))}) {
   let url = "";
   let file = null;
   let busy = false;
@@ -523,7 +536,11 @@ export function filmStudio({home, button, sheet, screen, share, save, say, faile
     busy = false;
     button.disabled = false;
   }
-  /** Plein écran : la peinture rejouée sur fond noir, à filmer avec l’écran ; un toucher la referme. */
+  /**
+   * Plein écran : la peinture rejouée sur fond noir, à filmer avec l’écran ; un toucher la referme. La consigne
+   * passe d’abord, seule, trois secondes ; puis huit secondes sans un mot sur l’image ; le mot de fermeture ne
+   * vient qu’après (critique n° 7 : la consigne était écrite sur le bas du film, donc dans la vidéo).
+   */
   async function watch() {
     const name = current();
     if (!name || busy) return;
@@ -534,9 +551,21 @@ export function filmStudio({home, button, sheet, screen, share, save, say, faile
     veil.setAttribute("role", "dialog");
     veil.setAttribute("aria-label", FILM_TEXT.label);
     const note = page.createElement("p");
-    note.textContent = FILM_TEXT.watching;
+    note.className = "is-avant";
     veil.append(note);
+    if (!page.getElementById("um-film-plein-style")) {
+      const style = page.createElement("style");
+      style.id = "um-film-plein-style";
+      style.textContent = FILM_SCREEN_STYLE;
+      page.head.append(style);
+    }
     page.body.append(veil);
+    // Le vrai plein écran là où le navigateur l’accorde : la barre de l’application sort de l’image.
+    try {
+      veil.requestFullscreen?.()?.catch?.(() => {});
+    } catch {
+      /* Refusé : la peinture occupe quand même toute la page. */
+    }
     let closed = false;
     const onKey = event => {
       if (event.key === "Escape") shut();
@@ -546,16 +575,29 @@ export function filmStudio({home, button, sheet, screen, share, save, say, faile
       closed = true;
       veil.remove();
       page.removeEventListener("keydown", onKey);
+      try {
+        if (page.fullscreenElement === veil) page.exitFullscreen?.()?.catch?.(() => {});
+      } catch {
+        /* Le plein écran se referme de lui-même avec l’élément. */
+      }
       busy = false;
     }
     page.addEventListener("keydown", onKey);
     veil.addEventListener("click", shut);
     try {
       const about = describe(name);
+      for (let left = 3; left > 0 && !closed; left--) {
+        note.textContent = FILM_TEXT.countdown(left);
+        await wait(1000);
+      }
+      if (closed) return;
+      note.hidden = true;
       await play({name, ratio: about.ratio, texts: about.texts, calm, audio: audio(), makeCanvas, createPainting, mount: stage => veil.prepend(stage), quit: () => closed});
       if (!closed) {
         home.dataset.prenomFilmVu = name;
+        note.className = "";
         note.textContent = FILM_TEXT.close;
+        note.hidden = false;
       }
     } catch {
       shut();

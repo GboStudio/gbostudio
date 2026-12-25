@@ -298,7 +298,7 @@ test("the wiring of the bespoke walls: painted once, split over the frames, lit 
   // Le mur reste un arrêt « sur mesure » : il ne se réserve pas, il se demande.
   assert.match(gallery, /artist: module\.partner \? bespokeText\(module\) : offerText\(module, offer, first\)/);
   // (Passe « réel 9 » : la demande emporte aussi le projet écrit d’avance et la date lue sur le mur.)
-  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when\}\) : location\.assign\("\.\/#prereservation"\);/);
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when, brand\}\) : location\.assign\("\.\/#prereservation"\);/);
   // Sa tenture et son arrêt montent avec lui ; l’exemple du musée attend en réserve si le visiteur a posé son image.
   assert.match(gallery, /const reach = module\.partner \? GALLERY_BESPOKE_HEIGHT : DISPLAY\.height;/);
   assert.match(gallery, /bespoke\.painted = texture;\s*if \(!bespoke\.tried\) showBespoke\(entry, texture, PAINTED_GAIN, now\);/);
@@ -368,9 +368,21 @@ test("the request already knows what the wall knows: its use, a sentence for the
   assert.equal(makeT("fr")("gallery.bespokeProject.mariage", {kind: "Un diptyque"}) + makeT("fr")("gallery.bespokeProjectWord", {word: "Léa & Tom"}) + ".", "Un diptyque pour notre mariage, peint pour « Léa & Tom ».");
   // La fiche écrit ces deux champs d’avance, sans jamais remplacer ce que le visiteur a écrit lui-même.
   const sheet = read("rotonde-reserve.js");
-  assert.match(sheet, /app\.openReserve = \(\{what: subject = "", show = "", kind = "", use = "", project = "", when: wished = ""\} = \{\}\) => \{/);
+  assert.match(sheet, /app\.openReserve = \(\{what: subject = "", show = "", kind = "", use = "", project = "", when: wished = "", brand = ""\} = \{\}\) => \{/);
   assert.match(sheet, /if \(project && \(!note\.value\.trim\(\) \|\| note\.value === drafted\.project\)\) note\.value = drafted\.project = String\(project\)\.slice\(0, SPECIAL_LIMITS\.project\);/);
   assert.match(sheet, /if \(!when\.value\.trim\(\) \|\| when\.value === drafted\.when\) when\.value = drafted\.when = String\(wished \|\| ""\)\.slice\(0, SPECIAL_LIMITS\.when\);/);
+  // Passe « réel 12 » (critique n° 7 : la demande venue du mur « Maison Lune » laissait « Nom ou marque » vide) :
+  // pour un lancement, le mot peint est un nom ou une marque, et il arrive dans ce champ — jamais pour un
+  // hommage ou une naissance, où le nom peint n’est pas celui de qui demande. Même règle : rien d’écrit n’est remplacé.
+  assert.match(read("rotonde-galerie.js"), /const brand = use === "lancement" && shown\?\.said \? shown\.said : "";/);
+  assert.match(sheet, /const drafted = \{project: "", when: "", brand: ""\};/);
+  assert.match(sheet, /if \(!name\.value\.trim\(\) \|\| name\.value === drafted\.brand\) name\.value = drafted\.brand = String\(brand \|\| ""\)\.slice\(0, name\.maxLength > 0 \? name\.maxLength : 80\);/);
+  // « Peindre » tient sur une ligne ; l’affiche d’un mur peint se dit « aperçu » : rien n’y laisse croire à un mur exposé.
+  for (const lang of ["fr", "en"]) assert.ok(STRINGS[lang]["gallery.bespokePaint"].length <= 8, lang);
+  assert.match(STRINGS.fr["poster.wallKicker"], /^Aperçu d’un mur peint pour$/);
+  assert.match(STRINGS.en["poster.wallKicker"], /^Preview of a wall painted for$/);
+  // Le fichier de l’affiche porte le nom de ce qu’il montre.
+  assert.match(read("rotonde-pilote.js"), /name: shownName \? `affiche-\$\{nameFileSlug\(shownName\)\.slice\(0, 40\)\}\.jpg` : "affiche-the-unreal-museum\.jpg"/);
   // Le visiteur garde la main : les champs restent des champs ordinaires, rien n’est envoyé sans son geste.
   assert.doesNotMatch(sheet, /note\.readOnly|when\.readOnly|\.submit\(\)/);
   // Sur téléphone, « Demander » reste visible sur un mur sur mesure ; les boutons tiennent sur une ligne.

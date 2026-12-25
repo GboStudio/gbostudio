@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel11";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel12";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,14 +36,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel11";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel11";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel11";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel11";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel11";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel11";
-import {WALL} from "./rotonde-murs.js?v=20261225reel11";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel11";
+} from "./rotonde-galerie.mjs?v=20261225reel12";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel12";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel12";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel12";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel12";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel12";
+import {WALL} from "./rotonde-murs.js?v=20261225reel12";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel12";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -740,7 +740,9 @@ export function initGalerie(app) {
         const project = t(`gallery.bespokeProject.${use}`, {kind: kind[0].toUpperCase() + kind.slice(1)})
           + (shown?.said ? t("gallery.bespokeProjectWord", {word: shown.said}) : shown?.tried ? t("gallery.bespokeProjectImage") : "") + ".";
         const when = shown?.said && looksLikeDate(shown.note) ? shown.note : "";
-        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when}) : location.assign("./#prereservation");
+        // Pour un lancement, le mot peint est un nom ou une marque : il arrive dans « Nom ou marque ».
+        const brand = use === "lancement" && shown?.said ? shown.said : "";
+        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when, brand}) : location.assign("./#prereservation");
       };
       // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
       // visiteur, sous ses yeux. La fiche du cartel sert à l’écrire (même filtre des mots que partout).

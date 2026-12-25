@@ -274,7 +274,8 @@ test("the word is written in the stars: one constellation per letter, beside the
   assert.deepEqual(starLines(paintingPlan("Nike"), 1500, 900, galleryBespokePanes(galleryBespokeLayout("triptyque"))).map(line => line.text), ["NIKE"]);
   // La fiche et le message d’envoi le disent, quand le mot peut s’écrire.
   const page = read("accueil-prenom.js");
-  assert.match(page, /stars: name => `Dans son ciel, les étoiles écrivent \$\{name\}\. `,/);
+  // (Passe « réel 12 » : « Ses étoiles écrivent… » — un sous-bois n’a pas de ciel, critique n° 7.)
+  assert.match(page, /stars: name => `Ses étoiles écrivent \$\{name\}\. `,/);
 });
 
 test("the painter is frozen: a name already sent to a friend keeps its painting", () => {

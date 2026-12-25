@@ -8,8 +8,8 @@
  * devant le tableau accroché dans la Rotonde.
  * Module volontairement petit : c’est tout ce que la page légère charge, avec le peintre et le filtre des mots.
  */
-import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel11";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel11";
+import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel12";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel12";
 
 /** Le mot tel qu’il sera peint et montré, ou une chaîne vide s’il est vide, illisible, une adresse, ou refusé par le filtre. */
 export function paintableName(text) {
@@ -133,5 +133,13 @@ export function inAppBrowser(userAgent) {
   if (/\bLine\//.test(ua)) return "Line";
   // Vue web Android sans nom d’appli.
   if (/Android/.test(ua) && /; wv\)/.test(ua)) return "appli";
+  return "";
+}
+
+/** Le navigateur du téléphone, à nommer à qui est dans une application : « Safari », « Chrome », ou "" ailleurs. */
+export function ownBrowser(userAgent) {
+  const ua = String(userAgent || "");
+  if (/iPhone|iPad|iPod/.test(ua)) return "Safari";
+  if (/Android/.test(ua)) return "Chrome";
   return "";
 }

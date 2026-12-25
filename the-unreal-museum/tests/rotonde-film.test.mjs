@@ -9,7 +9,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gzipSync} from "node:zlib";
-import {FILM, FILM_SOUND_TYPES, FILM_TEXT, FILM_TYPES, drawFilmEnd, drawFilmFrame, filmLayers, filmNote, filmScene, filmSeconds, filmShow, filmSound, filmStudio, pickFilmType, playFilm, recordFilm} from "../accueil-film.mjs";
+import {FILM, FILM_SCREEN_STYLE, FILM_SOUND_TYPES, FILM_TEXT, FILM_TYPES, drawFilmEnd, drawFilmFrame, filmLayers, filmNote, filmScene, filmSeconds, filmShow, filmSound, filmStudio, pickFilmType, playFilm, recordFilm} from "../accueil-film.mjs";
 import {STRINGS} from "../rotonde-i18n.mjs";
 import {GALLERY_BESPOKE} from "../rotonde-galerie.mjs";
 import {CAPTION_TITLE_MAX, captionOf} from "../rotonde-viral.mjs";
@@ -422,7 +422,9 @@ test("the film module loads only on demand, stays small, and talks to no server"
   assert.doesNotMatch(film, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|https?:\/\//);
   // Le bouton n’existe que là où le navigateur sait enregistrer une toile ET garder le fichier : pas dans le
   // navigateur interne d’une application (critique n° 6 : on y filmait une vidéo qu’on ne pouvait pas garder).
-  assert.match(page, /const canFilm = !inAppBrowser\(navigator\.userAgent\) && typeof window\.MediaRecorder === "function" && typeof HTMLCanvasElement\.prototype\.captureStream === "function";/);
+  // (Passe « réel 12 » : la page garde le nom de l’application dans `hostApp`, pour dire où le film se fait.)
+  assert.match(page, /const hostApp = inAppBrowser\(navigator\.userAgent\);/);
+  assert.match(page, /const canFilm = !hostApp && typeof window\.MediaRecorder === "function" && typeof HTMLCanvasElement\.prototype\.captureStream === "function";/);
   assert.match(page, /if \(filmButton && \$\("film-sheet"\) && \$\("film-screen"\) && canFilm\) \{\s*filmButton\.hidden = false;/);
   // Deux gestes sous le tableau : l’affiche passe dans le volet du film… et en revient si le film est impossible.
   assert.match(page, /if \(posterButton\) \$\("film-row"\)\?\.append\(posterButton\);/);
@@ -447,7 +449,11 @@ test("the film module loads only on demand, stays small, and talks to no server"
   // L’écran du film laisse voir ses boutons ; le plein écran montre l’image entière.
   const css = read("accueil-prenom.css");
   assert.match(css, /\.um-tableau-ecran\{display:block;width:min\(70vw,300px,28vh\);aspect-ratio:9\/16;/);
-  assert.match(css, /\.um-film-plein canvas\{display:block;width:100%;height:100%;object-fit:contain\}/);
+  // (Passe « réel 12 » : l’habit du plein écran voyage avec le module du film, chargé au toucher.)
+  assert.doesNotMatch(css, /um-film-plein/);
+  assert.match(FILM_SCREEN_STYLE, /\.um-film-plein canvas\{display:block;width:100%;height:100%;object-fit:contain\}/);
+  assert.match(FILM_SCREEN_STYLE, /\.um-film-plein p\.is-avant\{[^}]*top:50%;bottom:auto;/);
+  assert.match(FILM_SCREEN_STYLE, /\.um-film-plein p\[hidden\]\{display:none\}/);
   // Un nouveau prénom peint referme le film précédent.
   assert.match(page, /function hideFilm\(\) \{\s*studio\?\.hide\(\);\s*\}/);
   assert.match(FILM_TEXT.ready, /Rien n’a quitté votre appareil\./);
@@ -539,9 +545,15 @@ test("where a video cannot be kept, the painting replays full screen for whoever
   // Critique n° 6 : dans le navigateur interne de TikTok ou d’Instagram, rien n’était prévu si le fichier ne sortait pas.
   const listeners = {};
   const body = {children: [], append(item) { this.children.push(item); }};
+  const head = {children: [], append(item) { this.children.push(item); }};
+  let fullScreen = 0;
   const page = {
     body,
-    createElement: tag => ({tag, children: [], attrs: {}, listeners: {}, className: "", textContent: "", setAttribute(key, value) { this.attrs[key] = value; }, append(item) { this.children.push(item); }, prepend(item) { this.children.unshift(item); }, addEventListener(name, run) { this.listeners[name] = run; }, remove() { body.children = body.children.filter(item => item !== this); }}),
+    head,
+    fullscreenElement: null,
+    getElementById: id => head.children.find(item => item.id === id) || null,
+    exitFullscreen() { fullScreen--; page.fullscreenElement = null; },
+    createElement: tag => ({tag, children: [], attrs: {}, listeners: {}, className: "", textContent: "", setAttribute(key, value) { this.attrs[key] = value; }, append(item) { this.children.push(item); }, prepend(item) { this.children.unshift(item); }, addEventListener(name, run) { this.listeners[name] = run; }, remove() { body.children = body.children.filter(item => item !== this); }, requestFullscreen() { fullScreen++; page.fullscreenElement = this; }}),
     addEventListener(name, run) { listeners[name] = run; },
     removeEventListener(name) { delete listeners[name]; }
   };
@@ -550,11 +562,22 @@ test("where a video cannot be kept, the painting replays full screen for whoever
   let quitNow = null;
   let finish = null;
   const context = {page: true};
+  // Passe « réel 12 » : la consigne passe seule avant la peinture (trois secondes), rien n’est écrit sur l’image
+  // pendant qu’elle se peint. L’attente est remplacée ici par un relevé de ce que l’écran dit à chaque seconde.
+  const told = [];
+  const wait = ms => {
+    told.push([ms, body.children[0]?.children.at(-1)?.textContent, body.children[0]?.children.length]);
+    return Promise.resolve();
+  };
+  const settle = async () => {
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+  };
   const studio = filmStudio({
     home,
     button: {},
     sheet: {},
     screen: {},
+    wait,
     say: text => says.push(text),
     failed: "raté",
     audio: () => context,
@@ -573,12 +596,20 @@ test("where a video cannot be kept, the painting replays full screen for whoever
     }
   });
   const run = studio.watch();
-  await Promise.resolve();
+  await settle();
   const veil = body.children[0];
   assert.equal(veil.className, "um-film-plein");
   assert.equal(veil.attrs.role, "dialog");
+  // Le vrai plein écran est demandé ; l’habit du plein écran arrive avec le module, une seule fois.
+  assert.equal(fullScreen, 1);
+  assert.equal(head.children.length, 1);
+  assert.equal(head.children[0].textContent, FILM_SCREEN_STYLE);
+  // Trois secondes de consigne, seule à l’écran (la scène n’est pas encore montée)…
+  assert.deepEqual(told, [3, 2, 1].map(left => [1000, FILM_TEXT.countdown(left), 1]));
+  assert.match(FILM_TEXT.countdown(3), /Lancez l’enregistrement de votre écran\. La peinture commence dans 3…/);
+  // … puis la peinture, sans un mot sur l’image.
   assert.deepEqual(veil.children[0], {stage: true});
-  assert.equal(veil.children[1].textContent, FILM_TEXT.watching);
+  assert.equal(veil.children[1].hidden, true);
   assert.equal(quitNow(), false);
   // Une seule lecture à la fois.
   await studio.watch();
@@ -588,20 +619,31 @@ test("where a video cannot be kept, the painting replays full screen for whoever
   await run;
   assert.equal(home.dataset.prenomFilmVu, "Inès");
   assert.equal(veil.children[1].textContent, FILM_TEXT.close);
+  assert.equal(veil.children[1].hidden, false);
+  assert.equal(veil.children[1].className, "");
   veil.listeners.click();
   assert.equal(body.children.length, 0);
   assert.equal(listeners.keydown, undefined);
+  // Le plein écran se quitte avec la lecture.
+  assert.equal(fullScreen, 0);
   // Fermé pendant la lecture (un toucher, ou Échap) : la lecture s’arrête, et l’on peut la relancer.
   const again = studio.watch();
-  await Promise.resolve();
+  await settle();
   listeners.keydown({key: "Escape"});
   assert.equal(quitNow(), true);
   assert.equal(body.children.length, 0);
   finish();
   await again;
   assert.equal(says.length, 0);
+  assert.equal(head.children.length, 1);
+  // Fermé pendant la consigne : la peinture ne part pas.
+  let played = 0;
+  const early = filmStudio({home, button: {}, sheet: {}, screen: {}, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => "Inès", describe: () => ({}), wait: () => { listeners.keydown({key: "Escape"}); return Promise.resolve(); }, play: () => { played++; return Promise.resolve(); }});
+  await early.watch();
+  assert.equal(played, 0);
+  assert.equal(body.children.length, 0);
   // Une lecture qui échoue le dit et ne laisse rien à l’écran.
-  const broken = filmStudio({home, button: {}, sheet: {}, screen: {}, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => "Inès", describe: () => ({}), play: () => Promise.reject(new Error("film"))});
+  const broken = filmStudio({home, button: {}, sheet: {}, screen: {}, wait: () => Promise.resolve(), say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => "Inès", describe: () => ({}), play: () => Promise.reject(new Error("film"))});
   await broken.watch();
   assert.equal(body.children.length, 0);
   assert.deepEqual(says, ["raté"]);

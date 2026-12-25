@@ -1,7 +1,6 @@
 /* Accueil — le tableau de prénom : un pan de tenture bleu nuit, la question, le champ, le cadre. */
 body.um .um-tableau{position:relative;background:#0a141d;color:#f4efe6;padding:clamp(20px,4vw,44px) 0 clamp(26px,5vw,56px)}
 body.um .um-tableau-inner{width:min(100% - 32px,600px);margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-body.um .um-tableau-kicker{margin:0 0 10px;font:500 12px/1.2 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#e3c27a}
 body.um .um-tableau h1{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:clamp(34px,9.4vw,58px);line-height:1.04;letter-spacing:-.012em;color:#fbf6ec;text-wrap:balance;max-width:14em}
 body.um .um-tableau h1 em{display:block;font-style:italic;color:#e9c877}
 body.um .um-tableau-form{display:flex;gap:8px;width:min(100%,430px);margin:16px 0 8px}
@@ -12,7 +11,9 @@ body.um .um-tableau-form button{flex:0 0 auto;width:auto;min-width:0;min-height:
 body.um .um-tableau-form button:focus-visible,body.um .um-tableau-actions button:focus-visible,body.um .um-tableau-visit:focus-visible,body.um .um-tableau-affiche a:focus-visible{outline:2px solid #fbf6ec;outline-offset:3px}
 body.um .um-tableau-status{min-height:2.9em;max-width:32em;margin:0 0 2px;font:400 14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:rgba(244,239,230,.84)}
 body.um .um-tableau-toile{display:block;width:min(88vw,400px);height:auto;aspect-ratio:100/124}
-body.um .um-figures[hidden]{display:none}
+/* Petit écran : le tableau prend au plus 57 % de la hauteur visible, ses boutons restent sous le pouce. */
+@supports (width:1svh){body.um .um-tableau-toile{width:min(88vw,400px,max(200px,46svh))}}
+body.um [data-prenom-etat="peint"] .um-tableau-status{min-height:1.45em}
 body.um [data-prenom-etat="peint"] .um-tableau-toile{cursor:pointer}
 body.um .um-tableau-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:6px 0 0}
 body.um .um-tableau-actions[hidden],body.um .um-tableau-affiche[hidden]{display:none}
@@ -21,7 +22,13 @@ body.um .um-tableau-actions button.is-primary{border-color:transparent;backgroun
 body.um .um-tableau-visit{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;color:#fbf6ec;font:500 15px/1.3 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;text-decoration:underline;text-decoration-color:#e3c27a;text-underline-offset:5px;text-decoration-thickness:1px}
 body.um .um-tableau-visit:hover{text-decoration-thickness:2px}
 body.um .um-tableau-affiche{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:16px;scroll-margin:18px}
-body.um .um-tableau-affiche img{display:block;width:min(70vw,300px);height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+body.um .um-tableau-affiche img{display:block;width:min(70vw,300px,30vh);height:auto;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+body.um .um-tableau-geste,body.um .um-tableau-duo{margin:0;font:400 13px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:rgba(244,239,230,.74)}
+body.um .um-tableau-duo{margin-top:4px}
+body.um .um-tableau-duo[hidden],body.um .um-tableau-ailleurs[hidden]{display:none}
+/* Dans une application : où se fait le film. */
+body.um .um-tableau-ailleurs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:8px 0 0;font:400 13.5px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#f4efe6}
+body.um .um-tableau-ailleurs button{width:auto;min-width:0;min-height:40px;margin:0;padding:0 14px;border:1px solid rgba(227,194,122,.62);border-radius:999px;background:transparent;color:#fbf6ec;font:500 13.5px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
 /* Le film : l’écran montre d’abord la toile qu’on filme, puis la vidéo prête à partir. */
 /* L’écran du film ne dépasse pas la moitié de la hauteur de la page : ses boutons restent visibles dessous. */
 body.um .um-tableau-ecran{display:block;width:min(70vw,300px,28vh);aspect-ratio:9/16;border-radius:6px;overflow:hidden;background:#0a141d;box-shadow:0 18px 50px rgba(0,0,0,.55)}
@@ -31,17 +38,6 @@ body.um .um-tableau-affiche [hidden],body.um .um-tableau-actions [hidden]{displa
 body.um .um-tableau-actions button:disabled{opacity:.55;cursor:default}
 body.um .um-tableau-affiche a,body.um .um-tableau-affiche button{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;min-height:44px;margin:0;padding:0 16px;border:1px solid rgba(227,194,122,.62);border-radius:999px;background:transparent;color:#fbf6ec;font:500 14px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer}
 body.um .um-tableau-affiche div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-/* Le temple, la nuit : l’image est sombre, le texte reste sur le papier en dessous. */
-body.um .um-hero-temple .um-hero-media.editorial-art-canvas{background:#0a1020}
-body.um .um-hero-temple .um-hero-media img{object-position:50% 34%}
-body.um .um-hero-temple .um-hero-main{padding-bottom:clamp(44px,7vw,96px)}
-body.um .um-hero-temple h2.um-hero-title{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:clamp(32px,4.4vw,64px);line-height:1.04;letter-spacing:-.016em;max-width:15em;text-wrap:balance}
-body.um .um-hero-temple h2.um-hero-title em{color:var(--gold-text);font-style:italic}
-@media (max-width:700px){
-  body.um .um-hero-temple h2.um-hero-title{font-size:clamp(34px,9.6vw,46px)}
-  body.um .um-hero-temple h2.um-hero-title em{display:block}
-  body.um .um-hero-temple .um-hero-media.editorial-art-canvas{height:min(62svh,560px);max-height:min(62svh,560px)}
-}
 /* Écran large : la question et le champ à gauche, le tableau à droite, tout tient dans le premier écran. */
 @media (min-width:900px){
   body.um .um-tableau-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(40px,6vw,88px);align-items:center;justify-items:start;text-align:left;width:min(100% - 64px,1060px)}
@@ -52,12 +48,9 @@ body.um .um-hero-temple h2.um-hero-title em{color:var(--gold-text);font-style:it
   body.um .um-tableau-actions{justify-content:flex-start}
   body.um .um-tableau-affiche{align-items:flex-start}
   body.um .um-tableau-affiche div{justify-content:flex-start}
+  body.um .um-tableau-ailleurs{justify-content:flex-start}
 }
 /* La fiche du tableau : son sujet, sa palette, sa main ; en dessous, sa rareté. */
 body.um .um-tableau-fiche{margin:6px 0 0;font:500 14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#e9c877;text-align:center}
 body.um .um-tableau-fiche[hidden]{display:none}
 body.um .um-tableau-fiche small{display:block;font-weight:400;font-size:12.5px;color:rgba(244,239,230,.72)}
-/* La peinture rejouée en plein écran, pour qui filme son écran : la scène sur fond noir, un toucher la referme. */
-.um-film-plein{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#05070b;cursor:pointer}
-.um-film-plein canvas{display:block;width:100%;height:100%;object-fit:contain}
-.um-film-plein p{position:absolute;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));margin:0;text-align:center;font:500 13px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:rgba(244,239,230,.72);pointer-events:none}

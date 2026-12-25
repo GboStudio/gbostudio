@@ -17,6 +17,7 @@ import {
   hangLayout
 } from "../rotonde-cimaise.mjs";
 import {PAINTING_NAME_MAX} from "../rotonde-peintre.mjs";
+import {inAppBrowser, ownBrowser} from "../rotonde-tableau.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const at = name => new URL("../" + name, import.meta.url);
@@ -191,4 +192,59 @@ test("the light page stays light: its own modules weigh less than 44 KB compress
   assert.ok(weight < 44 * 1024, `${Math.round(weight / 1024)} KB compressed`);
   // Le peintre reste de loin le plus gros module : c’est lui qu’il faut regarder si la page grossit encore.
   assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 25 * 1024, "the painter stays under 25 KB compressed");
+});
+
+test("on a small screen the painting and its two buttons hold together, and the app visitor is told where the film is made", () => {
+  // Critique n° 7 (passe « réel 12 »). Défaut n° 2 : à 650 points de haut, les deux boutons du tableau étaient
+  // sous le bord de l’écran (la fiche, nouvelle, avait pris leur place). Défaut n° 1 : dans le navigateur interne
+  // de TikTok ou d’Instagram, aucun mot ne disait que le film existe à un geste de là, dans Safari ou Chrome.
+  const page = read("accueil-prenom.js");
+  const css = read("accueil-prenom.css");
+  for (const file of ["index.html", "tableau/index.html"]) {
+    const html = read(file);
+    const order = ["data-prenom-canvas", "data-prenom-actions", "data-prenom-ailleurs ", "data-prenom-fiche", "data-prenom-film-sheet", "data-prenom-affiche ", "data-prenom-visit", "data-prenom-duo"].map(mark => html.indexOf(mark));
+    // Les boutons juste sous le tableau ; la fiche après eux ; « À deux ? » tout en bas.
+    assert.ok(order.every(at => at > 0), file);
+    assert.deepEqual(order, [...order].sort((a, b) => a - b), file + " : l’ordre des blocs");
+    // Dans une application : où se fait le film, et le lien à y coller. Caché tant que la page ne le sait pas.
+    assert.match(html, /<p class="um-tableau-ailleurs" data-prenom-ailleurs hidden><span data-prenom-ailleurs-mot><\/span> <button type="button" data-prenom-ailleurs-copy>Copier le lien<\/button><\/p>/, file);
+    // Le geste pour garder l’affiche est écrit sous l’affiche, pas en haut de la page.
+    assert.match(html, /<img alt="Votre affiche[^>]*>\s*<p class="um-tableau-geste">Sur téléphone&nbsp;: appuyez longuement sur l’image pour l’enregistrer\.<\/p>/, file);
+    assert.match(html, /<button type="button" data-prenom-copy>Copier le lien<\/button>/, file);
+    assert.match(html, /<p class="um-tableau-duo" data-prenom-duo hidden>À deux&nbsp;\? Écrivez «&nbsp;Léa &amp; Tom&nbsp;»&nbsp;: un seul tableau, deux astres\.<\/p>/, file);
+  }
+  // Une fois le tableau peint, une ligne d’état, pas trois : chacune tient sur un téléphone de 360 points.
+  for (const key of ["mine", "guest", "duo", "duoGuest"]) {
+    const line = page.match(new RegExp(`\\n  ${key}: "([^"]+)",`))[1].replace(/\\u00a0/g, " ");
+    assert.ok(line.length <= 48, `${key} : ${line.length} caractères`);
+  }
+  assert.match(css, /\[data-prenom-etat="peint"\] \.um-tableau-status\{min-height:1\.45em\}/);
+  assert.match(page, /posterReady: "Votre affiche est prête\.",/);
+  // Le tableau ne prend pas plus de 57 % de la hauteur visible (0,46 × 1,24) : ses boutons restent à l’écran.
+  assert.match(css, /@supports \(width:1svh\)\{body\.um \.um-tableau-toile\{width:min\(88vw,400px,max\(200px,46svh\)\)\}\}/);
+  assert.ok(css.indexOf("@supports (width:1svh)") < css.indexOf("@media (min-width:900px)"), "the wide-screen rule still wins");
+  // L’aperçu de l’affiche laisse voir ses boutons.
+  assert.match(css, /\.um-tableau-affiche img\{display:block;width:min\(70vw,300px,30vh\);/);
+  // La note de l’application : montrée à l’auteur du tableau, jamais à l’invité, jamais hors d’une application.
+  assert.match(page, /const hostApp = inAppBrowser\(navigator\.userAgent\);/);
+  assert.match(page, /if \(elsewhere\) elsewhere\.hidden = guest \|\| !hostApp;/);
+  assert.match(page, /if \(duoHint\) duoHint\.hidden = guest \|\| isDuo\(name\);/);
+  assert.match(page, /if \(word\) word\.textContent = TEXT\.elsewhere\(ownBrowser\(navigator\.userAgent\)\);/);
+  assert.match(page, /elsewhere: browser => `Pour le film de votre tableau, ouvrez cette page dans \$\{browser \|\| "votre navigateur"\}\.`,/);
+  // Le bouton touché confirme la copie lui-même : la ligne d’état peut être hors de l’écran.
+  assert.match(page, /for \(const button of \[\$\("copy"\), \$\("ailleurs-copy"\)\]\) \{\s*button\?\.addEventListener\("click", \(\) => \{\s*if \(shown\) copyLink\(nameLink\(shown, location\.href\), button\);/);
+  assert.match(page, /button\.textContent = TEXT\.copiedShort;/);
+  // Le navigateur à nommer : Safari sur iPhone, Chrome sur Android.
+  const tiktokIphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_33.5.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/fr Region/FR";
+  const instagramAndroid = "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/122.0 Mobile Safari/537.36 Instagram 320.0.0.0";
+  assert.equal(inAppBrowser(tiktokIphone), "TikTok");
+  assert.equal(ownBrowser(tiktokIphone), "Safari");
+  assert.equal(inAppBrowser(instagramAndroid), "Instagram");
+  assert.equal(ownBrowser(instagramAndroid), "Chrome");
+  assert.equal(ownBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "");
+  assert.equal(ownBrowser(undefined), "");
+  // Les règles propres à l’accueil ne pèsent plus sur la page du tableau.
+  assert.doesNotMatch(css, /um-hero-temple|um-tableau-kicker|um-figures/);
+  assert.match(read("entree-premium.css"), /body\.um \.um-hero-temple h2\.um-hero-title\{/);
+  assert.match(read("entree-premium.css"), /body\.um \.um-tableau-kicker\{/);
 });
