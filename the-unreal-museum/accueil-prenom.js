@@ -22,8 +22,8 @@ const REPLAY_SECONDS = 4.2;
 
 const TEXT = {
   title: ["Quel tableau porte ", "votre prénom\u00a0?"],
-  // « de Léa », « d’Inès » : le prénom reste seul dans la partie mise en valeur.
-  titleOf: name => ["Voici le tableau " + ofName(name).slice(0, -name.length), name + "."],
+  // « de Léa », « d’Inès » : l’apostrophe ne reste jamais seule en bout de ligne, elle passe avec le prénom.
+  titleOf: name => (ofName(name).startsWith("d’") ? ["Voici le tableau ", ofName(name) + "."] : ["Voici le tableau de ", name + "."]),
   intro: "Écrivez un prénom\u00a0: le musée le peint sous vos yeux.",
   example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez un prénom, le vôtre ou celui d’un proche.`,
   painting: name => `Le musée peint le tableau ${ofName(name)}…`,

@@ -91,14 +91,11 @@ test("every painting is painted to the end, whatever its subject, its hand and t
   assert.match(painter, /for \(let dab = 0; dab < 4; dab\+\+\) \{/);
   assert.match(painter, /const tone = colorAt\(px \+ Math\.cos\(turn\) \* pr \* 0\.84, py \+ Math\.sin\(turn\) \* pr \* 0\.84\);/);
   assert.doesNotMatch(painter, /plan\.arch\b/);
-  // Le temple du musée ne paraît plus que sur un tableau sur sept, et jamais sur un tableau sans astre.
-  let temples = 0;
-  for (let i = 0; i < 1000; i++) {
-    const plan = paintingPlan("temple" + i);
-    if (plan.temple) temples++;
-    if (plan.bare) assert.equal(plan.temple, null);
-  }
-  assert.ok(temples > 40 && temples < 160, temples + " temples for a thousand names");
+  // Le temple du musée, pictogramme posé sur l’horizon d’un tableau sur sept, est retiré : plus aucun tableau
+  // ne le porte. Ses tirages au sort restent, pour que rien d’autre n’ait changé.
+  for (let i = 0; i < 300; i++) assert.equal("temple" in paintingPlan("temple" + i), false);
+  assert.doesNotMatch(painter, /plan\.temple/);
+  assert.match(painter, /if \(random\(\) < 0\.14\) \{\s*random\(\);\s*random\(\);\s*\}/);
   // Le peintre ne touche toujours ni la page ni le réseau.
   assert.doesNotMatch(painter, /\bdocument\.|\bwindow\.|\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|navigator\./);
 });
@@ -256,23 +253,23 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
   // changé : tous les liens déjà partagés montreraient un autre tableau. Ne pas mettre ces empreintes à jour
   // sans une décision écrite dans le registre du projet.
   const frozen = [
-    ["Léa", "marine", "rose-noir", "mer", "cerne", "0f84510867d5"], ["Guillaume", "jumeaux", "azur", "nuages", "cerne", "500170ff3e0b"],
-    ["Camille", "foret", "aube", "dunes", "lavis", "bee90448e9d1"], ["Noah", "foret", "rose-noir", "dunes", "cerne", "09ea2a51c126"],
-    ["Inès", "aurore", "azur", "nuages", "tourbillons", "c747cce66a13"], ["Lucas", "comete", "orage", "dunes", "lavis", "a2e9ddd0421a"],
-    ["Emma", "marine", "aube", "mer", "aplats", "180cdc50c846"], ["Mohamed", "foret", "rose-noir", "dunes", "aplats", "82c51dacf48d"],
-    ["Jade", "ville", "rose-noir", "mer", "touches", "4a869f77775e"], ["Louis", "marine", "aube", "mer", "lavis", "ff1feafe5804"],
-    ["Chloé", "jumeaux", "lavande", "montagnes", "tourbillons", "9f6d90281bf1"], ["Gabriel", "aurore", "givre", "montagnes", "aplats", "c946f0b8cd53"],
-    ["Manon", "astre", "givre", "mer", "cerne", "12a11b6a7381"], ["Raphaël", "comete", "azur", "mer", "lavis", "4c30734940e2"],
-    ["Zoé", "aurore", "orage", "montagnes", "cerne", "8eed459d6753"], ["Arthur", "comete", "corail", "mer", "lavis", "2138708d8968"],
-    ["Lina", "croissant", "emeraude", "nuages", "lavis", "7956f1187fb5"], ["Hugo", "astre", "givre", "montagnes", "touches", "c194a988f842"],
-    ["Sarah", "marine", "aube", "mer", "lavis", "f8d50ef2fb54"], ["Adam", "jumeaux", "rose-noir", "nuages", "aplats", "23495e509c6e"],
-    ["Alice", "foret", "rose-noir", "dunes", "touches", "453828cbcd12"], ["Jules", "astre", "lavande", "mer", "touches", "78fc60805566"],
-    ["Rose", "ville", "emeraude", "mer", "cerne", "cf89e0af614c"], ["Tom", "marine", "braise", "mer", "touches", "e9da73152761"],
-    ["Léa & Tom", "jumeaux", "aube", "dunes", "aplats", "e5def45b062a"], ["Aurore", "ville", "aube", "mer", "lavis", "e106f7c914f3"],
-    ["Collection", "ville", "corail", "mer", "touches", "85b449cca99d"], ["Merci", "marine", "or", "mer", "aplats", "bc94b5ca6599"],
-    ["Toi & Moi", "jumeaux", "givre", "mer", "aplats", "500904daa194"], ["Alba", "astre", "ambre", "dunes", "tourbillons", "27730ff21cff"],
-    ["Pour toujours", "aurore", "lavande", "mer", "tourbillons", "43be2ef86253"], ["Premier matin", "astre", "aube", "mer", "tourbillons", "d34609f3458f"],
-    ["Jean-Baptiste", "comete", "lavande", "montagnes", "tourbillons", "c2105d8a7dcc"], ["Anne-Sophie & Marc", "jumeaux", "or", "dunes", "lavis", "317a1c8d9a70"]
+    ["Léa", "marine", "rose-noir", "mer", "cerne", "647dee560fa7"], ["Guillaume", "jumeaux", "azur", "nuages", "cerne", "4e473e96a30e"],
+    ["Camille", "foret", "aube", "dunes", "lavis", "7fc691f16f6e"], ["Noah", "foret", "rose-noir", "dunes", "cerne", "9c826910fe99"],
+    ["Inès", "aurore", "azur", "nuages", "tourbillons", "f8706c676ca1"], ["Lucas", "comete", "orage", "dunes", "lavis", "23b78fc4446a"],
+    ["Emma", "marine", "aube", "mer", "aplats", "bfd9295c52b0"], ["Mohamed", "foret", "rose-noir", "dunes", "aplats", "e5ee52267e69"],
+    ["Jade", "ville", "rose-noir", "mer", "touches", "c0b79fa760ff"], ["Louis", "marine", "aube", "mer", "lavis", "62daa78c9764"],
+    ["Chloé", "jumeaux", "lavande", "montagnes", "tourbillons", "4b9b58a33d9b"], ["Gabriel", "aurore", "givre", "montagnes", "aplats", "d9cac8db13ad"],
+    ["Manon", "astre", "givre", "mer", "cerne", "c85f938bcc3e"], ["Raphaël", "comete", "azur", "mer", "lavis", "aed0c7639a4b"],
+    ["Zoé", "aurore", "orage", "montagnes", "cerne", "4dcc23c9d2e5"], ["Arthur", "comete", "corail", "mer", "lavis", "e58771ed8aa7"],
+    ["Lina", "croissant", "emeraude", "nuages", "lavis", "2200a7abf5db"], ["Hugo", "astre", "givre", "montagnes", "touches", "a8305a7d8e91"],
+    ["Sarah", "marine", "aube", "mer", "lavis", "8f97a4e633bd"], ["Adam", "jumeaux", "rose-noir", "nuages", "aplats", "6c697cff4f63"],
+    ["Alice", "foret", "rose-noir", "dunes", "touches", "caa3acd3bdba"], ["Jules", "astre", "lavande", "mer", "touches", "4d924eaf393a"],
+    ["Rose", "ville", "emeraude", "mer", "cerne", "3a6dc6ed0fcc"], ["Tom", "marine", "braise", "mer", "touches", "f86e8e7998eb"],
+    ["Léa & Tom", "jumeaux", "aube", "dunes", "aplats", "ef6427135af4"], ["Aurore", "ville", "aube", "mer", "lavis", "407d5970b220"],
+    ["Collection", "ville", "corail", "mer", "touches", "4f18957b61b5"], ["Merci", "marine", "or", "mer", "aplats", "bdd5cb18d16f"],
+    ["Toi & Moi", "jumeaux", "givre", "mer", "aplats", "976e79de005e"], ["Alba", "astre", "ambre", "dunes", "tourbillons", "de1e21029496"],
+    ["Pour toujours", "aurore", "lavande", "mer", "tourbillons", "2599a90ae3d9"], ["Premier matin", "astre", "aube", "mer", "tourbillons", "2ae2ebc9f4f7"],
+    ["Jean-Baptiste", "comete", "lavande", "montagnes", "tourbillons", "075208ee79f4"], ["Anne-Sophie & Marc", "jumeaux", "or", "dunes", "lavis", "67b84f49670d"]
   ];
   for (const [word, subject, palette, terrain, touch, print] of frozen) {
     const plan = paintingPlan(word);

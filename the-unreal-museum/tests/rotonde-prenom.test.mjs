@@ -121,9 +121,9 @@ test("eight subjects share the paintings — three of them without any star — 
     if (plan.subject === "croissant") assert.ok(plan.crescent > 0.3 && plan.crescent <= 0.5 && plan.ring === null);
     if (plan.subject === "comete") assert.ok(plan.comet.y < plan.horizon && plan.comet.x > 0.15 && plan.comet.x < 0.85 && Math.sin(plan.comet.angle) < 0, "the tail climbs into the sky");
     if (plan.subject === "aurore") assert.ok(plan.aurora.curtains >= 3 && plan.ring === null);
-    // Les trois sujets sans astre : ni anneau, ni lune, ni temple ; chacun apporte ses formes.
+    // Les trois sujets sans astre : ni anneau, ni lune ; chacun apporte ses formes.
     assert.equal(Boolean(plan.bare), PAINTING_BARE.includes(plan.subject));
-    if (plan.bare) assert.ok(plan.ring === null && plan.moons.length === 0 && plan.temple === null && !plan.twin && !plan.comet && !plan.aurora);
+    if (plan.bare) assert.ok(plan.ring === null && plan.moons.length === 0 && !plan.twin && !plan.comet && !plan.aurora);
     if (plan.subject === "marine") {
       assert.equal(plan.terrain, "mer");
       assert.ok(plan.marine.cape > 0.2 && plan.marine.cape < 0.45 && plan.marine.rise > 0.05 && Math.abs(plan.marine.side) === 1);
@@ -345,7 +345,7 @@ test("« le tableau d’Inès », « le tableau de Léa » : the name is introdu
   assert.equal(fr("name.pageTitle", {}), "Le tableau de {name} — The Unreal Museum");
   // La page du tableau fait de même, et garde le prénom seul dans la partie mise en valeur du titre.
   const page = read("accueil-prenom.js");
-  assert.match(page, /titleOf: name => \["Voici le tableau " \+ ofName\(name\)\.slice\(0, -name\.length\), name \+ "\."\],/);
+  assert.match(page, /titleOf: name => \(ofName\(name\)\.startsWith\("d’"\) \? \["Voici le tableau ", ofName\(name\) \+ "\."\] : \["Voici le tableau de ", name \+ "\."\]\),/);
   assert.match(page, /painting: name => `Le musée peint le tableau \$\{ofName\(name\)\}…`,/);
   assert.match(page, /pageTitle: name => `Le tableau \$\{ofName\(name\)\} — The Unreal Museum`,/);
   assert.doesNotMatch(page, /tableau de \$\{name\}/);

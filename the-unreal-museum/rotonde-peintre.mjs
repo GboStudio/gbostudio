@@ -131,6 +131,12 @@ export function paintingPlan(word) {
   for (let i = 2 + Math.floor(random() * 4); i > 0; i--) clouds.push({x: between(random, -0.1, 1.1), y: between(random, 0.12, horizon - 0.02), w: between(random, 0.28, 0.7), h: between(random, 0.025, 0.07), puffs: 4 + Math.floor(random() * 5)});
   const ridges = [];
   for (let i = 0; i < 3; i++) ridges.push({base: between(random, 0.02, 0.07) + i * between(random, 0.05, 0.09), rough: between(random, 0.5, 1.4), phase: random() * 40});
+  // Jusqu’à la passe « réel 9 », un tableau sur sept portait le temple du musée, en pictogramme sur l’horizon :
+  // une marque de machine, retirée. Ses trois tirages restent, pour que rien d’autre ne change dans un tableau.
+  if (random() < 0.14) {
+    random();
+    random();
+  }
   const plan = {
     word: key,
     seed,
@@ -143,7 +149,6 @@ export function paintingPlan(word) {
     moons,
     clouds,
     ridges,
-    temple: random() < 0.14 ? {x: between(random, 0.12, 0.88), size: between(random, 0.035, 0.06)} : null,
     stars: Math.round(palette.stars * between(random, 40, 110)),
     swirl: between(random, 0.5, 1.5)
   };
@@ -165,7 +170,7 @@ export function paintingPlan(word) {
   // De quel côté de la toile reste de la place : à l’opposé de l’astre.
   const far = planet.x < 0.5 ? 1 : -1;
   if (pair) {
-    // Deux astres de taille voisine, côte à côte, qui se touchent à peine : ni anneau ni temple pour les cacher.
+    // Deux astres de taille voisine, côte à côte, qui se touchent à peine : pas d’anneau pour les cacher.
     // Leur place exacte se règle sur la toile (`planetAt`) : ils tiennent entiers dans le ciel, à tous les formats.
     const scale = between(pick, 0.72, 0.9);
     plan.ring = null;
@@ -188,11 +193,10 @@ export function paintingPlan(word) {
     plan.aurora = {phase: pick() * 12, curtains: 3 + Math.floor(pick() * 2)};
     plan.stars = Math.max(plan.stars, 50);
   } else if (PAINTING_BARE.includes(plan.subject)) {
-    // Sans astre : ni anneau, ni lune, ni temple. `planet` ne garde que la place de la lumière.
+    // Sans astre : ni anneau, ni lune. `planet` ne garde que la place de la lumière.
     plan.bare = true;
     plan.ring = null;
     plan.moons = [];
-    plan.temple = null;
     planet.bands = 0;
     if (plan.subject === "marine") {
       // Une côte : la mer jusqu’à l’horizon, un cap d’un côté, son phare, une voile ; le soleil vient de se coucher.
@@ -275,7 +279,7 @@ const rgbOf = hex => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 1
 const css = (rgb, alpha = 1) => `rgba(${Math.round(rgb[0])},${Math.round(rgb[1])},${Math.round(rgb[2])},${alpha})`;
 const mixRgb = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 /**
- * Unité des astres et du temple : la largeur de la toile, sauf sur un format panoramique, où ils se règlent
+ * Unité des astres : la largeur de la toile, sauf sur un format panoramique, où ils se règlent
  * sur la hauteur pour tenir entiers dans le ciel. Inchangé du portrait au 4/3.
  */
 export const paintingUnit = (width, height) => Math.min(width, height * 1.36);
@@ -1414,36 +1418,6 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
         ctx.ellipse(mx - mr * 0.13 * dab + (random() - 0.5) * mr * 0.22, my - mr * 0.13 * dab + (random() - 0.5) * mr * 0.22, mr * (1 - dab * 0.2), mr * (0.9 - dab * 0.19), random() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
       }
-    }
-    // Le temple du musée, tout petit sur l’horizon : des coups de pinceau inégaux, jamais une silhouette nette.
-    if (plan.temple) {
-      const tx = plan.temple.x * width;
-      const size = plan.temple.size * paintingUnit(width, height);
-      const base = hy + height * 0.004;
-      const sky1 = rgbOf(plan.palette.sky[1]);
-      const dark = lift(mixRgb(rgbOf(plan.palette.land[2]), rgbOf(plan.palette.sky[0]), 0.25), 0.15, sky1);
-      const wobble = () => (random() - 0.5) * size * 0.16;
-      const brush = (x0, y0, x1, y1, thick, tone, alpha) => {
-        ctx.strokeStyle = css(tone, alpha);
-        ctx.lineWidth = Math.max(1, thick);
-        ctx.beginPath();
-        ctx.moveTo(x0 + wobble(), y0 + wobble());
-        ctx.lineTo(x1 + wobble(), y1 + wobble());
-        ctx.stroke();
-      };
-      // Une lueur chaude derrière les colonnes : la porte est ouverte.
-      const door = ctx.createRadialGradient(tx, base - size * 0.36, 0, tx, base - size * 0.36, size * 0.8);
-      door.addColorStop(0, css(glow, 0.55));
-      door.addColorStop(1, css(glow, 0));
-      ctx.fillStyle = door;
-      ctx.fillRect(tx - size, base - size * 1.1, size * 2, size * 1.2);
-      for (let i = 0; i < 4; i++) {
-        const cx = tx - size * 0.78 + i * size * 0.52;
-        brush(cx, base - size * (0.68 + random() * 0.16), cx, base, size * (0.12 + random() * 0.08), dark, 0.46 + random() * 0.3);
-      }
-      brush(tx - size * 0.98, base - size * 0.88, tx + size * 0.98, base - size * 0.88, size * 0.15, dark, 0.62);
-      brush(tx - size * 0.98, base - size * 0.98, tx, base - size * 1.38, size * 0.13, dark, 0.56);
-      brush(tx + size * 0.98, base - size * 0.98, tx, base - size * 1.38, size * 0.13, dark, 0.56);
     }
     // Marine : le feu du phare, net, et son faisceau qui passe sur le large.
     if (plan.marine && plan.marine.lighthouse) {
