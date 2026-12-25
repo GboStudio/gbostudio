@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel12";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel13";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,14 +36,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel12";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel12";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel12";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel12";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel12";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel12";
-import {WALL} from "./rotonde-murs.js?v=20261225reel12";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel12";
+} from "./rotonde-galerie.mjs?v=20261225reel13";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel13";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel13";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel13";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel13";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel13";
+import {WALL} from "./rotonde-murs.js?v=20261225reel13";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel13";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -1287,6 +1287,14 @@ export function initGalerie(app) {
     const bespoke = entry?.bespoke;
     const texture = bespoke?.tried;
     if (!texture?.image) return null;
+    if (bespoke.said) {
+      // Un mur peint se repeint à la taille de l’affiche : agrandie depuis la toile du mur (384 ou 512 points),
+      // la peinture y était molle. Même mot, même mur : le tableau est le même, en plus net.
+      const size = galleryBespokeSize(bespoke.layout, 1024);
+      const sheet = paintSheet(size.width, size.height);
+      createPainting(sheet.getContext("2d"), bespoke.said, {width: size.width, height: size.height, makeCanvas: paintSheet, live: false, panes: galleryBespokePanes(bespoke.layout), share: galleryBespokeShares}).step();
+      return {image: sheet, composition: galleryBespokeComposition(bespoke.layout, {repeatX: 1, repeatY: 1, offsetX: 0, offsetY: 0})};
+    }
     // L’image couvre la composition sans se déformer : la texture en garde le cadrage (`repeat`, `offset`).
     const {repeat, offset} = texture;
     return {image: texture.image, composition: galleryBespokeComposition(bespoke.layout, {repeatX: repeat.x, repeatY: repeat.y, offsetX: offset.x, offsetY: offset.y})};

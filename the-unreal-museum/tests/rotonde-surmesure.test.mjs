@@ -381,6 +381,9 @@ test("the request already knows what the wall knows: its use, a sentence for the
   for (const lang of ["fr", "en"]) assert.ok(STRINGS[lang]["gallery.bespokePaint"].length <= 8, lang);
   assert.match(STRINGS.fr["poster.wallKicker"], /^Aperçu d’un mur peint pour$/);
   assert.match(STRINGS.en["poster.wallKicker"], /^Preview of a wall painted for$/);
+  // Passe « réel 13 » : l’affiche d’un mur peint se repeint à sa taille (1 024 points de haut), au lieu d’agrandir
+  // la toile du mur jusqu’à 2,4 fois (critique n° 7 : « la peinture est molle »). Même mot, même mur, mêmes toiles.
+  assert.match(read("rotonde-galerie.js"), /if \(bespoke\.said\) \{[\s\S]{0,420}const size = galleryBespokeSize\(bespoke\.layout, 1024\);\s*const sheet = paintSheet\(size\.width, size\.height\);\s*createPainting\(sheet\.getContext\("2d"\), bespoke\.said, \{width: size\.width, height: size\.height, makeCanvas: paintSheet, live: false, panes: galleryBespokePanes\(bespoke\.layout\), share: galleryBespokeShares\}\)\.step\(\);/);
   // Le fichier de l’affiche porte le nom de ce qu’il montre.
   assert.match(read("rotonde-pilote.js"), /name: shownName \? `affiche-\$\{nameFileSlug\(shownName\)\.slice\(0, 40\)\}\.jpg` : "affiche-the-unreal-museum\.jpg"/);
   // Le visiteur garde la main : les champs restent des champs ordinaires, rien n’est envoyé sans son geste.

@@ -1,6 +1,8 @@
 /**
  * Passe « réel 9 » : le peintre a huit sujets (dont trois sans astre) et cinq mains, chaque tableau a sa fiche,
  * et le peintre est FIGÉ : un prénom déjà envoyé à un ami doit toujours donner le même tableau.
+ * Passe « réel 13 » : le trait repris une dernière fois (cerne, lavis, marques de machine, mot dans les étoiles),
+ * puis figé à son tour — le plan, la place du mot et le code du peintre.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -402,4 +404,15 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
   }
   // Le nombre de touches d’un tableau ne dépend que de sa taille et de sa main : lui aussi est figé.
   assert.deepEqual(["Jade", "Inès", "Emma", "Léa", "Camille"].map(word => paint(word).total), [13028, 9119, 6080, 6514, 5700]);
+  // Passe « réel 13 » : sur l’avis de la critique n° 7 (« le faire maintenant : chaque jour ajoute des liens
+  // partagés »), le trait a été repris une dernière fois — le sujet, la palette, la main et le plan de chaque
+  // tableau n’ont pas bougé (les empreintes ci-dessus sont celles de la passe « réel 9 »). Depuis, deux choses
+  // de plus sont figées. La place du mot dans le ciel, pour ces trente-quatre tableaux, sur une toile de 720 × 960 :
+  const digest = text => createHash("sha256").update(text).digest("hex").slice(0, 12);
+  const places = frozen.map(([word]) => starLines(paintingPlan(word), 720, 960, undefined, undefined, null, word).map(line => [line.text, Math.round(line.x * 10) / 10, Math.round(line.y * 10) / 10, Math.round(line.size * 100) / 100]));
+  assert.equal(digest(JSON.stringify(places)), "5dfb6a31351a", "the word has moved in the sky");
+  // Et le trait lui-même : l’empreinte du code du peintre, commentaires et blancs retirés. Un commentaire peut
+  // changer ; une ligne de code, non — pas sans une décision écrite dans le registre du projet.
+  const code = read("rotonde-peintre.mjs").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/\s+/g, " ");
+  assert.equal(digest(code), "326a98f0e2c6", "the painter’s hand has changed");
 });

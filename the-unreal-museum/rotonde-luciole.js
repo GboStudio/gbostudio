@@ -3,7 +3,7 @@
  * Pendant la chasse, si rien n’a été trouvé depuis un moment, elle va tourner autour d’un éclat.
  * Elle s’efface devant une œuvre, pendant une vidéo et pendant l’entrée.
  */
-import {ROTONDE} from "./rotonde-layout.mjs?v=20261225reel12";
+import {ROTONDE} from "./rotonde-layout.mjs?v=20261225reel13";
 
 /** Secondes sans éclat trouvé, chasse en cours, avant que la luciole ne montre le chemin. */
 export const HINT_AFTER_S = 25;
