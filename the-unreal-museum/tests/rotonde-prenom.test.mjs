@@ -23,7 +23,8 @@ import {
   planetAt
 } from "../rotonde-peintre.mjs";
 import {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "../rotonde-viral.mjs";
-import {STRINGS} from "../rotonde-i18n.mjs";
+import {STRINGS, makeT} from "../rotonde-i18n.mjs";
+import {ofName} from "../rotonde-mots.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde&oeuvre=neon#x";
@@ -315,4 +316,37 @@ test("the painter touches neither the page nor the network; the room hangs the p
     assert.match(STRINGS[lang]["name.done"], /\{name\}/);
     assert.match(STRINGS[lang]["name.shareText"], /\{name\}/);
   }
+});
+
+test("« le tableau d’Inès », « le tableau de Léa » : the name is introduced the way it is said", () => {
+  // Critique n° 6 : « Voici le tableau de Inès » dans le titre, l’onglet et la visite (32 prénoms courants sur 120).
+  const said = {
+    Inès: "d’Inès", Emma: "d’Emma", Alice: "d’Alice", Arthur: "d’Arthur", Émile: "d’Émile", Olivia: "d’Olivia", Ugo: "d’Ugo", Œdipe: "d’Œdipe",
+    Hugo: "d’Hugo", Hélène: "d’Hélène", Henri: "d’Henri", Hortense: "d’Hortense", Yves: "d’Yves", Yvonne: "d’Yvonne",
+    Léa: "de Léa", Tom: "de Tom", Guillaume: "de Guillaume", Hamza: "de Hamza", Harry: "de Harry", Hassan: "de Hassan", Yanis: "de Yanis",
+    Yasmine: "de Yasmine", Youssef: "de Youssef", "Inès & Tom": "d’Inès & Tom", "Léa & Inès": "de Léa & Inès", "Jean-Baptiste": "de Jean-Baptiste"
+  };
+  for (const [name, expected] of Object.entries(said)) assert.equal(ofName(name), expected);
+  // Le nom lui-même n’est jamais modifié, et rien d’autre qu’un nom ne passe par là.
+  assert.equal(ofName("  Anna "), "d’Anna");
+  assert.equal(ofName(""), "de ");
+  assert.equal(ofName("12 étoiles"), "de 12 étoiles");
+  // La visite : tous les textes français en « de {…} » s’élident ; l’anglais ne change pas.
+  const fr = makeT("fr");
+  const en = makeT("en");
+  assert.equal(fr("name.pageTitle", {name: "Inès"}), "Le tableau d’Inès — The Unreal Museum");
+  assert.equal(fr("name.pageTitle", {name: "Léa"}), "Le tableau de Léa — The Unreal Museum");
+  assert.equal(fr("name.painting", {name: "Hugo"}), "Le musée peint le tableau d’Hugo…");
+  assert.match(fr("name.done", {name: "Arthur"}), /^Voici le tableau d’Arthur\. /);
+  assert.equal(fr("gallery.signedName", {name: "Anna"}), "Œuvre d’Anna");
+  assert.equal(en("name.pageTitle", {name: "Inès"}), "Inès’s painting — The Unreal Museum");
+  // Un texte sans « de » devant son champ n’est pas touché ; un champ absent reste visible.
+  assert.equal(fr("name.cartelTitle", {name: "Inès"}), "« Inès »");
+  assert.equal(fr("name.pageTitle", {}), "Le tableau de {name} — The Unreal Museum");
+  // La page du tableau fait de même, et garde le prénom seul dans la partie mise en valeur du titre.
+  const page = read("accueil-prenom.js");
+  assert.match(page, /titleOf: name => \["Voici le tableau " \+ ofName\(name\)\.slice\(0, -name\.length\), name \+ "\."\],/);
+  assert.match(page, /painting: name => `Le musée peint le tableau \$\{ofName\(name\)\}…`,/);
+  assert.match(page, /pageTitle: name => `Le tableau \$\{ofName\(name\)\} — The Unreal Museum`,/);
+  assert.doesNotMatch(page, /tableau de \$\{name\}/);
 });

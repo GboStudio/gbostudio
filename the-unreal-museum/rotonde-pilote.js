@@ -1824,6 +1824,8 @@ function showCartel(exhibit) {
   labelActions(fold);
   if (fold) cartelActions.append(moreActions);
   else moreActions.remove();
+  // Un cartel refait (une image posée, un mur peint) n’a plus la même hauteur : la vue se recadre.
+  if (focused?.id === exhibit.id) reframe();
 }
 
 /** Met à jour le seul texte du cartel ouvert : ni les boutons ni « Plus » ne sont refaits. */
@@ -2143,10 +2145,19 @@ function portalDetour(from, to) {
   return {x: nx * amount, z: nz * amount};
 }
 
-/** Le cartel a changé de taille : l’œuvre devant soi se recadre dans la place qui reste. */
+/**
+ * Le cartel a changé de taille : l’œuvre devant soi se recadre dans la place qui reste. Un recadrage peut en
+ * interrompre un autre (on déplie puis on replie aussitôt) : sans cela, la vue restait reculée. Il n’interrompt
+ * jamais le trajet vers une œuvre.
+ */
 function reframe() {
-  if (!focused || !travelling?.done || clip || zoom > 1.01) return;
-  glideTo(standPose(focused, BASE_FOV, camera.aspect, freeArea()));
+  if (!focused || clip || zoom > 1.01 || !travelling || (!travelling.done && !travelling.reframe)) return;
+  const pose = standPose(focused, BASE_FOV, camera.aspect, freeArea());
+  // Déjà au bon endroit (ou en route vers lui) : on ne repart pas.
+  const to = travelling.to;
+  if (to && Math.hypot(pose.x - to.x, pose.z - to.z) < 0.02 && Math.abs(pose.pitch - to.pitch) < 0.004 && Math.abs((pose.lens?.y || 0) - (to.lens?.y || 0)) < 0.004) return;
+  glideTo(pose);
+  travelling.reframe = true;
 }
 
 function travelTo(exhibit) {

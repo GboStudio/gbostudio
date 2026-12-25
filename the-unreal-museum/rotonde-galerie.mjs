@@ -321,6 +321,12 @@ export function galleryBespokeComposition(layout, cover = null, bar = GALLERY_BE
   };
 }
 
+/**
+ * Les toiles d’une composition, en parts de l’image entière depuis son coin haut gauche (`[x, y, largeur,
+ * hauteur]`) : le peintre y répartit le mot écrit en étoiles, sans qu’une lettre tombe entre deux toiles.
+ */
+export const galleryBespokePanes = layout => layout.panels.map(panel => [panel.u0, 1 - panel.v1, panel.u1 - panel.u0, panel.v1 - panel.v0]);
+
 /** Taille de la toile peinte d’un mur sur mesure, en points : `side` est son plus grand côté. */
 export function galleryBespokeSize(layout, side) {
   const longest = Math.max(64, Math.round(side));

@@ -14,9 +14,12 @@ import {
   PAINTING_TOUCHES,
   createPainting,
   paintingCard,
-  paintingPlan
+  paintingPlan,
+  paintingStars,
+  planetAt,
+  starLines
 } from "../rotonde-peintre.mjs";
-import {GALLERY_BESPOKE, GALLERY_COLLECTION} from "../rotonde-galerie.mjs";
+import {GALLERY_BESPOKE, GALLERY_COLLECTION, galleryBespokeLayout, galleryBespokePanes} from "../rotonde-galerie.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
@@ -126,8 +129,8 @@ test("every painting has a card: what it shows, its palette, its hand, and how r
   // La page montre la fiche sous le tableau fini, et le message d’envoi dit ce qui a été peint.
   const page = read("accueil-prenom.js");
   assert.match(page, /const card = paintingCard\(paintingPlan\(name\)\);/);
-  assert.match(page, /rarity\.textContent = card\.rarity;/);
-  assert.match(page, /\$\{paintingCard\(paintingPlan\(name\)\)\.scene\}\. Et le tien\u00a0\?/);
+  assert.match(page, /rarity\.textContent = \(paintingStars\(name\) \? TEXT\.stars\(name\) : ""\) \+ card\.rarity;/);
+  assert.match(page, /\$\{paintingCard\(paintingPlan\(name\)\)\.scene\}\$\{paintingStars\(name\) \? ", et le prénom écrit dans les étoiles" : ""\}\. Et le tien\u00a0\?/);
   assert.match(page, /if \(sheetOf\) sheetOf\.hidden = true;/);
   for (const file of ["index.html", "tableau/index.html"]) assert.match(read(file), /<p class="um-tableau-fiche" data-prenom-fiche hidden><\/p>/, file);
 });
@@ -144,6 +147,85 @@ test("the nave and the bespoke walls show the new painter: every subject is on a
   assert.equal(walls.mariage.subject, "jumeaux");
   assert.equal(walls.naissance.subject, "astre");
   assert.equal(walls.naissance.palette.id, "aube");
+});
+
+test("the word is written in the stars: one constellation per letter, beside the planets, never cut by a frame", () => {
+  // Ce que le ciel écrit : le mot en capitales sans accents ; un autre alphabet ne s’écrit pas à moitié.
+  assert.equal(paintingStars("Léa"), "LEA");
+  assert.equal(paintingStars("Tom & Léa"), "LEA & TOM");
+  assert.equal(paintingStars("Jean-Baptiste"), "JEAN BAPTISTE");
+  assert.equal(paintingStars("Œdipe"), "OEDIPE");
+  assert.equal(paintingStars("Studio 54"), "STUDIO 54");
+  assert.equal(paintingStars("Мария"), "");
+  assert.equal(paintingStars(""), "");
+  assert.deepEqual(starLines(paintingPlan("Мария"), 720, 960), []);
+  // Chaque lettre de la police tient dans sa grille de 5 sur 7, par traits d’au moins deux étoiles.
+  const painter = read("rotonde-peintre.mjs");
+  const font = painter.match(/const STAR_LETTERS = \{([\s\S]*?)\n\};/)[1];
+  const glyphs = [...font.matchAll(/(?:"(&)"|([A-Z0-9])): "([0-9,]+)"/g)];
+  assert.deepEqual(glyphs.map(match => match[1] || match[2]).sort().join(""), "&0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  for (const [, , , strokes] of glyphs) {
+    for (const stroke of strokes.split(",")) {
+      assert.ok(stroke.length >= 4 && stroke.length % 2 === 0, stroke);
+      for (let i = 0; i < stroke.length; i += 2) assert.ok(Number(stroke[i]) <= 4 && Number(stroke[i + 1]) <= 6, stroke);
+    }
+  }
+  // Sur une toile : le mot tient dans le ciel, entre les bords, au-dessus de l’horizon, et hors des astres.
+  const width = 720;
+  const height = 960;
+  const span = text => (text.length * 7 - 3) / 6;
+  for (const word of ["Léa", "Guillaume", "Camille", "Inès", "Jade", "Léa & Tom", "Jean-Baptiste", "Anne-Sophie & Marc", "Maximilien", "Zoé", "Al", "Marie-Antoinette"]) {
+    const plan = paintingPlan(word);
+    const lines = starLines(plan, width, height);
+    assert.ok(lines.length >= 1 && lines.length <= 2, word);
+    assert.equal(lines.map(line => line.text).join(" "), paintingStars(word), word);
+    const at = planetAt(plan, width, height);
+    for (const line of lines) {
+      const right = line.x + span(line.text) * line.size;
+      assert.ok(line.x >= 0 && right <= width, `${word}: inside the canvas`);
+      assert.ok(line.y >= 0 && line.y + line.size <= plan.horizon * height, `${word}: above the horizon`);
+      assert.ok(line.size >= width * 0.02 && line.size <= width * 0.0701, `${word}: letters of ${Math.round(line.size)} px`);
+      if (plan.bare) continue;
+      // Le coin de la ligne le plus proche de l’astre reste hors de son disque.
+      const nx = Math.max(line.x, Math.min(right, at.px));
+      const ny = Math.max(line.y, Math.min(line.y + line.size, at.py));
+      assert.ok(Math.hypot(nx - at.px, ny - at.py) >= at.pr, `${word}: clear of the planet`);
+    }
+    // Deux lignes pour un mot long : la même taille de lettre, l’une sous l’autre.
+    if (lines.length === 2) {
+      assert.equal(lines[0].size, lines[1].size);
+      assert.ok(lines[1].y > lines[0].y + lines[0].size);
+    }
+  }
+  // Sur un mur en plusieurs toiles : aucune lettre ne tombe entre deux toiles, et le mot se lit de gauche à droite.
+  for (const {kind, word} of GALLERY_BESPOKE) {
+    const layout = galleryBespokeLayout(kind);
+    const panes = galleryBespokePanes(layout);
+    assert.equal(panes.length, layout.panels.length);
+    const w = 1500;
+    const h = Math.round(w * layout.height / layout.width);
+    const lines = starLines(paintingPlan(word), w, h, panes);
+    assert.equal(lines.map(line => line.text).join("").replace(/ /g, ""), paintingStars(word).replace(/ /g, ""), kind);
+    for (const line of lines) {
+      const right = line.x + span(line.text) * line.size;
+      const inside = panes.filter(([x, y, pw, ph]) => line.x >= x * w && right <= (x + pw) * w && line.y >= y * h && line.y + line.size <= (y + ph) * h);
+      assert.equal(inside.length, 1, `${kind}: « ${line.text} » sits inside one canvas`);
+    }
+    assert.ok(lines.every((line, index) => !index || line.x > lines[index - 1].x), kind + ": left to right");
+    assert.ok(new Set(lines.map(line => line.size)).size === 1, kind + ": one letter size");
+  }
+  // Le mot ne change rien au reste du tableau (sa suite de nombres est à part), et il se pose à la fin.
+  assert.match(painter, /const twinkle = paintingRandom\(paintingSeed\(plan\.word \+ "\\u0001etoiles"\)\);/);
+  assert.match(painter, /for \(const line of starLines\(plan, width, height, panes\)\) \{/);
+  // Sur un ciel clair, les étoiles se posent à l’encre : le mot se lit toujours.
+  assert.match(painter, /const pale = light \/ Math\.ceil\(under\.length \/ 64\) > 0\.52;/);
+  // La galerie donne au peintre les toiles de chaque mur, pour l’exemple du musée comme pour les mots du visiteur.
+  const gallery = read("rotonde-galerie.js");
+  assert.match(gallery, /panes: next\.whole \? galleryBespokePanes\(next\.entry\.bespoke\.layout\) : undefined\}\)/);
+  assert.match(gallery, /live: true, panes: galleryBespokePanes\(bespoke\.layout\)\}\);/);
+  // La fiche et le message d’envoi le disent, quand le mot peut s’écrire.
+  const page = read("accueil-prenom.js");
+  assert.match(page, /stars: name => `Dans son ciel, les étoiles écrivent \$\{name\}\. `,/);
 });
 
 test("the painter is frozen: a name already sent to a friend keeps its painting", () => {

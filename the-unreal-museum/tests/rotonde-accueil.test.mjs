@@ -166,11 +166,12 @@ test("no price is shown on the landing page without the word « démonstration �
   assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ""), /\d\s?€/);
 });
 
-test("the light page stays light: its own modules weigh less than 40 KB compressed", () => {
+test("the light page stays light: its own modules weigh less than 44 KB compressed", () => {
   const page = read("accueil-prenom.js");
   const imports = [...page.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort();
   // Elle ne charge que le peintre, les adresses de tableau et la cimaise — pas le moteur, pas la visite.
-  assert.deepEqual(imports, ["rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-tableau.mjs"]);
+  // (Depuis la passe « réel 9 », le module des mots est aussi importé directement : il porte « d’Inès ».)
+  assert.deepEqual(imports, ["rotonde-cimaise.mjs", "rotonde-mots.mjs", "rotonde-peintre.mjs", "rotonde-tableau.mjs"]);
   const second = [...read("rotonde-tableau.mjs").matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort();
   assert.deepEqual(second, ["rotonde-mots.mjs", "rotonde-peintre.mjs"]);
   for (const name of ["rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-mots.mjs"]) assert.doesNotMatch(read(name), /^import /m, name + " imports nothing");
@@ -181,8 +182,11 @@ test("the light page stays light: its own modules weigh less than 40 KB compress
   // marine, un sous-bois, une ville la nuit), deux mains de plus (aplats cernés, lavis) et la fiche du tableau
   // (+6 Ko, presque tout dans le peintre). La critique n° 5 jugeait qu’« au troisième tableau on a tout vu » :
   // la variété est le produit, elle vaut ces 6 Ko (la page entière passe d’environ 58 à 64 Ko à l’ouverture).
-  // Toute hausse se décide ici, en connaissance de cause.
-  assert.ok(weight < 40 * 1024, `${Math.round(weight / 1024)} KB compressed`);
+  // 44 Ko avec le mot écrit dans les étoiles (les lettres en constellations et leur placement à côté des
+  // astres, +3,5 Ko) : c’est ce qui rend chaque tableau unique, même à sujet et à palette égaux.
+  // Toute hausse se décide ici, en connaissance de cause. Piste notée au registre : les commentaires du peintre
+  // pèsent environ 7 Ko compressés ; les retirer à la mise en ligne demanderait une étape de fabrication.
+  assert.ok(weight < 44 * 1024, `${Math.round(weight / 1024)} KB compressed`);
   // Le peintre reste de loin le plus gros module : c’est lui qu’il faut regarder si la page grossit encore.
-  assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 22 * 1024, "the painter stays under 22 KB compressed");
+  assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 25 * 1024, "the painter stays under 25 KB compressed");
 });

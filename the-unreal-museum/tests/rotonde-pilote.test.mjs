@@ -80,3 +80,21 @@ test("on the landing page, « Entrer dans le musée » opens the rotunda", () =>
   assert.equal(contract.landingEntryScene, "rotonde");
   assert.equal(contract.visitQuery, "visit=immersive");
 });
+
+test("the view is reframed whenever the label changes size, and comes back when it folds", () => {
+  // Critique n° 6 : après « Plus », la vue restait reculée (le mur coupé en haut, le sol sur la moitié de
+  // l’écran). Un recadrage ne partait pas tant que le précédent n’était pas fini, et un cartel refait (une
+  // image posée, un mur peint) ne recadrait rien (passe « réel 9 »).
+  const engine = read("rotonde-pilote.js");
+  // Un recadrage peut en interrompre un autre, jamais le trajet vers une œuvre.
+  assert.match(engine, /if \(!focused \|\| clip \|\| zoom > 1\.01 \|\| !travelling \|\| \(!travelling\.done && !travelling\.reframe\)\) return;/);
+  assert.match(engine, /glideTo\(pose\);\s*travelling\.reframe = true;/);
+  // Déjà au bon endroit : on ne repart pas (ni mouvement, ni mise au point perdue).
+  assert.match(engine, /if \(to && Math\.hypot\(pose\.x - to\.x, pose\.z - to\.z\) < 0\.02 && Math\.abs\(pose\.pitch - to\.pitch\) < 0\.004 && Math\.abs\(\(pose\.lens\?\.y \|\| 0\) - \(to\.lens\?\.y \|\| 0\)\) < 0\.004\) return;/);
+  // Déplier, replier, refaire le cartel : trois occasions de recadrer.
+  assert.match(engine, /labelActions\(!open\);\s*reframe\(\);/);
+  assert.match(engine, /if \(focused\?\.id === exhibit\.id\) reframe\(\);\s*\}\s*\n\s*\/\*\* Met à jour le seul texte du cartel ouvert/);
+  // Mettre à jour le seul texte du cartel ne déplace pas la vue.
+  const refresh = engine.slice(engine.indexOf("function refreshCartel(exhibit)"), engine.indexOf("function refreshCartel(exhibit)") + 700);
+  assert.doesNotMatch(refresh, /reframe\(\)/);
+});

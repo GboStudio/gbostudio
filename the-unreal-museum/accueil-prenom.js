@@ -7,7 +7,8 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan} from "./rotonde-peintre.mjs?v=20261225reel8b";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel8b";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel8b";
 import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel8b";
 import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8b";
 
@@ -21,10 +22,11 @@ const REPLAY_SECONDS = 4.2;
 
 const TEXT = {
   title: ["Quel tableau porte ", "votre prénom\u00a0?"],
-  titleOf: name => ["Voici le tableau de ", name + "."],
+  // « de Léa », « d’Inès » : le prénom reste seul dans la partie mise en valeur.
+  titleOf: name => ["Voici le tableau " + ofName(name).slice(0, -name.length), name + "."],
   intro: "Écrivez un prénom\u00a0: le musée le peint sous vos yeux.",
   example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez un prénom, le vôtre ou celui d’un proche.`,
-  painting: name => `Le musée peint le tableau de ${name}…`,
+  painting: name => `Le musée peint le tableau ${ofName(name)}…`,
   mine: "Envoyez-le, ou peignez le prénom d’un proche pour le lui offrir. À deux ? Écrivez « Léa & Tom » : un seul tableau, deux astres.",
   guest: "Chaque prénom a le sien. Écrivez le vôtre, ou celui de quelqu’un à qui l’offrir.",
   // Deux prénoms réunis : le même tableau pour les deux, dans un sens comme dans l’autre.
@@ -33,9 +35,11 @@ const TEXT = {
   refused: "Ce mot ne peut pas être peint ici.",
   empty: "Écrivez un prénom.",
   shareText: name => (isDuo(name)
-    ? `Regarde notre tableau, ${name}, peint par The Unreal Museum : deux prénoms, deux astres.`
+    ? `Regarde notre tableau, ${name}, peint par The Unreal Museum : deux prénoms, deux astres${paintingStars(name) ? ", et nos prénoms écrits dans les étoiles" : ""}.`
     // Le message dit ce que le musée a peint : de quoi répondre « moi, j’ai une comète ».
-    : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum : ${paintingCard(paintingPlan(name)).scene}. Et le tien ?`),
+    : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum : ${paintingCard(paintingPlan(name)).scene}${paintingStars(name) ? ", et le prénom écrit dans les étoiles" : ""}. Et le tien ?`),
+  // Ce que le ciel du tableau écrit : la fiche le dit, pour qu’on le cherche.
+  stars: name => `Dans son ciel, les étoiles écrivent ${name}. `,
   copied: "Lien copié\u00a0: il montre ce tableau, et invite à peindre le sien.",
   copyFailed: "La copie a échoué. Le lien est dans la barre d’adresse.",
   posterKicker: "Tableau de prénom",
@@ -46,7 +50,7 @@ const TEXT = {
   posterFailed: "L’affiche n’a pas pu être préparée.",
   // Le film : sept secondes en hauteur, le tableau qui naît, prêt à poster.
   filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
-  pageTitle: name => `Le tableau de ${name} — The Unreal Museum`,
+  pageTitle: name => `Le tableau ${ofName(name)} — The Unreal Museum`,
   canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
 };
 
@@ -167,7 +171,7 @@ function start(home) {
     if (sheetOf) {
       const card = paintingCard(paintingPlan(name));
       const rarity = document.createElement("small");
-      rarity.textContent = card.rarity;
+      rarity.textContent = (paintingStars(name) ? TEXT.stars(name) : "") + card.rarity;
       sheetOf.replaceChildren(card.scene[0].toUpperCase() + card.scene.slice(1) + " · " + card.manner, rarity);
       sheetOf.hidden = false;
     }

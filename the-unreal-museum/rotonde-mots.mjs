@@ -137,3 +137,19 @@ export function cleanCaption(raw, max = 60) {
   const text = String(raw ?? "").normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\s{2,}/g, " ").trim();
   return [...text].slice(0, Math.max(0, max)).join("").trim();
 }
+
+/* ---------- « de Léa », « d’Inès » ---------- */
+
+/** Prénoms courants dont le h est muet : on écrit « d’Hugo », mais « de Hamza » ou « de Harry ». */
+const SILENT_H = /^h(?:ugo|elen[ea]?|enri|enriette|enry|ortense|erve|ubert|onore|onorine|ippolyte|eloise|ector|orace|ilaire|yacinthe|uguette|ermine|ermione|adrien|omere)(?![a-z])/;
+
+/**
+ * « de » devant un nom, élidé comme on le dit : « d’Inès », « d’Yves », « d’Hugo » — mais « de Léa », « de Yanis »,
+ * « de Hamza ». Le nom lui-même n’est pas modifié.
+ */
+export function ofName(name) {
+  const text = String(name ?? "").trim();
+  const plain = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const elided = /^[aeiouœæ]/.test(plain) || /^y[^aeiouy]/.test(plain) || SILENT_H.test(plain);
+  return (elided ? "d’" : "de ") + text;
+}

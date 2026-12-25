@@ -580,6 +580,8 @@ test("French and English say the same things, and every text the rotunda asks fo
     "gallery.bespokeTried", "gallery.bespokeExample",
     // Le mur peint aux mots du visiteur : le bouton, le champ et la plaque suivent l’usage du mur.
     ...GALLERY_BESPOKE.flatMap(item => [`gallery.bespokeWrite.${item.use}`, `gallery.bespokeWord.${item.use}`, `gallery.useShort.${item.use}`, `short.write.${item.use}`]),
+    // La phrase de projet que le mur écrit d’avance dans la demande.
+    ...GALLERY_BESPOKE.map(item => `gallery.bespokeProject.${item.use}`),
     // Le tableau à deux prénoms : ses textes au pluriel.
     "name.cartelTextDuo", "name.cartelGuestDuo", "name.shareTextDuo", "name.shareText"
   ];
