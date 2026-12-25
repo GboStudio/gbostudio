@@ -83,11 +83,19 @@ export const PAINTING_PALETTES = [
 export const PAINTING_GROUND = "#d9cdb5";
 export const PAINTING_TERRAINS = ["mer", "montagnes", "dunes", "nuages"];
 /**
- * Les sujets, et leur part sur cent tableaux : un astre seul, deux astres, un croissant, une comète, une aurore,
- * un anneau de pierre dressé sur l’horizon (le portail du musée).
+ * Les sujets, et leur part sur cent tableaux. Cinq ciels — un astre seul, deux astres, un croissant, une comète,
+ * une aurore — et trois tableaux sans astre : une marine vue de la côte, un sous-bois, une ville la nuit.
  */
-export const PAINTING_SUBJECTS = [["astre", 30], ["jumeaux", 16], ["croissant", 14], ["comete", 14], ["aurore", 14], ["arche", 12]];
-export const PAINTING_TOUCHES = ["touches", "tourbillons", "aplats"];
+export const PAINTING_SUBJECTS = [["astre", 22], ["jumeaux", 10], ["croissant", 10], ["comete", 12], ["aurore", 10], ["marine", 12], ["foret", 12], ["ville", 12]];
+/** Les sujets sans astre : leur lumière vient d’ailleurs (un couchant, une clairière, des fenêtres). */
+export const PAINTING_BARE = ["marine", "foret", "ville"];
+/**
+ * Les mains : trois façons de poser la pâte (touches courtes, tourbillons, aplats), puis deux autres peintres —
+ * des aplats cernés d’un trait sombre, et un lavis clair où le papier reste visible.
+ */
+export const PAINTING_TOUCHES = ["touches", "tourbillons", "aplats", "cerne", "lavis"];
+/** La part de chaque main sur cent tableaux, dans l’ordre de `PAINTING_TOUCHES`. */
+export const PAINTING_TOUCH_SHARES = [26, 24, 18, 16, 16];
 
 const between = (random, from, to) => from + (to - from) * random();
 
@@ -101,8 +109,9 @@ export function paintingPlan(word) {
   const random = paintingRandom(seed);
   const palette = PAINTING_PALETTES[Math.floor(random() * PAINTING_PALETTES.length)];
   const terrain = PAINTING_TERRAINS[Math.floor(random() * PAINTING_TERRAINS.length)];
-  const touch = PAINTING_TOUCHES[Math.floor(random() * PAINTING_TOUCHES.length)];
-  const horizon = between(random, 0.6, 0.76);
+  let hand = random() * 100;
+  const touch = PAINTING_TOUCHES.find((name, index) => (hand -= PAINTING_TOUCH_SHARES[index]) < 0) || PAINTING_TOUCHES[0];
+  const horizon = between(random, 0.5, 0.78);
   const radius = between(random, 0.17, 0.33);
   const planet = {
     x: between(random, 0.24, 0.76),
@@ -134,7 +143,7 @@ export function paintingPlan(word) {
     moons,
     clouds,
     ridges,
-    temple: random() < 0.34 ? {x: between(random, 0.12, 0.88), size: between(random, 0.035, 0.06)} : null,
+    temple: random() < 0.14 ? {x: between(random, 0.12, 0.88), size: between(random, 0.035, 0.06)} : null,
     stars: Math.round(palette.stars * between(random, 40, 110)),
     swirl: between(random, 0.5, 1.5)
   };
@@ -178,11 +187,87 @@ export function paintingPlan(word) {
     plan.ring = null;
     plan.aurora = {phase: pick() * 12, curtains: 3 + Math.floor(pick() * 2)};
     plan.stars = Math.max(plan.stars, 50);
-  } else if (plan.subject === "arche") {
+  } else if (PAINTING_BARE.includes(plan.subject)) {
+    // Sans astre : ni anneau, ni lune, ni temple. `planet` ne garde que la place de la lumière.
+    plan.bare = true;
+    plan.ring = null;
+    plan.moons = [];
     plan.temple = null;
-    plan.arch = {x: 0.5 + far * between(pick, 0.14, 0.28), size: between(pick, 0.115, 0.165)};
+    planet.bands = 0;
+    if (plan.subject === "marine") {
+      // Une côte : la mer jusqu’à l’horizon, un cap d’un côté, son phare, une voile ; le soleil vient de se coucher.
+      plan.terrain = "mer";
+      plan.horizon = between(pick, 0.5, 0.66);
+      planet.x = 0.5 - far * between(pick, 0.04, 0.24);
+      planet.y = plan.horizon - between(pick, 0.01, 0.05);
+      planet.radius = between(pick, 0.1, 0.16);
+      plan.marine = {
+        side: far,
+        cape: between(pick, 0.26, 0.42),
+        rise: between(pick, 0.08, 0.17),
+        phase: pick() * 30,
+        lighthouse: pick() < 0.65,
+        sail: pick() < 0.7 ? {x: 0.5 - far * between(pick, 0.02, 0.3), size: between(pick, 0.03, 0.055)} : null
+      };
+    } else if (plan.subject === "foret") {
+      // Un sous-bois : des troncs sombres devant une clairière ; la lumière passe entre eux et descend sur le sol.
+      plan.terrain = "dunes";
+      plan.horizon = between(pick, 0.74, 0.84);
+      planet.x = between(pick, 0.3, 0.7);
+      planet.y = between(pick, 0.34, 0.52);
+      planet.radius = between(pick, 0.2, 0.3);
+      plan.clouds = [];
+      plan.stars = 0;
+      const trunks = [];
+      const count = 7 + Math.floor(pick() * 5);
+      for (let i = 0; i < count; i++) {
+        // Du fond (fins, pâles) vers le premier plan (larges, sombres).
+        const near = i / (count - 1);
+        trunks.push({x: (i * 0.618 + pick() * 0.5) % 1, near, width: 0.012 + near * near * between(pick, 0.03, 0.065), lean: between(pick, -0.05, 0.05)});
+      }
+      plan.forest = {trunks, phase: pick() * 20};
+    } else {
+      // Une ville la nuit, au bord de l’eau : deux rangs de tours, leurs fenêtres allumées et leurs reflets.
+      plan.terrain = "mer";
+      plan.horizon = between(pick, 0.58, 0.7);
+      planet.x = between(pick, 0.3, 0.7);
+      planet.y = plan.horizon - 0.02;
+      planet.radius = between(pick, 0.12, 0.18);
+      plan.stars = Math.max(plan.stars, 30);
+      const towers = [];
+      for (const row of [0, 1]) {
+        let x = -0.04;
+        while (x < 1) {
+          const width = between(pick, 0.05, 0.12) * (row ? 1.25 : 1);
+          towers.push({row, x, width, height: between(pick, 0.07, row ? 0.2 : 0.3), lit: between(pick, 0.25, 0.7), seed: Math.floor(pick() * 1e6)});
+          x += width + between(pick, 0, 0.025);
+        }
+      }
+      plan.city = {towers};
+    }
   }
   return plan;
+}
+
+/* ---------- La fiche d’un tableau : de quoi en parler ---------- */
+const SUBJECT_WORDS = {astre: "un astre", jumeaux: "deux astres", croissant: "un croissant", comete: "une comète", aurore: "une aurore", marine: "une marine", foret: "un sous-bois", ville: "une ville la nuit"};
+const TERRAIN_WORDS = {mer: "sur la mer", montagnes: "sur les montagnes", dunes: "sur les dunes", nuages: "sur une mer de nuages"};
+const TOUCH_WORDS = {touches: "à petites touches", tourbillons: "en tourbillons", aplats: "en aplats", cerne: "en aplats cernés", lavis: "au lavis"};
+const PALETTE_WORDS = {aube: "Aube", saphir: "Saphir", ambre: "Ambre", emeraude: "Émeraude", corail: "Corail", orage: "Orage", or: "Or", lavande: "Lavande", azur: "Azur", braise: "Braise", givre: "Givre", "rose-noir": "Rose noir"};
+
+/**
+ * Ce que l’on peut dire d’un tableau : son sujet et son décor (`scene`), sa palette et sa main (`manner`), et sa
+ * rareté (`rarity`) — combien de prénoms, en moyenne, pour un tableau de ce sujet et de cette couleur. Les
+ * parts sont celles de `PAINTING_SUBJECTS` ; les palettes sont tirées à parts égales.
+ */
+export function paintingCard(plan) {
+  const subject = SUBJECT_WORDS[plan.subject];
+  const scene = subject + (plan.bare ? "" : " " + TERRAIN_WORDS[plan.terrain]);
+  const manner = `palette ${PALETTE_WORDS[plan.palette.id]}, ${TOUCH_WORDS[plan.touch]}`;
+  // Deux prénoms portent toujours deux astres : seule la couleur les distingue.
+  const share = plan.duo ? 100 : PAINTING_SUBJECTS.find(([name]) => name === plan.subject)[1];
+  const one = Math.round((100 / share) * PAINTING_PALETTES.length);
+  return {scene, manner, one, rarity: plan.duo ? `Cette couleur : un couple sur ${one}.` : `${subject[0].toUpperCase()}${subject.slice(1)} de cette couleur : un prénom sur ${one}.`};
 }
 
 /* ---------- Couleurs ---------- */
@@ -248,6 +333,48 @@ function ridgeAt(ridge, x, terrain) {
   return ridge.base * (0.55 + 0.7 * smooth * smooth + 0.9 * sharp);
 }
 
+/* ---------- Les trois sujets sans astre : leurs formes, pour l’ébauche et pour le dessin préparatoire ---------- */
+
+/** Le cap d’une marine : son profil, du bord de la toile à sa pointe, puis sa pointe au ras de l’eau. */
+function capePoints(plan, w, h) {
+  const {side, cape, rise, phase} = plan.marine;
+  const hy = plan.horizon * h;
+  const points = [];
+  for (let i = 0; i <= 24; i++) {
+    const k = i / 24;
+    // Une falaise : haute au bord, elle descend par ressauts, puis tombe à pic sur la mer.
+    const fall = k < 0.8 ? 1 - 0.42 * k : (1 - 0.42 * 0.8) * (1 - (k - 0.8) / 0.2) ** 0.55;
+    points.push([side > 0 ? w - k * cape * w : k * cape * w, hy - rise * h * fall * (0.85 + 0.15 * Math.sin(k * 9 + phase))]);
+  }
+  return points;
+}
+
+/** Un tronc du sous-bois : sa place, son pied (les troncs proches descendent plus bas), sa demi-largeur. */
+function trunkShape(trunk, w, h, hy) {
+  return {x: trunk.x * w, foot: hy + (h - hy) * (0.08 + trunk.near * 0.8), half: (trunk.width * w) / 2, lean: trunk.lean * h};
+}
+
+/** Trace le contour d’un tronc : un peu plus large au pied, penché en tête. */
+function trunkPath(ctx, shape, h) {
+  ctx.beginPath();
+  ctx.moveTo(shape.x - shape.half * 0.8 + shape.lean, -h * 0.02);
+  ctx.lineTo(shape.x + shape.half * 0.8 + shape.lean, -h * 0.02);
+  ctx.lineTo(shape.x + shape.half * 1.25, shape.foot);
+  ctx.lineTo(shape.x - shape.half * 1.25, shape.foot);
+  ctx.closePath();
+}
+
+/** Les tours d’une ville : chaque rectangle, du haut au quai, et le décrochement de son sommet s’il en a un. */
+function towerBoxes(plan, w, h) {
+  const hy = plan.horizon * h;
+  return plan.city.towers.map(tower => {
+    const width = tower.width * w;
+    const height = tower.height * h;
+    const crown = tower.seed % 3 === 0 ? {x: tower.x * w + width * 0.25, y: hy - height * 1.22, w: width * 0.5, h: height * 0.22} : null;
+    return {...tower, x: tower.x * w, y: hy - height, w: width, h: height, crown};
+  });
+}
+
 /**
  * Ébauche du tableau, à petite échelle : les grandes masses de couleur, sans touche. Le peintre vient
  * ensuite y prendre ses couleurs. `ctx` est le contexte 2D d’une toile de `w` × `h` points.
@@ -261,6 +388,9 @@ export function paintingSketch(ctx, plan, w, h) {
   const ringColor = rgbOf(palette.ring);
   const hy = horizon * h;
   const {px, py, pr} = planetAt(plan, w, h);
+  const land = palette.land.map(rgbOf);
+  const water = rgbOf(palette.water);
+  const bare = Boolean(plan.bare);
   // Deux prénoms : les deux astres, que ni lune ni nuage ne doit cacher.
   const discs = plan.duo
     ? [[px, py, pr], [px + Math.cos(plan.twin.angle) * pr * plan.twin.gap, py + Math.sin(plan.twin.angle) * pr * plan.twin.gap, pr * plan.twin.scale]]
@@ -268,14 +398,21 @@ export function paintingSketch(ctx, plan, w, h) {
 
   // Ciel : du zénith à l’horizon, puis la lueur autour de l’astre et sur l’horizon.
   const sweep = ctx.createLinearGradient(0, 0, 0, hy);
-  sweep.addColorStop(0, css(sky[0]));
-  sweep.addColorStop(0.55, css(sky[1]));
-  sweep.addColorStop(1, css(sky[2]));
+  if (plan.forest) {
+    // Sous-bois : l’ombre des feuillages en haut, la clarté de la clairière entre les troncs.
+    sweep.addColorStop(0, css(lift(mixRgb(land[2], sky[0], 0.45), 0.12, sky[1])));
+    sweep.addColorStop(0.42, css(mixRgb(sky[1], glow, 0.35)));
+    sweep.addColorStop(1, css(mixRgb(sky[2], glow, 0.6)));
+  } else {
+    sweep.addColorStop(0, css(sky[0]));
+    sweep.addColorStop(0.55, css(sky[1]));
+    sweep.addColorStop(1, css(sky[2]));
+  }
   ctx.fillStyle = sweep;
   ctx.fillRect(0, 0, w, h);
   // Sur un ciel clair, un astre clair se perdrait : le ciel se creuse autour de lui, et sa lueur se fait discrète.
   const behind = mixRgb(sky[0], sky[2], Math.max(0, Math.min(1, py / Math.max(1, hy))));
-  const lost = luma(rgbOf(palette.body[0])) - luma(behind) < 0.3;
+  const lost = !bare && luma(rgbOf(palette.body[0])) - luma(behind) < 0.3;
   if (lost) {
     const nimbus = ctx.createRadialGradient(px, py, pr * 0.7, px, py, pr * 2.6);
     nimbus.addColorStop(0, css(mixRgb(sky[0], [20, 24, 40], 0.35), 0.62));
@@ -297,14 +434,15 @@ export function paintingSketch(ctx, plan, w, h) {
   // Aurore : des rideaux de lumière qui ondulent, plus vifs à leur pied.
   if (plan.aurora) {
     const veil = mixRgb(rgbOf(palette.accent), glow, 0.25);
-    const strips = 46;
+    // Des voiles continus : beaucoup de bandes fines, dont la clarté change lentement — pas des barres.
+    const strips = 140;
     for (let band = 0; band < plan.aurora.curtains; band++) {
       for (let i = 0; i < strips; i++) {
         const k = i / strips;
         const foot = hy * (0.4 + band * 0.12 + 0.07 * Math.sin(k * (5 + band * 1.7) + plan.aurora.phase + band * 2.1));
         const top = foot - hy * (0.3 + 0.12 * Math.sin(k * 9 + band + plan.aurora.phase * 2));
         // Des rayons : la clarté varie d’une bande à l’autre, comme les plis d’un rideau.
-        const ray = 0.62 + 0.38 * Math.sin(k * 71 + band * 5 + plan.aurora.phase * 3);
+        const ray = 0.78 + 0.22 * Math.sin(k * 19 + band * 5 + plan.aurora.phase * 3) * Math.sin(k * 7.3 + band);
         const strip = ctx.createLinearGradient(0, top, 0, foot);
         strip.addColorStop(0, css(veil, 0));
         strip.addColorStop(0.6, css(veil, 0.5 * ray));
@@ -373,6 +511,12 @@ export function paintingSketch(ctx, plan, w, h) {
   disc.addColorStop(0.6, css(mixRgb(lit, shade, 0.55)));
   disc.addColorStop(1, css(mixRgb(shade, sky[0], 0.45)));
   ctx.save();
+  // Sans astre : rien n’est peint dans le disque (il ne marque que la place de la lumière).
+  if (bare) {
+    ctx.beginPath();
+    ctx.rect(0, 0, 0, 0);
+    ctx.clip();
+  }
   ctx.beginPath();
   ctx.arc(px, py, pr, 0, Math.PI * 2);
   ctx.clip();
@@ -454,8 +598,6 @@ export function paintingSketch(ctx, plan, w, h) {
   }
 
   // La terre ou l’eau, sous l’horizon.
-  const land = palette.land.map(rgbOf);
-  const water = rgbOf(palette.water);
   if (plan.terrain === "mer" || plan.terrain === "nuages") {
     const sea = ctx.createLinearGradient(0, hy, 0, h);
     const far = plan.terrain === "mer" ? mixRgb(water, sky[2], 0.45) : mixRgb(glow, sky[2], 0.5);
@@ -540,41 +682,184 @@ export function paintingSketch(ctx, plan, w, h) {
     ctx.fillRect(-reach, -reach, reach * 2, reach * 2);
     ctx.restore();
   }
-  // L’anneau de pierre : le portail du musée, dressé sur l’horizon, une lueur en son milieu.
-  if (plan.arch) {
-    const ringR = plan.arch.size * paintingUnit(w, h);
-    const ax = plan.arch.x * w;
-    const ay = hy - ringR * 0.86;
-    // Une pierre claire, comme le marbre du musée : elle se détache du ciel sans y faire un trou.
-    const stone = lift(mixRgb(land[0], sky[2], 0.5), 0.56, glow);
-    const shadow = mixRgb(stone, land[2], 0.72);
-    const toward = Math.atan2(py - ay, px - ax);
-    const core = ctx.createRadialGradient(ax, ay, 0, ax, ay, ringR * 0.9);
-    core.addColorStop(0, css(glow, 0.75));
-    core.addColorStop(1, css(glow, 0.08));
-    ctx.fillStyle = core;
+  // Marine : un cap lointain, pâle, puis le cap proche, son phare et une voile sur l’eau.
+  if (plan.marine) {
+    const {side} = plan.marine;
+    const unit = paintingUnit(w, h);
+    const points = capePoints(plan, w, h);
+    const edge = side > 0 ? w : 0;
+    const tip = points[points.length - 1];
+    // Le cap lointain, de l’autre côté : une ligne basse, presque de la couleur du ciel.
+    ctx.fillStyle = css(mixRgb(land[0], sky[2], 0.55));
     ctx.beginPath();
-    ctx.arc(ax, ay, ringR * 0.9, 0, Math.PI * 2);
+    ctx.moveTo(w - edge, hy);
+    for (let i = 0; i <= 12; i++) {
+      const k = i / 12;
+      ctx.lineTo(side > 0 ? k * w * 0.34 : w - k * w * 0.34, hy - h * 0.035 * (1 - k) * (0.7 + 0.3 * Math.sin(k * 11 + plan.marine.phase)));
+    }
+    ctx.lineTo(side > 0 ? w * 0.34 : w * 0.66, hy);
+    ctx.closePath();
     ctx.fill();
-    // Un anneau massif, modelé par la lumière : la moitié tournée vers l’astre est claire, l’autre dans l’ombre.
-    ctx.lineCap = "butt";
-    ctx.lineWidth = ringR * 0.34;
-    ctx.strokeStyle = css(shadow);
+    // Le cap proche : sa crête prend la lueur du couchant, son flanc reste dans l’ombre ; la grève descend
+    // jusqu’au bas de la toile.
+    const rock = lift(mixRgb(land[1], land[2], 0.5), 0.2, sky[1]);
+    const flank = ctx.createLinearGradient(0, hy - plan.marine.rise * h, 0, h);
+    flank.addColorStop(0, css(mixRgb(lift(land[0], 0.34, sky[2]), glow, 0.32)));
+    flank.addColorStop(0.22, css(rock));
+    flank.addColorStop(1, css(lift(land[2], 0.14, sky[1])));
+    ctx.fillStyle = flank;
     ctx.beginPath();
-    ctx.arc(ax, ay, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = css(stone);
+    ctx.moveTo(edge, h);
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.lineTo(tip[0], hy);
+    ctx.quadraticCurveTo(tip[0] + side * w * 0.05, hy + (h - hy) * 0.45, edge - side * plan.marine.cape * w * 0.5, h);
+    ctx.closePath();
+    ctx.fill();
+    // L’écume au pied de la falaise.
+    ctx.strokeStyle = css(mixRgb(glow, [255, 255, 255], 0.5), 0.7);
+    ctx.lineWidth = Math.max(1, h * 0.008);
     ctx.beginPath();
-    ctx.arc(ax, ay, ringR, toward - 1.45, toward + 1.45);
+    ctx.moveTo(tip[0] - side * w * 0.03, hy + h * 0.006);
+    ctx.quadraticCurveTo(tip[0] + side * w * 0.05, hy + (h - hy) * 0.45, edge - side * plan.marine.cape * w * 0.5, h);
     ctx.stroke();
-    // Le chant intérieur, du côté éclairé, reste dans l’ombre : c’est lui qui donne l’épaisseur.
-    ctx.strokeStyle = css(mixRgb(shadow, land[2], 0.4), 0.85);
-    ctx.lineWidth = ringR * 0.09;
-    ctx.beginPath();
-    ctx.arc(ax, ay, ringR * 0.86, toward - 1.1, toward + 1.1);
-    ctx.stroke();
-    ctx.fillStyle = css(mixRgb(stone, shadow, 0.5));
-    ctx.fillRect(ax - ringR * 1.05, hy - ringR * 0.05, ringR * 2.1, ringR * 0.15);
+    if (plan.marine.lighthouse) {
+      const [lx0, ly0] = points[14];
+      const tall = unit * 0.11;
+      const half = unit * 0.011;
+      // Le fût, clair du côté du couchant.
+      ctx.fillStyle = css(mixRgb(lit, glow, 0.4));
+      ctx.beginPath();
+      ctx.moveTo(lx0 - half * 1.5, ly0 + h * 0.004);
+      ctx.lineTo(lx0 - half, ly0 - tall);
+      ctx.lineTo(lx0 + half, ly0 - tall);
+      ctx.lineTo(lx0 + half * 1.5, ly0 + h * 0.004);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(mixRgb(shade, land[2], 0.5), 0.75);
+      ctx.fillRect(side > 0 ? lx0 : lx0 - half * 1.5, ly0 - tall, half * 1.5, tall);
+      // La lanterne et son feu.
+      const fire = ctx.createRadialGradient(lx0, ly0 - tall * 1.08, 0, lx0, ly0 - tall * 1.08, unit * 0.06);
+      fire.addColorStop(0, css([255, 250, 228], 0.95));
+      fire.addColorStop(0.3, css(rgbOf(palette.accent), 0.6));
+      fire.addColorStop(1, css(rgbOf(palette.accent), 0));
+      ctx.fillStyle = fire;
+      ctx.fillRect(lx0 - unit * 0.06, ly0 - tall * 1.08 - unit * 0.06, unit * 0.12, unit * 0.12);
+    }
+    if (plan.marine.sail) {
+      const sx = plan.marine.sail.x * w;
+      const sy = hy + (h - hy) * 0.1;
+      const size = plan.marine.sail.size * unit;
+      // Une coque sombre, une voile qui prend la lumière, son reflet.
+      ctx.fillStyle = css(lift(land[2], 0.16, sky[1]));
+      ctx.fillRect(sx - size * 0.9, sy - size * 0.16, size * 1.8, size * 0.24);
+      ctx.fillStyle = css(mixRgb(lit, glow, 0.5));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - size * 2.2);
+      ctx.lineTo(sx + side * -size * 1.0, sy - size * 0.22);
+      ctx.lineTo(sx, sy - size * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(mixRgb(lit, sky[2], 0.5), 0.8);
+      ctx.beginPath();
+      ctx.moveTo(sx + size * 0.08, sy - size * 1.9);
+      ctx.lineTo(sx + side * size * 0.7, sy - size * 0.22);
+      ctx.lineTo(sx + size * 0.08, sy - size * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = css(mixRgb(lit, glow, 0.5), 0.3);
+      ctx.fillRect(sx - size * 0.5, sy + size * 0.1, size, size * 1.4);
+    }
+  }
+  // Sous-bois : la clarté tombe entre les troncs ; ceux du fond sont fins et pâles, ceux du premier plan larges
+  // et sombres, éclairés sur leur bord tourné vers la clairière.
+  if (plan.forest) {
+    // Des rais de lumière, de la clairière vers le sol.
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 5; i++) {
+      const lean = (i - 2) * 0.22 + 0.1 * Math.sin(plan.forest.phase + i);
+      const beam = ctx.createLinearGradient(px, py, px + lean * h * 0.6, h);
+      beam.addColorStop(0, css(glow, 0.06));
+      beam.addColorStop(1, css(glow, 0));
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(px - pr * 0.45, py);
+      ctx.lineTo(px + pr * 0.45, py);
+      ctx.lineTo(px + lean * h * 0.62 + w * 0.07, h);
+      ctx.lineTo(px + lean * h * 0.62 - w * 0.07, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    for (const trunk of plan.forest.trunks) {
+      const shape = trunkShape(trunk, w, h, hy);
+      const far = 1 - trunk.near;
+      const bark = lift(mixRgb(land[2], mixRgb(sky[1], glow, 0.3), far * 0.62), 0.1 + far * 0.2, sky[1]);
+      trunkPath(ctx, shape, h);
+      ctx.fillStyle = css(bark);
+      ctx.fill();
+      // Le bord tourné vers la lumière.
+      const toward = px > shape.x ? 1 : -1;
+      ctx.fillStyle = css(mixRgb(bark, glow, 0.5), 0.35 + trunk.near * 0.3);
+      ctx.beginPath();
+      ctx.moveTo(shape.x + toward * shape.half * 0.8 + shape.lean, -h * 0.02);
+      ctx.lineTo(shape.x + toward * shape.half * 0.45 + shape.lean, -h * 0.02);
+      ctx.lineTo(shape.x + toward * shape.half * 0.8, shape.foot);
+      ctx.lineTo(shape.x + toward * shape.half * 1.25, shape.foot);
+      ctx.closePath();
+      ctx.fill();
+      // Son ombre couchée sur le sol, à l’opposé de la clairière.
+      if (trunk.near > 0.35) {
+        ctx.fillStyle = css(lift(land[2], 0.1, sky[1]), 0.34);
+        ctx.beginPath();
+        ctx.moveTo(shape.x - shape.half * 1.25, shape.foot);
+        ctx.lineTo(shape.x + shape.half * 1.25, shape.foot);
+        ctx.lineTo(shape.x + (shape.x - px) * 0.9 + shape.half * 3, h);
+        ctx.lineTo(shape.x + (shape.x - px) * 0.9 - shape.half * 3, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    // Les feuillages : des masses sombres en haut de la toile, qui laissent des trouées.
+    const leaf = lift(mixRgb(land[2], sky[0], 0.4), 0.1, sky[1]);
+    for (let i = 0; i < 9; i++) {
+      const cx = ((i + 0.5) / 9) * w + Math.sin(plan.forest.phase + i * 2.3) * w * 0.05;
+      const cy = h * (0.02 + 0.06 * Math.abs(Math.sin(plan.forest.phase * 1.7 + i * 1.3)));
+      const r = w * (0.11 + 0.05 * Math.sin(i * 1.9 + plan.forest.phase));
+      const mass = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r);
+      mass.addColorStop(0, css(leaf, 0.9));
+      mass.addColorStop(1, css(leaf, 0));
+      ctx.fillStyle = mass;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // Ville la nuit : un rang de tours lointaines dans la brume, un rang proche à contre-jour, le quai, les reflets.
+  if (plan.city) {
+    const boxes = towerBoxes(plan, w, h);
+    const haze = mixRgb(lift(land[0], 0.26, sky[1]), sky[2], 0.42);
+    const dark = lift(mixRgb(land[2], sky[0], 0.3), 0.1, sky[1]);
+    for (const row of [1, 0]) {
+      for (const box of boxes) {
+        if (box.row !== row) continue;
+        const wall = ctx.createLinearGradient(0, box.y, 0, hy);
+        wall.addColorStop(0, css(row ? haze : dark));
+        // Le pied des tours prend la lumière de la rue.
+        wall.addColorStop(1, css(mixRgb(row ? haze : dark, glow, row ? 0.3 : 0.2)));
+        ctx.fillStyle = wall;
+        ctx.fillRect(box.x, box.y, box.w, box.h + 1);
+        if (box.crown) ctx.fillRect(box.crown.x, box.crown.y, box.crown.w, box.crown.h + 1);
+      }
+    }
+    // Le quai, et le reflet sombre des tours dans l’eau.
+    ctx.fillStyle = css(dark, 0.9);
+    ctx.fillRect(0, hy - h * 0.004, w, h * 0.012);
+    const mirror = ctx.createLinearGradient(0, hy, 0, hy + (h - hy) * 0.7);
+    mirror.addColorStop(0, css(dark, 0.55));
+    mirror.addColorStop(1, css(dark, 0));
+    ctx.fillStyle = mirror;
+    for (const box of boxes) if (!box.row) ctx.fillRect(box.x, hy, box.w, Math.min(h - hy, box.h * 0.9));
   }
 }
 
@@ -588,6 +873,9 @@ const LAYERS = [
   {width: 0.006, length: 0.032, cover: 0.8, edge: 28, bristles: false}
 ];
 
+/** Longueur des touches selon la main : courtes, moyennes, longues et plates. */
+const TOUCH_REACH = {touches: 0.7, tourbillons: 1, aplats: 1.5, cerne: 1.4, lavis: 1.6};
+
 /** Part du temps de la séance que prend chaque passe, de la plus large à la plus fine. */
 const PASS_TIME = [0.36, 0.3, 0.2, 0.14];
 
@@ -599,8 +887,9 @@ const PASS_TIME = [0.36, 0.3, 0.2, 0.14];
 export function createPainting(ctx, word, {width, height, makeCanvas, signature = "", live = true}) {
   const plan = paintingPlan(word);
   const random = paintingRandom(plan.seed ^ 0x9e3779b9);
-  const sw = Math.max(48, Math.round(width / 4));
-  const sh = Math.max(48, Math.round(height / 4));
+  // L’ébauche est au tiers de la toile (au quart, les bords des astres se lisaient en marches d’escalier).
+  const sw = Math.max(48, Math.round(width / 3));
+  const sh = Math.max(48, Math.round(height / 3));
   const sketch = makeCanvas(sw, sh);
   const sketchCtx = sketch.getContext("2d", {willReadFrequently: true});
   paintingSketch(sketchCtx, plan, sw, sh);
@@ -632,6 +921,30 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     ctx.lineTo(width * 0.97, plan.horizon * height);
     ctx.stroke();
     const at = planetAt(plan, width, height);
+    if (plan.bare) {
+      // Sans astre : le fusain trace le cap, les troncs ou la ligne des toits.
+      ctx.beginPath();
+      if (plan.marine) {
+        capePoints(plan, width, height).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      } else if (plan.forest) {
+        for (const trunk of plan.forest.trunks) {
+          const shape = trunkShape(trunk, width, height, plan.horizon * height);
+          ctx.moveTo(shape.x + shape.lean, 0);
+          ctx.lineTo(shape.x, shape.foot);
+        }
+      } else {
+        for (const box of towerBoxes(plan, width, height)) {
+          if (box.row) continue;
+          ctx.moveTo(box.x, plan.horizon * height);
+          ctx.lineTo(box.x, box.y);
+          ctx.lineTo(box.x + box.w, box.y);
+          ctx.lineTo(box.x + box.w, plan.horizon * height);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
     ctx.beginPath();
     ctx.arc(at.px, at.py, at.pr, 0, Math.PI * 2);
     ctx.stroke();
@@ -653,7 +966,13 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
    * touches, pour qu’aucun vide ne se comble d’un coup à la fin ; une fois tout posé, l’ébauche est entière.
    */
   function show(part) {
-    if (part >= 1) {
+    if (part >= 1 && plan.touch === "lavis") {
+      // Lavis : le papier et le trait de fusain restent visibles sous la couleur.
+      primed();
+      ctx.globalAlpha = 0.52;
+      ctx.drawImage(sketch, 0, 0, width, height);
+      ctx.globalAlpha = 1;
+    } else if (part >= 1) {
       ctx.drawImage(sketch, 0, 0, width, height);
     } else {
       primed();
@@ -682,6 +1001,12 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       return drift * (plan.terrain === "dunes" ? 0.45 : 0.75);
     }
     if (second && Math.hypot(x - second.x, y - second.y) < second.r) return -0.22 + drift * 0.25;
+    // Sans astre, rien ne tourne : le ciel d’une marine s’étire, les troncs et les tours montent droit.
+    if (plan.forest) return Math.PI / 2 + drift * 0.16;
+    if (plan.city) return y > hy - height * 0.34 ? Math.PI / 2 + drift * 0.08 : drift * 0.35;
+    if (plan.marine) return drift * 0.3;
+    // Une aurore tombe en rideaux : ses touches descendent.
+    if (plan.aurora && y < hy * 0.72) return Math.PI / 2 + drift * 0.3;
     const dx = x - px;
     const dy = y - py;
     const distance = Math.hypot(dx, dy);
@@ -699,7 +1024,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
   const passes = [];
   LAYERS.forEach((layer, index) => {
     const brush = layer.width * width;
-    const reach = layer.length * width * (plan.touch === "aplats" ? 1.5 : plan.touch === "touches" ? 0.7 : 1);
+    const reach = layer.length * width * TOUCH_REACH[plan.touch];
     const count = Math.round(layer.cover * width * height / (brush * reach));
     const laid = [];
     for (let i = 0; i < count; i++) laid.push({layer: index, x: random() * width, y: random() * height, tone: random(), tint: random(), wobble: random()});
@@ -711,16 +1036,58 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
   let done = 0;
   let finished = false;
 
+  /**
+   * Le cerne des aplats : un trait sombre qui suit le bord d’une forme. Il part d’un point, cherche la pente de
+   * couleur la plus forte, et avance le long du bord tant qu’il y en a un ; ailleurs, il ne trace rien.
+   */
+  function contour(item, brush) {
+    const reach = Math.max(2, width * 0.012);
+    const points = [];
+    let x = item.x;
+    let y = item.y;
+    for (let i = 0; i < 10; i++) {
+      const right = colorAt(x + reach, y);
+      const left = colorAt(x - reach, y);
+      const below = colorAt(x, y + reach);
+      const above = colorAt(x, y - reach);
+      let gx = 0;
+      let gy = 0;
+      for (let k = 0; k < 3; k++) {
+        const dx = right[k] - left[k];
+        const dy = below[k] - above[k];
+        if (dx * dx + dy * dy > gx * gx + gy * gy) {
+          gx = dx;
+          gy = dy;
+        }
+      }
+      const slope = Math.hypot(gx, gy);
+      if (slope < 46) break;
+      points.push([x, y]);
+      x += (-gy / slope) * reach * 1.3;
+      y += (gx / slope) * reach * 1.3;
+    }
+    if (points.length < 3) return;
+    coatCtx.strokeStyle = css(mixRgb(colorAt(points[0][0], points[0][1]), [20, 22, 50], 0.84), 0.82);
+    coatCtx.lineWidth = brush * (1.2 + item.tone * 0.9);
+    coatCtx.beginPath();
+    points.forEach(([qx, qy], i) => (i ? coatCtx.lineTo(qx, qy) : coatCtx.moveTo(qx, qy)));
+    coatCtx.stroke();
+  }
+
   function stroke(item) {
     const layer = LAYERS[item.layer];
     const brush = layer.width * width;
+    if (plan.touch === "cerne" && item.layer === 3) {
+      contour(item, brush);
+      return;
+    }
     const base = colorAt(item.x, item.y);
     // La dernière passe ne revient que sur les contours : là où la couleur change.
     if (item.layer === 3) {
       const near = colorAt(item.x + brush * 3, item.y + brush * 2);
       if (Math.abs(near[0] - base[0]) + Math.abs(near[1] - base[1]) + Math.abs(near[2] - base[2]) < 26) return;
     }
-    const reach = layer.length * width * (plan.touch === "aplats" ? 1.5 : plan.touch === "touches" ? 0.7 : 1);
+    const reach = layer.length * width * TOUCH_REACH[plan.touch];
     const steps = Math.max(2, Math.round(reach / (brush * 0.5)));
     const size = reach / steps;
     const points = [[item.x, item.y]];
@@ -738,7 +1105,25 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     if (points.length < 2) return;
     const light = 0.88 + item.tone * 0.26;
     const warm = (item.tint - 0.5) * 22;
-    const color = [clamp8(base[0] * light + warm), clamp8(base[1] * light), clamp8(base[2] * light - warm)];
+    let color = [clamp8(base[0] * light + warm), clamp8(base[1] * light), clamp8(base[2] * light - warm)];
+    let alpha = 0.9;
+    let wide = brush;
+    let bristles = layer.bristles;
+    let rim = false;
+    if (plan.touch === "cerne") {
+      // Aplats cernés : peu de tons, posés à plat ; la dernière passe cerne les formes d’un trait sombre.
+      bristles = false;
+      const flat = 0.95 + item.tone * 0.1;
+      color = base.map(value => clamp8(Math.round((value * flat) / 36) * 36));
+    } else if (plan.touch === "lavis") {
+      // Lavis : une couleur claire et transparente, en larges plages ; la passe fine pose quelques accents.
+      bristles = false;
+      const paper = rgbOf(PAINTING_GROUND);
+      color = mixRgb(color, paper, item.layer === 3 ? 0.04 : 0.12);
+      alpha = item.layer === 3 ? 0.55 : 0.36;
+      wide = brush * (item.layer === 3 ? 1 : 1.5);
+      rim = item.layer < 2;
+    }
     const draw = (offset, widthOf, paint) => {
       coatCtx.strokeStyle = paint;
       coatCtx.lineWidth = widthOf;
@@ -755,8 +1140,10 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       }
       coatCtx.stroke();
     };
-    draw(0, brush, css(color, 0.9));
-    if (layer.bristles) {
+    draw(0, wide, css(color, alpha));
+    // Lavis : le pigment se dépose au bord de la plage d’eau, un filet plus dense d’un côté.
+    if (rim) draw(wide * 0.46, wide * 0.1, css([color[0] * 0.78, color[1] * 0.78, color[2] * 0.8], 0.3));
+    if (bristles) {
       // Les poils du pinceau : deux filets, un plus clair, un plus sombre, dans la touche.
       draw(brush * 0.24, brush * 0.22, css([clamp8(color[0] * 1.14 + 8), clamp8(color[1] * 1.14 + 8), clamp8(color[2] * 1.14 + 6)], 0.5));
       draw(-brush * 0.26, brush * 0.2, css([color[0] * 0.84, color[1] * 0.84, color[2] * 0.86], 0.45));
@@ -781,7 +1168,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     // l’autre, de largeur inégale, jamais un trait continu.
     const lit = rgbOf(plan.palette.body[0]);
     ctx.lineCap = "round";
-    const dabs = (cx, cy, rx, ry, turn, from, to, count, tone) => {
+    const dabs = (cx, cy, rx, ry, turn, from, to, count, tone, strength = 1) => {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(turn);
@@ -789,7 +1176,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
         // Les touches se recouvrent : le bord reste continu, seule son épaisseur varie.
         const at = from + ((to - from) * (i - random() * 0.25)) / count;
         const span = ((to - from) / count) * (1.05 + random() * 0.5);
-        ctx.strokeStyle = css(tone, 0.16 + random() * 0.2);
+        ctx.strokeStyle = css(tone, (0.16 + random() * 0.2) * strength);
         ctx.lineWidth = width * (0.005 + random() * 0.009);
         ctx.beginPath();
         ctx.ellipse(0, 0, rx, ry, 0, at, at + span);
@@ -797,7 +1184,20 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       }
       ctx.restore();
     };
-    dabs(px, py, pr * 0.975, pr * 0.975, 0, plan.planet.light - 1.15, plan.planet.light + 1.15, 9, mixRgb(lit, glow, 0.5));
+    if (!plan.bare) {
+      // Le bord de l’astre est repris à la touche, dans ses propres couleurs : il ne se lit plus en marches
+      // d’escalier. Puis un liseré de lumière, discret et inégal, du côté éclairé.
+      for (let i = 0; i < 44; i++) {
+        const turn = random() * Math.PI * 2;
+        const tone = colorAt(px + Math.cos(turn) * pr * 0.84, py + Math.sin(turn) * pr * 0.84);
+        ctx.strokeStyle = css(tone, 0.45 + random() * 0.3);
+        ctx.lineWidth = width * (0.006 + random() * 0.009);
+        ctx.beginPath();
+        ctx.arc(px, py, pr * (0.95 + random() * 0.035), turn, turn + 0.16 + random() * 0.24);
+        ctx.stroke();
+      }
+      dabs(px, py, pr * 0.97, pr * 0.97, 0, plan.planet.light - 1.05, plan.planet.light + 1.05, 7, mixRgb(lit, glow, 0.5), 0.55);
+    }
     if (plan.ring) {
       const tone = mixRgb(rgbOf(plan.palette.ring), glow, 0.6);
       for (const part of [0.14, 0.62]) dabs(px, py, pr * plan.ring.reach, pr * plan.ring.reach * plan.ring.flat, plan.ring.tilt, Math.PI * part, Math.PI * (part + 0.3), 4, tone);
@@ -833,16 +1233,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       ctx.fill();
       ctx.restore();
     }
-    // L’anneau de pierre : sa face éclairée, posée à la touche, et l’ombre de son socle.
-    if (plan.arch) {
-      const ringR = plan.arch.size * paintingUnit(width, height);
-      const ax = plan.arch.x * width;
-      const ay = hy - ringR * 0.86;
-      const toward = Math.atan2(py - ay, px - ax);
-      dabs(ax, ay, ringR * 1.1, ringR * 1.1, 0, toward - 1, toward + 1, 6, mixRgb(lit, glow, 0.5));
-      dabs(ax, ay, ringR * 0.86, ringR * 0.86, 0, toward + Math.PI - 0.9, toward + Math.PI + 0.9, 5, glow);
-    }
-    // Les lunes : un point de lumière net sur la pâte.
+    // Les lunes.
     for (const moon of plan.moons) {
       const mx = moon.x * width;
       const my = moon.y * height;
@@ -850,21 +1241,23 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       if (Math.hypot(mx - px, my - py) < pr * 1.1) continue;
       // Deux prénoms : aucune lune devant le second astre non plus.
       if (plan.duo && Math.hypot(mx - px - Math.cos(plan.twin.angle) * pr * plan.twin.gap, my - py - Math.sin(plan.twin.angle) * pr * plan.twin.gap) < pr * plan.twin.scale + mr * 1.6) continue;
-      const disc = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.1, mx, my, mr);
-      disc.addColorStop(0, css(lit, 0.95));
-      disc.addColorStop(1, css(mixRgb(rgbOf(plan.palette.body[1]), rgbOf(plan.palette.sky[1]), 0.3), 0.9));
-      ctx.fillStyle = disc;
-      ctx.beginPath();
-      ctx.arc(mx, my, mr, 0, Math.PI * 2);
-      ctx.fill();
+      // Quelques touches rondes posées l’une sur l’autre, la plus claire du côté de la lumière : pas une bille.
+      const dim = mixRgb(rgbOf(plan.palette.body[1]), rgbOf(plan.palette.sky[1]), 0.3);
+      for (let dab = 0; dab < 4; dab++) {
+        ctx.fillStyle = css(mixRgb(dim, lit, dab / 3), 0.5 + dab * 0.1);
+        ctx.beginPath();
+        ctx.ellipse(mx - mr * 0.13 * dab + (random() - 0.5) * mr * 0.22, my - mr * 0.13 * dab + (random() - 0.5) * mr * 0.22, mr * (1 - dab * 0.2), mr * (0.9 - dab * 0.19), random() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-    // Le temple du musée, tout petit sur l’horizon : quelques coups de pinceau, pas un pictogramme.
+    // Le temple du musée, tout petit sur l’horizon : des coups de pinceau inégaux, jamais une silhouette nette.
     if (plan.temple) {
       const tx = plan.temple.x * width;
       const size = plan.temple.size * paintingUnit(width, height);
       const base = hy + height * 0.004;
-      const dark = mixRgb(rgbOf(plan.palette.land[2]), rgbOf(plan.palette.sky[0]), 0.25);
-      const wobble = () => (random() - 0.5) * size * 0.07;
+      const sky1 = rgbOf(plan.palette.sky[1]);
+      const dark = lift(mixRgb(rgbOf(plan.palette.land[2]), rgbOf(plan.palette.sky[0]), 0.25), 0.15, sky1);
+      const wobble = () => (random() - 0.5) * size * 0.16;
       const brush = (x0, y0, x1, y1, thick, tone, alpha) => {
         ctx.strokeStyle = css(tone, alpha);
         ctx.lineWidth = Math.max(1, thick);
@@ -874,28 +1267,100 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
         ctx.stroke();
       };
       // Une lueur chaude derrière les colonnes : la porte est ouverte.
-      const door = ctx.createRadialGradient(tx, base - size * 0.36, 0, tx, base - size * 0.36, size * 0.75);
-      door.addColorStop(0, css(glow, 0.62));
+      const door = ctx.createRadialGradient(tx, base - size * 0.36, 0, tx, base - size * 0.36, size * 0.8);
+      door.addColorStop(0, css(glow, 0.55));
       door.addColorStop(1, css(glow, 0));
       ctx.fillStyle = door;
       ctx.fillRect(tx - size, base - size * 1.1, size * 2, size * 1.2);
       for (let i = 0; i < 4; i++) {
         const cx = tx - size * 0.78 + i * size * 0.52;
-        brush(cx, base - size * 0.8, cx, base, size * 0.17, dark, 0.9);
-        // Le côté de la colonne tourné vers l’astre prend un peu de sa lumière.
-        brush(cx - size * 0.05 * Math.sign(tx - px || 1), base - size * 0.74, cx - size * 0.05 * Math.sign(tx - px || 1), base - size * 0.08, size * 0.05, glow, 0.3);
+        brush(cx, base - size * (0.68 + random() * 0.16), cx, base, size * (0.12 + random() * 0.08), dark, 0.46 + random() * 0.3);
       }
-      brush(tx - size * 0.98, base - size * 0.9, tx + size * 0.98, base - size * 0.9, size * 0.16, dark, 0.92);
-      brush(tx - size * 1.02, base - size * 1.0, tx, base - size * 1.46, size * 0.14, dark, 0.9);
-      brush(tx + size * 1.02, base - size * 1.0, tx, base - size * 1.46, size * 0.14, dark, 0.9);
-      ctx.fillStyle = css(dark, 0.86);
+      brush(tx - size * 0.98, base - size * 0.88, tx + size * 0.98, base - size * 0.88, size * 0.15, dark, 0.62);
+      brush(tx - size * 0.98, base - size * 0.98, tx, base - size * 1.38, size * 0.13, dark, 0.56);
+      brush(tx + size * 0.98, base - size * 0.98, tx, base - size * 1.38, size * 0.13, dark, 0.56);
+    }
+    // Marine : le feu du phare, net, et son faisceau qui passe sur le large.
+    if (plan.marine && plan.marine.lighthouse) {
+      const unit = paintingUnit(width, height);
+      const [fx, foot] = capePoints(plan, width, height)[14];
+      const fy = foot - unit * 0.11 * 1.08;
+      const away = -plan.marine.side;
+      const beam = ctx.createLinearGradient(fx, fy, fx + away * width * 0.5, fy);
+      beam.addColorStop(0, css(mixRgb(glow, [255, 255, 255], 0.5), 0.42));
+      beam.addColorStop(1, css(glow, 0));
+      ctx.fillStyle = beam;
       ctx.beginPath();
-      ctx.moveTo(tx - size * 0.92, base - size * 0.96);
-      ctx.lineTo(tx, base - size * 1.4);
-      ctx.lineTo(tx + size * 0.92, base - size * 0.96);
+      ctx.moveTo(fx, fy);
+      ctx.lineTo(fx + away * width * 0.5, fy - height * 0.06);
+      ctx.lineTo(fx + away * width * 0.5, fy + height * 0.02);
       ctx.closePath();
       ctx.fill();
-      brush(tx - size * 1.05, base + size * 0.02, tx + size * 1.05, base + size * 0.02, size * 0.1, dark, 0.8);
+      const spark = ctx.createRadialGradient(fx, fy, 0, fx, fy, unit * 0.034);
+      spark.addColorStop(0, "rgba(255,253,244,0.96)");
+      spark.addColorStop(1, css(glow, 0));
+      ctx.fillStyle = spark;
+      ctx.beginPath();
+      ctx.arc(fx, fy, unit * 0.034, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Sous-bois : des points de lumière dans l’air, autour de la clairière.
+    if (plan.forest) {
+      for (let i = 0; i < 30; i++) {
+        const turn = random() * Math.PI * 2;
+        const far = pr * (0.25 + random() * 1.7);
+        ctx.fillStyle = css(mixRgb(glow, [255, 255, 255], 0.3), 0.2 + random() * 0.4);
+        ctx.beginPath();
+        ctx.arc(px + Math.cos(turn) * far, py + Math.sin(turn) * far * 0.85, width * (0.002 + random() * 0.0045), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Ville : les fenêtres allumées, une touche brève chacune, leurs reflets tremblés et les lampes du quai.
+    if (plan.city) {
+      const accent = rgbOf(plan.palette.accent);
+      for (const box of towerBoxes(plan, width, height)) {
+        const lamp = paintingRandom(box.seed);
+        const cell = width * (box.row ? 0.011 : 0.014);
+        const cols = Math.max(2, Math.floor(box.w / (cell * 1.7)));
+        const rows = Math.max(2, Math.floor(box.h / (cell * 2.1)));
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            if (lamp() > box.lit * (box.row ? 0.6 : 1)) continue;
+            const wx = box.x + (box.w / (cols + 0.5)) * (col + 0.75);
+            const wy = box.y + (box.h / (rows + 0.6)) * (row + 0.8);
+            const tone = mixRgb(glow, accent, lamp() * 0.7);
+            ctx.fillStyle = css(tone, (box.row ? 0.45 : 0.86) * (0.6 + lamp() * 0.4));
+            ctx.beginPath();
+            ctx.ellipse(wx + (lamp() - 0.5) * cell * 0.3, wy, cell * 0.42, cell * 0.62, (lamp() - 0.5) * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            const below = hy + (hy - wy) * 0.8 + cell;
+            if (!box.row && lamp() < 0.45 && below < height) {
+              ctx.strokeStyle = css(tone, 0.26);
+              ctx.lineWidth = cell * 0.5;
+              ctx.beginPath();
+              ctx.moveTo(wx, below);
+              ctx.lineTo(wx + (lamp() - 0.5) * cell, below + cell * 2.6);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      for (let i = 0; i < 11; i++) {
+        const qx = width * (0.04 + 0.92 * ((i + random() * 0.5) / 11));
+        const light = ctx.createRadialGradient(qx, hy, 0, qx, hy, width * 0.022);
+        light.addColorStop(0, css(mixRgb(glow, [255, 255, 255], 0.4), 0.9));
+        light.addColorStop(1, css(glow, 0));
+        ctx.fillStyle = light;
+        ctx.beginPath();
+        ctx.arc(qx, hy, width * 0.022, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = css(glow, 0.3);
+        ctx.lineWidth = width * 0.005;
+        ctx.beginPath();
+        ctx.moveTo(qx, hy + height * 0.01);
+        ctx.lineTo(qx + (random() - 0.5) * width * 0.008, hy + height * (0.05 + random() * 0.06));
+        ctx.stroke();
+      }
     }
     if (plan.terrain === "mer") {
       ctx.lineCap = "round";
@@ -912,6 +1377,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       }
     }
     // Relief de la pâte : la lumière accroche le bord des touches, comme sur une vraie peinture à l’huile.
+    // Un lavis n’en a pas (son papier reste lisse) : la passe est faite, mais presque effacée.
     const copy = makeCanvas(width, height);
     const copyCtx = copy.getContext("2d");
     copyCtx.drawImage(ctx.canvas, 0, 0);
@@ -930,7 +1396,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     reliefCtx.fillRect(0, 0, width, height);
     ctx.save();
     ctx.globalCompositeOperation = "overlay";
-    ctx.globalAlpha = 0.75;
+    ctx.globalAlpha = plan.touch === "lavis" ? 0.12 : plan.touch === "cerne" ? 0.4 : 0.75;
     ctx.drawImage(relief, 0, 0);
     // Trame de la toile, à peine visible, et seulement sur une grande toile : agrandie, une petite trame
     // devient un quadrillage.

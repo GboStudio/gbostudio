@@ -1168,7 +1168,8 @@ export function initGalerie(app) {
       const reach = Math.max(next.slot.w, next.slot.h);
       // Une composition monumentale se regarde de loin et de près : elle reçoit davantage de points.
       const most = next.whole ? (mobile ? 512 : 900) : mobile ? 448 : 720;
-      const side = app.quality === "legere" ? 192 : mobile ? Math.max(192, Math.min(most, reach * 170)) : Math.max(256, Math.min(most, reach * 260));
+      // Un mur entier se regarde de près comme de loin : même sur un appareil lent, il n’est jamais une mosaïque.
+      const side = app.quality === "legere" ? (next.whole ? 384 : 192) : mobile ? Math.max(192, Math.min(most, reach * 170)) : Math.max(256, Math.min(most, reach * 260));
       const size = next.whole ? galleryBespokeSize(next.entry.bespoke.layout, side) : galleryPaintingSize(next.slot, side);
       const sheet = paintSheet(size.width, size.height);
       // Peint en coulisse : la toile n’est montrée qu’une fois finie.
@@ -1308,7 +1309,7 @@ export function initGalerie(app) {
       unhangBespoke(id);
       return;
     }
-    const size = galleryBespokeSize(bespoke.layout, app.quality === "legere" ? 256 : mobile ? 512 : 900);
+    const size = galleryBespokeSize(bespoke.layout, app.quality === "legere" ? 384 : mobile ? 512 : 900);
     const sheet = paintSheet(size.width, size.height);
     const work = createPainting(sheet.getContext("2d"), word, {width: size.width, height: size.height, makeCanvas: paintSheet, live: true});
     const texture = new THREE.CanvasTexture(sheet);

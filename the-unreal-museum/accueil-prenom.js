@@ -7,7 +7,7 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel8";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan} from "./rotonde-peintre.mjs?v=20261225reel8";
 import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel8";
 import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8";
 
@@ -34,7 +34,8 @@ const TEXT = {
   empty: "Écrivez un prénom.",
   shareText: name => (isDuo(name)
     ? `Regarde notre tableau, ${name}, peint par The Unreal Museum : deux prénoms, deux astres.`
-    : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum. Chaque prénom a le sien.`),
+    // Le message dit ce que le musée a peint : de quoi répondre « moi, j’ai une comète ».
+    : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum : ${paintingCard(paintingPlan(name)).scene}. Et le tien ?`),
   copied: "Lien copié\u00a0: il montre ce tableau, et invite à peindre le sien.",
   copyFailed: "La copie a échoué. Le lien est dans la barre d’adresse.",
   posterKicker: "Tableau de prénom",
@@ -66,6 +67,7 @@ function start(home) {
   const title = $("title");
   const actions = $("actions");
   const visit = $("visit");
+  const sheetOf = $("fiche");
   const sheet = $("affiche");
   if (!canvas || !form || !input) return;
   const ctx = canvas.getContext("2d");
@@ -161,6 +163,14 @@ function start(home) {
     document.title = TEXT.pageTitle(name);
     heading(TEXT.titleOf(name));
     say(isDuo(name) ? (guest ? TEXT.duoGuest : TEXT.duo) : guest ? TEXT.guest : TEXT.mine);
+    // La fiche du tableau : ce que le musée a peint, sa palette, sa main, et sa rareté.
+    if (sheetOf) {
+      const card = paintingCard(paintingPlan(name));
+      const rarity = document.createElement("small");
+      rarity.textContent = card.rarity;
+      sheetOf.replaceChildren(card.scene[0].toUpperCase() + card.scene.slice(1) + " · " + card.manner, rarity);
+      sheetOf.hidden = false;
+    }
     // « Envoyer ce tableau » et « Faire l’affiche » viennent après avoir peint ; l’invité a d’abord le champ.
     if (actions) actions.hidden = guest;
     if (visit) visit.setAttribute("href", nameVisitLink(name, location.href, !guest));
@@ -173,6 +183,8 @@ function start(home) {
   }
   function show(name, {guest = false, seconds = PAINT_SECONDS} = {}) {
     home.dataset.prenomEtat = "en cours";
+    // La fiche du tableau d’avant s’efface : celle-ci vient avec le tableau fini.
+    if (sheetOf) sheetOf.hidden = true;
     say(TEXT.painting(name));
     paint(name, seconds, () => settle(name, guest));
   }

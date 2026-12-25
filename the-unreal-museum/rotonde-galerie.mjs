@@ -221,10 +221,10 @@ export function galleryPaintingSize(slot, side) {
  * Ce sont des exemples : aucun de ces murs n’a de cadre à réserver.
  */
 export const GALLERY_BESPOKE = [
-  {module: 1, kind: "triptyque", word: "Légende", use: "lancement"},
-  {module: 2, kind: "arche", word: "Éternité", use: "hommage"},
+  {module: 1, kind: "triptyque", word: "Collection", use: "lancement"},
+  {module: 2, kind: "arche", word: "Pour toujours", use: "hommage"},
   {module: 3, kind: "diptyque", word: "Toi & Moi", use: "mariage"},
-  {module: 4, kind: "toile", word: "Bienvenue", use: "naissance"}
+  {module: 4, kind: "toile", word: "Premier matin", use: "naissance"}
 ];
 /** Largeur de la moulure des toiles sur mesure (m). */
 export const GALLERY_BESPOKE_BAR = 0.058;
