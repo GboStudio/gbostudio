@@ -719,13 +719,7 @@ export function paintingSketch(ctx, plan, w, h) {
     ctx.quadraticCurveTo(tip[0] + side * w * 0.05, hy + (h - hy) * 0.45, edge - side * plan.marine.cape * w * 0.5, h);
     ctx.closePath();
     ctx.fill();
-    // L’écume au pied de la falaise.
-    ctx.strokeStyle = css(mixRgb(glow, [255, 255, 255], 0.5), 0.7);
-    ctx.lineWidth = Math.max(1, h * 0.008);
-    ctx.beginPath();
-    ctx.moveTo(tip[0] - side * w * 0.03, hy + h * 0.006);
-    ctx.quadraticCurveTo(tip[0] + side * w * 0.05, hy + (h - hy) * 0.45, edge - side * plan.marine.cape * w * 0.5, h);
-    ctx.stroke();
+    // L’écume au pied de la falaise se pose à la fin, en touches inégales (voir `finish`).
     if (plan.marine.lighthouse) {
       const [lx0, ly0] = points[14];
       const tall = unit * 0.11;
@@ -887,6 +881,44 @@ export function paintingStars(word) {
   return /^[A-Z0-9& ]+$/.test(text) ? text : "";
 }
 
+/**
+ * Les accents : une ou deux étoiles de plus au-dessus de la lettre (sous elle pour la cédille), sur la même grille
+ * (y négatif : au-dessus de la lettre). Clés : les signes combinants d’Unicode.
+ */
+const STAR_MARKS = {
+  "\u0301": [[[2, -0.9], [3.1, -1.9]]],
+  "\u0300": [[[0.9, -1.9], [2, -0.9]]],
+  "\u0302": [[[0.9, -0.9], [2, -1.9], [3.1, -0.9]]],
+  "\u0303": [[[0.8, -1.1], [2, -1.7], [3.2, -1.1]]],
+  "\u0308": [[[1, -1.3]], [[3, -1.3]]],
+  "\u0327": [[[2.2, 6.5], [1.7, 7.5]]]
+};
+
+/**
+ * Le mot tel que les étoiles l’écrivent : en capitales, dans l’ordre où le visiteur l’a écrit (« Tom & Léa »
+ * reste « TOM & LÉA », même si le tableau est celui de « Léa & Tom »), avec ses accents. Vide si le mot ne peut
+ * pas s’écrire en étoiles.
+ */
+export function starText(word) {
+  const plain = paintingStars(word);
+  if (!plain) return "";
+  const glyphs = part => [...part.normalize("NFD").replace(/[œæßøłđðþı]/gi, letter => STAR_PLAIN[letter.toLowerCase()]).toUpperCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim()]
+    .map((sign, index, all) => {
+      if (/\p{M}/u.test(sign)) return "";
+      const mark = all[index + 1];
+      const whole = mark && STAR_MARKS[mark] ? (sign + mark).normalize("NFC") : sign;
+      return whole.length === 1 ? whole : sign;
+    })
+    .join("");
+  const parts = String(word ?? "").slice(0, PAINTING_NAME_MAX * 2).split(/\s*(?:&|\+|\s(?:et|and)\s)\s*/iu).map(glyphs).filter(Boolean);
+  const bare = text => text.normalize("NFD").replace(/\p{M}/gu, "");
+  // Deux prénoms : dans l’ordre écrit ; sinon le mot entier. S’il ne se ramène pas à la clé du tableau (un mot
+  // trop long, coupé), c’est la clé qui s’écrit.
+  const shown = parts.length === 2 && plain.includes(" & ") ? parts.join(" & ") : glyphs(String(word ?? "").slice(0, PAINTING_NAME_MAX * 2));
+  const same = parts.length === 2 && plain.includes(" & ") ? [...parts].map(bare).sort().join(" & ") : bare(shown);
+  return same === plain ? shown : plain;
+}
+
 /** Largeur d’une suite de lettres, en hauteurs de lettre : quatre cases par lettre, trois entre deux. */
 const starSpan = text => (text.length * 7 - 3) / 6;
 
@@ -897,8 +929,8 @@ const starSpan = text => (text.length * 7 - 3) / 6;
  * en un point, de 0 à 1 (sans elle, le ciel est tenu pour sombre). `share(text, panes, mesures)` : la règle de
  * répartition d’un mur, fournie par la galerie (`galleryBespokeShares`).
  */
-export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt = () => 0, share = null) {
-  const text = paintingStars(plan.word);
+export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt = () => 0, share = null, shown = "") {
+  const text = (shown && starText(shown)) || paintingStars(plan.word);
   if (!text) return [];
   const unit = paintingUnit(width, height);
   const tall = unit * 0.07;
@@ -919,26 +951,31 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt =
   } else {
     // Sur un mur, c’est la galerie qui dit quelles lettres vont à quelle toile (`share`) ; sans elle, le mot
     // s’écrit sur la première.
-    shares = share ? share(text, panes, {width, unit, tall, span: starSpan, planetX: plan.planet.x}) : panes.map((pane, index) => (index ? [] : [text]));
+    const drop = index => Math.min(sky - unit * 0.05, (panes[index][1] + panes[index][3]) * height) - (panes[index][1] * height + unit * 0.06);
+    shares = share ? share(text, panes, {width, unit, tall, span: starSpan, planetX: plan.planet.x, drop}) : panes.map((pane, index) => (index ? [] : [text]));
   }
-  // Pour chaque toile : la meilleure bande de ciel pour ses lettres. Un ciel sombre d’abord (les étoiles y
-  // brillent), le haut de préférence ; un ciel clair ne l’emporte que s’il laisse des lettres presque deux fois
-  // plus grandes.
+  // Pour chaque toile : le mot s’écrit en haut du ciel, à sa pleine taille. À côté de l’astre s’il y tient sans
+  // rapetisser ; sinon en travers, devant lui — jamais en petit dans un coin, jamais plus bas que le premier
+  // tiers du ciel.
   const lines = [];
   panes.forEach(([fx, fy, fw, fh], index) => {
     const rows = shares[index];
     if (!rows.length) return;
     const widest = Math.max(...rows.map(starSpan));
-    const block = tall * (rows.length * 1.6 - 0.6);
     const edge = Math.min(unit * 0.05, fw * width * 0.09);
     const left = fx * width + edge;
     const right = (fx + fw) * width - edge;
     const top = fy * height + unit * 0.06;
+    // La taille que le mot aurait seul sur sa toile : c’est celle qu’il garde. Écrit de haut en bas (une lettre
+    // par ligne, sur un mur), il tient dans le ciel de sa toile.
+    const need = Math.min(tall, (right - left) / widest, (Math.min(sky - unit * 0.05, (fy + fh) * height) - top) / (rows.length * 1.6 - 0.6));
+    const block = need * (rows.length * 1.6 - 0.6);
     const floor = Math.min(sky - unit * 0.05, (fy + fh) * height) - block;
+    const low = Math.min(floor, top + (sky - top) * 0.3);
     let best = null;
     for (let k = 0; k < 24; k++) {
       const y = top + k * unit * 0.04;
-      if (k && y > floor) break;
+      if (k && y > low) break;
       let free = [[left, right]];
       for (const [cx, cy, radius] of bodies) {
         const dy = cy < y ? y - cy : cy > y + block ? cy - y - block : 0;
@@ -947,28 +984,26 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt =
         free = free.flatMap(([a, b]) => [[a, Math.min(b, cx - dx)], [Math.max(a, cx + dx), b]]).filter(([a, b]) => b > a);
       }
       const [a, b] = free.reduce((wide, part) => (part[1] - part[0] > wide[1] - wide[0] ? part : wide), [0, 0]);
-      if (b <= a) continue;
-      const fit = Math.min(tall, (b - a) / widest);
+      if ((b - a) / widest < need * 0.999) continue;
       let light = 0;
-      for (let n = 0; n < 5; n++) light += lightAt((a + b) / 2 + fit * widest * (n - 2) / 5, y + block / 2) / 5;
-      const pale = light > 0.52;
-      const score = fit * (pale ? 0.55 : 1) * (1 - 0.12 * Math.min(1, (y - top) / Math.max(1, sky - top)));
-      if (!best || score > best.score) best = {x0: a, x1: b, y, pale, fit, score};
+      for (let n = 0; n < 5; n++) light += lightAt((a + b) / 2 + need * widest * (n - 2) / 5, y + block / 2) / 5;
+      // Un ciel sombre d’abord (les étoiles y brillent), le plus haut possible.
+      const score = (light > 0.52 ? 0.55 : 1) * (1 - 0.3 * (y - top) / Math.max(1, low - top));
+      if (!best || score > best.score) best = {x0: a, x1: b, y, score};
     }
-    // Aucune bande libre (un astre emplit le ciel de cette toile) : les lettres se posent en haut, sur l’astre
-    // s’il le faut — à l’encre s’il est clair. On n’écrit jamais un mot à moitié.
-    if (!best) best = {x0: left, x1: right, y: top, fit: Math.min(tall, (right - left) / widest), pale: lightAt((left + right) / 2, top + block / 2) > 0.52};
-    rows.forEach((row, line) => lines.push({text: row, slot: best, line}));
+    // Aucune place à côté de l’astre : tout en haut, en travers. On n’écrit jamais un mot à moitié.
+    if (!best) best = {x0: left, x1: right, y: top};
+    rows.forEach((row, line) => lines.push({text: row, slot: best, line, need}));
   });
   // Une seule taille de lettre pour tout le mot.
-  const size = Math.min(...lines.map(line => line.slot.fit));
-  return lines.map(({text: part, slot, line}) => ({
-    text: part,
-    x: (slot.x0 + slot.x1) / 2 - starSpan(part) * size / 2,
-    y: slot.y + line * size * 1.6,
-    size,
-    pale: slot.pale
-  }));
+  const size = Math.min(...lines.map(line => line.need));
+  return lines.map(({text: part, slot, line}) => {
+    const x = (slot.x0 + slot.x1) / 2 - starSpan(part) * size / 2;
+    const y = slot.y + line * size * 1.6;
+    // L’encre se choisit lettre par lettre : claire sur un ciel sombre, sombre sur un ciel clair ou sur un astre.
+    const pales = [...part].map((letter, at) => lightAt(x + (at * 7 + 2) * size / 6, y + size / 2) > 0.52);
+    return {text: part, x, y, size, pales, pale: pales.filter(Boolean).length * 2 > pales.length};
+  });
 }
 
 /** Passes de touches : largeur et longueur en parts de la largeur de toile, et combien la toile en est couverte. */
@@ -1075,7 +1110,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     if (part >= 1 && plan.touch === "lavis") {
       // Lavis : le papier et le trait de fusain restent visibles sous la couleur.
       primed();
-      ctx.globalAlpha = 0.52;
+      ctx.globalAlpha = 0.72;
       ctx.drawImage(sketch, 0, 0, width, height);
       ctx.globalAlpha = 1;
     } else if (part >= 1) {
@@ -1147,17 +1182,18 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     ? (([fx, foot]) => [fx, foot - paintingUnit(width, height) * 0.119, paintingUnit(width, height) * 0.075])(capePoints(plan, width, height)[14])
     : null;
   /**
-   * Le cerne des aplats : un trait sombre qui suit le bord d’une forme. Il part d’un point, cherche la pente de
-   * couleur la plus forte, et avance le long du bord tant qu’il y en a un ; ailleurs, il ne trace rien.
+   * Le cerne des aplats : un trait d’encre qui suit le bord d’une forme, d’un seul geste. Il part d’un point posé
+   * sur un bord, le remonte et le descend tant que le bord tient (en se recalant dessus à chaque pas), puis se
+   * trace fin, plus plein au milieu, effilé aux deux bouts. Un bord déjà cerné ne l’est pas deux fois.
    */
+  const inkCell = Math.max(3, width * 0.016);
+  const inkCols = Math.ceil(width / inkCell);
+  const inked = new Uint8Array(inkCols * Math.ceil(height / inkCell));
+  const inkAt = (x, y) => Math.floor(y / inkCell) * inkCols + Math.floor(x / inkCell);
   function contour(item, brush) {
-    const reach = Math.max(2, width * 0.012);
-    const points = [];
-    let x = item.x;
-    let y = item.y;
-    // Une lueur n’est pas une forme : rien ne cerne le feu d’un phare.
-    if (beacon && Math.hypot(x - beacon[0], y - beacon[1]) < beacon[2]) return;
-    for (let i = 0; i < 10; i++) {
+    const reach = Math.max(2, width * 0.01);
+    // La pente de couleur en un point : sa direction, sa force, et la clarté du côté le plus clair.
+    const edge = (x, y) => {
       const right = colorAt(x + reach, y);
       const left = colorAt(x - reach, y);
       const below = colorAt(x, y + reach);
@@ -1172,18 +1208,58 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
           gy = dy;
         }
       }
-      const slope = Math.hypot(gx, gy);
-      if (slope < 46) break;
-      points.push([x, y]);
-      x += (-gy / slope) * reach * 1.3;
-      y += (gx / slope) * reach * 1.3;
+      return [gx, gy, Math.hypot(gx, gy), Math.max(luma(right), luma(left), luma(below), luma(above))];
+    };
+    const inside = (x, y) => x > 1 && y > 1 && x < width - 1 && y < height - 1;
+    // Une lueur n’est pas une forme : rien ne cerne le feu d’un phare, une lune, une fenêtre, un éclat.
+    const shape = (x, y, found) => found[2] >= 46 && found[3] < 0.84 && !(beacon && Math.hypot(x - beacon[0], y - beacon[1]) < beacon[2]);
+    let found = edge(item.x, item.y);
+    if (!inside(item.x, item.y) || !shape(item.x, item.y, found) || inked[inkAt(item.x, item.y)]) return;
+    const walk = turn => {
+      const points = [];
+      let x = item.x;
+      let y = item.y;
+      let here = found;
+      for (let i = 0; i < 70; i++) {
+        x += (-here[1] / here[2]) * reach * turn;
+        y += (here[0] / here[2]) * reach * turn;
+        if (!inside(x, y)) break;
+        let next = edge(x, y);
+        // Le trait se recale sur le bord : un demi-pas de part et d’autre, il garde l’endroit où la pente est la plus forte.
+        for (const side of [-0.5, 0.5]) {
+          const sx = x + (here[0] / here[2]) * reach * side;
+          const sy = y + (here[1] / here[2]) * reach * side;
+          const beside = inside(sx, sy) ? edge(sx, sy) : null;
+          if (beside && beside[2] > next[2]) {
+            x = sx;
+            y = sy;
+            next = beside;
+          }
+        }
+        if (!shape(x, y, next) || inked[inkAt(x, y)]) break;
+        // Le bord tourne trop court (un angle, une autre forme) : le geste s’arrête là.
+        if (next[0] * here[0] + next[1] * here[1] < 0.2 * next[2] * here[2]) break;
+        points.push([x, y]);
+        here = next;
+      }
+      return points;
+    };
+    const points = [...walk(-1).reverse(), [item.x, item.y], ...walk(1)];
+    if (points.length < 7) return;
+    for (const [qx, qy] of points) inked[inkAt(qx, qy)] = 1;
+    coatCtx.strokeStyle = css(mixRgb(colorAt(item.x, item.y), [18, 20, 44], 0.86), 0.8);
+    const full = brush * (0.5 + item.tone * 0.45);
+    const last = points.length - 1;
+    const mid = i => [(points[i][0] + points[i + 1][0]) / 2, (points[i][1] + points[i + 1][1]) / 2];
+    for (let i = 1; i < last; i++) {
+      const [ax, ay] = mid(i - 1);
+      const [bx, by] = mid(i);
+      coatCtx.lineWidth = Math.max(0.6, full * (0.28 + 0.72 * Math.sin(Math.PI * i / last) ** 0.7));
+      coatCtx.beginPath();
+      coatCtx.moveTo(ax, ay);
+      coatCtx.quadraticCurveTo(points[i][0], points[i][1], bx, by);
+      coatCtx.stroke();
     }
-    if (points.length < 3) return;
-    coatCtx.strokeStyle = css(mixRgb(colorAt(points[0][0], points[0][1]), [20, 22, 50], 0.84), 0.82);
-    coatCtx.lineWidth = brush * (1.2 + item.tone * 0.9);
-    coatCtx.beginPath();
-    points.forEach(([qx, qy], i) => (i ? coatCtx.lineTo(qx, qy) : coatCtx.moveTo(qx, qy)));
-    coatCtx.stroke();
   }
 
   function stroke(item) {
@@ -1231,8 +1307,10 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       // Lavis : une couleur claire et transparente, en larges plages ; la passe fine pose quelques accents.
       bristles = false;
       const paper = rgbOf(PAINTING_GROUND);
-      color = mixRgb(color, paper, item.layer === 3 ? 0.04 : 0.12);
-      alpha = item.layer === 3 ? 0.55 : 0.36;
+      const grey = luma(color) * 255;
+      color = color.map(value => clamp8(grey + (value - grey) * (item.layer === 3 ? 1.5 : 1.32)));
+      color = mixRgb(color, paper, item.layer === 3 ? 0.02 : 0.06);
+      alpha = item.layer === 3 ? 0.62 : 0.44;
       wide = brush * (item.layer === 3 ? 1 : 1.5);
       rim = item.layer < 2;
     }
@@ -1281,28 +1359,64 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     // Le mot s’écrit dans le ciel : une constellation par lettre, ses étoiles reliées d’un trait fin. Sa suite
     // de nombres est à part : le reste du tableau n’en dépend pas.
     const twinkle = paintingRandom(paintingSeed(plan.word + "\u0001etoiles"));
-    // La clarté du ciel se lit sur l’ébauche ; au lavis, le papier reste visible sous la couleur et l’éclaircit.
-    const lightAt = (x, y) => (plan.touch === "lavis" ? luma(colorAt(x, y)) * 0.55 + 0.36 : luma(colorAt(x, y)));
-    for (const line of starLines(plan, width, height, panes, lightAt, share)) {
+    // La clarté du ciel se lit sur une ébauche de référence, toujours de la même taille : le mot s’écrit au même
+    // endroit, à la même taille et de la même encre sur la page, l’affiche, le film et le mur. Au lavis, le
+    // papier reste visible sous la couleur et l’éclaircit.
+    const rh = 96;
+    const rw = Math.max(24, Math.round(rh * width / height));
+    const refCtx = makeCanvas(rw, rh).getContext("2d", {willReadFrequently: true});
+    paintingSketch(refCtx, plan, rw, rh);
+    const ref = refCtx.getImageData(0, 0, rw, rh).data;
+    const lightAt = (x, y) => {
+      const at = (Math.max(0, Math.min(rh - 1, Math.floor(y / height * rh))) * rw + Math.max(0, Math.min(rw - 1, Math.floor(x / width * rw)))) * 4;
+      const light = luma([ref[at], ref[at + 1], ref[at + 2]]);
+      return plan.touch === "lavis" ? light * 0.55 + 0.36 : light;
+    };
+    for (const line of starLines(plan, width, height, panes, lightAt, share, word)) {
       const cell = line.size / 6;
-      // Sur un ciel clair (un lavis, un horizon), les étoiles se posent à l’encre, de la couleur du ciel le plus
-      // profond : le mot se lit toujours.
-      const pale = line.pale;
-      const ink = pale ? mixRgb(rgbOf(plan.palette.sky[0]), [0, 0, 0], 0.25) : mixRgb(glow, [255, 255, 255], 0.6);
-      [...line.text].forEach((letter, index) => {
+      // Sur un ciel clair (un lavis, un nuage, un astre), les étoiles se posent à l’encre, de la couleur du
+      // ciel le plus profond ; sur un ciel sombre, elles brillent : le mot se lit toujours, lettre par lettre.
+      const deep = mixRgb(rgbOf(plan.palette.sky[0]), [0, 0, 0], 0.35);
+      const letters = [...line.text].map((letter, index) => {
         const left = line.x + index * cell * 7;
-        for (const trait of (STAR_LETTERS[letter] || "").split(",")) {
+        const [base, mark] = letter.normalize("NFD");
+        const traits = (STAR_LETTERS[base] || "").split(",").map(trait => {
           const dots = [];
-          for (let i = 0; i + 1 < trait.length; i += 2) dots.push([left + (Number(trait[i]) + (twinkle() - 0.5) * 0.5) * cell, line.y + (Number(trait[i + 1]) + (twinkle() - 0.5) * 0.5) * cell]);
-          ctx.strokeStyle = css(ink, pale ? 0.55 : 0.46);
+          for (let i = 0; i + 1 < trait.length; i += 2) dots.push([Number(trait[i]), Number(trait[i + 1])]);
+          return dots;
+        });
+        return {
+          pale: line.pales[index],
+          traits: [...traits, ...(STAR_MARKS[mark] || [])].map(trait => trait.map(([gx, gy]) => [left + (gx + (twinkle() - 0.5) * 0.5) * cell, line.y + (gy + (twinkle() - 0.5) * 0.5) * cell]))
+        };
+      });
+      const trace = dots => {
+        ctx.beginPath();
+        dots.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        if (dots.length === 1) ctx.lineTo(dots[0][0] + 0.01, dots[0][1]);
+        ctx.stroke();
+      };
+      // Sous chaque lettre, un voile qui suit son tracé : un peu de nuit sous les étoiles claires, un peu de
+      // clarté sous l’encre. Sur un ciel de demi-teinte (un couchant, un astre), le mot reste lisible.
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const [wide, alpha] of [[2.7, 0.1], [1.5, 0.13]]) {
+        ctx.lineWidth = cell * wide;
+        for (const letter of letters) {
+          ctx.strokeStyle = letter.pale ? css(mixRgb(glow, [255, 255, 255], 0.7), alpha * 0.8) : css(deep, alpha);
+          letter.traits.forEach(trace);
+        }
+      }
+      for (const {pale, traits} of letters) {
+        const ink = pale ? deep : mixRgb(glow, [255, 255, 255], 0.6);
+        for (const dots of traits) {
+          ctx.strokeStyle = css(ink, pale ? 0.62 : 0.46);
           ctx.lineWidth = Math.max(0.8, cell * 0.1);
-          ctx.beginPath();
-          dots.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-          ctx.stroke();
+          trace(dots);
           for (const [x, y] of dots) {
             // Des étoiles de grandeurs inégales : une sur trois brille, avec son halo et ses aigrettes.
             const bright = twinkle() < 0.34;
-            const size = Math.max(0.9, cell * (bright ? 0.36 + twinkle() * 0.12 : 0.2 + twinkle() * 0.1));
+            const size = Math.max(0.9, cell * (bright ? 0.36 + twinkle() * 0.12 : 0.2 + twinkle() * 0.1) * (pale ? 1.15 : 1));
             sparks.push([x, y, size]);
             if (bright && !pale) {
               ctx.fillStyle = css(ink, 0.16);
@@ -1324,7 +1438,7 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
             ctx.fill();
           }
         }
-      });
+      }
     }
     // L’astre retrouve son bord du côté éclairé, et les anneaux leur fil brillant : des touches posées l’une après
     // l’autre, de largeur inégale, jamais un trait continu.
@@ -1455,57 +1569,111 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
         const cell = width * (box.row ? 0.011 : 0.014);
         const cols = Math.max(2, Math.floor(box.w / (cell * 1.7)));
         const rows = Math.max(2, Math.floor(box.h / (cell * 2.1)));
+        // Des étages inégaux : certains éteints, d’autres presque pleins ; des fenêtres de tailles diverses, un
+        // peu de travers, quelques baies plus larges.
+        ctx.lineCap = "round";
         for (let row = 0; row < rows; row++) {
+          const floor = 0.3 + lamp() * 1.35;
           for (let col = 0; col < cols; col++) {
-            if (lamp() > box.lit * (box.row ? 0.6 : 1)) continue;
-            const wx = box.x + (box.w / (cols + 0.5)) * (col + 0.75);
-            const wy = box.y + (box.h / (rows + 0.6)) * (row + 0.8);
+            if (lamp() > box.lit * (box.row ? 0.6 : 1) * floor) continue;
+            const wx = box.x + (box.w / (cols + 0.5)) * (col + 0.75) + (lamp() - 0.5) * cell * 0.5;
+            const wy = box.y + (box.h / (rows + 0.6)) * (row + 0.8) + (lamp() - 0.5) * cell * 0.4;
             const tone = mixRgb(glow, accent, lamp() * 0.7);
-            ctx.fillStyle = css(tone, (box.row ? 0.45 : 0.86) * (0.6 + lamp() * 0.4));
+            const tall = cell * (0.5 + lamp() * 0.5);
+            const bay = lamp() < 0.16 ? cell * (0.5 + lamp() * 0.5) : 0;
+            ctx.strokeStyle = css(tone, (box.row ? 0.45 : 0.86) * (0.5 + lamp() * 0.5));
+            ctx.lineWidth = cell * (0.5 + lamp() * 0.3);
             ctx.beginPath();
-            ctx.ellipse(wx + (lamp() - 0.5) * cell * 0.3, wy, cell * 0.42, cell * 0.62, (lamp() - 0.5) * 0.4, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(wx - bay, wy - tall / 2);
+            ctx.lineTo(wx + bay + (lamp() - 0.5) * cell * 0.16, wy + tall / 2 - (bay ? tall : 0));
+            ctx.stroke();
             const below = hy + (hy - wy) * 0.8 + cell;
             if (!box.row && lamp() < 0.45 && below < height) {
-              ctx.strokeStyle = css(tone, 0.26);
-              ctx.lineWidth = cell * 0.5;
-              ctx.beginPath();
-              ctx.moveTo(wx, below);
-              ctx.lineTo(wx + (lamp() - 0.5) * cell, below + cell * 2.6);
-              ctx.stroke();
+              // Son reflet : deux ou trois traits brefs, décalés, que l’eau défait.
+              ctx.strokeStyle = css(tone, 0.24);
+              ctx.lineWidth = cell * 0.42;
+              for (let part = 0, at = below; part < 3 && at < height; part++) {
+                const reach = cell * (0.5 + lamp() * 0.9);
+                const drift = (lamp() - 0.5) * cell * 0.9;
+                ctx.beginPath();
+                ctx.moveTo(wx + drift, at);
+                ctx.lineTo(wx + drift + (lamp() - 0.5) * cell * 0.4, at + reach);
+                ctx.stroke();
+                at += reach + cell * (0.4 + lamp() * 0.8);
+              }
             }
           }
         }
       }
-      for (let i = 0; i < 11; i++) {
-        const qx = width * (0.04 + 0.92 * ((i + random() * 0.5) / 11));
-        const light = ctx.createRadialGradient(qx, hy, 0, qx, hy, width * 0.022);
-        light.addColorStop(0, css(mixRgb(glow, [255, 255, 255], 0.4), 0.9));
+      // Les lampes du quai : en nombre et à des pas inégaux, de forces diverses ; leur reflet est une suite de
+      // lueurs brèves que l’eau étire et défait — pas une tige.
+      const posts = 7 + Math.floor(random() * 6);
+      for (let i = 0, qx = width * (0.03 + random() * 0.05); i < posts && qx < width * 0.97; i++) {
+        const strong = 0.55 + random() * 0.45;
+        const halo = width * (0.012 + strong * 0.014);
+        const light = ctx.createRadialGradient(qx, hy, 0, qx, hy, halo);
+        light.addColorStop(0, css(mixRgb(glow, [255, 255, 255], 0.4), 0.55 + strong * 0.4));
         light.addColorStop(1, css(glow, 0));
         ctx.fillStyle = light;
         ctx.beginPath();
-        ctx.arc(qx, hy, width * 0.022, 0, Math.PI * 2);
+        ctx.arc(qx, hy, halo, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = css(glow, 0.3);
-        ctx.lineWidth = width * 0.005;
-        ctx.beginPath();
-        ctx.moveTo(qx, hy + height * 0.01);
-        ctx.lineTo(qx + (random() - 0.5) * width * 0.008, hy + height * (0.05 + random() * 0.06));
-        ctx.stroke();
+        for (let part = 0, at = hy + height * 0.012; part < 2 + Math.floor(random() * 3) && at < height; part++) {
+          const half = width * (0.004 + random() * 0.009) * (1 + part * 0.5);
+          ctx.strokeStyle = css(glow, (0.34 - part * 0.07) * strong);
+          ctx.lineWidth = width * (0.0035 + random() * 0.003);
+          ctx.beginPath();
+          ctx.moveTo(qx - half + (random() - 0.5) * half, at);
+          ctx.lineTo(qx + half + (random() - 0.5) * half, at + (random() - 0.5) * height * 0.003);
+          ctx.stroke();
+          at += height * (0.012 + random() * 0.022);
+        }
+        qx += width * (0.045 + random() * 0.11);
       }
     }
     if (plan.terrain === "mer") {
+      // Les éclats sur l’eau : serrés et brefs près de l’horizon, plus longs et plus rares vers le bas, jamais
+      // deux pareils.
       ctx.lineCap = "round";
-      for (let i = 0; i < 46; i++) {
-        const y = hy + (height - hy) * (0.03 + 0.9 * random() ** 1.6);
-        const spread = pr * (0.25 + (y - hy) / (height - hy) * 0.9);
-        const x = px + (random() - 0.5) * 2 * spread;
-        ctx.strokeStyle = css(glow, 0.35 + random() * 0.45);
-        ctx.lineWidth = width * (0.003 + random() * 0.004);
+      for (let i = 0; i < 60; i++) {
+        const far = random() ** 1.5;
+        const y = hy + (height - hy) * (0.02 + 0.92 * far);
+        const spread = pr * (0.25 + far * 0.9);
+        const x = px + ((random() + random() + random()) / 1.5 - 1) * spread * 1.6;
+        const half = width * (0.004 + 0.036 * far) * (0.35 + random() * 1.3);
+        ctx.strokeStyle = css(glow, 0.28 + random() * 0.5);
+        ctx.lineWidth = width * (0.0025 + random() * 0.0045);
         ctx.beginPath();
-        ctx.moveTo(x - width * 0.02 * (0.5 + random()), y);
-        ctx.lineTo(x + width * 0.02 * (0.5 + random()), y);
+        ctx.moveTo(x - half, y);
+        ctx.quadraticCurveTo(x, y + (random() - 0.5) * half * 0.5, x + half, y + (random() - 0.5) * half * 0.16);
         ctx.stroke();
+      }
+    }
+    // Marine : l’écume au pied du cap, en touches inégales, plus vives à la pointe.
+    if (plan.marine) {
+      const points = capePoints(plan, width, height);
+      const side = plan.marine.side;
+      const edge = side > 0 ? width : 0;
+      const tip = points[points.length - 1];
+      const from = [tip[0] - side * width * 0.03, hy + height * 0.006];
+      const bend = [tip[0] + side * width * 0.05, hy + (height - hy) * 0.45];
+      const to = [edge - side * plan.marine.cape * width * 0.5, height];
+      const along = t => [(1 - t) * (1 - t) * from[0] + 2 * t * (1 - t) * bend[0] + t * t * to[0], (1 - t) * (1 - t) * from[1] + 2 * t * (1 - t) * bend[1] + t * t * to[1]];
+      const foam = mixRgb(glow, [255, 255, 255], 0.55);
+      ctx.lineCap = "round";
+      // Vive à la pointe, elle se défait en descendant la grève : quelques touches, de plus en plus rares et pâles.
+      for (let t = random() * 0.03; t < 0.62;) {
+        const span = 0.025 + random() * 0.06;
+        const [ax, ay] = along(t);
+        const [bx, by] = along(t + span);
+        const off = () => -side * (random() - 0.2) * width * 0.014;
+        ctx.strokeStyle = css(foam, (0.2 + random() * 0.4) * (1 - t / 0.62) ** 1.2);
+        ctx.lineWidth = height * (0.005 + random() * 0.009);
+        ctx.beginPath();
+        ctx.moveTo(ax + off(), ay);
+        ctx.quadraticCurveTo((ax + bx) / 2 + off(), (ay + by) / 2, bx + off(), by);
+        ctx.stroke();
+        t += span + random() * 0.09 + t * 0.12;
       }
     }
     // Relief de la pâte : la lumière accroche le bord des touches, comme sur une vraie peinture à l’huile.
@@ -1541,8 +1709,9 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
       for (let y = 0; y < height; y += weave * 2) ctx.fillRect(0, y, width, weave);
     }
     ctx.restore();
-    // Signature du peintre, en bas à droite : le mot lui-même.
-    const name = paintingName(signature);
+    // Signature du peintre, en bas à droite : le mot lui-même — seulement quand les étoiles ne l’écrivent pas
+    // déjà (un autre alphabet).
+    const name = sparks.length ? "" : paintingName(signature);
     if (name) {
       ctx.save();
       ctx.font = `italic 600 ${Math.round(width * 0.042)}px Georgia, "Times New Roman", serif`;
