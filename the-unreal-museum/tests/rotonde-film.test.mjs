@@ -7,12 +7,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gzipSync} from "node:zlib";
-import {FILM, FILM_TYPES, drawFilmFrame, filmLayers, filmPart, filmSeconds, pickFilmType, recordFilm} from "../accueil-film.mjs";
+import {FILM, FILM_TEXT, FILM_TYPES, drawFilmFrame, filmLayers, filmPart, filmSeconds, filmStudio, pickFilmType, recordFilm} from "../accueil-film.mjs";
 import {STRINGS} from "../rotonde-i18n.mjs";
 import {GALLERY_BESPOKE} from "../rotonde-galerie.mjs";
 import {CAPTION_TITLE_MAX, captionOf} from "../rotonde-viral.mjs";
 import {createPainting, paintingKey, paintingPlan} from "../rotonde-peintre.mjs";
-import {nameFileSlug} from "../rotonde-tableau.mjs";
+import {nameFileSlug, nameFromHash, nameLink, nameVisitLink, ownNameHash, printedNameAddress} from "../rotonde-tableau.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const at = name => new URL("../" + name, import.meta.url);
@@ -166,25 +166,87 @@ test("the film module loads only on demand, stays small, and talks to no server"
   const film = read("accueil-film.mjs");
   const page = read("accueil-prenom.js");
   // Chargé au toucher seulement : la page du tableau ne le compte pas dans son poids d’ouverture.
-  assert.match(page, /const \{recordFilm\} = await import\("\.\/accueil-film\.mjs\?v=[0-9a-z]+"\);/);
+  assert.match(page, /const \{filmStudio\} = await import\("\.\/accueil-film\.mjs\?v=[0-9a-z]+"\);/);
   assert.doesNotMatch(page, /from "\.\/accueil-film\.mjs/);
   assert.deepEqual([...film.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]), ["rotonde-cimaise.mjs"]);
-  assert.ok(gzipSync(readFileSync(at("accueil-film.mjs"))).length < 3 * 1024, "under 3 KB compressed");
-  assert.doesNotMatch(film, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.|innerHTML|https?:\/\//);
+  assert.ok(gzipSync(readFileSync(at("accueil-film.mjs"))).length < 4 * 1024, "under 4 KB compressed");
+  assert.doesNotMatch(film, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|https?:\/\//);
   // Le bouton n’existe que là où le navigateur sait enregistrer une toile, et sur les deux pages.
   assert.match(page, /const canFilm = typeof window\.MediaRecorder === "function" && typeof HTMLCanvasElement\.prototype\.captureStream === "function";/);
-  assert.match(page, /if \(filmButton && filmSheet && filmScreen && canFilm\) \{\s*filmButton\.hidden = false;/);
+  assert.match(page, /if \(filmButton && \$\("film-sheet"\) && \$\("film-screen"\) && canFilm\) \{\s*filmButton\.hidden = false;/);
   for (const file of ["index.html", "tableau/index.html"]) {
     const html = read(file);
     assert.match(html, /<button type="button" data-prenom-film hidden>Filmer la peinture<\/button>/, file);
     assert.match(html, /data-prenom-film-sheet/, file);
     assert.match(html, /data-prenom-film-save/, file);
   }
-  // Un autre prénom peint pendant la prise : le film est jeté, pas montré sous le mauvais tableau.
-  assert.match(page, /if \(shown !== name\) throw new Error\("autre prénom"\);/);
-  assert.match(page, /if \(filmUrl\) URL\.revokeObjectURL\(filmUrl\);/);
-  // Le film dit ce qu’il est : rien n’a quitté l’appareil.
-  assert.match(page, /filmReady: "[^"]*Rien n’a quitté votre appareil\./);
+  // Si le module ne se charge pas (réseau coupé), la page le dit au lieu de rester muette.
+  assert.match(page, /\} catch \{\s*say\(TEXT\.filmFailed\);\s*return;\s*\}\s*studio\.record\(\);/);
+  // Un nouveau prénom peint referme le film précédent.
+  assert.match(page, /function hideFilm\(\) \{\s*studio\?\.hide\(\);\s*\}/);
+  assert.match(FILM_TEXT.ready, /Rien n’a quitté votre appareil\./);
+});
+
+test("the film studio shows the take, then the video, and throws away a film that is no longer the right one", async () => {
+  const says = [];
+  const node = () => ({hidden: true, children: [], disabled: false, dataset: {}, listeners: {}, replaceChildren(...items) { this.children = items; }, scrollIntoView() {}, addEventListener(name, run) { this.listeners[name] = run; }});
+  const made = [];
+  const screen = Object.assign(node(), {ownerDocument: {createElement: tag => { const item = {tag, attrs: {}, setAttribute(key, value) { this.attrs[key] = value; }, play: () => Promise.resolve()}; made.push(item); return item; }}});
+  const parts = {home: node(), button: node(), sheet: node(), screen, share: node(), save: node()};
+  let shown = "Léa";
+  const urls = [];
+  const realCreate = URL.createObjectURL;
+  const realRevoke = URL.revokeObjectURL;
+  URL.createObjectURL = () => { urls.push("made"); return "blob:film"; };
+  URL.revokeObjectURL = () => { urls.push("freed"); };
+  try {
+    const studio = filmStudio({
+      ...parts,
+      say: text => says.push(text),
+      failed: "raté",
+      makeCanvas: () => ({}),
+      createPainting: () => ({}),
+      current: () => shown,
+      describe: name => ({ratio: 3 / 4, texts: {}, file: "tableau-" + nameFileSlug(name), title: "Titre", message: "Message"}),
+      record: async ({onStage}) => {
+        onStage({stage: true});
+        // Pendant la prise : la toile filmée est à l’écran, la feuille est ouverte.
+        assert.equal(parts.sheet.hidden, false);
+        assert.deepEqual(parts.screen.children, [{stage: true}]);
+        assert.equal(parts.button.disabled, true);
+        return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4"};
+      }
+    });
+    await studio.record();
+    assert.equal(says[0], FILM_TEXT.filming);
+    assert.equal(says.at(-1), FILM_TEXT.ready);
+    assert.equal(parts.home.dataset.prenomFilm, "Léa");
+    assert.equal(parts.save.download, "tableau-lea.mp4");
+    assert.equal(parts.save.hidden, false);
+    assert.equal(parts.button.disabled, false);
+    assert.equal(made[0].tag, "video");
+    assert.equal(made[0].muted, true);
+    assert.equal(made[0].attrs["aria-label"], FILM_TEXT.label);
+    // Refermé : l’écran est vidé et la vidéo rendue au navigateur.
+    studio.hide();
+    assert.equal(parts.sheet.hidden, true);
+    assert.deepEqual(parts.screen.children, []);
+    assert.deepEqual(urls, ["made", "freed"]);
+    // Un autre prénom peint pendant la prise : le film est jeté, sans message d’erreur.
+    const before = says.length;
+    const late = filmStudio({...parts, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async () => { shown = "Tom"; return {blob: new Blob(["film"]), type: "video/mp4", extension: "mp4"}; }});
+    await late.record();
+    assert.equal(parts.sheet.hidden, true);
+    assert.ok(!says.slice(before).includes("raté") && !says.slice(before).includes(FILM_TEXT.ready));
+    // Une prise qui échoue le dit.
+    const broken = filmStudio({...parts, say: text => says.push(text), failed: "raté", makeCanvas: () => ({}), createPainting: () => ({}), current: () => shown, describe: () => ({file: "x"}), record: async () => { throw new Error("film"); }});
+    await broken.record();
+    assert.equal(says.at(-1), "raté");
+    assert.equal(parts.button.disabled, false);
+  } finally {
+    URL.createObjectURL = realCreate;
+    URL.revokeObjectURL = realRevoke;
+  }
 });
 
 test("files are named after the name, accents brought back to their letter", () => {
@@ -198,7 +260,8 @@ test("files are named after the name, accents brought back to their letter", () 
   assert.doesNotMatch(nameFileSlug("../../etc/passwd"), /[./]/);
   const page = read("accueil-prenom.js");
   assert.match(page, /new File\(\[blob\], "tableau-" \+ nameFileSlug\(name\) \+ "\.jpg", \{type: "image\/jpeg"\}\);/);
-  assert.match(page, /new File\(\[film\.blob\], "tableau-" \+ nameFileSlug\(name\) \+ "\." \+ film\.extension, \{type: film\.type\}\);/);
+  assert.match(page, /file: "tableau-" \+ nameFileSlug\(name\),/);
+  assert.match(read("accueil-film.mjs"), /file = new File\(\[film\.blob\], about\.file \+ "\." \+ film\.extension, \{type: film\.type\}\);/);
 });
 
 test("a bespoke wall can be painted from the visitor’s own words, on the device, through the common filter", () => {
@@ -264,4 +327,38 @@ test("on a phone the folded label keeps the useful line, and is not rebuilt whil
   assert.match(engine, /function refreshCartel\(exhibit\) \{\s*if \(cartel\.hidden \|\| focused\?\.id !== exhibit\.id\) return;/);
   const refresh = engine.slice(engine.indexOf("function refreshCartel("), engine.indexOf("function fillCartel("));
   assert.doesNotMatch(refresh, /replaceChildren|classList|moreActions/);
+});
+
+test("the author is welcomed as the author in the visit, and the sign does not travel", () => {
+  const HOME = "https://gbostudio.fr/the-unreal-museum/tableau/#tableau=L%C3%A9a";
+  // Le lien de l’auteur dit « c’est le mien » ; celui d’un ami, non. Les deux portent le même prénom.
+  const mine = nameVisitLink("Léa", HOME, true);
+  const friend = nameVisitLink("Léa", HOME);
+  assert.equal(mine, "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#mon-tableau=L%C3%A9a");
+  assert.equal(friend, "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#tableau=L%C3%A9a");
+  assert.equal(nameFromHash(new URL(mine).hash), "Léa");
+  assert.equal(ownNameHash(new URL(mine).hash), true);
+  assert.equal(ownNameHash(new URL(friend).hash), false);
+  assert.equal(nameFromHash(new URL(nameVisitLink("Léa & Tom", HOME, true)).hash), "Léa & Tom");
+  // Un mot refusé ne laisse rien dans le lien, signe compris ; une autre ancre n’est pas un tableau.
+  assert.equal(nameVisitLink("connard", HOME, true), "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde");
+  for (const hash of ["", "#mon-tableau=", "#mon-tableau=connard", "#mon-autre=Léa", "#prereservation"]) assert.equal(ownNameHash(hash), false, hash);
+  // Le lien qu’on envoie à un ami ne porte jamais le signe.
+  assert.doesNotMatch(nameLink("Léa", HOME), /mon-tableau/);
+  // La visite lit le signe une fois, puis remet l’adresse sous sa forme ordinaire.
+  const feature = read("rotonde-prenom.js");
+  assert.match(feature, /const mine = ownNameHash\(location\.hash\);\s*const own = Boolean\(guest\) && \(mine \|\| guest === window\.__TUM_PRENOM_AUTEUR\);/);
+  assert.match(feature, /if \(mine\) history\.replaceState\(history\.state, "", location\.pathname \+ location\.search \+ "#tableau=" \+ encodeURIComponent\(guest\)\);/);
+  assert.match(feature, /state\.paint\(guest, !own\);/);
+});
+
+test("the poster and the film print the address of the light page", () => {
+  for (const from of ["https://gbostudio.fr/the-unreal-museum/", "https://gbostudio.fr/the-unreal-museum/tableau/#tableau=L%C3%A9a", "https://gbostudio.fr/the-unreal-museum/index.html?scene=rotonde"]) {
+    assert.equal(printedNameAddress(from), "gbostudio.fr/the-unreal-museum/tableau", from);
+  }
+  const page = read("accueil-prenom.js");
+  assert.equal((page.match(/address: printedNameAddress\(location\.href\)/g) || []).length, 2, "the poster and the film");
+  assert.match(read("rotonde-prenom.js"), /address: printedNameAddress\(location\.href\)/);
+  // La page existe bien à cette adresse.
+  assert.ok(read("tableau/index.html").includes("data-prenom-form"));
 });

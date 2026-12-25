@@ -6,10 +6,10 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {nameLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
-import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel6";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel6";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel7";
+import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel7";
+import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel7";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel7";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -226,8 +226,12 @@ export function initPrenom(app) {
   });
 
   const guest = parseNameLink(location.search, location.hash);
-  // Venu de l’accueil après y avoir peint son propre prénom : ce tableau est le sien, pas celui d’un ami.
-  const own = Boolean(guest) && guest === window.__TUM_PRENOM_AUTEUR;
+  // Venu de l’accueil ou de la page du tableau après y avoir peint son propre prénom : ce tableau est le sien,
+  // pas celui d’un ami. Le signe « c’est le mien » est lu une fois, puis retiré de l’adresse : recopiée, elle
+  // redevient le lien ordinaire du tableau.
+  const mine = ownNameHash(location.hash);
+  const own = Boolean(guest) && (mine || guest === window.__TUM_PRENOM_AUTEUR);
+  if (mine) history.replaceState(history.state, "", location.pathname + location.search + "#tableau=" + encodeURIComponent(guest));
   let welcomed = false;
   state.tick = (dt, now) => {
     // Lien reçu : dès que la salle est prête, on mène au cadre et le tableau se peint.

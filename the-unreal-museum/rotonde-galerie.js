@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel6";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel7";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -33,13 +33,13 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel6";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel6";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel6";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel6";
-import {WALL} from "./rotonde-murs.js?v=20261225reel6";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel6";
+} from "./rotonde-galerie.mjs?v=20261225reel7";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel7";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel7";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel7";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel7";
+import {WALL} from "./rotonde-murs.js?v=20261225reel7";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel7";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -469,6 +469,8 @@ export function initGalerie(app) {
   const centreY = DISPLAY.bottom + DISPLAY.height / 2;
   /** Case de chaque plaque sur la planche commune, et son texte d’origine : un mur peint pour un visiteur la regrave. */
   const plateCells = new Map();
+  /** La texture des plaques, créée une fois tous les murs gravés. */
+  let plateMap = null;
   /** Grave un texte sur une plaque de laiton (sa case de la planche). */
   function engrave(col, row, label) {
     plateCtx.fillStyle = "#c6a15a";
@@ -483,7 +485,6 @@ export function initGalerie(app) {
     engrave(cell.col, cell.row, label || cell.label);
     if (plateMap) plateMap.needsUpdate = true;
   }
-  let plateMap = null;
   /** Plan vertical posé contre le mur d’un module, face à la nef ; `u` croît vers la droite de qui regarde. */
   const onWall = (module, w, h, along, y, out) => flat(new THREE.PlaneGeometry(w, h))
     .rotateY(module.nx * Math.PI / 2)

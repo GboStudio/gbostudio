@@ -134,7 +134,8 @@ test("the light page sends nothing, stores nothing, and builds no HTML from the 
   // Ce que le visiteur partage suit le tableau : adresse de la page, titre, lien de la visite.
   assert.match(page, /history\.replaceState\(history\.state, "", hash \|\| location\.pathname \+ location\.search\);/);
   assert.match(page, /document\.title = TEXT\.pageTitle\(name\);/);
-  assert.match(page, /visit\.setAttribute\("href", nameVisitLink\(name, location\.href\)\);/);
+  // Celui qui vient de peindre son prénom suit un lien qui dit « c’est le mien » ; l’ami qui a reçu le lien, non.
+  assert.match(page, /visit\.setAttribute\("href", nameVisitLink\(name, location\.href, !guest\)\);/);
   // Moins de mouvement si l’appareil le demande : le tableau paraît d’un coup.
   assert.match(page, /if \(!\(seconds > 0\) \|\| reducedMotion\) \{\s*painting\.step\(\);/);
   // Aucune adresse d’un autre site dans ces modules.

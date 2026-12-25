@@ -7,9 +7,9 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel6";
-import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel6";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel6";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel7";
+import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel7";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel7";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -44,10 +44,7 @@ const TEXT = {
   posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
   // Le film : sept secondes en hauteur, le tableau qui naît, prêt à poster.
-  filming: "Le musée filme votre tableau\u00a0: sept secondes, ne quittez pas la page.",
-  filmReady: "Votre film est prêt\u00a0: sept secondes, en hauteur, à poster tel quel. Rien n’a quitté votre appareil.",
   filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
-  filmLabel: "Le film de votre tableau qui se peint",
   pageTitle: name => `Le tableau de ${name} — The Unreal Museum`,
   canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
 };
@@ -166,7 +163,7 @@ function start(home) {
     say(isDuo(name) ? (guest ? TEXT.duoGuest : TEXT.duo) : guest ? TEXT.guest : TEXT.mine);
     // « Envoyer ce tableau » et « Faire l’affiche » viennent après avoir peint ; l’invité a d’abord le champ.
     if (actions) actions.hidden = guest;
-    if (visit) visit.setAttribute("href", nameVisitLink(name, location.href));
+    if (visit) visit.setAttribute("href", nameVisitLink(name, location.href, !guest));
     // La visite saura que ce tableau est celui du visiteur, pas celui d’un ami (tant que la page n’est pas rechargée).
     window.__TUM_PRENOM_AUTEUR = guest ? "" : name;
     home.dataset.prenom = name;
@@ -277,86 +274,47 @@ function start(home) {
 
   /* ---------- Filmer : le tableau se peint sous l’objectif ---------- */
   // La page dessine le film image par image et le navigateur l’enregistre : rien ne part sur le réseau.
-  // Le bouton n’apparaît que là où le navigateur sait enregistrer une toile.
+  // Le bouton n’apparaît que là où le navigateur sait enregistrer une toile. Tout l’atelier du film (la prise,
+  // l’écran, le partage) vit dans un module chargé au premier toucher : la page du tableau reste légère.
   const filmButton = $("film");
-  const filmSheet = $("film-sheet");
-  const filmScreen = $("film-screen");
-  const filmShare = $("film-share");
-  const filmSave = $("film-save");
-  // Le module du film n’est chargé qu’au toucher : la page du tableau reste légère.
   const canFilm = typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
-  let filmUrl = "";
-  let filmFile = null;
-  let filming = false;
+  let studio = null;
   function hideFilm() {
-    if (!filmSheet) return;
-    filmSheet.hidden = true;
-    filmScreen?.replaceChildren();
-    if (filmUrl) URL.revokeObjectURL(filmUrl);
-    filmUrl = "";
-    filmFile = null;
+    studio?.hide();
   }
-  if (filmButton && filmSheet && filmScreen && canFilm) {
+  if (filmButton && $("film-sheet") && $("film-screen") && canFilm) {
     filmButton.hidden = false;
     filmButton.addEventListener("click", async () => {
-      if (!shown || filming) return;
-      const name = shown;
-      filming = true;
-      filmButton.disabled = true;
-      hideFilm();
+      if (!shown) return;
       try {
-        const {recordFilm} = await import("./accueil-film.mjs?v=20261225reel6");
-        const film = await recordFilm({
-          name,
-          ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
-          texts: {kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot},
+        const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel7");
+        studio ||= filmStudio({
+          home,
+          button: filmButton,
+          sheet: $("film-sheet"),
+          screen: $("film-screen"),
+          share: $("film-share"),
+          save: $("film-save"),
+          say,
+          failed: TEXT.filmFailed,
+          calm: reducedMotion,
           makeCanvas,
           createPainting,
-          // On regarde le film se faire : la toile filmée est à l’écran.
-          onStage: stage => {
-            filmScreen.replaceChildren(stage);
-            if (filmShare) filmShare.hidden = true;
-            if (filmSave) filmSave.hidden = true;
-            filmSheet.hidden = false;
-            filmSheet.scrollIntoView({block: "nearest", behavior: reducedMotion ? "auto" : "smooth"});
-            say(TEXT.filming);
-          }
+          current: () => shown,
+          // Ce qui dépend du prénom : les textes de l’affiche, le nom du fichier, le message du partage.
+          describe: name => ({
+            ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h,
+            texts: {kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot},
+            file: "tableau-" + nameFileSlug(name),
+            title: TEXT.pageTitle(name),
+            message: TEXT.shareText(name) + " " + nameLink(name, location.href)
+          })
         });
-        // Un autre prénom a été peint entre-temps : ce film n’est plus celui du tableau affiché.
-        if (shown !== name) throw new Error("autre prénom");
-        filmFile = new File([film.blob], "tableau-" + nameFileSlug(name) + "." + film.extension, {type: film.type});
-        filmUrl = URL.createObjectURL(film.blob);
-        const video = document.createElement("video");
-        video.src = filmUrl;
-        video.muted = true;
-        video.loop = true;
-        video.controls = true;
-        video.playsInline = true;
-        video.setAttribute("aria-label", TEXT.filmLabel);
-        filmScreen.replaceChildren(video);
-        video.play().catch(() => {});
-        if (filmSave) {
-          filmSave.href = filmUrl;
-          filmSave.download = filmFile.name;
-          filmSave.hidden = false;
-        }
-        if (filmShare) filmShare.hidden = !navigator.canShare?.({files: [filmFile]});
-        home.dataset.prenomFilm = name;
-        say(TEXT.filmReady);
-      } catch (error) {
-        hideFilm();
-        if (error?.message !== "autre prénom") say(TEXT.filmFailed);
-      }
-      filming = false;
-      filmButton.disabled = false;
-    });
-    filmShare?.addEventListener("click", async () => {
-      if (!filmFile || !shown) return;
-      try {
-        await navigator.share({files: [filmFile], title: TEXT.pageTitle(shown), text: TEXT.shareText(shown) + " " + nameLink(shown, location.href)});
       } catch {
-        /* Partage refermé ou refusé : la vidéo reste à l’écran, avec son lien pour l’enregistrer. */
+        say(TEXT.filmFailed);
+        return;
       }
+      studio.record();
     });
   }
 
