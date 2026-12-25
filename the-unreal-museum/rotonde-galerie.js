@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel18";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel19";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,15 +36,15 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel18";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel18";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel18";
-import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261225reel18";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel18";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel18";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel18";
-import {WALL} from "./rotonde-murs.js?v=20261225reel18";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel18";
+} from "./rotonde-galerie.mjs?v=20261225reel19";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel19";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel19";
+import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261225reel19";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel19";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel19";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel19";
+import {WALL} from "./rotonde-murs.js?v=20261225reel19";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel19";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -1526,6 +1526,49 @@ export function initGalerie(app) {
   merged(feet, brass, "galerie-bench-feet");
   merged(seatShadows, new THREE.MeshBasicMaterial({color: 0x1a130c, alphaMap: soft, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4}), "galerie-bench-shadows").renderOrder = 3;
 
+  /* ---------- Deux visiteurs, de dos : le témoin de la hauteur des murs ---------- */
+  // Deux silhouettes dessinées, plates et sombres, tournées vers le mur qu’elles regardent : devant un mur de
+  // 3,70 m, on lit enfin son échelle (critiques n° 7 et n° 8 : « aucune silhouette »). Elles se tournent autour
+  // de leur axe pour rester de face à la caméra ; rien d’autre ne bouge.
+  const figureMap = gradient(128, 320, (ctx, w, h) => {
+    ctx.fillStyle = "#15120f";
+    // La tête, le cou.
+    ctx.beginPath();
+    ctx.ellipse(w / 2, h * 0.075, w * 0.115, h * 0.058, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(w / 2 - w * 0.05, h * 0.12, w * 0.1, h * 0.04);
+    // Les épaules, le manteau qui tombe droit, puis les jambes.
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, h * 0.145);
+    ctx.bezierCurveTo(w * 0.82, h * 0.15, w * 0.86, h * 0.2, w * 0.84, h * 0.3);
+    ctx.lineTo(w * 0.8, h * 0.62);
+    ctx.lineTo(w * 0.7, h * 0.64);
+    ctx.lineTo(w * 0.68, h * 0.985);
+    ctx.lineTo(w * 0.535, h * 0.985);
+    ctx.lineTo(w * 0.52, h * 0.66);
+    ctx.lineTo(w * 0.48, h * 0.66);
+    ctx.lineTo(w * 0.465, h * 0.985);
+    ctx.lineTo(w * 0.32, h * 0.985);
+    ctx.lineTo(w * 0.3, h * 0.64);
+    ctx.lineTo(w * 0.2, h * 0.62);
+    ctx.lineTo(w * 0.16, h * 0.3);
+    ctx.bezierCurveTo(w * 0.14, h * 0.2, w * 0.18, h * 0.15, w * 0.5, h * 0.145);
+    ctx.fill();
+  });
+  figureMap.colorSpace = THREE.SRGBColorSpace;
+  const figureInk = new THREE.MeshBasicMaterial({map: figureMap, transparent: true, alphaTest: 0.35, opacity: 0.94, side: THREE.DoubleSide, toneMapped: true});
+  const figures = [];
+  // (Chacune se tient devant un trumeau, entre deux murs : elle ne cache aucune œuvre à qui s’arrête devant.)
+  for (const [x, z, tall] of [[3.5, GALLERY.firstZ - 1.5, 1.74], [-3.5, GALLERY.firstZ - 10.5, 1.66]]) {
+    const figure = new THREE.Mesh(new THREE.PlaneGeometry(tall * 0.4, tall).translate(0, tall / 2, 0), figureInk);
+    figure.position.set(x, 0, z);
+    figure.name = "galerie-silhouette";
+    figure.renderOrder = 2;
+    scene.add(figure);
+    scene.add(new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.7).rotateX(-Math.PI / 2).translate(x, 0.017, z), new THREE.MeshBasicMaterial({color: 0x1a130c, alphaMap: soft, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4})));
+    figures.push(figure);
+  }
+
   /* ---------- Le jour par la verrière : une bande de soleil qui suit l’heure, rayée par les petits bois ---------- */
   const sunMap = gradient(64, 32, (ctx, w, h) => {
     const image = ctx.createImageData(w, h);
@@ -1820,6 +1863,7 @@ export function initGalerie(app) {
     if (exhibit?.kind === "wall") wallSeen = true;
   });
   state.tick = (dt, now) => {
+    for (const figure of figures) figure.rotation.y = Math.atan2(app.camera.position.x - figure.position.x, app.camera.position.z - figure.position.z);
     // Le choix du format ne paraît que dans la galerie, quand on marche librement.
     const choosing = wallSeen && app.room === "galerie" && !app.focused && !app.busy && !app.zooming;
     if (choosing !== formatsShown) {

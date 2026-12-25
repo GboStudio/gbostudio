@@ -260,3 +260,19 @@ test("the room is finished: an entablature on each column, a vault that goes dar
   assert.match(gallery, /merged\(\[nicheBack\.rotateY\(Math\.PI\)\.translate\(0, 0, GALLERY\.nearZ - 0\.012\)\], damask, "galerie-niche", \{light: "wall"\}\);/);
   assert.match(gallery, /nicheGlow\.color\.setRGB\(1, 0\.76, 0\.48\)\.multiplyScalar\(0\.06 \+ 0\.22 \* night\);/);
 });
+
+test("the first image of the visit is the room coming out of the dark, and the nave shows its scale", () => {
+  const engine = readFileSync(new URL("../rotonde-pilote.js", import.meta.url), "utf8");
+  // Passe « réel 19 » : plus de portail crème à la première arrivée ; il ne se joue que sur demande.
+  assert.match(engine, /const playEntrance = firstArrival && new URLSearchParams\(location\.search\)\.get\("entree"\) === "oui";/);
+  assert.match(engine, /intro = \{t: 0, from: 0\.5, to: start\.pitch, rise: firstArrival\};/);
+  assert.match(engine, /if \(intro\.rise\) renderer\.toneMappingExposure = world\.exposure \* \(0\.05 \+ 0\.95 \* Math\.min\(1, intro\.t \* 1\.25\) \*\* 1\.6\);/);
+  assert.match(engine, /if \(!intro\?\.rise\) renderer\.toneMappingExposure = world\.exposure;/);
+  // Les blocs en apesanteur gardent, la nuit, la clarté de la salle : plus de cubes noirs devant la voûte.
+  assert.match(engine, /nightGlow\.push\(\{material: blockMarble, max: 0\.26\}\);/);
+  // Deux silhouettes de dos dans la nef, devant un trumeau : le témoin de la hauteur des murs.
+  const gallery = readFileSync(new URL("../rotonde-galerie.js", import.meta.url), "utf8");
+  assert.match(gallery, /for \(const \[x, z, tall\] of \[\[3\.5, GALLERY\.firstZ - 1\.5, 1\.74\], \[-3\.5, GALLERY\.firstZ - 10\.5, 1\.66\]\]\) \{/);
+  assert.match(gallery, /figure\.name = "galerie-silhouette";/);
+  assert.match(gallery, /for \(const figure of figures\) figure\.rotation\.y = Math\.atan2\(app\.camera\.position\.x - figure\.position\.x, app\.camera\.position\.z - figure\.position\.z\);/);
+});

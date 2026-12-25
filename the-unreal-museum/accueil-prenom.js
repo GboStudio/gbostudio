@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel18";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel18";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel18";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel18";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel19";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel19";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel19";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel19";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -335,7 +335,7 @@ function start(home) {
   const posterButton = $("poster");
   const replayButton = $("film-replay");
   const canFilm = !hostApp && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
-  const filmModule = () => import("./accueil-film.mjs?v=20261225reel18");
+  const filmModule = () => import("./accueil-film.mjs?v=20261225reel19");
   let studio = null;
   let sound = null;
   /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */
@@ -427,7 +427,7 @@ function start(home) {
     workFile.value = "";
     if (!file) return;
     try {
-      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel18")).workStudio({
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel19")).workStudio({
         home,
         canvas,
         say,
