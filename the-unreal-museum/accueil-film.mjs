@@ -5,7 +5,7 @@
  * Tout se dessine dans la page et le navigateur enregistre sa propre toile : rien ne part sur le réseau, rien
  * n’est gardé. La page fournit le peintre (`createPainting`), ses toiles (`makeCanvas`) et ses éléments.
  */
-import {drawBefore, drawBehind, drawPosterTexts, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel8";
+import {drawBefore, drawBehind, drawPosterTexts, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel8b";
 
 /** Le film : la toile apprêtée (`lead`), le tableau qui naît (`paint`), puis le tableau fini qu’on laisse voir (`hold`). */
 export const FILM = {width: 720, height: 1280, fps: 30, lead: 0.6, paint: 4.4, hold: 2.2, bits: 5000000};
