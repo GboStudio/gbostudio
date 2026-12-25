@@ -324,6 +324,24 @@
   color: var(--rh-muted);
 }
 
+/* Sur téléphone, six tuiles : « Plus » déplie les réglages. Sur ordinateur, tout tient. */
+.rotonde-tile.is-plus {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .rotonde-menu-card {
+    grid-template-columns: repeat(3, 1fr);
+    width: min(264px, calc(100vw - 36px));
+  }
+  .rotonde-menu-card:not(.is-all) .rotonde-tile.is-extra {
+    display: none;
+  }
+  .rotonde-menu-card:not(.is-all) .rotonde-tile.is-plus {
+    display: flex;
+  }
+}
+
 .rotonde-tile .rotonde-lang {
   font-size: 12px;
   font-weight: 600;
@@ -618,6 +636,16 @@
   overflow: hidden;
 }
 
+/* Deux lignes entières, sans points de suspension : « Plus » dit déjà qu’il y a une suite. */
+@supports (height: 1lh) {
+  .rotonde-cartel.is-folded:not(.is-open) p {
+    display: block;
+    max-height: 2lh;
+    -webkit-line-clamp: none;
+    line-clamp: none;
+  }
+}
+
 .rotonde-cartel.is-folded:not(.is-open) .rotonde-actions .is-more {
   display: none;
 }
@@ -816,8 +844,23 @@
   color: var(--rh-muted);
 }
 
-.rotonde-cartel.is-captioning .rotonde-actions {
+.rotonde-cartel.is-captioning .rotonde-actions,
+.rotonde-cartel.is-captioning.is-folded:not(.is-open) .rotonde-actions {
   display: none;
+}
+
+/* Sur téléphone, la fiche d’écriture reste basse : le texte du cartel s’efface, le mur qu’on va peindre (ou
+   l’œuvre qu’on signe) se voit au-dessus. */
+@media (max-width: 700px) {
+  .rotonde-cartel.is-captioning > p {
+    display: none;
+  }
+  .rotonde-cartel.is-captioning .rotonde-caption {
+    margin-top: 2px;
+  }
+  .rotonde-cartel.is-captioning .rotonde-caption label {
+    margin: 6px 0 4px;
+  }
 }
 
 /* ---------- Partager : le choix, à la place du cartel ---------- */

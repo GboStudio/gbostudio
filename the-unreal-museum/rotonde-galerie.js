@@ -1800,9 +1800,15 @@ export function initGalerie(app) {
   app.overlay.dataset.rotondeGalerie = `${state.modules} modules, ${state.slots} cadres`;
   let seconds = 0;
   let formatsShown = false;
+  // Le prix ne vient pas avant les œuvres : le choix du format (« Exposez dès… ») ne paraît qu’une fois un
+  // premier mur regardé. (Jusqu’à la passe « réel 14 », c’était le premier bandeau de la nef — critique n° 7.)
+  let wallSeen = false;
+  app.on("travel", exhibit => {
+    if (exhibit?.kind === "wall") wallSeen = true;
+  });
   state.tick = (dt, now) => {
     // Le choix du format ne paraît que dans la galerie, quand on marche librement.
-    const choosing = app.room === "galerie" && !app.focused && !app.busy && !app.zooming;
+    const choosing = wallSeen && app.room === "galerie" && !app.focused && !app.busy && !app.zooming;
     if (choosing !== formatsShown) {
       formatsShown = choosing;
       formats.hidden = !choosing;

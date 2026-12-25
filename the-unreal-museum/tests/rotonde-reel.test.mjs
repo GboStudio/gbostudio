@@ -138,7 +138,9 @@ test("a wall label is read when it is shown, and a long one folds on a phone", (
   // Le texte du cartel suit ce qui est accroché sans attendre qu’on touche un cadre.
   assert.match(gallery, /Object\.defineProperty\(exhibit, "artist", \{\s*configurable: true,\s*enumerable: true,\s*get: \(\) => \(module\.partner \? bespokeText\(module\) : offerText\(module, offer, entry\.slots\[entry\.chosen - 1\] \|\| first\)\),/);
   const engine = read("rotonde-pilote.js");
-  assert.match(engine, /const wordy = String\(exhibit\.artist \|\| ""\)\.split\("\\n"\)\.length > 2;\s*const fold = mobile && \(items\.length > 3 \|\| wordy\);/);
+  // (Passe « réel 15 » : le cartel se replie dès trois actions sur téléphone — devant le portail, « Traverser »,
+  // une action, et « Plus » ; la critique n° 7 y comptait quatre boutons empilés.)
+  assert.match(engine, /const wordy = String\(exhibit\.artist \|\| ""\)\.split\("\\n"\)\.length > 2;\s*\/\/[^\n]*\n\s*const fold = mobile && \(items\.length > 2 \|\| wordy\);/);
   // Replié, le cartel montre deux lignes : pour un cadre, le prix et son mot « démonstration » ; pour un mur sur
   // mesure, sa taille puis « Exemple peint par le musée ».
   assert.match(STRINGS.fr["gallery.price"], /^Démonstration/);
