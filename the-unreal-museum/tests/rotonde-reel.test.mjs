@@ -201,3 +201,38 @@ test("on a phone, the visitor arrives in the gallery facing a monumental wall, n
   // La pose de trois quarts reste dans la zone où l’on marche (la nef fait 10 m de large, marge 0,55 m).
   assert.ok(2.2 < 5 - 0.55);
 });
+
+test("on a phone the visit shows one thing at a time: a low writing sheet, two actions and « Plus », six menu tiles, the price after a first wall", () => {
+  // Passe « réel 15 », d’après le défaut n° 7 de la critique n° 7 : « la fiche cache le mur qu’elle peint »,
+  // « au portail : quatre boutons », « au menu : dix tuiles, aucune « Mon image » », « une deuxième ligne coupée
+  // par « … » », « le premier bandeau de la nef est un prix ».
+  const engine = read("rotonde-pilote.js");
+  const css = read("rotonde-pilote.css");
+  const gallery = read("rotonde-galerie.js");
+  // La fiche d’écriture reste basse : sur téléphone, le texte et les boutons du cartel s’effacent pendant qu’on
+  // écrit (une règle plus précise que celle du cartel replié, qui les montrait), et la vue se recadre au-dessus.
+  assert.match(css, /\.rotonde-cartel\.is-captioning \.rotonde-actions,\s*\.rotonde-cartel\.is-captioning\.is-folded:not\(\.is-open\) \.rotonde-actions \{\s*display: none;\s*\}/);
+  assert.match(css, /@media \(max-width: 700px\) \{\s*\.rotonde-cartel\.is-captioning > p,\s*\.rotonde-cartel\.is-captioning\.is-folded:not\(\.is-open\) > p \{\s*display: none;\s*\}/);
+  assert.match(engine, /cartel\.classList\.add\("is-captioning"\);\s*if \(!mobile\) captionTitle\.focus\(\);\s*\/\/[^\n]*\n\s*reframe\(\);/);
+  // Deux lignes entières sur un cartel replié, sans points de suspension.
+  assert.match(css, /@supports \(height: 1lh\) \{\s*\.rotonde-cartel\.is-folded:not\(\.is-open\) p \{\s*display: block;\s*max-height: 2lh;/);
+  // Devant le portail : « Traverser », « Mon néon », et « Plus ».
+  assert.match(read("rotonde-passage.js"), /\{label: t\("portal\.cross"\), short: t\("short\.cross"\), run: \(\) => cross\(\), icon: "porte", primary: true\},\s*\{label: t\("neon\.write"\), short: t\("short\.neon"\), run: \(\) => app\.openNeon\(\), icon: "plume"\}/);
+  for (const lang of ["fr", "en"]) for (const key of ["short.cross", "short.neon"]) assert.ok(STRINGS[lang][key].length <= 9, `${lang} ${key}`);
+  // Le menu : six tuiles sur téléphone, dont « Mon image » ; les réglages derrière « Plus ». Sur ordinateur, tout.
+  const menu = engine.match(/<aside class="rotonde-menu-card"[\s\S]*?<\/aside>/)[0];
+  const tiles = [...menu.matchAll(/<div class="rotonde-tile( is-extra| is-plus)?"[^>]*>[\s\S]*?<\/div>/g)].map(match => [match[1] || "", (match[0].match(/data-rotonde-([a-z-]+)/) || [])[1]]);
+  assert.deepEqual(tiles.filter(([kind]) => !kind).map(([, name]) => name), ["name", "mine", "bespoke", "share-room", "map"]);
+  assert.deepEqual(tiles.filter(([kind]) => kind === " is-plus").map(([, name]) => name), ["all"]);
+  assert.deepEqual(tiles.filter(([kind]) => kind === " is-extra").map(([, name]) => name), ["phase", "sound", "auto", "help", "gyro-tile", "lang"]);
+  assert.match(css, /\.rotonde-tile\.is-plus \{\s*display: none;\s*\}/);
+  assert.match(css, /\.rotonde-menu-card:not\(\.is-all\) \.rotonde-tile\.is-extra \{\s*display: none;\s*\}\s*\.rotonde-menu-card:not\(\.is-all\) \.rotonde-tile\.is-plus \{\s*display: flex;\s*\}/);
+  assert.match(engine, /\$\("\[data-rotonde-all\]"\)\.addEventListener\("click", \(\) => menuCard\.classList\.add\("is-all"\)\);/);
+  assert.match(engine, /if \(menuCard\.hidden\) menuCard\.classList\.remove\("is-all"\);/);
+  assert.match(engine, /\$\("\[data-rotonde-mine\]"\)\.addEventListener\("click", \(\) => \{\s*togglePopover\(null\);\s*app\.chooseFor\(FREE_FRAMES\[0\]\.id\);\s*\}\);/);
+  for (const lang of ["fr", "en"]) assert.ok(STRINGS[lang]["menu.image"], lang);
+  // Le prix ne vient pas avant les œuvres : la barre des formats attend un premier mur regardé.
+  assert.match(gallery, /let wallSeen = false;\s*app\.on\("travel", exhibit => \{\s*if \(exhibit\?\.kind === "wall"\) wallSeen = true;\s*\}\);/);
+  assert.match(gallery, /const choosing = wallSeen && app\.room === "galerie" && !app\.focused && !app\.busy && !app\.zooming;/);
+});
+

@@ -1307,3 +1307,20 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : la musique à l’oreille ; le son en AAC sur un vrai navigateur ; le film sur un vrai téléphone et dans une application ; ce que couvrent réellement les onglets et la légende de TikTok et d’Instagram (repères connus, pas des mesures).
 - **Ma critique** : le bas du tableau et sa plaque passent maintenant sous la légende d’une application — c’est le prix d’un tableau plus grand. L’adresse de l’invitation reste trop longue pour être recopiée : un nom de domaine court reste la décision du propriétaire.
 - État : construit sur la branche `feat/reel-r14-20261225` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Passe « réel 15 » : la visite sur téléphone, une chose à la fois — 25 décembre 2026
+- **Mise en ligne de la passe « réel 13 »** : PR #144 fusionnée (`main` `e932726`), cinq contrôles réussis sur `67e99a0` avant fusion.
+- **Ce que cette passe traite** : le défaut n° 7 de la critique n° 7 (« la fiche cache le mur qu’elle peint », « au portail : quatre boutons », « au menu : dix tuiles, aucune « Mon image » », « une deuxième ligne coupée par « … » », « le premier bandeau de la nef est un prix »).
+- **Livré dans cette passe**
+  1. **La fiche d’écriture reste basse** : pendant qu’on écrit (le nom à peindre sur un mur, la signature d’une œuvre), le texte et les boutons du cartel s’effacent ; il ne reste que le titre, les deux champs et « Peindre ». Mesuré sur le banc à 390 × 844 : le cartel commence à 411 points (310 avant) et la vue se recadre au-dessus — on voit le mur qu’on va peindre. (Une règle de style plus faible que celle du cartel replié laissait jusque-là les boutons affichés sur téléphone.)
+  2. **Deux actions et « Plus »** dès qu’un cartel en a trois : devant le portail, « Traverser », « Mon néon », « Plus ».
+  3. **Le menu montre six tuiles sur téléphone** : Mon prénom, **Mon image** (nouvelle : le choix d’une image s’ouvre aussitôt, elle s’accroche dans le premier cadre libre de la Rotonde), Sur mesure, Partager, Plan, Plus. « Plus » déplie les réglages (jour et nuit, son, visite guidée, aide, gyroscope, langue). Sur ordinateur, tout reste visible.
+  4. **Plus de points de suspension** sur un cartel replié : deux lignes entières (« Plus » dit déjà qu’il y a une suite).
+  5. **Le prix après les œuvres** : dans la nef, le bandeau « Exposez dès… » ne paraît qu’une fois un premier mur regardé.
+- **Laissé tel quel, exprès** : le mot « démonstration » reste sur la ligne du prix et sur celle du cadre (la critique le compte deux fois en deux lignes). C’est un invariant du projet, gardé par deux tests : tout ce qui touche à un prix ou à un essai le porte.
+- **Invariants conservés** : aucun appel réseau, aucun stockage ; le seul `innerHTML` du moteur reste le gabarit fixe de l’interface (deux tuiles y sont ajoutées, sans texte de visiteur) ; prix inchangés ; moteur classique, `gallery-mix.js`, `commerce-model.mjs` et `app.js` non modifiés.
+- **Tests** : 225 tests passent, dont les 6 des scripts de contrôle. Un test s’ajoute (la visite sur téléphone : fiche basse, repli, menu, prix après un premier mur). Un test mis à jour pour un choix délibéré, avec commentaire daté : le repli du cartel dès trois actions.
+- **Vérifié en local** (sans carte graphique), à 390 × 844 : le portail, le menu replié puis déplié, l’arrivée dans la nef (pas de bandeau), un mur (le bandeau revient ensuite), un mur sur mesure, sa fiche d’écriture.
+- **Non vérifié** : un vrai téléphone (le clavier qui pousse la fiche) ; un écran de 650 points de haut dans la visite ; l’anglais à l’écran.
+- **Ma critique** : restent, dans le défaut n° 7, le message de trois lignes devant le tableau du visiteur sur petit écran et le quatrième format coupé par le bord de la barre. Devant un mur, « Mon image » reste derrière « Plus » sur un mur sur mesure (le menu la rend joignable partout). L’entrée (écran crème) et l’échelle (aucune silhouette) ne sont pas traitées.
+- État : construit sur la branche `feat/reel-r15-20261225` ; fusion et déploiement à constater dans l’historique de `main`.

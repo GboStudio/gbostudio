@@ -852,7 +852,8 @@
 /* Sur téléphone, la fiche d’écriture reste basse : le texte du cartel s’efface, le mur qu’on va peindre (ou
    l’œuvre qu’on signe) se voit au-dessus. */
 @media (max-width: 700px) {
-  .rotonde-cartel.is-captioning > p {
+  .rotonde-cartel.is-captioning > p,
+  .rotonde-cartel.is-captioning.is-folded:not(.is-open) > p {
     display: none;
   }
   .rotonde-cartel.is-captioning .rotonde-caption {

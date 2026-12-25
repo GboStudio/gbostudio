@@ -4,7 +4,7 @@
  * puis la langue du navigateur. Tout autre cas reste en français.
  * Données seules : aucun texte de visiteur ne passe par ici.
  */
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel14";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel15";
 
 export const LANG_STORAGE_KEY = "tum.rotonde.langue.v1";
 export const LANGS = ["fr", "en"];
@@ -335,6 +335,8 @@ export const STRINGS = {
     "gallery.bespokeHung": "Votre image est sur le mur. Rien n’est envoyé.",
     "gallery.bespokeWhat": "mur {wall}, {kind}",
     "gallery.bespokeFor": "Pour {use} · se demande sur devis",
+    "short.cross": "Traverser",
+    "short.neon": "Mon néon",
     "short.try": "Mon image",
     "short.reserve": "Réserver",
     "short.ask": "Demander",
@@ -718,6 +720,8 @@ export const STRINGS = {
     "gallery.bespokeHung": "Your image is on the wall. Nothing is sent.",
     "gallery.bespokeWhat": "wall {wall}, {kind}",
     "gallery.bespokeFor": "For {use} · on quotation",
+    "short.cross": "Cross",
+    "short.neon": "My neon",
     "short.try": "My image",
     "short.reserve": "Pre-book",
     "short.ask": "Ask",

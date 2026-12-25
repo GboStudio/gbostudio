@@ -5,7 +5,7 @@
  * Le visiteur est mené devant le portail, monte ses deux marches, franchit le voile de lumière et ressort
  * par le portail de l’autre salle. Tout se passe dans la même scène : rien n’est chargé ni envoyé.
  */
-import {GALLERY, RING, ROTONDE, galleryFront, ringFront, slideMove} from "./rotonde-layout.mjs?v=20261225reel14";
+import {GALLERY, RING, ROTONDE, galleryFront, ringFront, slideMove} from "./rotonde-layout.mjs?v=20261225reel15";
 
 /** Distances (m), vitesse (m/s) et durées (s) du passage. */
 export const PASSAGE = {gate: 3.4, speed: 4.4, approachMax: 6, enter: 1.9, leave: 1.7, veilAt: 1.15};
@@ -199,8 +199,8 @@ export function initPassage(app) {
     neon.artist = t("portal.lead");
     neon.kindLabel = t("kind.portal");
     neon.actions = () => [
-      {label: t("portal.cross"), run: () => cross(), icon: "porte", primary: true},
-      {label: t("neon.write"), run: () => app.openNeon(), icon: "plume"}
+      {label: t("portal.cross"), short: t("short.cross"), run: () => cross(), icon: "porte", primary: true},
+      {label: t("neon.write"), short: t("short.neon"), run: () => app.openNeon(), icon: "plume"}
     ];
     // Déjà devant lui (lien de néon reçu) : le cartel prend ses boutons.
     if (app.focused?.id === "neon" && !app.neonOpen) app.showCartel(neon);
