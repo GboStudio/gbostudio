@@ -6,10 +6,10 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel8";
-import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel8";
-import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel8";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel8b";
+import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel8b";
+import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8b";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel8b";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;

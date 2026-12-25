@@ -19,7 +19,7 @@ import {
   specialError,
   specialRequest,
   specialSummary
-} from "./rotonde-demande.mjs?v=20261225reel8";
+} from "./rotonde-demande.mjs?v=20261225reel8b";
 
 export function initReserve(app) {
   const {t, hud} = app;

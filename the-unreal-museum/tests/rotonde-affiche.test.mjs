@@ -181,7 +181,7 @@ test("the room composes the poster from the image the visitor tried, in the thre
   assert.match(engine, /out\.width = POSTER_SIZE\.width;\s*out\.height = POSTER_SIZE\.height;/);
   // Elle se signe d’abord (le nom de l’artiste), sauf un mur peint à des mots, qui les porte déjà.
   assert.match(engine, /const words = \(typeof exhibit\.poster === "function" \? exhibit\.poster\(\) : exhibit\.poster\) \|\| null;\s*if \(!words && !exhibit\.caption\?\.text\) \{/);
-  assert.match(gallery, /exhibit\.poster = \(\) => \{\s*const shown = entries\.get\(module\.id\)\?\.bespoke;\s*if \(!shown\?\.word\) return null;/);
+  assert.match(gallery, /exhibit\.poster = \(\) => \{\s*const shown = entries\.get\(module\.id\)\?\.bespoke;\s*if \(!shown\?\.said\) return null;/);
   // Premier geste après l’essai, dans les trois endroits.
   assert.match(engine, /cartelActions\.append\(\s*actionButton\(t\("poster\.make"\), \(\) => capturePoster\(exhibit\), "cadre", "is-primary"\),/);
   assert.match(gallery, /return \[\s*\{label: t\("poster\.make"\), run: \(\) => app\.sharePoster\(exhibit\), icon: "cadre", primary: true\},\s*reserve,/);

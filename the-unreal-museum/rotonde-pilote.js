@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel8";
+} from "./rotonde-layout.mjs?v=20261225reel8b";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel8";
+} from "./rotonde-viral.mjs?v=20261225reel8b";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel8";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel8";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel8";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel8";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel8";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel8";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel8";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel8";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel8";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel8";
-import {initSons} from "./rotonde-sons.js?v=20261225reel8";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel8";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel8";
-import {initReel} from "./rotonde-reel.js?v=20261225reel8";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel8";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel8";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel8";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel8";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel8";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel8";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel8";
-import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel8";
+} from "./rotonde-decor.js?v=20261225reel8b";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel8b";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel8b";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel8b";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel8b";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel8b";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel8b";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel8b";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel8b";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel8b";
+import {initSons} from "./rotonde-sons.js?v=20261225reel8b";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel8b";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel8b";
+import {initReel} from "./rotonde-reel.js?v=20261225reel8b";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel8b";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel8b";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel8b";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel8b";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel8b";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel8b";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel8b";
+import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel8b";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel8";
+style.href = "./rotonde-pilote.css?v=20261225reel8b";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -966,7 +966,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel8`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel8b`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;

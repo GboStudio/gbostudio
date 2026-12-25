@@ -1179,3 +1179,11 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : vrais téléphones ; la feuille de partage du téléphone avec l’affiche ; le rendu du Cormorant 500 sur les longs textes de l’accueil, jugé seulement sur capture.
 - **Ma critique** : l’accueil pèse encore environ 265 Ko (la vraie réponse serait une page d’entrée légère, le reste derrière : elle touche les contrôles de l’intégration continue, à faire à part) ; la visite pèse toujours 2,3 Mo ; le peintre n’a toujours que six sujets et une main ; aucune silhouette ne donne l’échelle ; la demande n’a ni délai de réponse ni trace (délai : au propriétaire).
 - État : construit sur la branche `feat/reel-r8-20261225` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Correctif : les quatre murs sur mesure montraient la même toile — 25 décembre 2026
+- **Mise en ligne de la passe « réel 8 »** : PR #138 fusionnée (`main` `25b14ed`), cinq contrôles réussis sur `1fe22e1` avant fusion.
+- **Régression relevée par la critique n° 6** (premier de ses huit défauts), introduite par la passe « réel 7 » et en ligne de 7 h 41 à ce correctif : l’état d’un mur sur mesure contenait un champ `word` vide, prévu pour le mot du visiteur, qui écrasait le mot de l’exemple du musée. Les quatre murs étaient donc peints à partir du même mot vide : une seule et même toile violette, alors que le cartel annonçait quatre exemples différents. Mes captures de la passe 7 la montraient ; je ne l’ai pas vue.
+- **Correction** : le mot que le visiteur fait peindre a son propre champ (`said`) ; le mot de l’exemple n’est plus jamais écrasé. Un test le vérifie désormais (`tests/rotonde-surmesure.test.mjs` : l’état d’un mur ne redéfinit pas `word`, quatre mots donnent quatre plans différents).
+- **Vérifié en local** : les quatre murs, sur téléphone simulé, montrent quatre exemples différents ; 208 tests passent ; cohérence : 22 contrôles, 0 erreur. Chaîne `?v=20261225reel8b`.
+- **Leçon** : regarder chaque capture des murs d’exemple après toute modification de leur état, et ne pas se fier au seul texte du cartel.
+- État : branche `fix/murs-sur-mesure-exemples` ; fusion et déploiement à constater dans l’historique de `main`.
