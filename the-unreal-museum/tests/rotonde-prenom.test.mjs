@@ -272,7 +272,9 @@ test("the painter touches neither the page nor the network; the room hangs the p
   assert.match(feature, /history\.replaceState\(history\.state, "", new URL\(nameLink\(name, location\.href\)\)\.hash\);/);
   // L’affiche du tableau se compose en deux dimensions, lampe allumée.
   assert.match(feature, /compose: \(\) => composePoster\(name\)/);
-  assert.match(read("rotonde-pilote.js"), /const composed = typeof words\?\.compose === "function" \? words\.compose\(\) : null;/);
+  // Le tableau de prénom compose lui-même son affiche ; depuis la passe « réel 8 », l’image du visiteur se
+  // compose elle aussi en deux dimensions, et la salle n’est photographiée que faute d’image lisible.
+  assert.match(read("rotonde-pilote.js"), /const composed = typeof words\?\.compose === "function" \? words\.compose\(\) : composePoster\(exhibit, words\);/);
   assert.match(feature, /if \(app\.reducedMotion\) \{\s*painting\.step\(\);/, "no brush animation when the device asks for less motion");
   const engine = read("rotonde-pilote.js");
   assert.match(engine, /features\.push\(initPrenom\(app\)\);/);

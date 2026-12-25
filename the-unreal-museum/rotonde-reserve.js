@@ -19,7 +19,7 @@ import {
   specialError,
   specialRequest,
   specialSummary
-} from "./rotonde-demande.mjs?v=20261225reel7";
+} from "./rotonde-demande.mjs?v=20261225reel8";
 
 export function initReserve(app) {
   const {t, hud} = app;
@@ -84,15 +84,19 @@ export function initReserve(app) {
   kinds.setAttribute("aria-label", t("reserve.kinds"));
   kinds.hidden = true;
   const picked = new Set();
+  const chips = new Map();
+  /** Coche ou décoche un type de projet. */
+  const pick = (id, on) => {
+    if (on) picked.add(id);
+    else picked.delete(id);
+    chips.get(id)?.setAttribute("aria-pressed", on ? "true" : "false");
+  };
   for (const item of SPECIAL_KINDS) {
     const chip = el("button", "", t(`reserve.kind.${item.id}`));
     chip.type = "button";
     chip.setAttribute("aria-pressed", "false");
-    chip.addEventListener("click", () => {
-      if (picked.has(item.id)) picked.delete(item.id);
-      else picked.add(item.id);
-      chip.setAttribute("aria-pressed", picked.has(item.id) ? "true" : "false");
-    });
+    chip.addEventListener("click", () => pick(item.id, !picked.has(item.id)));
+    chips.set(item.id, chip);
     kinds.append(chip);
   }
   const when = el("input");
@@ -127,7 +131,8 @@ export function initReserve(app) {
     kinds.hidden = !special;
     whenField.hidden = !special;
     linkField.hidden = !special;
-    formatField.hidden = special;
+    // Un cadre déjà choisi dans la galerie se lit en tête de la fiche : on ne redemande pas son format.
+    formatField.hidden = special || place;
     tried.hidden = !what;
     emailField.firstChild.textContent = t("reserve.emailOptional");
     noteField.firstChild.textContent = t(special ? "reserve.project" : "reserve.note");
@@ -174,8 +179,10 @@ export function initReserve(app) {
 
   // Le projet d’une demande sur mesure et la note d’une pré-réservation ne se mélangent pas : chacun garde son texte.
   const written = {special: "", other: ""};
+  /** L’usage coché d’avance par le dernier mur sur mesure d’où l’on est venu. */
+  let offered = "";
   let opened = false;
-  app.openReserve = ({what: subject = "", show = "", kind = ""} = {}) => {
+  app.openReserve = ({what: subject = "", show = "", kind = "", use = ""} = {}) => {
     what = String(subject || "");
     if (opened) written[special ? "special" : "other"] = note.value;
     opened = true;
@@ -185,6 +192,13 @@ export function initReserve(app) {
     special = kind === "special";
     note.value = written[special ? "special" : "other"];
     tried.textContent = what ? t(place ? "reserve.place" : special ? "reserve.triedWall" : "reserve.tried", {what: String(show || what)}) : "";
+    // Venue d’un mur sur mesure, la demande arrive avec son usage coché (un mariage, une naissance…) :
+    // le visiteur peut le décocher ou en cocher d’autres. L’usage coché pour un mur précédent ne reste pas.
+    if (special && use && chips.has(use)) {
+      if (offered && offered !== use) pick(offered, false);
+      offered = use;
+      pick(use, true);
+    }
     const wanted = reservationFormatFor(kind);
     // Une demande particulière s’annonce comme telle ; revenir à un cadre ne garde pas ce format.
     if (special) format.value = wanted;

@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261225reel7";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel7";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel7";
+import "./gallery-mix.js?v=20261225reel8";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel8";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel8";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -285,6 +285,40 @@ export function galleryBespokeCover(layout, width, height) {
   const ratio = Number(width) > 0 && Number(height) > 0 ? width / height : wall;
   if (ratio > wall) return {repeatX: wall / ratio, repeatY: 1, offsetX: (1 - wall / ratio) / 2, offsetY: 0};
   return {repeatX: 1, repeatY: ratio / wall, offsetX: 0, offsetY: (1 - ratio / wall) / 2};
+}
+
+/**
+ * La composition d’un mur sur mesure telle qu’une affiche la dessine, à plat : sa boîte (`width`, `height`, en
+ * mètres), la largeur de ses moulures (`bar`) et ses toiles — `x`, `y` : le coin haut gauche du cadre dans la
+ * boîte ; `sx`, `sy`, `sw`, `sh` : la part de l’image que montre la toile (de 0 à 1, depuis le haut à gauche).
+ * `cover` : le cadrage de l’image sur la composition (voir `galleryBespokeCover`) ; sans lui, l’image entière.
+ */
+export function galleryBespokeComposition(layout, cover = null, bar = GALLERY_BESPOKE_BAR) {
+  const {panels} = layout;
+  const left = Math.min(...panels.map(panel => panel.along - panel.w / 2));
+  const right = Math.max(...panels.map(panel => panel.along + panel.w / 2));
+  const low = Math.min(...panels.map(panel => panel.bottom));
+  const high = Math.max(...panels.map(panel => panel.bottom + panel.h));
+  const repeatX = cover?.repeatX ?? 1;
+  const repeatY = cover?.repeatY ?? 1;
+  const offsetX = cover?.offsetX ?? 0;
+  const offsetY = cover?.offsetY ?? 0;
+  return {
+    width: right - left,
+    height: high - low,
+    bar,
+    panels: panels.map(panel => ({
+      x: panel.along - panel.w / 2 - left,
+      y: high - (panel.bottom + panel.h),
+      w: panel.w,
+      h: panel.h,
+      sx: offsetX + panel.u0 * repeatX,
+      // `v` monte ; une image se lit depuis le haut.
+      sy: 1 - (offsetY + panel.v1 * repeatY),
+      sw: (panel.u1 - panel.u0) * repeatX,
+      sh: (panel.v1 - panel.v0) * repeatY
+    }))
+  };
 }
 
 /** Taille de la toile peinte d’un mur sur mesure, en points : `side` est son plus grand côté. */
