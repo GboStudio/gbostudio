@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261225reel16";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel16";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel16";
+import "./gallery-mix.js?v=20261225reel17";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel17";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel17";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 

@@ -96,7 +96,8 @@ test("the gallery tour starts in front of frames, and the cheapest format comes 
   // Un mur sur mesure a son bouton : il ouvre la demande sur mesure.
   assert.match(gallery, /\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\}/);
   // (Passe « réel 9 » : la demande emporte aussi le projet écrit d’avance et la date lue sur le mur.)
-  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when, brand\}\) : location\.assign\("\.\/#prereservation"\);/);
+  // (Passe « réel 17 » : la demande porte aussi le lien qui repeint le mur tel que le visiteur l’a composé.)
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when, brand, wall\}\) : location\.assign\("\.\/#prereservation"\);/);
 });
 
 test("a pre-reservation is one gesture, and says what happens next without promising a delay", () => {

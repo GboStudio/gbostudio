@@ -4,7 +4,7 @@
  * puis la langue du navigateur. Tout autre cas reste en français.
  * Données seules : aucun texte de visiteur ne passe par ici.
  */
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel16";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel17";
 
 export const LANG_STORAGE_KEY = "tum.rotonde.langue.v1";
 export const LANGS = ["fr", "en"];
@@ -195,6 +195,7 @@ export const STRINGS = {
     "reserve.nextSpecial3": "Rien n’est dû à ce stade : c’est une demande, pas une commande.",
     "reserve.link": "Lien vers vos images ou votre site (facultatif)",
     "reserve.triedWall": "Essayé dans la galerie : {what}.",
+    "reserve.wallLink": "Le lien qui repeint ce mur part avec votre demande.",
     "reserve.tried": "Essai fait dans la Rotonde : {what}.",
     "reserve.place": "Votre choix : {what}.",
     "reserve.close": "Fermer",
@@ -332,6 +333,9 @@ export const STRINGS = {
     "gallery.bespokeTried": "Votre image, en grand : {kind}. Elle reste sur votre appareil.",
     "gallery.bespokeQuote": "Sur devis : format, durée et mise en scène se décident avec vous.",
     "gallery.bespokeAsk": "Demander ce mur",
+    "gallery.bespokeShare": "Partager ce mur",
+    "gallery.bespokeShareText": "Le musée a peint ce mur pour « {word} ».",
+    "gallery.bespokeShared": "Lien copié. Il repeint ce mur, aux mêmes mots.",
     "gallery.bespokeBack": "Revoir l’exemple",
     "gallery.bespokeHung": "Votre image est sur le mur. Rien n’est envoyé.",
     "gallery.bespokeWhat": "mur {wall}, {kind}",
@@ -581,6 +585,7 @@ export const STRINGS = {
     "reserve.nextSpecial3": "Nothing is due at this stage: this is a request, not an order.",
     "reserve.link": "Link to your images or website (optional)",
     "reserve.triedWall": "Tried in the gallery: {what}.",
+    "reserve.wallLink": "The link that repaints this wall goes with your request.",
     "reserve.tried": "Tried in the Rotunda: {what}.",
     "reserve.place": "Your choice: {what}.",
     "reserve.close": "Close",
@@ -718,6 +723,9 @@ export const STRINGS = {
     "gallery.bespokeTried": "Your image, at full size: {kind}. It stays on your device.",
     "gallery.bespokeQuote": "On quotation: format, duration and staging are decided with you.",
     "gallery.bespokeAsk": "Ask for this wall",
+    "gallery.bespokeShare": "Share this wall",
+    "gallery.bespokeShareText": "The museum painted this wall for “{word}”.",
+    "gallery.bespokeShared": "Link copied. It repaints this wall, with the same words.",
     "gallery.bespokeBack": "Back to the example",
     "gallery.bespokeHung": "Your image is on the wall. Nothing is sent.",
     "gallery.bespokeWhat": "wall {wall}, {kind}",

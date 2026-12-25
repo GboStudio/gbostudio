@@ -65,7 +65,7 @@ export function reservationMailto(text, subject = RESERVE_SUBJECT) {
 
 /* ---------- Demande particulière : un projet à décrire, pas un cadre à choisir ---------- */
 export const SPECIAL_SUBJECT = "The Unreal Museum — demande sur mesure";
-export const SPECIAL_LIMITS = {project: 800, when: 60, link: 200, min: 12};
+export const SPECIAL_LIMITS = {project: 800, when: 60, link: 200, min: 12, wall: 600};
 
 /**
  * Vrai si un texte court se lit comme une date : « 14 juin 2027 », « 14/06/2027 », « été 2027 », « June 14 ».
@@ -101,7 +101,9 @@ export function specialRequest(raw = {}) {
     when: clean(raw.when, SPECIAL_LIMITS.when),
     link: clean(raw.link, SPECIAL_LIMITS.link),
     // Ce que le visiteur a essayé sur un mur sur mesure (« Mur 01, triptyque »), s’il vient de là.
-    tried: clean(raw.tried, RESERVE_LIMITS.tried)
+    tried: clean(raw.tried, RESERVE_LIMITS.tried),
+    // Le lien qui repeint le mur tel qu’il l’a composé : une adresse entière, sans espace, ou rien.
+    wall: /^https?:\/\/\S+$/.test(String(raw.wall ?? "")) && String(raw.wall).length <= SPECIAL_LIMITS.wall ? String(raw.wall) : ""
   };
 }
 
@@ -125,6 +127,7 @@ export function specialSummary(request) {
     "Lien (images, site) : " + (request.link || "—")
   ];
   if (request.tried) lines.push("Essai fait dans la galerie : " + request.tried + ".");
+  if (request.wall) lines.push("Le mur tel qu’il a été composé (ce lien le repeint) : " + request.wall);
   lines.push("", "Demande préparée sur la page, sur devis. Aucun paiement n’a été prélevé.");
   return lines.join("\n");
 }

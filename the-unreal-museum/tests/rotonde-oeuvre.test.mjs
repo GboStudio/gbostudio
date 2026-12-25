@@ -8,7 +8,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gzipSync} from "node:zlib";
-import {WORK_LIMITS, WORK_MAX_BYTES, WORK_TEXT, WORK_TYPES, drawWork, workAccepted, workRatio, workStudio, workWords} from "../accueil-oeuvre.mjs";
+import {WORK_LIMITS, WORK_MAX_BYTES, WORK_TEXT, WORK_TYPES, drawWork, workAccepted, workPainter, workRatio, workSlug, workStudio, workWords} from "../accueil-oeuvre.mjs";
+import {FILM, filmLayers, filmShow} from "../accueil-film.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
@@ -170,7 +171,9 @@ test("the trial loads on demand, sends nothing, stores nothing, and the visit ha
   // Chargé au premier toucher : la page du tableau ne le porte pas à l’ouverture.
   assert.match(page, /workshop \|\|= \(await import\("\.\/accueil-oeuvre\.mjs\?v=[0-9a-z]+"\)\)\.workStudio\(\{/);
   assert.doesNotMatch(page, /from "\.\/accueil-oeuvre\.mjs/);
-  assert.ok(gzipSync(readFileSync(new URL("../accueil-oeuvre.mjs", import.meta.url))).length < 4.5 * 1024, "under 4.5 KB compressed");
+  // 4,5 Ko à la passe « réel 16 » ; 5,5 Ko depuis la passe « réel 17 » : le module porte aussi le film de
+  // l’œuvre (son « peintre », ses textes, son branchement). Il reste chargé au toucher seulement.
+  assert.ok(gzipSync(readFileSync(new URL("../accueil-oeuvre.mjs", import.meta.url))).length < 5.5 * 1024, "under 5.5 KB compressed");
   assert.deepEqual([...module.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort(), ["rotonde-affiche.mjs", "rotonde-cimaise.mjs", "rotonde-mots.mjs"]);
   // Rien ne part, rien n’est gardé, aucun HTML construit avec ce que l’artiste écrit.
   assert.doesNotMatch(module, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|insertAdjacentHTML|https?:\/\//);
@@ -205,4 +208,100 @@ test("the trial loads on demand, sends nothing, stores nothing, and the visit ha
   assert.match(words, /"kind\.own": "Votre œuvre, à l’essai",/);
   assert.match(words, /"kind\.own": "Your work, on trial",/);
   assert.doesNotMatch(name, /delete exhibit\.kindLabel/);
+});
+
+test("the film of a work relights the picture lamp over it, with the same film as a name painting", () => {
+  // Le « peintre » d’une œuvre : même contrat que celui des tableaux, mais il ne peint rien — il éclaire.
+  const stops = [];
+  const calls = [];
+  const ctx = {
+    drawImage: (...args) => calls.push(["drawImage", ...args]),
+    fillRect: (...args) => calls.push(["fillRect", ...args]),
+    createRadialGradient: (...args) => {
+      calls.push(["gradient", ...args]);
+      return {addColorStop: (at, color) => stops.push([at, color])};
+    }
+  };
+  const image = {name: "image"};
+  const painter = workPainter(image, {width: 1600, height: 1000})(ctx, "Ana Morel", {width: 576, height: 360});
+  assert.deepEqual(painter.stars, [], "no star word on an artist’s work");
+  assert.equal(typeof painter.plan.seed, "number");
+  assert.equal(painter.plan.seed, workPainter(image, {width: 10, height: 10})(ctx, "Ana Morel", {width: 10, height: 10}).plan.seed, "one name, one note");
+  assert.notEqual(painter.plan.seed, workPainter(image, {width: 10, height: 10})(ctx, "Léo Brun", {width: 10, height: 10}).plan.seed);
+  const alpha = color => Number(/rgba\(5,7,12,([0-9.e-]+)\)/.exec(color)[1]);
+  // L’œuvre entière : l’image couvre la toile sans se déformer (ici, mêmes proportions : toute l’image).
+  painter.step();
+  assert.deepEqual(calls.at(-1), ["drawImage", image, 0, 0, 1600, 1000, 0, 0, 576, 360]);
+  // La salle éteinte : l’œuvre est là, sous une ombre presque pleine, du haut jusqu’en bas.
+  calls.length = 0;
+  painter.stepTo(0);
+  assert.deepEqual(calls.map(call => call[0]), ["drawImage", "gradient", "fillRect"]);
+  assert.deepEqual(stops.map(([at, color]) => [at, alpha(color)]), [[0, 0.93], [1, 0.93]]);
+  // À mi-chemin : le haut, sous l’applique, est déjà éclairé ; le bas attend encore.
+  stops.length = 0;
+  painter.stepTo(0.5);
+  const [top, bottom] = stops.map(([, color]) => alpha(color));
+  assert.ok(top < 0.1 && bottom > 0.5, `the light comes down from the lamp (${top}, ${bottom})`);
+  // La lumière ne recule jamais.
+  let last = [1, 1];
+  for (let part = 0; part <= 1.0001; part += 0.05) {
+    stops.length = 0;
+    painter.stepTo(Math.min(1, part));
+    const now = stops.length ? stops.map(([, color]) => alpha(color)) : [0, 0];
+    assert.ok(now[0] <= last[0] + 1e-9 && now[1] <= last[1] + 1e-9);
+    last = now;
+  }
+  // En pleine lumière : l’image seule, sans voile.
+  calls.length = 0;
+  painter.stepTo(1);
+  assert.deepEqual(calls.map(call => call[0]), ["drawImage"]);
+  // Une image plus large que la toile : recadrée au milieu, jamais déformée.
+  calls.length = 0;
+  workPainter(image, {width: 2000, height: 500})(ctx, "A", {width: 400, height: 400}).step();
+  assert.deepEqual(calls.at(-1), ["drawImage", image, 750, 0, 500, 500, 0, 0, 400, 400]);
+
+  // Le film est celui du tableau de prénom : la plaque porte le titre de l’œuvre, le haut le nom de l’artiste.
+  const film = read("accueil-film.mjs");
+  assert.match(film, /export function filmLayers\(width, height, makeCanvas, \{ratio = 3 \/ 4, name = "", kicker = "", plate = name\} = \{\}\) \{/);
+  assert.match(film, /drawBehind\(back, layout, \{plate\}\);/);
+  // Une œuvre en hauteur (1 pour 2) garde, dans le film, la hauteur d’un tableau de prénom : le nom au-dessus,
+  // la plaque et le nom du musée en dessous tiennent dans l’image.
+  const sheets = () => ({width: 0, height: 0, getContext: () => fakeContext()});
+  const tall = filmLayers(FILM.width, FILM.height, sheets, {ratio: 0.5, name: "Ana Morel", kicker: "À l’essai au musée", plate: "Sans titre"}).layout;
+  const name = filmLayers(FILM.width, FILM.height, sheets, {ratio: 3 / 4, name: "Ana Morel", kicker: "À l’essai au musée"}).layout;
+  assert.ok(Math.abs(tall.opening.w / tall.opening.h - 0.5) < 0.01, "the opening keeps the work’s shape");
+  assert.ok(tall.frame.h <= name.frame.h * 1.02, `a tall work is no taller than a name painting (${tall.frame.h} / ${name.frame.h})`);
+  assert.ok(tall.frame.y >= name.frame.y - 2 && tall.plate.y + tall.plate.h <= name.plate.y + name.plate.h + 2, "name above and plate below keep their room");
+  const wide = filmLayers(FILM.width, FILM.height, sheets, {ratio: 2, name: "Ana Morel", kicker: ""}).layout;
+  assert.ok(Math.abs(wide.frame.w - FILM.width * 0.8) < 1, "a wide work spans four fifths of the film");
+  assert.match(film, /filmLayers\(film\.width, film\.height, makeCanvas, \{ratio, name, kicker: texts\.kicker, plate: texts\.plate\}\);/);
+  assert.equal(typeof filmLayers, "function");
+  assert.equal(typeof filmShow, "function");
+  assert.ok(FILM.width === 720 && FILM.height === 1280);
+
+  // Les mots du film : « à l’essai », jamais « exposée » ; l’invitation de la dernière image.
+  assert.equal(WORK_TEXT.filmFoot, "Et la vôtre\u00a0?");
+  assert.equal(WORK_TEXT.filmLead, "Essayez votre image sur");
+  assert.match(WORK_TEXT.filming, /^Le musée filme votre œuvre/);
+  assert.match(WORK_TEXT.filmReady, /Rien n’a quitté votre appareil\.$/);
+  assert.equal(workSlug("Ana Morel"), "ana-morel");
+  assert.equal(workSlug("Éloïse d’Été"), "eloise-d-ete");
+  assert.equal(workSlug("***"), "oeuvre");
+
+  // Le bouton : dans la fiche de signature, caché tant que le navigateur ne sait pas enregistrer ; la page prête
+  // son chargeur du film et son contexte sonore, ouvert dans le geste du toucher.
+  const home = read("index.html");
+  assert.match(home, /<button type="submit" class="is-primary">Faire l’affiche<\/button>\s*<button type="button" data-prenom-oeuvre-film hidden>Filmer mon œuvre<\/button>/);
+  const page = read("accueil-prenom.js");
+  assert.match(page, /film: canFilm \? filmModule : null,\s*sound: openSound,\s*calm: reducedMotion,/);
+  const module = read("accueil-oeuvre.mjs");
+  assert.match(module, /if \(filmButton && film\) \{\s*filmButton\.hidden = false;/);
+  assert.match(module, /sound\(\);\s*if \(!signed\(\)\) return;/);
+  assert.match(module, /createPainting: \(ctx, name, options\) => workPainter\(work\.image, work\.size\)\(ctx, name, options\),/);
+  assert.match(module, /texts: \{kicker: WORK_TEXT\.kicker, plate: work\.words\.title \|\| name, foot: WORK_TEXT\.filmFoot, lead: WORK_TEXT\.filmLead, address: address\(\), veil: 0\.9\},/);
+  // La dernière image : le voile se règle (0,7 pour un tableau de prénom, plus dense pour une œuvre).
+  assert.match(film, /veil = 0\.7, serif = /);
+  assert.match(film, /ctx\.fillStyle = `rgba\(7,9,14,\$\{veil\}\)`;/);
+  // Le film d’un tableau de prénom n’a rien à faire sous une œuvre : son bouton d’affiche s’efface pendant l’essai.
+  assert.match(module, /const aside = \["form", "actions", "ailleurs", "fiche", "duo", "visit", "film-sheet", "artiste", "poster"\]\.map\(\$\)\.filter\(Boolean\);/);
 });

@@ -54,7 +54,16 @@ test("a special request keeps only known kinds, in the list’s order, and bound
   assert.doesNotMatch(request.project, /[\u0000-\u001f]/);
   assert.equal(request.when.length, SPECIAL_LIMITS.when);
   // Rien d’inattendu ne casse la demande.
-  assert.deepEqual(specialRequest(), {name: "", email: "", kinds: [], project: "", when: "", link: "", tried: ""});
+  // (Passe « réel 17 » : `wall`, le lien du mur composé — une adresse entière ou rien.)
+  assert.deepEqual(specialRequest(), {name: "", email: "", kinds: [], project: "", when: "", link: "", tried: "", wall: ""});
+  const composed = "https://gbostudio.fr/the-unreal-museum/?scene=rotonde&oeuvre=mur-01#mur=Maison%20Lune&note=Ouverture%20le%203%20mars%202027";
+  assert.equal(specialRequest({wall: composed}).wall, composed);
+  for (const bad of ["javascript:alert(1)", "gbostudio.fr/sans-protocole", "https://gbostudio.fr/a b", "https://gbostudio.fr/" + "a".repeat(SPECIAL_LIMITS.wall), 42, null]) {
+    assert.equal(specialRequest({wall: bad}).wall, "", `refused: ${String(bad).slice(0, 30)}`);
+  }
+  const asked = specialRequest({name: "Maison Lune", project: "Un triptyque pour un lancement.", wall: composed});
+  assert.ok(specialSummary(asked).split("\n").includes("Le mur tel qu’il a été composé (ce lien le repeint) : " + composed));
+  assert.doesNotMatch(specialSummary(specialRequest({name: "Maison Lune", project: "Un triptyque pour un lancement."})), /ce lien le repeint/);
   assert.equal(specialRequest({link: "https://exemple.fr/" + "a".repeat(400)}).link.length, SPECIAL_LIMITS.link);
   assert.deepEqual(specialRequest({kinds: "mariage"}).kinds, []);
   assert.equal(specialRequest({name: "n".repeat(500)}).name.length, RESERVE_LIMITS.name);
@@ -261,7 +270,9 @@ test("the visitor’s image covers a whole bespoke composition without being str
   assert.match(gallery, /\{label: t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: t\(`short\.write\.\$\{use\}`\), run: write, icon: "plume", primary: true\},\s*(?:\/\/[^\n]*\n\s*)*\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\{label: t\("gallery\.try"\), short: t\("short\.try"\), run: tryOn, icon: "image"\}/);
   // Après l’essai (passe « réel 8 ») : l’affiche du mur d’abord, la demande juste après — les deux gestes
   // visibles sur téléphone —, puis le texte, l’image et le retour à l’exemple.
-  assert.match(gallery, /return \[\s*poster,\s*\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\{label: shown\.said \? t\("gallery\.bespokeRewrite"\) : t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: [^\n]*, run: write, icon: "plume"\},\s*\{label: shown\.said \? t\("gallery\.try"\) : t\("gallery\.change"\), short: [^\n]*, run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
+  // (Passe « réel 17 » : un mur peint se partage par un lien qui le repeint ; l’action vient après la demande.)
+  assert.match(gallery, /\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\/\/[^\n]*\n\s*\.\.\.\(shown\.said \? \[\{label: t\("gallery\.bespokeShare"\), short: t\("action\.share"\), run: \(\) => app\.shareLink\(wallLink\(module\.id, shown\.said, shown\.note, location\.href\), t\("gallery\.bespokeShareText", \{word: shown\.said\}\), t\("gallery\.bespokeShared"\)\), icon: "partager"\}\] : \[\]\),/);
+  assert.match(gallery, /return \[\s*poster,\s*\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\/\/[^\n]*\n[^\n]*\n\s*\{label: shown\.said \? t\("gallery\.bespokeRewrite"\) : t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: [^\n]*, run: write, icon: "plume"\},\s*\{label: shown\.said \? t\("gallery\.try"\) : t\("gallery\.change"\), short: [^\n]*, run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
   assert.match(gallery, /const poster = \{label: t\("poster\.make"\), run: \(\) => app\.sharePoster\(exhibit\), icon: "cadre", primary: true\};/);
   assert.match(gallery, /const cover = galleryBespokeCover\(bespoke\.layout, texture\.image\?\.width, texture\.image\?\.height\);/);
   // La demande porte le mur essayé ; le cartel ne dit jamais que l’image est exposée.
@@ -298,7 +309,8 @@ test("the wiring of the bespoke walls: painted once, split over the frames, lit 
   // Le mur reste un arrêt « sur mesure » : il ne se réserve pas, il se demande.
   assert.match(gallery, /artist: module\.partner \? bespokeText\(module\) : offerText\(module, offer, first\)/);
   // (Passe « réel 9 » : la demande emporte aussi le projet écrit d’avance et la date lue sur le mur.)
-  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when, brand\}\) : location\.assign\("\.\/#prereservation"\);/);
+  // (Passe « réel 17 » : la demande porte aussi le lien qui repeint le mur tel que le visiteur l’a composé.)
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use, project, when, brand, wall\}\) : location\.assign\("\.\/#prereservation"\);/);
   // Sa tenture et son arrêt montent avec lui ; l’exemple du musée attend en réserve si le visiteur a posé son image.
   assert.match(gallery, /const reach = module\.partner \? GALLERY_BESPOKE_HEIGHT : DISPLAY\.height;/);
   assert.match(gallery, /bespoke\.painted = texture;\s*if \(!bespoke\.tried\) showBespoke\(entry, texture, PAINTED_GAIN, now\);/);
@@ -368,7 +380,14 @@ test("the request already knows what the wall knows: its use, a sentence for the
   assert.equal(makeT("fr")("gallery.bespokeProject.mariage", {kind: "Un diptyque"}) + makeT("fr")("gallery.bespokeProjectWord", {word: "Léa & Tom"}) + ".", "Un diptyque pour notre mariage, peint pour « Léa & Tom ».");
   // La fiche écrit ces deux champs d’avance, sans jamais remplacer ce que le visiteur a écrit lui-même.
   const sheet = read("rotonde-reserve.js");
-  assert.match(sheet, /app\.openReserve = \(\{what: subject = "", show = "", kind = "", use = "", project = "", when: wished = "", brand = ""\} = \{\}\) => \{/);
+  // (Passe « réel 17 » : `wall`, le lien du mur peint d’où vient la demande.)
+  assert.match(sheet, /app\.openReserve = \(\{what: subject = "", show = "", kind = "", use = "", project = "", when: wished = "", brand = "", wall = ""\} = \{\}\) => \{/);
+  assert.match(sheet, /composed = String\(wall \|\| ""\);/);
+  // Le visiteur lit ce qui part : la fiche dit que le lien du mur accompagne la demande.
+  assert.match(sheet, /\+ \(special && composed \? " " \+ t\("reserve\.wallLink"\) : ""\)/);
+  assert.equal(STRINGS.fr["reserve.wallLink"], "Le lien qui repeint ce mur part avec votre demande.");
+  assert.equal(STRINGS.en["reserve.wallLink"], "The link that repaints this wall goes with your request.");
+  assert.match(sheet, /link: link\.value, tried: what, wall: composed\}\)/);
   assert.match(sheet, /if \(project && \(!note\.value\.trim\(\) \|\| note\.value === drafted\.project\)\) note\.value = drafted\.project = String\(project\)\.slice\(0, SPECIAL_LIMITS\.project\);/);
   assert.match(sheet, /if \(!when\.value\.trim\(\) \|\| when\.value === drafted\.when\) when\.value = drafted\.when = String\(wished \|\| ""\)\.slice\(0, SPECIAL_LIMITS\.when\);/);
   // Passe « réel 12 » (critique n° 7 : la demande venue du mur « Maison Lune » laissait « Nom ou marque » vide) :
@@ -391,5 +410,44 @@ test("the request already knows what the wall knows: its use, a sentence for the
   // Sur téléphone, « Demander » reste visible sur un mur sur mesure ; les boutons tiennent sur une ligne.
   for (const [key, max] of [["short.write.mariage", 8], ["short.write.naissance", 8], ["short.write.lancement", 8], ["short.rewrite", 9], ["short.ask", 9], ["short.name", 8]]) {
     for (const lang of ["fr", "en"]) assert.ok(STRINGS[lang][key].length <= max, `${lang} ${key}: « ${STRINGS[lang][key]} »`);
+  }
+});
+
+test("the link of a painted wall repaints that wall with the same words, and carries nothing else", async () => {
+  const {wallLink, parseWallLink, CAPTION_TITLE_MAX, CAPTION_TEXT_MAX} = await import("../rotonde-viral.mjs");
+  const href = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde&lang=en#tableau=Jade";
+  const url = new URL(wallLink("mur-01", "Maison Lune", "Ouverture le 3 mars 2027", href));
+  // Le mur est dans l’adresse ; les mots voyagent après « # » : ils ne partent pas chez l’hébergeur.
+  assert.equal(url.origin + url.pathname, "https://gbostudio.fr/the-unreal-museum/");
+  assert.equal(url.search, "?scene=rotonde&oeuvre=mur-01");
+  assert.equal(url.hash, "#mur=Maison%20Lune&note=Ouverture%20le%203%20mars%202027");
+  assert.deepEqual(parseWallLink(url.search, url.hash), {id: "mur-01", word: "Maison Lune", note: "Ouverture le 3 mars 2027"});
+  // Deux prénoms, un accent, une esperluette ; pas de dédicace.
+  const duo = new URL(wallLink("mur-03", "Léa & Tom", "", href));
+  assert.equal(duo.hash, "#mur=L%C3%A9a%20%26%20Tom");
+  assert.deepEqual(parseWallLink(duo.search, duo.hash), {id: "mur-03", word: "Léa & Tom", note: ""});
+  // Rien si le mur est inconnu, si le mot manque, ou si l’un des deux textes est refusé par le filtre de la fiche.
+  assert.equal(parseWallLink("?oeuvre=mur-99", "#mur=Alba"), null);
+  assert.equal(parseWallLink("", "#mur=Alba"), null);
+  assert.equal(parseWallLink("?oeuvre=mur-04", ""), null);
+  assert.equal(parseWallLink("?oeuvre=mur-04", "#mur=&note=Bonjour"), null);
+  assert.equal(parseWallLink("?oeuvre=mur-04", "#mur=www.exemple.com"), null);
+  assert.equal(parseWallLink("?oeuvre=mur-04", "#mur=Alba&note=" + encodeURIComponent("écrivez à moi@exemple.com")), null);
+  // Un lien trafiqué ne fait pas écrire plus long que la fiche, ni passer un caractère de contrôle.
+  const long = parseWallLink("?oeuvre=mur-02", "#mur=" + encodeURIComponent("A".repeat(200)) + "&note=" + encodeURIComponent("b".repeat(400)));
+  assert.equal(long.word.length, CAPTION_TITLE_MAX);
+  assert.equal(long.note.length, CAPTION_TEXT_MAX);
+  assert.deepEqual(parseWallLink("?oeuvre=mur-02", "#mur=" + encodeURIComponent("Al\u0000ba\u202e")), {id: "mur-02", word: "Al ba", note: ""});
+
+  // La galerie : arrivé devant ce mur, elle le repeint une fois — et seulement un mur sur mesure.
+  const gallery = read("rotonde-galerie.js");
+  assert.match(gallery, /import \{parseWallLink, wallLink\} from "\.\/rotonde-viral\.mjs\?v=[0-9a-z]+";/);
+  assert.match(gallery, /let linked = parseWallLink\(location\.search, location\.hash\);\s*app\.on\("arrive", exhibit => \{\s*if \(!linked \|\| exhibit\?\.id !== linked\.id\) return;\s*const asked = linked;\s*linked = null;\s*if \(entries\.get\(asked\.id\)\?\.bespoke\) paintBespoke\(asked\.id, asked\.word, asked\.note\);/);
+  // La demande part avec ce lien quand le mur est peint aux mots du visiteur ; une image, elle, ne voyage pas.
+  assert.match(gallery, /const wall = shown\?\.said \? wallLink\(module\.id, shown\.said, shown\.note, location\.href\) : "";/);
+  // Les mots, dans les deux langues.
+  const words = read("rotonde-i18n.mjs");
+  for (const line of ['"gallery.bespokeShare": "Partager ce mur",', '"gallery.bespokeShare": "Share this wall",', '"gallery.bespokeShared": "Lien copié. Il repeint ce mur, aux mêmes mots.",', '"gallery.bespokeShareText": "Le musée a peint ce mur pour « {word} ».",']) {
+    assert.ok(words.includes(line), line);
   }
 });

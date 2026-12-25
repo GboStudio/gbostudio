@@ -432,13 +432,17 @@ test("the film module loads only on demand, stays small, and talks to no server"
   const film = read("accueil-film.mjs");
   const page = read("accueil-prenom.js");
   // Chargé au toucher seulement : la page du tableau ne le compte pas dans son poids d’ouverture.
-  assert.match(page, /const \{filmStudio\} = await import\("\.\/accueil-film\.mjs\?v=[0-9a-z]+"\);/);
+  // (Passe « réel 17 » : un seul chargeur, que la page prête aussi à l’atelier de l’artiste pour le film d’une œuvre.)
+  assert.match(page, /const filmModule = \(\) => import\("\.\/accueil-film\.mjs\?v=[0-9a-z]+"\);/);
+  assert.match(page, /const \{filmStudio\} = await filmModule\(\);/);
   assert.doesNotMatch(page, /from "\.\/accueil-film\.mjs/);
   assert.deepEqual([...film.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]), ["rotonde-cimaise.mjs"]);
   // 4 Ko jusqu’à la passe « réel 9 » ; 9,5 Ko depuis la passe « réel 10 » : le film a une couverture, une
   // avancée, des étoiles qui s’allument, une invitation, sa musique et une lecture en plein écran. Il n’est
   // chargé qu’au toucher : l’ouverture de la page n’en porte rien.
-  assert.ok(gzipSync(readFileSync(at("accueil-film.mjs"))).length < 9.5 * 1024, "under 9.5 KB compressed");
+  // (Passe « réel 17 » : 9,75 Ko — le même film sert à l’œuvre d’un artiste : la plaque porte son titre, le
+  // voile de la dernière image se règle, un cadre plus haut qu’un tableau de prénom se fait plus étroit.)
+  assert.ok(gzipSync(readFileSync(at("accueil-film.mjs"))).length < 9.75 * 1024, "under 9.75 KB compressed");
   assert.doesNotMatch(film, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|https?:\/\//);
   // Le bouton n’existe que là où le navigateur sait enregistrer une toile ET garder le fichier : pas dans le
   // navigateur interne d’une application (critique n° 6 : on y filmait une vidéo qu’on ne pouvait pas garder).

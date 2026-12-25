@@ -18,10 +18,10 @@ import {
   columnPositions,
   octagonApothem,
   ringFront
-} from "./rotonde-layout.mjs?v=20261225reel16";
-import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel16";
-import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel16";
-import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel16";
+} from "./rotonde-layout.mjs?v=20261225reel17";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel17";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel17";
+import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel17";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;
@@ -108,9 +108,31 @@ export function workLink(id, href) {
   return url.toString();
 }
 
+/**
+ * Lien d’un mur sur mesure peint aux mots d’un visiteur : il ouvre la visite devant ce mur et le repeint, aux
+ * mêmes mots (le peintre est déterministe : le même mot redonne le même mur). Les mots voyagent après « # » :
+ * ils ne partent pas chez l’hébergeur. `note` : la dédicace, facultative.
+ */
+export function wallLink(id, word, note, href) {
+  const url = new URL(workLink(id, href));
+  url.hash = "mur=" + encodeURIComponent(word) + (note ? "&note=" + encodeURIComponent(note) : "");
+  return url.toString();
+}
+
+/**
+ * Lit ce lien : le mur, le mot et la dédicace, passés au même filtre que la fiche du cartel. Rien si le mur est
+ * inconnu, si le mot manque ou si l’un des deux textes est refusé.
+ */
+export function parseWallLink(search, hash) {
+  const id = parseWorkParam(search);
+  const asked = paramsOf(String(hash || "").replace(/^#/, ""));
+  const words = captionOf(asked.get("mur"), asked.get("note"));
+  return id && words.title && !words.error ? {id, word: words.title, note: words.text} : null;
+}
+
 /* ---------- Tableau de prénom : le mot voyage dans le lien, le tableau se repeint à l’arrivée ---------- */
 // Ces fonctions vivent dans un petit module à part, que la page légère du musée charge sans le reste.
-export {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel16";
+export {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel17";
 
 /** Jour de 7 h à 19 h, nuit le reste du temps, à l’heure de l’appareil du visiteur. */
 export function phaseForHour(hour) {
@@ -630,4 +652,4 @@ export function roomLink(href) {
 
 /* ---------- Navigateur interne d’une appli ---------- */
 // La détection vit dans le module léger du tableau (la page du tableau s’en sert aussi) ; elle reste exportée ici.
-export {inAppBrowser} from "./rotonde-tableau.mjs?v=20261225reel16";
+export {inAppBrowser} from "./rotonde-tableau.mjs?v=20261225reel17";

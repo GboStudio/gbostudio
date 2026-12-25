@@ -10,7 +10,7 @@
  * Tout se dessine dans la page et le navigateur enregistre sa propre toile : rien ne part sur le réseau, rien
  * n’est gardé. La page fournit le peintre (`createPainting`), ses toiles (`makeCanvas`) et ses éléments.
  */
-import {drawBefore, drawBehind, drawPosterTexts, fitText, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel16";
+import {drawBefore, drawBehind, drawPosterTexts, fitText, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel17";
 
 /**
  * Le film, en secondes : le tableau fini (`cover`), la toile qui se vide (`wipe`), le tableau qui naît (`paint`),
@@ -64,16 +64,17 @@ export function pickFilmType(Recorder, sound = false) {
 
 /**
  * Les deux calques fixes du film, dessinés une fois : derrière la toile (le mur, la plaque, le prénom) et devant
- * elle (la lumière de l’applique, le cadre). Le cadre prend les quatre cinquièmes de la largeur. Le prénom
- * commence sous les 13 % du haut de l’image, là où une application pose ses onglets ; le haut du tableau — son
- * ciel, où le prénom s’écrit en étoiles — reste au-dessus de la légende. Rend aussi la place de la toile
- * (`layout.opening`).
+ * elle (la lumière de l’applique, le cadre). Le cadre prend les quatre cinquièmes de la largeur — moins pour
+ * une œuvre plus haute qu’un tableau de prénom, qui garde la hauteur de celui-ci. Le prénom commence sous les
+ * 13 % du haut de l’image, là où une application pose ses onglets ; le haut du tableau — son ciel, où le prénom
+ * s’écrit en étoiles — reste au-dessus de la légende. `plate` : ce que dit la plaque (le prénom, ou le titre
+ * d’une œuvre). Rend aussi la place de la toile (`layout.opening`).
  */
-export function filmLayers(width, height, makeCanvas, {ratio = 3 / 4, name = "", kicker = ""} = {}) {
-  const layout = hangLayout(width, height, {ratio, span: 0.8, centre: 0.56});
+export function filmLayers(width, height, makeCanvas, {ratio = 3 / 4, name = "", kicker = "", plate = name} = {}) {
+  const layout = hangLayout(width, height, {ratio, span: Math.min(0.8, ratio * 16 / 15), centre: 0.56});
   const behind = makeCanvas(width, height);
   const back = behind.getContext("2d");
-  drawBehind(back, layout, {plate: name});
+  drawBehind(back, layout, {plate});
   drawPosterTexts(back, width, height, layout, {name, kicker});
   const before = makeCanvas(width, height);
   drawBefore(before.getContext("2d"), layout);
@@ -140,7 +141,7 @@ export function drawFilmFrame(ctx, layers, painting, {done = null, cover = 0, sp
  * qu’on cherche, et l’adresse de la page, plus petite. Tout tient entre 38 et 60 % de la hauteur et dans les
  * trois quarts de la largeur : ni la légende d’une application (en bas), ni ses boutons (à droite) ne la couvrent.
  */
-export function drawFilmEnd(ctx, width, height, {foot = "", lead = "", brand = "THE UNREAL MUSEUM", address = "", serif = '"Cormorant Garamond", Georgia, serif', sans = 'Inter, "Helvetica Neue", Arial, sans-serif'} = {}, alpha = 1) {
+export function drawFilmEnd(ctx, width, height, {foot = "", lead = "", brand = "THE UNREAL MUSEUM", address = "", veil = 0.7, serif = '"Cormorant Garamond", Georgia, serif', sans = 'Inter, "Helvetica Neue", Arial, sans-serif'} = {}, alpha = 1) {
   if (!(alpha > 0)) return;
   const spaced = value => {
     try {
@@ -151,7 +152,7 @@ export function drawFilmEnd(ctx, width, height, {foot = "", lead = "", brand = "
   };
   ctx.save();
   ctx.globalAlpha = Math.min(1, alpha);
-  ctx.fillStyle = "rgba(7,9,14,0.7)";
+  ctx.fillStyle = `rgba(7,9,14,${veil})`;
   ctx.fillRect(0, 0, width, height);
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
@@ -192,7 +193,7 @@ export function drawFilmEnd(ctx, width, height, {foot = "", lead = "", brand = "
 export function filmShow({name, texts = {}, ratio = 3 / 4, makeCanvas, createPainting, film = FILM, calm = false}) {
   const stage = makeCanvas(film.width, film.height);
   const pen = stage.getContext("2d");
-  const layers = filmLayers(film.width, film.height, makeCanvas, {ratio, name, kicker: texts.kicker});
+  const layers = filmLayers(film.width, film.height, makeCanvas, {ratio, name, kicker: texts.kicker, plate: texts.plate});
   const {w, h} = layers.layout.opening;
   const size = {width: Math.round(w), height: Math.round(h)};
   // Le tableau fini, pour la couverture ; puis la toile où il renaît sous l’objectif.
