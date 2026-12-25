@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel16";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel17";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,14 +36,15 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel16";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel16";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel16";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel16";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel16";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel16";
-import {WALL} from "./rotonde-murs.js?v=20261225reel16";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel16";
+} from "./rotonde-galerie.mjs?v=20261225reel17";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel17";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel17";
+import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261225reel17";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel17";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel17";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel17";
+import {WALL} from "./rotonde-murs.js?v=20261225reel17";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel17";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -742,7 +743,9 @@ export function initGalerie(app) {
         const when = shown?.said && looksLikeDate(shown.note) ? shown.note : "";
         // Pour un lancement, le mot peint est un nom ou une marque : il arrive dans « Nom ou marque ».
         const brand = use === "lancement" && shown?.said ? shown.said : "";
-        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when, brand}) : location.assign("./#prereservation");
+        // Le mur peint se rouvre d’un lien : la demande le porte, pour que le musée voie ce que le visiteur a vu.
+        const wall = shown?.said ? wallLink(module.id, shown.said, shown.note, location.href) : "";
+        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when, brand, wall}) : location.assign("./#prereservation");
       };
       // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
       // visiteur, sous ses yeux. La fiche du cartel sert à l’écrire (même filtre des mots que partout).
@@ -789,6 +792,8 @@ export function initGalerie(app) {
         return [
           poster,
           {label: t("gallery.bespokeAsk"), short: t("short.ask"), run: ask, icon: "place"},
+          // Un mur peint se partage par un lien qui le repeint, aux mêmes mots, chez qui l’ouvre.
+          ...(shown.said ? [{label: t("gallery.bespokeShare"), short: t("action.share"), run: () => app.shareLink(wallLink(module.id, shown.said, shown.note, location.href), t("gallery.bespokeShareText", {word: shown.said}), t("gallery.bespokeShared")), icon: "partager"}] : []),
           {label: shown.said ? t("gallery.bespokeRewrite") : t(`gallery.bespokeWrite.${use}`), short: shown.said ? t("short.rewrite") : t(`short.write.${use}`), run: write, icon: "plume"},
           {label: shown.said ? t("gallery.try") : t("gallery.change"), short: shown.said ? t("short.try") : t("short.change"), run: tryOn, icon: "image"},
           {label: t("gallery.bespokeBack"), run: () => unhangBespoke(module.id), icon: "cadre"}
@@ -1132,6 +1137,14 @@ export function initGalerie(app) {
     app.emit("essai", exhibit);
     app.say(t("gallery.tried"));
   }
+  // Venu par le lien d’un mur peint : arrivé devant ce mur, le musée le repeint aux mots du lien (une fois).
+  let linked = parseWallLink(location.search, location.hash);
+  app.on("arrive", exhibit => {
+    if (!linked || exhibit?.id !== linked.id) return;
+    const asked = linked;
+    linked = null;
+    if (entries.get(asked.id)?.bespoke) paintBespoke(asked.id, asked.word, asked.note);
+  });
   // Première fois devant un mur à plusieurs cadres : on dit qu’on peut en choisir un.
   let hinted = false;
   app.on("arrive", exhibit => {

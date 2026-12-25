@@ -7,7 +7,7 @@
  * 2. Matières scannées déjà présentes dans le dépôt (CC0) : plâtre des cimaises, noyer des socles.
  * `?lumiere=non` revient au rendu d’avant, pour comparer. Si une carte manque, rien ne change.
  */
-import {BAKE, bakeLamps, domeUv, floorUv, wallIndex, wallUv} from "./rotonde-lumiere.mjs?v=20261225reel16";
+import {BAKE, bakeLamps, domeUv, floorUv, wallIndex, wallUv} from "./rotonde-lumiere.mjs?v=20261225reel17";
 
 export function initReel(app) {
   const {THREE, scene, mobile} = app;

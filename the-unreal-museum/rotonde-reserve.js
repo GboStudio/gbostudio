@@ -19,7 +19,7 @@ import {
   specialError,
   specialRequest,
   specialSummary
-} from "./rotonde-demande.mjs?v=20261225reel16";
+} from "./rotonde-demande.mjs?v=20261225reel17";
 
 export function initReserve(app) {
   const {t, hud} = app;
@@ -119,6 +119,8 @@ export function initReserve(app) {
   hud.append(veil, form);
 
   let what = "";
+  /** Le lien qui repeint le mur sur mesure d’où vient la demande (vide ailleurs). */
+  let composed = "";
   let place = false;
   let opener = null;
   /** Vrai quand la fiche est celle d’une demande particulière : un projet à décrire, pas un format à choisir. */
@@ -153,7 +155,7 @@ export function initReserve(app) {
 
   function prepared() {
     const request = special
-      ? specialRequest({name: name.value, email: email.value, kinds: [...picked], project: note.value, when: when.value, link: link.value, tried: what})
+      ? specialRequest({name: name.value, email: email.value, kinds: [...picked], project: note.value, when: when.value, link: link.value, tried: what, wall: composed})
       : reservationRequest({email: email.value, name: name.value, format: format.value, note: note.value, tried: what, place});
     const error = special ? specialError(request) : reservationError(request);
     if (error) {
@@ -184,8 +186,10 @@ export function initReserve(app) {
   /** Le projet et la date écrits d’avance par ce mur : remplacés s’ils n’ont pas été retouchés, jamais autrement. */
   const drafted = {project: "", when: "", brand: ""};
   let opened = false;
-  app.openReserve = ({what: subject = "", show = "", kind = "", use = "", project = "", when: wished = "", brand = ""} = {}) => {
+  app.openReserve = ({what: subject = "", show = "", kind = "", use = "", project = "", when: wished = "", brand = "", wall = ""} = {}) => {
     what = String(subject || "");
+    // Le lien du mur peint d’où l’on vient ; une demande ouverte ailleurs n’en porte pas.
+    composed = String(wall || "");
     if (opened) written[special ? "special" : "other"] = note.value;
     opened = true;
     // Un cadre de la galerie est un choix ; un cadre libre de la Rotonde, un essai. La fiche montre l’un ou
@@ -193,7 +197,8 @@ export function initReserve(app) {
     place = kind === "wall";
     special = kind === "special";
     note.value = written[special ? "special" : "other"];
-    tried.textContent = what ? t(place ? "reserve.place" : special ? "reserve.triedWall" : "reserve.tried", {what: String(show || what)}) : "";
+    // (Le visiteur sait ce qui part : quand le mur est peint à ses mots, son lien accompagne la demande.)
+    tried.textContent = what ? t(place ? "reserve.place" : special ? "reserve.triedWall" : "reserve.tried", {what: String(show || what)}) + (special && composed ? " " + t("reserve.wallLink") : "") : "";
     // Venue d’un mur sur mesure, la demande arrive avec son usage coché (un mariage, une naissance…) :
     // le visiteur peut le décocher ou en cocher d’autres. L’usage coché pour un mur précédent ne reste pas.
     if (special && use && chips.has(use)) {

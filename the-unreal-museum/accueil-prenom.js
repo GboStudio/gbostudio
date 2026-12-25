@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel16";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel16";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel16";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel16";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel17";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel17";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel17";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel17";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -335,6 +335,7 @@ function start(home) {
   const posterButton = $("poster");
   const replayButton = $("film-replay");
   const canFilm = !hostApp && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+  const filmModule = () => import("./accueil-film.mjs?v=20261225reel17");
   let studio = null;
   let sound = null;
   /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */
@@ -345,10 +346,11 @@ function start(home) {
     } catch {
       sound = null;
     }
+    return sound;
   }
   async function filmStudioOf() {
     if (studio) return studio;
-    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel16");
+    const {filmStudio} = await filmModule();
     studio = filmStudio({
       home,
       button: filmButton,
@@ -425,13 +427,16 @@ function start(home) {
     workFile.value = "";
     if (!file) return;
     try {
-      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel16")).workStudio({
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel17")).workStudio({
         home,
         canvas,
         say,
         heading,
         makeCanvas,
         address: () => printedNameAddress(location.href).replace(/\/tableau$/, ""),
+        film: canFilm ? filmModule : null,
+        sound: openSound,
+        calm: reducedMotion,
         pause() {
           cancelAnimationFrame(frame);
           hideSheet();
