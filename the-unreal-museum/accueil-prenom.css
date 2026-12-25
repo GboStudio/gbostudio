@@ -31,7 +31,7 @@ body.um .um-tableau-signe input{flex:1 1 210px}
 /* Pendant l’essai d’une œuvre, le champ du prénom et le lien du tableau s’effacent. */
 body.um .um-tableau-form[hidden],body.um .um-tableau-visit[hidden]{display:none}
 /* Sur téléphone, le mur de l’essai se fait plus petit : la signature et ses deux boutons restent sous le pouce. */
-@media (max-width:899px){@supports (width:1svh){body.um [data-prenom-etat="oeuvre"] .um-tableau-toile{width:min(88vw,400px,max(200px,38svh))}}}
+@media (max-width:899px){@supports (width:1svh){body.um [data-prenom-etat="oeuvre"] .um-tableau-toile{width:min(88vw,400px,max(200px,38svh))}body.um .um-tableau[data-prenom-etat="oeuvre"]{min-height:calc(100svh - 56px)}}}
 body.um .um-tableau-duo[hidden],body.um .um-tableau-ailleurs[hidden]{display:none}
 /* Dans une application : où se fait le film. */
 body.um .um-tableau-ailleurs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:8px 0 0;font:400 13.5px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#f4efe6}
@@ -56,6 +56,7 @@ body.um .um-tableau-affiche div{display:flex;flex-wrap:wrap;justify-content:cent
   body.um .um-tableau-affiche{align-items:flex-start}
   body.um .um-tableau-affiche div{justify-content:flex-start}
   body.um .um-tableau-ailleurs{justify-content:flex-start}
+  body.um .um-tableau-signe{justify-content:flex-start}
 }
 /* La fiche du tableau : son sujet, sa palette, sa main ; en dessous, sa rareté. */
 body.um .um-tableau-fiche{margin:6px 0 0;font:500 14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#e9c877;text-align:center}
