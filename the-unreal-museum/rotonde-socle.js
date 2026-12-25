@@ -6,8 +6,8 @@
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {STLLoader} from "three/addons/loaders/STLLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
-import {FREE_PLINTH} from "./rotonde-layout.mjs?v=20261225reel17";
-import {MODEL_MAX_TRIANGLES, modelKind, modelScale, modelUrl} from "./rotonde-demande.mjs?v=20261225reel17";
+import {FREE_PLINTH} from "./rotonde-layout.mjs?v=20261225reel18";
+import {MODEL_MAX_TRIANGLES, modelKind, modelScale, modelUrl} from "./rotonde-demande.mjs?v=20261225reel18";
 
 export function initSocle(app) {
   const {THREE, scene, t, reducedMotion} = app;

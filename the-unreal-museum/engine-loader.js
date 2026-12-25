@@ -58,7 +58,7 @@
       await new Promise(resolve=>setTimeout(resolve,0));
     }
     if(wantsRotonde){
-      await import("./rotonde-pilote.js?v=20261225reel17");
+      await import("./rotonde-pilote.js?v=20261225reel18");
     }else{
       await import("./engine3d.js?v=20261220da3d");
     }

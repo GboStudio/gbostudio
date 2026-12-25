@@ -193,7 +193,9 @@ test("the light page stays light: its own modules weigh less than 48 KB compress
   // la même place sur la page, l’affiche et le film. C’est l’objet qu’on partage : il vaut ces 3 Ko.
   // Toute hausse se décide ici, en connaissance de cause. Piste notée au registre : les commentaires du peintre
   // pèsent environ 9 Ko compressés ; les retirer à la mise en ligne demanderait une étape de fabrication.
-  assert.ok(weight < 48 * 1024, `${Math.round(weight / 1024)} KB compressed`);
+  // (Passe « réel 18 » : 50 Ko — le peintre porte deux gabarits de plus pour la marine et pour la ville,
+  // décision du propriétaire après la critique n° 8.)
+  assert.ok(weight < 50 * 1024, `${Math.round(weight / 1024)} KB compressed`);
   // Le peintre reste de loin le plus gros module : c’est lui qu’il faut regarder si la page grossit encore.
   assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 28.5 * 1024, "the painter stays under 28.5 KB compressed");
 });
