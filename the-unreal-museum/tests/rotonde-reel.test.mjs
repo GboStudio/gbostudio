@@ -229,7 +229,7 @@ test("on a phone the visit shows one thing at a time: a low writing sheet, two a
   assert.match(css, /\.rotonde-menu-card:not\(\.is-all\) \.rotonde-tile\.is-extra \{\s*display: none;\s*\}\s*\.rotonde-menu-card:not\(\.is-all\) \.rotonde-tile\.is-plus \{\s*display: flex;\s*\}/);
   assert.match(engine, /\$\("\[data-rotonde-all\]"\)\.addEventListener\("click", \(\) => menuCard\.classList\.add\("is-all"\)\);/);
   assert.match(engine, /if \(menuCard\.hidden\) menuCard\.classList\.remove\("is-all"\);/);
-  assert.match(engine, /\$\("\[data-rotonde-mine\]"\)\.addEventListener\("click", \(\) => \{\s*togglePopover\(null\);\s*app\.chooseFor\(FREE_FRAMES\[0\]\.id\);\s*\}\);/);
+  assert.match(engine, /\$\("\[data-rotonde-mine\]"\)\.addEventListener\("click", \(\) => \{\s*togglePopover\(null\);\s*pendingFree = FREE_FRAMES\[0\]\.id;\s*fileInput\.click\(\);\s*\}\);/);
   for (const lang of ["fr", "en"]) assert.ok(STRINGS[lang]["menu.image"], lang);
   // Le prix ne vient pas avant les œuvres : la barre des formats attend un premier mur regardé.
   assert.match(gallery, /let wallSeen = false;\s*app\.on\("travel", exhibit => \{\s*if \(exhibit\?\.kind === "wall"\) wallSeen = true;\s*\}\);/);

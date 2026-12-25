@@ -3461,7 +3461,8 @@ $("[data-rotonde-all]").addEventListener("click", () => menuCard.classList.add("
 // « Mon image » : le choix d’une image s’ouvre aussitôt ; elle s’accroche dans le premier cadre libre de la Rotonde.
 $("[data-rotonde-mine]").addEventListener("click", () => {
   togglePopover(null);
-  app.chooseFor(FREE_FRAMES[0].id);
+  pendingFree = FREE_FRAMES[0].id;
+  fileInput.click();
 });
 // Une demande particulière se fait d’où que l’on soit : la tuile du menu ouvre sa fiche.
 $("[data-rotonde-bespoke]").addEventListener("click", () => {
