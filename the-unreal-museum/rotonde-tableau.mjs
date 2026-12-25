@@ -1,0 +1,85 @@
+/**
+ * Rotonde Pilote — l’adresse d’un tableau de prénom, sans DOM ni WebGL.
+ *
+ * Un tableau n’est jamais stocké : le prénom voyage dans le lien, et le même prénom donne le même tableau chez
+ * tout le monde. Le prénom se place après « # » (`#tableau=Léa`) : cette partie d’une adresse reste dans le
+ * navigateur, elle n’est jamais envoyée à l’hébergeur. Le lien ouvre la page du tableau (`tableau/`), très
+ * légère, où il se peint en deux dimensions sans charger ni l’accueil ni la visite ; de là, un autre lien mène
+ * devant le tableau accroché dans la Rotonde.
+ * Module volontairement petit : c’est tout ce que la page légère charge, avec le peintre et le filtre des mots.
+ */
+import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel4";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261225reel4";
+
+/** Le mot tel qu’il sera peint et montré, ou une chaîne vide s’il est vide, illisible, une adresse, ou refusé par le filtre. */
+export function paintableName(text) {
+  const name = paintingName(text);
+  if (!name || !paintingKey(name) || /https?:|www\.|[<>]/i.test(name)) return "";
+  return isCleanText(name) ? name : "";
+}
+
+const paramsOf = search => (search instanceof URLSearchParams ? search : new URLSearchParams(String(search || "").replace(/^\?/, "")));
+
+/** Le prénom porté par la fin d’une adresse (`#tableau=Léa`), décodé puis filtré ; rien pour toute autre ancre. */
+export function nameFromHash(hash) {
+  const match = String(hash || "").match(/^#?tableau=(.*)$/i);
+  if (!match) return null;
+  let raw = match[1];
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  return paintableName(raw) || null;
+}
+
+/** Le prénom porté par un lien d’avant (`?tableau=Léa`), filtré de la même façon. */
+export function parseNameParam(search) {
+  const raw = paramsOf(search).get("tableau");
+  return raw ? paintableName(raw) || null : null;
+}
+
+/** Le prénom porté par une adresse : après « # » d’abord, sinon dans les liens d’avant. */
+export function parseNameLink(search, hash) {
+  return nameFromHash(hash) || parseNameParam(search);
+}
+
+/** Dossier de la page du tableau, sous l’adresse du musée. */
+export const NAME_PAGE = "tableau/";
+
+/** L’adresse du musée (son dossier), que l’on parte de l’accueil, de la visite ou de la page du tableau. */
+export function museumHome(href) {
+  const url = new URL(href);
+  url.search = "";
+  url.hash = "";
+  url.pathname = url.pathname.replace(/index\.html$/, "").replace(/tableau\/$/, "");
+  return url;
+}
+
+/**
+ * Lien d’un tableau : la page du tableau, suivie de `#tableau=Prénom`. Un mot refusé ne laisse rien dans le
+ * lien : il ouvre simplement la page, qui demande un prénom.
+ */
+export function nameLink(name, href) {
+  const url = museumHome(href);
+  url.pathname += NAME_PAGE;
+  const clean = paintableName(name);
+  url.hash = clean ? "tableau=" + encodeURIComponent(clean) : "";
+  return url.toString();
+}
+
+/** Lien de la visite en 3D, devant le tableau accroché, sans rejouer l’entrée. */
+export function nameVisitLink(name, href) {
+  const url = museumHome(href);
+  url.searchParams.set("visit", "immersive");
+  url.searchParams.set("scene", "rotonde");
+  const clean = paintableName(name);
+  url.hash = clean ? "tableau=" + encodeURIComponent(clean) : "";
+  return url.toString();
+}
+
+/** L’adresse du musée telle qu’on l’imprime sur une affiche : sans protocole, ni paramètres, ni barre finale. */
+export function printedAddress(href) {
+  const url = museumHome(href);
+  return (url.host + url.pathname).replace(/\/$/, "");
+}

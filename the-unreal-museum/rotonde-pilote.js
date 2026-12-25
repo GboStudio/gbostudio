@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel3";
+} from "./rotonde-layout.mjs?v=20261225reel4";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -80,6 +80,7 @@ import {
   tourComplete,
   CAPTION_TITLE_MAX,
   CAPTION_TEXT_MAX,
+  parseNameLink,
   parseWorkParam,
   pickClipMime,
   resolvePhase,
@@ -96,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel3";
+} from "./rotonde-viral.mjs?v=20261225reel4";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -110,25 +111,25 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel3";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel3";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel3";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel3";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel3";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel3";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel3";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel3";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel3";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel3";
-import {initSons} from "./rotonde-sons.js?v=20261225reel3";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel3";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel3";
-import {initReel} from "./rotonde-reel.js?v=20261225reel3";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel3";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel3";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel3";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel3";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel3";
+} from "./rotonde-decor.js?v=20261225reel4";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel4";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel4";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel4";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel4";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel4";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel4";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel4";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel4";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel4";
+import {initSons} from "./rotonde-sons.js?v=20261225reel4";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel4";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel4";
+import {initReel} from "./rotonde-reel.js?v=20261225reel4";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel4";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel4";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel4";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel4";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel4";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -153,7 +154,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel3";
+style.href = "./rotonde-pilote.css?v=20261225reel4";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -902,7 +903,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel3`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel4`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1158,7 +1159,8 @@ const playEntrance = shouldPlayEntrance({
   search: location.search,
   reducedMotion,
   seen: readStore(sessionStorage, ENTRANCE_SEEN_KEY) === "1",
-  hasTarget: Boolean(deepWork) || neonArrival.state !== null
+  // Un lien de tableau mène droit à lui : l’ami ne repasse pas par les portes.
+  hasTarget: Boolean(deepWork) || neonArrival.state !== null || Boolean(parseNameLink(location.search, location.hash))
 });
 if (playEntrance) overlay.classList.add("is-entering");
 
@@ -2696,9 +2698,11 @@ async function capturePoster(exhibit) {
     posterAfterCaption = exhibit;
     return null;
   }
+  // Une œuvre peut composer elle-même son affiche (le tableau de prénom la dessine en deux dimensions).
+  const composed = typeof words?.compose === "function" ? words.compose() : null;
   const hero = typeof exhibit.posterView === "function" ? exhibit.posterView() : null;
-  const out = renderPortrait(hero);
-  posterText(out.getContext("2d"), out.width, out.height, words || {name: exhibit.caption.text, title: exhibit.caption.title || ""});
+  const out = composed || renderPortrait(hero);
+  if (!composed) posterText(out.getContext("2d"), out.width, out.height, words || {name: exhibit.caption.text, title: exhibit.caption.title || ""});
   const blob = await new Promise(resolve => out.toBlob(resolve, "image/jpeg", 0.92));
   if (!blob) {
     say(t("photo.failed"));

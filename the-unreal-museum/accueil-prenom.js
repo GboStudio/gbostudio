@@ -1,0 +1,279 @@
+/**
+ * Accueil — le tableau de prénom, en deux dimensions.
+ *
+ * La page légère du musée : sans charger la visite, le visiteur voit un tableau accroché dans son cadre doré.
+ * Un lien reçu (`#tableau=Léa`) montre celui d’un ami en une seconde ; un champ peint le sien. Le même prénom
+ * donne le même tableau chez tout le monde : rien n’est enregistré, rien n’est envoyé, le mot voyage dans le
+ * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
+ * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
+ */
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261225reel4";
+import {nameLink, nameVisitLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel4";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel4";
+
+/** Le tableau montré tant qu’aucun prénom n’est écrit. */
+export const EXAMPLE_NAME = "Aurore";
+/** Durée de la peinture sous les yeux du visiteur (s) ; un lien reçu se peint plus vite. */
+const PAINT_SECONDS = 1.7;
+const GUEST_SECONDS = 0.9;
+
+const TEXT = {
+  title: ["Quel tableau porte ", "votre prénom\u00a0?"],
+  titleOf: name => ["Voici le tableau de ", name + "."],
+  intro: "Écrivez un prénom\u00a0: le musée le peint sous vos yeux.",
+  example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez le vôtre.`,
+  painting: name => `Le musée peint le tableau de ${name}…`,
+  mine: "Envoyez son lien\u00a0: vos amis verront le même tableau, et peindront le leur.",
+  guest: "Chaque prénom a le sien. Écrivez le vôtre.",
+  refused: "Ce mot ne peut pas être peint ici.",
+  empty: "Écrivez un prénom.",
+  shareText: name => `The Unreal Museum a peint le tableau du prénom ${name}. Quel est le tien ?`,
+  copied: "Lien copié\u00a0: il montre ce tableau, et invite à peindre le sien.",
+  copyFailed: "La copie a échoué. Le lien est dans la barre d’adresse.",
+  posterKicker: "Tableau de prénom",
+  posterFoot: "et le tien ?",
+  posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
+  posterFailed: "L’affiche n’a pas pu être préparée.",
+  pageTitle: name => `Le tableau de ${name} — The Unreal Museum`,
+  canvasLabel: name => `Le tableau du prénom ${name}, accroché dans son cadre doré`
+};
+
+const root = document.querySelector("[data-prenom]");
+if (root) start(root);
+
+function start(home) {
+  const $ = name => home.querySelector(`[data-prenom-${name}]`);
+  const canvas = $("canvas");
+  const form = $("form");
+  const input = $("input");
+  const status = $("status");
+  const title = $("title");
+  const actions = $("actions");
+  const visit = $("visit");
+  const sheet = $("affiche");
+  if (!canvas || !form || !input) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const makeCanvas = (w, h) => {
+    const layer = document.createElement("canvas");
+    layer.width = w;
+    layer.height = h;
+    return layer;
+  };
+  input.maxLength = PAINTING_NAME_MAX;
+
+  /* ---------- La toile : mur, cadre, applique, plaque ---------- */
+  let layout = null;
+  let behind = null;
+  let before = null;
+  let work = null;
+  let shown = "";
+  /** La toile prend la taille de son bloc, à la finesse de l’écran (deux points par point au plus). */
+  function fitCanvas() {
+    const box = canvas.getBoundingClientRect();
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max(240, Math.round((box.width || 320) * ratio));
+    const height = Math.round(width * 1.24);
+    if (canvas.width === width && canvas.height === height && layout) return false;
+    canvas.width = width;
+    canvas.height = height;
+    layout = hangLayout(width, height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.76, centre: 0.492});
+    behind = makeCanvas(width, height);
+    before = makeCanvas(width, height);
+    drawBefore(before.getContext("2d"), layout);
+    return true;
+  }
+  function dress(plate) {
+    drawBehind(behind.getContext("2d"), layout, {plate, edge: WALL_EDGE});
+  }
+  function compose() {
+    ctx.drawImage(behind, 0, 0);
+    if (work) ctx.drawImage(work.sheet, layout.opening.x, layout.opening.y, layout.opening.w, layout.opening.h);
+    ctx.drawImage(before, 0, 0);
+  }
+
+  /* ---------- Peindre ---------- */
+  let frame = 0;
+  /** Peint le tableau de `name`. `seconds` : durée de la peinture sous les yeux (0 : tout de suite). */
+  function paint(name, seconds, then) {
+    cancelAnimationFrame(frame);
+    fitCanvas();
+    const width = Math.round(layout.opening.w);
+    const height = Math.round(layout.opening.h);
+    const paper = makeCanvas(width, height);
+    const painting = createPainting(paper.getContext("2d"), name, {width, height, makeCanvas, signature: name});
+    work = {sheet: paper, painting, name};
+    shown = name;
+    dress(name);
+    canvas.setAttribute("aria-label", TEXT.canvasLabel(name));
+    if (!(seconds > 0) || reducedMotion) {
+      painting.step();
+      compose();
+      then?.();
+      return;
+    }
+    const started = performance.now();
+    const turn = now => {
+      const part = Math.min(1, (now - started) / (seconds * 1000));
+      const due = Math.ceil(painting.total * part * part * (3 - 2 * part));
+      if (due > painting.done) painting.step(due - painting.done);
+      if (part >= 1) painting.step();
+      compose();
+      if (painting.finished) then?.();
+      else frame = requestAnimationFrame(turn);
+    };
+    frame = requestAnimationFrame(turn);
+  }
+
+  /* ---------- Les mots autour du tableau ---------- */
+  const heading = ([lead, strong]) => {
+    if (!title) return;
+    const em = document.createElement("em");
+    em.textContent = strong;
+    title.replaceChildren(document.createTextNode(lead), em);
+  };
+  const say = text => {
+    if (status) status.textContent = text;
+  };
+  /** Le prénom entre dans l’adresse de la page, son titre et les liens : ce qu’on partage suit le tableau. */
+  function settle(name, guest) {
+    // L’adresse de cette page suit le tableau (même page, autre prénom après « # »).
+    const hash = new URL(nameLink(name, location.href)).hash;
+    try {
+      history.replaceState(history.state, "", hash || location.pathname + location.search);
+    } catch {
+      /* Adresse non modifiable (aperçu local) : le lien de partage reste juste. */
+    }
+    document.title = TEXT.pageTitle(name);
+    heading(TEXT.titleOf(name));
+    say(guest ? TEXT.guest : TEXT.mine);
+    // « Envoyer mon tableau » et « Mon affiche » sont pour celui qui a peint le sien ; l’invité a d’abord le champ.
+    if (actions) actions.hidden = guest;
+    if (visit) visit.setAttribute("href", nameVisitLink(name, location.href));
+    // La visite saura que ce tableau est celui du visiteur, pas celui d’un ami (tant que la page n’est pas rechargée).
+    window.__TUM_PRENOM_AUTEUR = guest ? "" : name;
+    home.dataset.prenom = name;
+    home.dataset.prenomEtat = "peint";
+    hideSheet();
+  }
+  function show(name, {guest = false, seconds = PAINT_SECONDS} = {}) {
+    home.dataset.prenomEtat = "en cours";
+    say(TEXT.painting(name));
+    paint(name, seconds, () => settle(name, guest));
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = paintableName(input.value);
+    if (!name) {
+      say(input.value.trim() ? TEXT.refused : TEXT.empty);
+      return;
+    }
+    input.blur();
+    show(name);
+    canvas.scrollIntoView({block: "center", behavior: reducedMotion ? "auto" : "smooth"});
+  });
+
+  /* ---------- Envoyer, afficher ---------- */
+  async function copyLink(link) {
+    try {
+      await navigator.clipboard.writeText(link);
+      say(TEXT.copied);
+    } catch {
+      say(TEXT.copyFailed);
+    }
+  }
+  $("share")?.addEventListener("click", async () => {
+    if (!shown) return;
+    const link = nameLink(shown, location.href);
+    if (navigator.share) {
+      try {
+        await navigator.share({title: TEXT.pageTitle(shown), text: TEXT.shareText(shown), url: link});
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    copyLink(link);
+  });
+  let posterUrl = "";
+  function hideSheet() {
+    if (!sheet) return;
+    sheet.hidden = true;
+    if (posterUrl) URL.revokeObjectURL(posterUrl);
+    posterUrl = "";
+  }
+  $("poster")?.addEventListener("click", async () => {
+    if (!shown || !sheet) return;
+    const name = shown;
+    // L’affiche se peint à sa propre taille : un tableau net, pas une image agrandie.
+    const poster = makeCanvas(POSTER_SIZE.width, POSTER_SIZE.height);
+    const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
+    const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
+    createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
+    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: TEXT.posterKicker, address: printedAddress(location.href), foot: TEXT.posterFoot});
+    const blob = await new Promise(resolve => poster.toBlob(resolve, "image/jpeg", 0.92));
+    if (!blob) {
+      say(TEXT.posterFailed);
+      return;
+    }
+    const file = new File([blob], "tableau-" + name.toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") + ".jpg", {type: "image/jpeg"});
+    if (navigator.canShare?.({files: [file]})) {
+      try {
+        await navigator.share({files: [file], title: TEXT.pageTitle(name), text: TEXT.shareText(name) + " " + nameLink(name, location.href)});
+        return;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    }
+    // Sans partage de fichier : l’image s’affiche, avec un lien pour la garder.
+    hideSheet();
+    posterUrl = URL.createObjectURL(blob);
+    const image = sheet.querySelector("img");
+    const save = sheet.querySelector("a");
+    if (image) image.src = posterUrl;
+    if (save) {
+      save.href = posterUrl;
+      save.download = file.name;
+    }
+    sheet.hidden = false;
+    say(TEXT.posterReady);
+    home.dataset.prenomAffiche = name;
+    sheet.scrollIntoView({block: "nearest", behavior: reducedMotion ? "auto" : "smooth"});
+  });
+  $("copy")?.addEventListener("click", () => {
+    if (shown) copyLink(nameLink(shown, location.href));
+  });
+
+  /* ---------- Départ : le tableau d’un ami, ou un exemple ---------- */
+  const fromLink = () => parseNameLink(location.search, location.hash);
+  function open() {
+    const guest = fromLink();
+    if (guest) {
+      show(guest, {guest: true, seconds: GUEST_SECONDS});
+      return;
+    }
+    heading(TEXT.title);
+    if (actions) actions.hidden = true;
+    home.dataset.prenomEtat = "exemple";
+    paint(EXAMPLE_NAME, PAINT_SECONDS, () => say(TEXT.example(EXAMPLE_NAME)));
+    say(TEXT.intro);
+  }
+  window.addEventListener("hashchange", () => {
+    const next = fromLink();
+    if (next && next !== shown) show(next, {guest: true, seconds: GUEST_SECONDS});
+  });
+  let resizing = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizing);
+    resizing = setTimeout(() => {
+      // La toile change de taille (rotation du téléphone) : on la refait, le tableau revient d’un coup.
+      const name = shown;
+      if (fitCanvas() && name) paint(name, 0);
+    }, 220);
+  });
+  // Les caractères du musée d’abord, pour la plaque gravée ; sans eux, la page s’affiche quand même.
+  const fonts = document.fonts?.load ? Promise.race([document.fonts.load('600 20px "Cormorant Garamond"'), new Promise(resolve => setTimeout(resolve, 600))]) : Promise.resolve();
+  fonts.then(open, open);
+}

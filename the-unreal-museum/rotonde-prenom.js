@@ -6,9 +6,10 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261225reel3";
-import {nameLink, paintableName, parseNameParam} from "./rotonde-viral.mjs?v=20261225reel3";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel3";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting} from "./rotonde-peintre.mjs?v=20261225reel4";
+import {nameLink, paintableName, parseNameLink, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel4";
+import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel4";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel4";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -148,6 +149,28 @@ export function initPrenom(app) {
     return {x: exhibit.x + dx / length * distance, z: exhibit.z + dz / length * distance, yaw: Math.atan2(dx, dz), pitch: 0, lift: exhibit.y - ROTONDE.eye};
   };
 
+  /**
+   * L’affiche d’un tableau de prénom se dessine en deux dimensions : le tableau repeint à sa taille, accroché
+   * sous son applique allumée. Plus claire et plus nette qu’une vue de la salle, et la même que sur l’accueil.
+   */
+  const composePoster = name => {
+    const poster = makeCanvas(POSTER_SIZE.width, POSTER_SIZE.height);
+    const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
+    const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
+    createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
+    drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: t("poster.nameKicker"), address: printedAddress(location.href), foot: t("poster.nameFoot")});
+    return poster;
+  };
+  /** L’adresse et le titre de la page suivent le tableau : ce qu’on partage depuis le navigateur porte le bon prénom. */
+  const follow = name => {
+    try {
+      history.replaceState(history.state, "", new URL(nameLink(name, location.href)).hash);
+      document.title = t("name.pageTitle", {name});
+    } catch {
+      /* Adresse non modifiable : le lien de partage reste juste. */
+    }
+  };
+
   state.paint = (raw, guest) => {
     const name = paintableName(raw);
     if (!name) return false;
@@ -163,9 +186,12 @@ export function initPrenom(app) {
     texture.anisotropy = mobile ? 2 : 8;
     state.painted = name;
     state.guest = Boolean(guest);
+    follow(name);
     work = {painting, texture, started: 0, since: performance.now(), frame: 0, announced: false};
     exhibit.kindLabel = t("name.kind");
-    exhibit.poster = {kicker: t("poster.nameKicker"), name, title: "", foot: t("poster.nameFoot"), url: nameLink(name, location.href), note: t("poster.nameNote")};
+    // Un tableau de prénom n’est pas un arrêt numéroté de la visite.
+    exhibit.noCount = true;
+    exhibit.poster = {kicker: t("poster.nameKicker"), name, title: "", foot: t("poster.nameFoot"), url: nameLink(name, location.href), note: t("poster.nameNote"), compose: () => composePoster(name)};
     exhibit.posterView = posterView;
     exhibit.actions = actions;
     // Un tableau remplit son cadre : pas de lin autour, et il est là tout de suite, à l’état d’ébauche.
@@ -187,6 +213,7 @@ export function initPrenom(app) {
     state.guest = false;
     work = null;
     delete exhibit.kindLabel;
+    delete exhibit.noCount;
     delete exhibit.poster;
     delete exhibit.posterView;
     delete exhibit.actions;
@@ -196,13 +223,15 @@ export function initPrenom(app) {
     if (work && !work.started && arrived?.id === NAME_FRAME) work.started = performance.now();
   });
 
-  const guest = parseNameParam(location.search);
+  const guest = parseNameLink(location.search, location.hash);
+  // Venu de l’accueil après y avoir peint son propre prénom : ce tableau est le sien, pas celui d’un ami.
+  const own = Boolean(guest) && guest === window.__TUM_PRENOM_AUTEUR;
   let welcomed = false;
   state.tick = (dt, now) => {
-    // Lien reçu : dès que l’entrée est finie, on mène au cadre et le tableau se peint.
+    // Lien reçu : dès que la salle est prête, on mène au cadre et le tableau se peint.
     if (guest && !welcomed && !app.busy) {
       welcomed = true;
-      state.paint(guest, true);
+      state.paint(guest, !own);
     }
     const free = app.room === "rotonde" && !app.busy && !app.zooming;
     // La carte s’offre une fois : dès que le visiteur s’arrête devant une œuvre, elle ne revient que sur demande.

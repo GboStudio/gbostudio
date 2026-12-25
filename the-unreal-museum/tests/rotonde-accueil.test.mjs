@@ -1,0 +1,155 @@
+/**
+ * La page légère du prénom : à l’adresse du musée, un tableau accroché se peint en deux dimensions, sans
+ * charger la visite. Elle doit rester petite, ne rien envoyer, ne rien enregistrer, et mener à la Rotonde.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {existsSync, readFileSync, statSync} from "node:fs";
+import {gzipSync} from "node:zlib";
+import {
+  POSTER_SIZE,
+  WALL_EDGE,
+  drawBefore,
+  drawBehind,
+  drawHanging,
+  drawNamePoster,
+  fitText,
+  hangLayout
+} from "../rotonde-cimaise.mjs";
+import {PAINTING_NAME_MAX} from "../rotonde-peintre.mjs";
+
+const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
+const at = name => new URL("../" + name, import.meta.url);
+
+/** Contexte de remplacement : il accepte tous les gestes du dessin et en garde la trace. */
+function fakeContext() {
+  const trace = {calls: 0, texts: [], images: 0};
+  const gradient = {addColorStop() {}};
+  const ctx = new Proxy({}, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (key === "createLinearGradient" || key === "createRadialGradient") return () => gradient;
+      if (key === "measureText") return text => ({width: String(text).length * parseFloat(String(target.font || "10px").match(/(\d+(?:\.\d+)?)px/)?.[1] || 10) * 0.5});
+      if (key === "fillText") return text => { trace.texts.push(String(text)); trace.calls++; };
+      if (key === "drawImage") return () => { trace.images++; trace.calls++; };
+      return () => { trace.calls++; };
+    },
+    set(target, key, value) {
+      target[key] = value;
+      return true;
+    }
+  });
+  return {ctx, trace};
+}
+
+test("the frame takes the painting’s shape and everything stays on the canvas", () => {
+  for (const [w, h, ratio] of [[640, 794, 3 / 4], [1080, 1920, 3 / 4], [400, 400, 4 / 3], [300, 900, 1], [900, 300, 3 / 4]]) {
+    const layout = hangLayout(w, h, {ratio});
+    const {frame, opening, lamp, plate, bar} = layout;
+    assert.ok(Math.abs(opening.w / opening.h - ratio) < 1e-6, "the opening keeps the painting’s proportions");
+    assert.ok(Math.abs(frame.w - opening.w - bar * 2) < 1e-6 && Math.abs(frame.h - opening.h - bar * 2) < 1e-6);
+    assert.ok(Math.abs(frame.x + frame.w / 2 - w / 2) < 1e-6, "centred");
+    assert.ok(frame.x >= 0 && frame.x + frame.w <= w + 1e-6);
+    // L’applique au-dessus, la plaque en dessous, toutes deux dans la toile.
+    assert.ok(lamp.y - lamp.r >= 0 && lamp.y + lamp.r < frame.y, `${w}×${h} lamp`);
+    assert.ok(plate.y - plate.h / 2 > frame.y + frame.h && plate.y + plate.h / 2 <= h + 1e-6, `${w}×${h} plate`);
+    assert.ok(plate.w < frame.w && lamp.w < frame.w);
+  }
+  // Des valeurs absurdes ne cassent rien.
+  const odd = hangLayout(0, -5, {ratio: 0, span: 9, bar: 0});
+  assert.ok(odd.frame.w > 0 && odd.frame.h > 0 && Number.isFinite(odd.plate.y));
+  assert.deepEqual(POSTER_SIZE, {width: 1080, height: 1920});
+  assert.match(WALL_EDGE, /^#[0-9a-f]{6}$/);
+});
+
+test("a hung painting is drawn wall first, then the painting, then the frame over it", () => {
+  const layout = hangLayout(640, 794);
+  const order = [];
+  const {ctx, trace} = fakeContext();
+  const spy = new Proxy(ctx, {get: (target, key) => (key === "drawImage" ? (...args) => { order.push("painting"); return target.drawImage(...args); } : key === "strokeRect" ? (...args) => { order.push("frame"); return target.strokeRect(...args); } : target[key]), set: (target, key, value) => { target[key] = value; return true; }});
+  drawHanging(spy, layout, {width: 300, height: 400}, {plate: "Léa"});
+  assert.equal(trace.images, 1);
+  assert.ok(order.indexOf("painting") >= 0 && order.indexOf("painting") < order.lastIndexOf("frame"), "the frame covers the edge of the canvas");
+  assert.ok(trace.texts.includes("Léa"), "the plate carries the word");
+  // Sans peinture, le cadre attend, vide ; sans mot, pas de plaque.
+  const empty = fakeContext();
+  drawBehind(empty.ctx, layout, {});
+  drawBefore(empty.ctx, layout, {});
+  assert.equal(empty.trace.images, 0);
+  assert.deepEqual(empty.trace.texts, []);
+});
+
+test("the poster shows the name, the museum and its address, and nothing else", () => {
+  const {ctx, trace} = fakeContext();
+  const layout = drawNamePoster(ctx, 1080, 1920, {painting: {width: 810, height: 1080}, name: "Léa", kicker: "Tableau de prénom", address: "gbostudio.fr/the-unreal-museum", foot: "et le tien ?"});
+  assert.deepEqual(trace.texts, ["Léa", "TABLEAU DE PRÉNOM", "Léa", "THE UNREAL MUSEUM", "gbostudio.fr/the-unreal-museum", "et le tien ?"]);
+  // Le tableau occupe l’essentiel de la largeur, et le haut comme le bas restent libres pour les stories.
+  assert.ok(layout.frame.w / 1080 >= 0.78);
+  assert.ok(layout.frame.y > 1920 * 0.16 && layout.frame.y + layout.frame.h < 1920 * 0.86);
+  // Un prénom très long tient quand même dans la largeur.
+  const long = fakeContext();
+  const size = fitText(long.ctx, "W".repeat(PAINTING_NAME_MAX), {size: 127, max: 900});
+  assert.ok(size < 127 && long.ctx.measureText("W".repeat(PAINTING_NAME_MAX)).width <= 900 * 1.07);
+});
+
+test("the light page is wired into the landing page, before anything heavy", () => {
+  const index = read("index.html");
+  const first = index.slice(index.indexOf("<main"), index.indexOf("um-manifesto"));
+  // La première section : la question, le champ, la toile ; le titre de la page est cette question.
+  assert.match(first, /<section class="um-tableau" aria-labelledby="museum-home-title" data-prenom>/);
+  assert.match(first, /<h1 id="museum-home-title" data-prenom-title>Quel tableau porte <em>votre prénom&nbsp;\?<\/em><\/h1>/);
+  assert.match(first, new RegExp(`<input type="text" maxlength="${PAINTING_NAME_MAX}"[^>]*data-prenom-input>`));
+  assert.match(first, /<canvas class="um-tableau-toile"[^>]*role="img" aria-label="[^"]+" data-prenom-canvas><\/canvas>/);
+  assert.match(first, /role="status" aria-live="polite" data-prenom-status/);
+  assert.ok(first.indexOf("data-prenom-form") < first.indexOf("data-prenom-canvas"), "the field comes before the painting");
+  assert.ok(first.indexOf("um-tableau") < first.indexOf("um-hero-temple"), "the name comes before the temple");
+  // Le module se charge après la carte d’import (sinon le navigateur ignorerait la carte).
+  const map = index.indexOf('<script type="importmap">');
+  const module = index.indexOf('<script type="module" src="accueil-prenom.js?v=');
+  assert.ok(map > 0 && module > map);
+  assert.match(index, /<link rel="stylesheet" href="accueil-prenom\.css\?v=/);
+  // Plus d’image lourde à charger avant le tableau : le temple attend plus bas.
+  assert.doesNotMatch(index.slice(0, index.indexOf("</head>")), /rel="preload" as="image"/);
+  assert.match(first, /<img src="assets\/accueil\/temple-nuit-1600\.jpg"[^>]*loading="lazy"/);
+  for (const file of ["assets/accueil/temple-nuit-780.webp", "assets/accueil/temple-nuit-1600.webp", "assets/accueil/temple-nuit-1600.jpg", "assets/og/partage-prenom.jpg"]) {
+    assert.ok(existsSync(at(file)), file);
+  }
+  assert.ok(statSync(at("assets/accueil/temple-nuit-780.webp")).size < 70 * 1024, "the phone picture of the temple stays light");
+  // L’aperçu d’un lien partagé parle du tableau de prénom.
+  assert.match(index, /<meta property="og:title" content="Quel tableau porte votre prénom \?">/);
+  assert.match(index, /<meta property="og:image" content="https:\/\/gbostudio\.fr\/the-unreal-museum\/assets\/og\/partage-prenom\.jpg\?v=[0-9a-z]+">/);
+});
+
+test("the light page sends nothing, stores nothing, and builds no HTML from the visitor’s text", () => {
+  const page = read("accueil-prenom.js");
+  assert.doesNotMatch(page, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\bXMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie/);
+  // Un seul `fetch` serait de trop : la page ne parle à aucun serveur.
+  assert.doesNotMatch(page, /\bfetch\(/);
+  for (const name of ["rotonde-cimaise.mjs", "rotonde-tableau.mjs"]) {
+    assert.doesNotMatch(read(name), /\bdocument\.|\bwindow\.|\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|navigator\./, name);
+  }
+  // Le mot passe par le filtre commun avant d’être peint, à l’écriture comme à la lecture d’un lien.
+  assert.match(page, /const name = paintableName\(input\.value\);/);
+  assert.match(page, /const fromLink = \(\) => parseNameLink\(location\.search, location\.hash\);/);
+  // Ce que le visiteur partage suit le tableau : adresse de la page, titre, lien de la visite.
+  assert.match(page, /history\.replaceState\(history\.state, "", hash \|\| location\.pathname \+ location\.search\);/);
+  assert.match(page, /document\.title = TEXT\.pageTitle\(name\);/);
+  assert.match(page, /visit\.setAttribute\("href", nameVisitLink\(name, location\.href\)\);/);
+  // Moins de mouvement si l’appareil le demande : le tableau paraît d’un coup.
+  assert.match(page, /if \(!\(seconds > 0\) \|\| reducedMotion\) \{\s*painting\.step\(\);/);
+  // Aucune adresse d’un autre site dans ces modules.
+  for (const name of ["accueil-prenom.js", "rotonde-cimaise.mjs", "rotonde-tableau.mjs"]) assert.doesNotMatch(read(name), /https?:\/\//, name);
+});
+
+test("the light page stays light: its own modules weigh less than 30 KB compressed", () => {
+  const page = read("accueil-prenom.js");
+  const imports = [...page.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort();
+  // Elle ne charge que le peintre, les adresses de tableau et la cimaise — pas le moteur, pas la visite.
+  assert.deepEqual(imports, ["rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-tableau.mjs"]);
+  const second = [...read("rotonde-tableau.mjs").matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort();
+  assert.deepEqual(second, ["rotonde-mots.mjs", "rotonde-peintre.mjs"]);
+  for (const name of ["rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-mots.mjs"]) assert.doesNotMatch(read(name), /^import /m, name + " imports nothing");
+  const files = ["accueil-prenom.js", "accueil-prenom.css", "rotonde-cimaise.mjs", "rotonde-peintre.mjs", "rotonde-tableau.mjs", "rotonde-mots.mjs"];
+  const weight = files.reduce((sum, name) => sum + gzipSync(readFileSync(at(name))).length, 0);
+  assert.ok(weight < 30 * 1024, `${Math.round(weight / 1024)} KB compressed`);
+});

@@ -15,7 +15,7 @@ import {
   paintingRandom,
   paintingSeed
 } from "../rotonde-peintre.mjs";
-import {nameLink, paintableName, parseNameParam} from "../rotonde-viral.mjs";
+import {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "../rotonde-viral.mjs";
 import {STRINGS} from "../rotonde-i18n.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
@@ -121,15 +121,38 @@ test("the word travels in the link, cleaned and filtered; nothing else does", ()
   assert.equal(paintableName("https://exemple.fr"), "");
   assert.equal(paintableName("<b>Léa</b>"), "");
   assert.equal(paintableName("connard"), "", "the same filter as the neon and the titles");
+  // Le lien d’un tableau : la page légère du musée, le prénom après « # » (jamais envoyé à l’hébergeur).
   const link = nameLink("Léa", HOME);
-  assert.equal(link, "https://gbostudio.fr/the-unreal-museum/?scene=rotonde&tableau=L%C3%A9a");
-  assert.equal(parseNameParam(new URL(link).search), "Léa");
+  assert.equal(link, "https://gbostudio.fr/the-unreal-museum/tableau/#tableau=L%C3%A9a");
+  // D’où que l’on parte (accueil, visite, page du tableau elle-même), le lien est le même.
+  for (const from of ["https://gbostudio.fr/the-unreal-museum/", "https://gbostudio.fr/the-unreal-museum/index.html?x=1", "https://gbostudio.fr/the-unreal-museum/tableau/#tableau=Tom", "https://gbostudio.fr/the-unreal-museum/tableau/index.html"]) {
+    assert.equal(nameLink("Léa", from), link, from);
+    assert.equal(nameVisitLink("Léa", from), "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#tableau=L%C3%A9a", from);
+    assert.equal(printedAddress(from), "gbostudio.fr/the-unreal-museum", from);
+  }
+  assert.equal(new URL(link).search, "", "nothing in the part of the address that is sent to the host");
+  assert.equal(nameFromHash(new URL(link).hash), "Léa");
+  assert.equal(parseNameLink("", new URL(link).hash), "Léa");
+  assert.equal(nameLink("Jean-Luc d’Été", HOME), "https://gbostudio.fr/the-unreal-museum/tableau/#tableau=Jean-Luc%20d%E2%80%99%C3%89t%C3%A9");
+  assert.equal(nameFromHash("#tableau=Jean-Luc%20d%E2%80%99%C3%89t%C3%A9"), "Jean-Luc d’Été");
+  // Les autres ancres de la page ne sont pas des prénoms ; un encodage cassé ou un mot refusé ne donne rien.
+  for (const hash of ["", "#", "#how", "#prereservation", "#tour", "#tableau=", "#tableau=%E0%A4%A", "#tableau=connard", "#autre=Léa"]) assert.equal(nameFromHash(hash), null, hash);
+  assert.equal(nameFromHash("#tableau=" + "x".repeat(300)).length, PAINTING_NAME_MAX);
+  // La visite en 3D devant le tableau : même prénom après « # », et l’adresse imprimée sur l’affiche.
+  assert.equal(nameVisitLink("Léa", HOME), "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#tableau=L%C3%A9a");
+  assert.equal(printedAddress(HOME), "gbostudio.fr/the-unreal-museum");
+  assert.equal(printedAddress("https://gbostudio.fr/the-unreal-museum/index.html?x=1#y"), "gbostudio.fr/the-unreal-museum");
+  // Les liens d’avant (`?tableau=`) restent lus ; le prénom placé après « # » passe devant.
+  assert.equal(parseNameParam("?scene=rotonde&tableau=L%C3%A9a"), "Léa");
+  assert.equal(parseNameLink("?tableau=Tom", ""), "Tom");
+  assert.equal(parseNameLink("?tableau=Tom", "#tableau=L%C3%A9a"), "Léa");
   assert.equal(parseNameParam("?tableau="), null);
   assert.equal(parseNameParam("?tableau=connard"), null);
   assert.equal(parseNameParam("?scene=rotonde"), null);
   assert.equal(parseNameParam("?tableau=" + "x".repeat(300)).length, PAINTING_NAME_MAX);
   // Un lien refusé ne garde rien du mot.
-  assert.equal(nameLink("connard", HOME), "https://gbostudio.fr/the-unreal-museum/?scene=rotonde");
+  assert.equal(nameLink("connard", HOME), "https://gbostudio.fr/the-unreal-museum/tableau/");
+  assert.equal(nameVisitLink("connard", HOME), "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde");
 });
 
 test("the painter touches neither the page nor the network; the room hangs the painting in a free frame", () => {
@@ -139,7 +162,13 @@ test("the painter touches neither the page nor the network; the room hangs the p
   assert.doesNotMatch(feature, /innerHTML|\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|sendBeacon/);
   assert.match(feature, /export const NAME_FRAME = FREE_FRAMES\[0\]\.id;/);
   assert.match(feature, /app\.hangInFree\(NAME_FRAME, texture, \{margin: 0, opaque: true,/);
-  assert.match(feature, /const guest = parseNameParam\(location\.search\);/);
+  assert.match(feature, /const guest = parseNameLink\(location\.search, location\.hash\);/);
+  // Un lien de tableau mène droit à lui, sans rejouer l’entrée ; l’adresse de la page suit le prénom peint.
+  assert.match(read("rotonde-pilote.js"), /hasTarget: Boolean\(deepWork\) \|\| neonArrival\.state !== null \|\| Boolean\(parseNameLink\(location\.search, location\.hash\)\)/);
+  assert.match(feature, /history\.replaceState\(history\.state, "", new URL\(nameLink\(name, location\.href\)\)\.hash\);/);
+  // L’affiche du tableau se compose en deux dimensions, lampe allumée.
+  assert.match(feature, /compose: \(\) => composePoster\(name\)/);
+  assert.match(read("rotonde-pilote.js"), /const composed = typeof words\?\.compose === "function" \? words\.compose\(\) : null;/);
   assert.match(feature, /if \(app\.reducedMotion\) \{\s*painting\.step\(\);/, "no brush animation when the device asks for less motion");
   const engine = read("rotonde-pilote.js");
   assert.match(engine, /features\.push\(initPrenom\(app\)\);/);
