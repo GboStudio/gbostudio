@@ -1102,7 +1102,9 @@ test("a free frame takes the proportions of the image and never leaves its panel
   assert.match(engine, /resizeFrame\(group, fit\.w \+ margin, fit\.h \+ margin, margin\)/);
   // Un cadre libre est un cadre vide : la tenture se voit au travers, la toile et sa vitre n’arrivent qu’avec l’image.
   assert.match(engine, /for \(const part of \["mat", "art", "pane"\]\) group\.userData\.parts\[part\]\.visible = false;/, "an empty frame is empty: the wall hanging shows through");
-  assert.match(engine, /for \(const part of \["mat", "art", "pane"\]\) group\.userData\.parts\[part\]\.visible = true;/, "the canvas arrives with the image");
+  // Depuis la passe « réel 8 », son applique s’allume en même temps (la fente de lumière sous la rampe).
+  assert.match(engine, /for \(const part of \["mat", "art", "pane", "slit"\]\) group\.userData\.parts\[part\]\.visible = true;/, "the canvas arrives with the image, and its lamp lights up");
+  assert.match(engine, /const slit = new THREE\.Mesh\(lampSlitGeometry\(w, h\), lampSlitMaterial\(\)\);\s*slit\.visible = !free;/);
   assert.doesNotMatch(engine, /freePlaceholder/);
 });
 

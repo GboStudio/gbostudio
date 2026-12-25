@@ -131,6 +131,9 @@ import {initGalerie} from "./rotonde-galerie.js?v=20261225reel7";
 import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel7";
 import {initPassage} from "./rotonde-passage.js?v=20261225reel7";
 import {initPrenom} from "./rotonde-prenom.js?v=20261225reel7";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel7";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel7";
+import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel7";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -678,11 +681,30 @@ function frameGroup({w, h, artMap, free}) {
   );
   pool.position.set(0, 0.25, -0.012);
   pool.renderOrder = 1;
-  group.add(pool, outer, mat, art, pane);
+  // La fente allumée sous la rampe de l’applique : la lampe éclaire ce qui est accroché. Un cadre libre ne
+  // l’allume que lorsqu’une image y est posée ; vide, il attend dans la pénombre.
+  const slit = new THREE.Mesh(lampSlitGeometry(w, h), lampSlitMaterial());
+  slit.visible = !free;
+  group.add(pool, outer, mat, art, pane, slit);
   group.userData.art = art;
-  group.userData.parts = {outer, mat, art, pane, pool};
+  group.userData.parts = {outer, mat, art, pane, pool, slit};
   art.material.side = THREE.DoubleSide;
   return group;
+}
+
+/** La fente de lumière sous la rampe d’une applique (mêmes cotes que la rampe de `ornateFrameParts`). */
+function lampSlitGeometry(w, h) {
+  const rail = Math.min(1.1, w * 0.5);
+  return new THREE.BoxGeometry(rail * 0.88, 0.008, 0.026).translate(0, h / 2 + FRAME_BORDER + 0.2 - 0.03, 0.27);
+}
+let slitShared = null;
+function lampSlitMaterial() {
+  if (!slitShared) {
+    // Sa clarté suit l’heure : discrète le jour, franche la nuit (voir `applyPhase`).
+    slitShared = new THREE.MeshBasicMaterial({color: 0x000000, fog: false});
+    world.slits = slitShared;
+  }
+  return slitShared;
 }
 
 /** Marge de lin entre le cadre et l’image d’un visiteur. */
@@ -700,6 +722,7 @@ function resizeFrame(group, w, h, margin) {
   swap(parts.art, new THREE.PlaneGeometry(w - margin, h - margin));
   swap(parts.pane, new THREE.PlaneGeometry(w, h));
   swap(parts.pool, new THREE.PlaneGeometry(w + FRAME_BORDER * 2 + 2.6, h + FRAME_BORDER * 2 + 2.9));
+  swap(parts.slit, lampSlitGeometry(w, h));
   const frame = {...group.userData.frame, w, h};
   group.userData.frame = frame;
   if (group.userData.plate) group.userData.plate.position.y = -(h / 2 + FRAME_BORDER + 0.2);
@@ -1541,6 +1564,10 @@ function applyPhase(k) {
   for (const item of nightGlow) item.material.emissiveIntensity = item.max * k;
   if (world.dome) world.dome.emissiveIntensity = mix("dome");
   if (world.pools) world.pools.opacity = mix("pool");
+  // Les appliques : une fente claire le jour, la lumière de la salle la nuit.
+  if (world.slits) world.slits.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.1 + 2.3 * k);
+  // La nuit, l’or des cadres prend la lumière de leur applique : il ne s’éteint pas avec la salle.
+  giltMoulding.emissiveIntensity = 0.34 + 0.62 * k;
   if (world.dust) world.dust.material.opacity = mix("dust");
   if (world.neonFloor) {
     world.neonFloor.opacity = mix("spill");
@@ -1814,7 +1841,8 @@ function fillCartel(exhibit) {
   const index = order.indexOf(exhibit.id);
   const kind = exhibit.kindLabel || t(`kind.${exhibit.kind}`);
   // Un arrêt hors série (un mur sur mesure, voisin du portail mais dernier de la visite) ne porte pas de rang.
-  cartelKind.textContent = index >= 0 && !exhibit.noCount ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
+  // Sur téléphone, le rang (« 8 / 38 ») ne dit rien d’utile et charge la première ligne : on ne garde que le genre.
+  cartelKind.textContent = index >= 0 && !exhibit.noCount && !mobile ? t("kind.count", {kind, n: index + 1, total: order.length}) : kind;
   cartel.dataset.kind = exhibit.kind;
   cartel.querySelector("h2").textContent = exhibit.title;
   cartel.querySelector("p").textContent = exhibit.artist;
@@ -1835,9 +1863,11 @@ function fillCartel(exhibit) {
       fileInput.click();
     };
     if (exhibit.filled) {
+      // La même affiche que dans la nef, premier geste après l’essai : elle fait signer l’œuvre, puis se compose.
       cartelActions.append(
-        shareButton(exhibit),
-        actionButton(t("caption.open"), () => openCaption(exhibit), "cadre", "", t("short.caption")),
+        actionButton(t("poster.make"), () => capturePoster(exhibit), "cadre", "is-primary"),
+        actionButton(t("action.share"), () => openSharing(exhibit), "partager"),
+        actionButton(t("caption.open"), () => openCaption(exhibit), "plume", "", t("short.caption")),
         actionButton(t("action.replay"), () => startHang(exhibit.id), "rejouer"),
         actionButton(t("action.change"), choose, "image", "", t("short.change"))
       );
@@ -1876,23 +1906,34 @@ function shareRoom() {
 let captionFor = null;
 /** Œuvre dont l’affiche attend une signature. */
 let posterAfterCaption = null;
-function openCaption(exhibit) {
+/** La question posée dans la fiche quand ce n’est pas une signature (voir `openCaption`). */
+let captionAsk = null;
+/**
+ * Ouvre la fiche du cartel. Sans `ask`, elle sert à signer l’œuvre accrochée (titre, nom ou description).
+ * Avec `ask`, elle pose une autre question dans les deux mêmes champs — un mur sur mesure y demande le mot à
+ * peindre : `ask.labels` (`title`, `text`, `save`, `hint`), `ask.value` (ce qui est déjà écrit) et `ask.save`,
+ * qui reçoit le texte passé par le filtre commun. Une question posée ainsi ne signe rien.
+ */
+function openCaption(exhibit, ask = null) {
   captionFor = exhibit;
+  captionAsk = ask;
   posterAfterCaption = null;
   // Un mur de la galerie demande le titre de l’œuvre et le nom de l’artiste ; un cadre libre, titre et description.
-  captionForm.querySelector('label[for="rotondeCaptionTitle"]').textContent = exhibit.captionLabels?.title || t("caption.title");
-  captionForm.querySelector('label[for="rotondeCaptionText"]').textContent = exhibit.captionLabels?.text || t("caption.text");
-  // Un mur sur mesure se sert de la même fiche pour un mot à peindre : son bouton et sa note le disent.
-  captionForm.querySelector('button[type="submit"]').textContent = exhibit.captionLabels?.save || t("caption.save");
-  captionForm.querySelector(".rotonde-caption-actions small").textContent = exhibit.captionLabels?.hint || t("caption.hint");
-  captionTitle.value = exhibit.caption?.title || "";
-  captionText.value = exhibit.caption?.text || "";
+  const labels = ask?.labels || exhibit.captionLabels;
+  captionForm.querySelector('label[for="rotondeCaptionTitle"]').textContent = labels?.title || t("caption.title");
+  captionForm.querySelector('label[for="rotondeCaptionText"]').textContent = labels?.text || t("caption.text");
+  captionForm.querySelector('button[type="submit"]').textContent = labels?.save || t("caption.save");
+  captionForm.querySelector(".rotonde-caption-actions small").textContent = labels?.hint || t("caption.hint");
+  const written = ask ? ask.value || null : exhibit.caption;
+  captionTitle.value = written?.title || "";
+  captionText.value = written?.text || "";
   captionForm.hidden = false;
   cartel.classList.add("is-captioning");
   if (!mobile) captionTitle.focus();
 }
 function closeCaption() {
   captionFor = null;
+  captionAsk = null;
   captionForm.hidden = true;
   cartel.classList.remove("is-captioning");
 }
@@ -1904,20 +1945,29 @@ function saveCaption() {
     say(result.error === "lien" ? t("filter.link") : t("filter.words"), 7000);
     return;
   }
+  // Une autre question que la signature (le mot à peindre sur un mur sur mesure) : la réponse va à qui l’a posée.
+  if (captionAsk) {
+    const {save} = captionAsk;
+    closeCaption();
+    save({title: result.title, text: result.text});
+    if (focused?.id === exhibit.id) showCartel(exhibit);
+    return;
+  }
   const wantsPoster = posterAfterCaption === exhibit;
   exhibit.caption = {title: result.title, text: result.text};
   if (typeof exhibit.onCaption === "function") {
     exhibit.onCaption(exhibit.caption);
   } else {
     exhibit.title = result.title || t("free.filledTitle", {n: exhibit.number});
-    exhibit.artist = result.text || t("free.filledText");
+    // Comme sur un cartel de musée : le titre, puis l’artiste — et que l’œuvre ne se voit que sur cet appareil.
+    exhibit.artist = (result.text ? t("gallery.signedName", {name: result.text}) + "\n" : "") + t("free.filledText");
     const group = frameGroupOf(exhibit.id);
     if (group) setFreePlate(group, result.title || t("free.plateTry", {n: exhibit.number}));
   }
   overlay.dataset.rotondeCaption = exhibit.id;
   closeCaption();
   if (focused?.id === exhibit.id) showCartel(exhibit);
-  if (exhibit.captionDone !== "") say(exhibit.captionDone || t(exhibit.onCaption ? "caption.signed" : "caption.saved"));
+  say(t(exhibit.onCaption ? "caption.signed" : "caption.saved"));
   if (wantsPoster && exhibit.caption.text) capturePoster(exhibit);
 }
 
@@ -2777,10 +2827,43 @@ function posterText(ctx, w, h, {name, title, kicker = t("poster.preview"), foot 
  * Affiche d’avant-première : la photo de l’œuvre dans son cadre, le nom de l’artiste et le titre.
  * Faite pour être publiée. Elle ne prétend pas que l’œuvre est déjà visible de tous : c’est un avant-goût.
  */
+/**
+ * L’image que le visiteur essaie sur un arrêt — et, pour un mur entier, la composition qui la porte.
+ * Un module annexe la fournit par `exhibit.posterImage()` ; un cadre libre de la Rotonde la tient dans son cadre.
+ */
+function posterSource(exhibit) {
+  if (typeof exhibit.posterImage === "function") return exhibit.posterImage();
+  if (exhibit.kind !== "free" || !exhibit.filled) return null;
+  const image = frameGroupOf(exhibit.id)?.userData.art?.material.map?.image;
+  return image ? {image} : null;
+}
+
+/**
+ * L’affiche d’une œuvre essayée, composée en deux dimensions sur la cimaise du musée : l’image nette, son cadre
+ * doré, l’applique allumée, la plaque. Rien si l’image n’est pas lisible (on photographie alors la salle).
+ */
+function composePoster(exhibit, words) {
+  const source = posterSource(exhibit);
+  if (!source || !imageSize(source.image)) return null;
+  const out = document.createElement("canvas");
+  out.width = POSTER_SIZE.width;
+  out.height = POSTER_SIZE.height;
+  drawTrialPoster(out.getContext("2d"), out.width, out.height, {
+    image: source.image,
+    composition: source.composition,
+    name: words?.name || exhibit.caption?.text || "",
+    plate: words?.plate ?? (exhibit.caption?.title || ""),
+    kicker: words?.kicker || t("poster.preview"),
+    address: printedAddress(location.href),
+    foot: words?.foot || t("poster.free")
+  });
+  return out;
+}
+
 async function capturePoster(exhibit) {
   if (clip || !exhibit) return null;
-  // Une œuvre qui apporte ses propres mots (un tableau de prénom) n’a pas à être signée.
-  const words = exhibit.poster || null;
+  // Une œuvre qui apporte ses propres mots (un tableau de prénom, un mur peint à des mots) n’a pas à être signée.
+  const words = (typeof exhibit.poster === "function" ? exhibit.poster() : exhibit.poster) || null;
   if (!words && !exhibit.caption?.text) {
     // Pas encore signée : on demande le nom, puis l’affiche se fait toute seule.
     say(t("poster.sign"), 6000);
@@ -2789,7 +2872,8 @@ async function capturePoster(exhibit) {
     return null;
   }
   // Une œuvre peut composer elle-même son affiche (le tableau de prénom la dessine en deux dimensions).
-  const composed = typeof words?.compose === "function" ? words.compose() : null;
+  // L’image du visiteur aussi se compose en deux dimensions ; faute d’image lisible, on photographie la salle.
+  const composed = typeof words?.compose === "function" ? words.compose() : composePoster(exhibit, words);
   const hero = typeof exhibit.posterView === "function" ? exhibit.posterView() : null;
   const out = composed || renderPortrait(hero);
   if (!composed) posterText(out.getContext("2d"), out.width, out.height, words || {name: exhibit.caption.text, title: exhibit.caption.title || ""});
@@ -2944,7 +3028,8 @@ function hangInFree(target, texture, {margin = FREE_MAT, title, text, plate, opa
   previous.dispose();
   // Même matériau non éclairé que les œuvres : l’image reste lisible de jour comme de nuit.
   art.material = new THREE.MeshBasicMaterial({map: texture, toneMapped: true, side: THREE.DoubleSide, transparent: true, opacity: opaque ? 1 : 0});
-  for (const part of ["mat", "art", "pane"]) group.userData.parts[part].visible = true;
+  // L’image accrochée, son applique s’allume.
+  for (const part of ["mat", "art", "pane", "slit"]) group.userData.parts[part].visible = true;
   const fit = frameFit(texture.image?.width, texture.image?.height, {w: origin.w - margin, h: origin.h - margin});
   resizeFrame(group, fit.w + margin, fit.h + margin, margin);
   group.userData.artScale = {x: 1, y: 1};

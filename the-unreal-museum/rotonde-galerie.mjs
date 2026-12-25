@@ -287,6 +287,40 @@ export function galleryBespokeCover(layout, width, height) {
   return {repeatX: 1, repeatY: ratio / wall, offsetX: 0, offsetY: (1 - ratio / wall) / 2};
 }
 
+/**
+ * La composition d’un mur sur mesure telle qu’une affiche la dessine, à plat : sa boîte (`width`, `height`, en
+ * mètres), la largeur de ses moulures (`bar`) et ses toiles — `x`, `y` : le coin haut gauche du cadre dans la
+ * boîte ; `sx`, `sy`, `sw`, `sh` : la part de l’image que montre la toile (de 0 à 1, depuis le haut à gauche).
+ * `cover` : le cadrage de l’image sur la composition (voir `galleryBespokeCover`) ; sans lui, l’image entière.
+ */
+export function galleryBespokeComposition(layout, cover = null, bar = GALLERY_BESPOKE_BAR) {
+  const {panels} = layout;
+  const left = Math.min(...panels.map(panel => panel.along - panel.w / 2));
+  const right = Math.max(...panels.map(panel => panel.along + panel.w / 2));
+  const low = Math.min(...panels.map(panel => panel.bottom));
+  const high = Math.max(...panels.map(panel => panel.bottom + panel.h));
+  const repeatX = cover?.repeatX ?? 1;
+  const repeatY = cover?.repeatY ?? 1;
+  const offsetX = cover?.offsetX ?? 0;
+  const offsetY = cover?.offsetY ?? 0;
+  return {
+    width: right - left,
+    height: high - low,
+    bar,
+    panels: panels.map(panel => ({
+      x: panel.along - panel.w / 2 - left,
+      y: high - (panel.bottom + panel.h),
+      w: panel.w,
+      h: panel.h,
+      sx: offsetX + panel.u0 * repeatX,
+      // `v` monte ; une image se lit depuis le haut.
+      sy: 1 - (offsetY + panel.v1 * repeatY),
+      sw: (panel.u1 - panel.u0) * repeatX,
+      sh: (panel.v1 - panel.v0) * repeatY
+    }))
+  };
+}
+
 /** Taille de la toile peinte d’un mur sur mesure, en points : `side` est son plus grand côté. */
 export function galleryBespokeSize(layout, side) {
   const longest = Math.max(64, Math.round(side));

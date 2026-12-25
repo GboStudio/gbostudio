@@ -68,11 +68,13 @@ export const SPECIAL_SUBJECT = "The Unreal Museum — demande sur mesure";
 export const SPECIAL_LIMITS = {project: 800, when: 60, link: 200, min: 12};
 /** Les exemples à toucher. Le libellé du résumé reste en français, comme le reste de la demande. */
 export const SPECIAL_KINDS = [
-  {id: "grand", label: "Très grand format"},
-  {id: "salle", label: "Salle privée"},
-  {id: "evenement", label: "Événement"},
-  {id: "marque", label: "Marque"},
-  {id: "volume", label: "Œuvre en volume"}
+  // Un seul vocabulaire : les usages qu’illustrent les quatre murs sur mesure de la galerie, puis tout le reste
+  // (salle privée, œuvre en volume, très grand format…), qui se décrit dans le projet.
+  {id: "mariage", label: "Mariage"},
+  {id: "naissance", label: "Naissance"},
+  {id: "hommage", label: "Hommage"},
+  {id: "lancement", label: "Lancement ou marque"},
+  {id: "autre", label: "Autre projet"}
 ];
 
 /** Demande particulière nettoyée : types connus, dans l’ordre de la liste, projet et date bornés. */

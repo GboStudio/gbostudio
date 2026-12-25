@@ -42,20 +42,20 @@ test("a special request keeps only known kinds, in the list’s order, and bound
   const request = specialRequest({
     name: "  Atelier\u0000 Lune  ",
     email: " lune@exemple.fr ",
-    kinds: ["marque", "inconnu", "grand", "marque", 12],
+    kinds: ["lancement", "inconnu", "mariage", "lancement", 12],
     project: "Une salle\nentière pour une exposition de " + "x".repeat(2000),
     when: "Printemps " + "2027 ".repeat(40)
   });
   assert.equal(request.name, "Atelier Lune");
   assert.equal(request.email, "lune@exemple.fr");
-  assert.deepEqual(request.kinds, ["grand", "marque"]);
+  assert.deepEqual(request.kinds, ["mariage", "lancement"]);
   assert.equal(request.project.length, SPECIAL_LIMITS.project);
   assert.doesNotMatch(request.project, /[\u0000-\u001f]/);
   assert.equal(request.when.length, SPECIAL_LIMITS.when);
   // Rien d’inattendu ne casse la demande.
   assert.deepEqual(specialRequest(), {name: "", email: "", kinds: [], project: "", when: "", link: "", tried: ""});
   assert.equal(specialRequest({link: "https://exemple.fr/" + "a".repeat(400)}).link.length, SPECIAL_LIMITS.link);
-  assert.deepEqual(specialRequest({kinds: "grand"}).kinds, []);
+  assert.deepEqual(specialRequest({kinds: "mariage"}).kinds, []);
   assert.equal(specialRequest({name: "n".repeat(500)}).name.length, RESERVE_LIMITS.name);
 });
 
@@ -76,7 +76,7 @@ test("a special request needs a name and a described project; the e-mail is opti
 test("the summary is written in French, on quotation, and leaves from the visitor’s own mailbox", () => {
   const request = specialRequest({
     name: "Atelier Lune",
-    kinds: ["salle", "evenement"],
+    kinds: ["autre", "hommage"],
     project: "Une salle privée pour une soirée de lancement.",
     when: "Mars 2027"
   });
@@ -90,7 +90,7 @@ test("the summary is written in French, on quotation, and leaves from the visito
   assert.ok(tried.includes("Essai fait dans la galerie : Mur 01, triptyque."));
   assert.ok(lines.includes("Nom ou marque : Atelier Lune"));
   assert.ok(lines.includes("E-mail : —"));
-  assert.ok(lines.includes("Type de projet : Salle privée, Événement"));
+  assert.ok(lines.includes("Type de projet : Hommage, Autre projet"));
   assert.ok(lines.includes("Projet : Une salle privée pour une soirée de lancement."));
   assert.ok(lines.includes("Date souhaitée : Mars 2027"));
   assert.match(lines.at(-1), /sur devis\. Aucun paiement n’a été prélevé\.$/);
@@ -128,7 +128,12 @@ test("a special request can be made from everywhere: the menu, the format bar, a
   assert.match(gallery, /bespoke\.addEventListener\("click", \(\) => \(app\.openReserve \? app\.openReserve\(\{kind: "special"\}\)/);
   // La fiche : en mode « sur mesure », plus de format à choisir ; des exemples, un projet, une date.
   assert.match(sheet, /special = kind === "special";/);
-  assert.match(sheet, /formatField\.hidden = special;/);
+  // Le format ne se demande ni pour un projet sur mesure, ni pour un cadre déjà choisi dans la galerie.
+  assert.match(sheet, /formatField\.hidden = special \|\| place;/);
+  // Venue d’un mur sur mesure, la demande arrive avec l’usage de ce mur coché (passe « réel 8 »).
+  assert.match(sheet, /if \(special && use && chips\.has\(use\)\) pick\(use, true\);/);
+  for (const item of GALLERY_BESPOKE) assert.ok(SPECIAL_KINDS.some(kind => kind.id === item.use), item.use + " is a kind of request");
+  assert.ok(SPECIAL_KINDS.some(kind => kind.id === "autre"), "anything else can still be asked");
   assert.match(sheet, /kinds\.hidden = !special;/);
   // Le projet d’une demande sur mesure ne se retrouve jamais dans la note d’une pré-réservation, ni l’inverse.
   assert.match(sheet, /if \(opened\) written\[special \? "special" : "other"\] = note\.value;/);
@@ -251,7 +256,10 @@ test("the visitor’s image covers a whole bespoke composition without being str
   // Depuis la passe « réel 7 », un troisième chemin passe devant : écrire un nom, que le musée peint sur tout le mur.
   assert.match(gallery, /const tryOn = \(\) => app\.pickImage\(texture => hangBespoke\(module\.id, texture\)\);/);
   assert.match(gallery, /\{label: t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: t\(`short\.write\.\$\{use\}`\), run: write, icon: "plume", primary: true\},\s*\{label: t\("gallery\.try"\), short: t\("short\.try"\), run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.partnerAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\}/);
-  assert.match(gallery, /\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place", primary: true\},\s*\{label: shown\.word \? t\("gallery\.bespokeRewrite"\) : t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: [^\n]*, run: write, icon: "plume"\},\s*\{label: shown\.word \? t\("gallery\.try"\) : t\("gallery\.change"\), short: [^\n]*, run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
+  // Après l’essai (passe « réel 8 ») : l’affiche du mur d’abord, la demande juste après — les deux gestes
+  // visibles sur téléphone —, puis le texte, l’image et le retour à l’exemple.
+  assert.match(gallery, /return \[\s*poster,\s*\{label: t\("gallery\.bespokeAsk"\), short: t\("short\.ask"\), run: ask, icon: "place"\},\s*\{label: shown\.word \? t\("gallery\.bespokeRewrite"\) : t\(`gallery\.bespokeWrite\.\$\{use\}`\), short: [^\n]*, run: write, icon: "plume"\},\s*\{label: shown\.word \? t\("gallery\.try"\) : t\("gallery\.change"\), short: [^\n]*, run: tryOn, icon: "image"\},\s*\{label: t\("gallery\.bespokeBack"\), run: \(\) => unhangBespoke\(module\.id\), icon: "cadre"\}/);
+  assert.match(gallery, /const poster = \{label: t\("poster\.make"\), run: \(\) => app\.sharePoster\(exhibit\), icon: "cadre", primary: true\};/);
   assert.match(gallery, /const cover = galleryBespokeCover\(bespoke\.layout, texture\.image\?\.width, texture\.image\?\.height\);/);
   // La demande porte le mur essayé ; le cartel ne dit jamais que l’image est exposée.
   assert.match(gallery, /let what = shown\?\.tried \? t\("gallery\.bespokeWhat", \{wall: number, kind: t\(`gallery\.bespoke\.\$\{shown\.kind\}`\)\}\) : "";/);
@@ -282,10 +290,11 @@ test("the wiring of the bespoke walls: painted once, split over the frames, lit 
   assert.match(gallery, /mesh\.name = "galerie-surmesure";/);
   // Voisin du portail mais dernier de la visite : son cartel ne porte pas de rang.
   assert.match(gallery, /exhibit\.noCount = true;/);
-  assert.match(read("rotonde-pilote.js"), /index >= 0 && !exhibit\.noCount \? t\("kind\.count"/);
+  // Le rang d’un arrêt ne s’affiche que sur ordinateur (passe « réel 8 ») ; un mur sur mesure n’en porte jamais.
+  assert.match(read("rotonde-pilote.js"), /index >= 0 && !exhibit\.noCount && !mobile \? t\("kind\.count"/);
   // Le mur reste un arrêt « sur mesure » : il ne se réserve pas, il se demande.
   assert.match(gallery, /artist: module\.partner \? bespokeText\(module\) : offerText\(module, offer, first\)/);
-  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what\}\) : location\.assign\("\.\/#prereservation"\);/);
+  assert.match(gallery, /return app\.openReserve \? app\.openReserve\(\{kind: "special", what, use\}\) : location\.assign\("\.\/#prereservation"\);/);
   // Sa tenture et son arrêt montent avec lui ; l’exemple du musée attend en réserve si le visiteur a posé son image.
   assert.match(gallery, /const reach = module\.partner \? GALLERY_BESPOKE_HEIGHT : DISPLAY\.height;/);
   assert.match(gallery, /bespoke\.painted = texture;\s*if \(!bespoke\.tried\) showBespoke\(entry, texture, PAINTED_GAIN, now\);/);

@@ -15,6 +15,7 @@ import {
   GALLERY_BESPOKE,
   GALLERY_BESPOKE_BAR,
   GALLERY_BESPOKE_HEIGHT,
+  galleryBespokeComposition,
   galleryBespokeCover,
   galleryBespokeLayout,
   galleryBespokeSize,
@@ -678,20 +679,44 @@ export function initGalerie(app) {
       // Un mur entier se demande : la fiche s’ouvre sur une demande sur mesure. Avant cela, le visiteur peut y
       // voir sa propre image, en grand, à la place de l’exemple : rien ne quitte son appareil.
       const tryOn = () => app.pickImage(texture => hangBespoke(module.id, texture));
+      // L’usage que ce mur illustre (un lancement, un hommage, un mariage, une naissance) : il nomme ses boutons
+      // et arrive coché dans la demande.
+      const use = GALLERY_BESPOKE.find(entry => entry.module === module.number)?.use || "lancement";
       const ask = () => {
         const shown = entries.get(module.id)?.bespoke;
         // La demande dit ce que le visiteur a essayé : le mur, sa composition, et le mot qu’il y a fait peindre.
         let what = shown?.tried ? t("gallery.bespokeWhat", {wall: number, kind: t(`gallery.bespoke.${shown.kind}`)}) : "";
         if (what && shown.word) what += t("gallery.bespokeWhatWord", {word: shown.word}) + (shown.note ? " — " + shown.note : "");
-        return app.openReserve ? app.openReserve({kind: "special", what}) : location.assign("./#prereservation");
+        return app.openReserve ? app.openReserve({kind: "special", what, use}) : location.assign("./#prereservation");
       };
       // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
       // visiteur, sous ses yeux. La fiche du cartel sert à l’écrire (même filtre des mots que partout).
-      const use = GALLERY_BESPOKE.find(entry => entry.module === module.number)?.use || "lancement";
-      exhibit.captionLabels = {title: t(`gallery.bespokeWord.${use}`), text: t("gallery.bespokeNote"), save: t("gallery.bespokePaint"), hint: t("gallery.bespokeWordHint")};
-      exhibit.captionDone = "";
-      exhibit.onCaption = caption => paintBespoke(module.id, caption.title, caption.text);
-      const write = () => app.openCaption(exhibit);
+      const write = () => {
+        const shown = entries.get(module.id)?.bespoke;
+        app.openCaption(exhibit, {
+          labels: {title: t(`gallery.bespokeWord.${use}`), text: t("gallery.bespokeNote"), save: t("gallery.bespokePaint"), hint: t("gallery.bespokeWordHint")},
+          value: shown?.word ? {title: shown.word, text: shown.note} : null,
+          save: asked => paintBespoke(module.id, asked.title, asked.text)
+        });
+      };
+      // Signer l’image essayée sur ce mur (pour son affiche) : le titre de l’œuvre et le nom de l’artiste.
+      exhibit.captionLabels = {title: t("caption.artworkTitle"), text: t("caption.artistName")};
+      exhibit.onCaption = () => {};
+      // L’affiche du mur : la composition entière, en deux dimensions, avec ce qui y est accroché — l’image du
+      // visiteur (qu’il signe d’abord) ou le mur peint à ses mots (les mots suffisent : rien à signer).
+      exhibit.posterImage = () => bespokePoster(entries.get(module.id));
+      exhibit.poster = () => {
+        const shown = entries.get(module.id)?.bespoke;
+        if (!shown?.word) return null;
+        return {
+          name: shown.word,
+          plate: shown.note && shown.note.length <= 30 ? t("gallery.bespokePlate", {word: shown.word, note: shown.note}) : shown.word,
+          kicker: t("poster.wallKicker"),
+          foot: t("poster.wallFoot"),
+          note: t("poster.wallNote")
+        };
+      };
+      const poster = {label: t("poster.make"), run: () => app.sharePoster(exhibit), icon: "cadre", primary: true};
       exhibit.pickAlways = true;
       exhibit.pick = tryOn;
       exhibit.actions = () => {
@@ -703,8 +728,10 @@ export function initGalerie(app) {
             {label: t("gallery.partnerAsk"), short: t("short.ask"), run: ask, icon: "place"}
           ];
         }
+        // Après l’essai : l’affiche du mur et la demande restent les deux gestes visibles sur téléphone.
         return [
-          {label: t("gallery.bespokeAsk"), short: t("short.ask"), run: ask, icon: "place", primary: true},
+          poster,
+          {label: t("gallery.bespokeAsk"), short: t("short.ask"), run: ask, icon: "place"},
           {label: shown.word ? t("gallery.bespokeRewrite") : t(`gallery.bespokeWrite.${use}`), short: shown.word ? t("short.rewrite") : t(`short.write.${use}`), run: write, icon: "plume"},
           {label: shown.word ? t("gallery.try") : t("gallery.change"), short: shown.word ? t("short.try") : t("short.change"), run: tryOn, icon: "image"},
           {label: t("gallery.bespokeBack"), run: () => unhangBespoke(module.id), icon: "cadre"}
@@ -733,7 +760,13 @@ export function initGalerie(app) {
         entry.captions.set(entry.chosen, caption);
         exhibit.artist = offerText(module, offer, entry.slots[entry.chosen - 1]);
       };
-      // L’affiche cadre l’œuvre de face, à la bonne distance pour un format vertical.
+      // L’affiche se compose en deux dimensions à partir de l’image essayée dans le cadre choisi.
+      exhibit.posterImage = () => {
+        const entry = entries.get(module.id);
+        const image = entry.arts.get(entry.chosen)?.mesh.material.map?.image;
+        return image ? {image} : null;
+      };
+      // Faute d’image lisible, l’affiche cadre l’œuvre de face, à la bonne distance pour un format vertical.
       exhibit.posterView = () => {
         const entry = entries.get(module.id);
         const slot = frameOf(entry, entry.slots[entry.chosen - 1]);
@@ -1187,6 +1220,19 @@ export function initGalerie(app) {
   }
 
   /* ---------- Murs sur mesure : une seule image pour tout le mur ---------- */
+  /**
+   * Ce qu’il faut pour composer l’affiche d’un mur sur mesure : l’image accrochée (celle du visiteur, ou la toile
+   * peinte à ses mots) et la composition — la boîte du mur, ses cadres, et la part de l’image que montre chacun.
+   * Rien tant que le mur montre l’exemple du musée.
+   */
+  function bespokePoster(entry) {
+    const bespoke = entry?.bespoke;
+    const texture = bespoke?.tried;
+    if (!texture?.image) return null;
+    // L’image couvre la composition sans se déformer : la texture en garde le cadrage (`repeat`, `offset`).
+    const {repeat, offset} = texture;
+    return {image: texture.image, composition: galleryBespokeComposition(bespoke.layout, {repeatX: repeat.x, repeatY: repeat.y, offsetX: offset.x, offsetY: offset.y})};
+  }
   /** Durée de la peinture d’un mur écrit par le visiteur (s) : assez pour la voir naître, pas pour attendre. */
   const BESPOKE_PAINT_SECONDS = 5.5;
   /** Les toiles d’un mur sur mesure : chacune montre sa part de l’image, qui continue derrière les écarts. */
@@ -1259,7 +1305,6 @@ export function initGalerie(app) {
     const bespoke = entry?.bespoke;
     if (!bespoke) return;
     if (!paintingKey(word)) {
-      entry.exhibit.caption = null;
       unhangBespoke(id);
       return;
     }
@@ -1273,6 +1318,8 @@ export function initGalerie(app) {
     bespoke.tried = texture;
     bespoke.word = word;
     bespoke.note = note;
+    // Une signature posée sur l’image d’avant ne concerne pas ce mur peint.
+    entry.exhibit.caption = null;
     bespoke.work = {painting: work, texture, since: performance.now(), frame: 0};
     // La plaque du mur porte les mots du visiteur : « Léa & Tom · 14 juin 2027 ». Une dédicace longue reste au cartel.
     engravePlate(id, note && note.length <= 30 ? t("gallery.bespokePlate", {word, note}) : word);

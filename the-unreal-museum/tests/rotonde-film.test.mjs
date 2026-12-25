@@ -267,9 +267,13 @@ test("files are named after the name, accents brought back to their letter", () 
 test("a bespoke wall can be painted from the visitor’s own words, on the device, through the common filter", () => {
   const gallery = read("rotonde-galerie.js");
   const engine = read("rotonde-pilote.js");
-  // La fiche du cartel sert à écrire : son filtre est celui de tout le musée.
-  assert.match(gallery, /exhibit\.onCaption = caption => paintBespoke\(module\.id, caption\.title, caption\.text\);/);
+  // La fiche du cartel sert à écrire : son filtre est celui de tout le musée. Depuis la passe « réel 8 », le mot
+  // à peindre est une question à part : il ne signe rien, et la signature de l’image garde sa propre fiche.
+  assert.match(gallery, /app\.openCaption\(exhibit, \{\s*labels: \{title: t\(`gallery\.bespokeWord\.\$\{use\}`\),[^\n]*\},\s*value: shown\?\.word \? \{title: shown\.word, text: shown\.note\} : null,\s*save: asked => paintBespoke\(module\.id, asked\.title, asked\.text\)\s*\}\);/);
   assert.match(engine, /const result = captionOf\(captionTitle\.value, captionText\.value\);\s*if \(result\.error\) \{/);
+  assert.match(engine, /if \(captionAsk\) \{\s*const \{save\} = captionAsk;\s*closeCaption\(\);\s*save\(\{title: result\.title, text: result\.text\}\);/);
+  const saving = engine.slice(engine.indexOf("function saveCaption("));
+  assert.ok(saving.indexOf("if (result.error) {") < saving.indexOf("if (captionAsk) {"), "the common filter runs before the answer is handed over");
   assert.equal(captionOf("Léa & Tom", "14 juin 2027").error, "");
   assert.notEqual(captionOf("connard", "").error, "");
   assert.notEqual(captionOf("Léa", "écris à moi@exemple.fr").error, "");
@@ -278,7 +282,7 @@ test("a bespoke wall can be painted from the visitor’s own words, on the devic
   assert.ok(paintingPlan("Léa & Tom").duo);
   assert.equal(paintingKey("Tom & Léa"), paintingKey("Léa & Tom"));
   // Un champ vide rend le mur à l’exemple du musée.
-  assert.match(gallery, /if \(!paintingKey\(word\)\) \{\s*entry\.exhibit\.caption = null;\s*unhangBespoke\(id\);\s*return;\s*\}/);
+  assert.match(gallery, /if \(!paintingKey\(word\)\) \{\s*unhangBespoke\(id\);\s*return;\s*\}/);
   // Peint sous les yeux du visiteur, en quelques secondes ; d’un coup si l’appareil demande moins de mouvement.
   assert.match(gallery, /const work = createPainting\(sheet\.getContext\("2d"\), word, \{width: size\.width, height: size\.height, makeCanvas: paintSheet, live: true\}\);/);
   assert.match(gallery, /work\.painting\.stepTo\(app\.reducedMotion \? 1 : Math\.min\(1, \(now - work\.since\) \/ \(BESPOKE_PAINT_SECONDS \* 1000\)\)\);/);
