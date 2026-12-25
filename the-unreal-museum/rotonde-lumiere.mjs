@@ -13,7 +13,7 @@ import {
   ROTONDE,
   SCULPTURES,
   wallPose
-} from "./rotonde-layout.mjs?v=20261225reel5";
+} from "./rotonde-layout.mjs?v=20261225reel6";
 
 /** Atlas carré. Rectangles en fractions de l’image, origine en haut à gauche. */
 export const ATLAS = {
@@ -80,8 +80,10 @@ export const BAKE = {
   open: {floor: 0.77, walls: 0.7, dome: 0.59},
   depth: {floor: 0.9, walls: 0.9, dome: 0.5},
   ceiling: 1.12,
-  lampPeak: 1.55,
-  lampsByDay: 0.3
+  // La nuit, les lampes font la salle sans l’éclairer comme en plein jour ; le jour, leur part change à peine
+  // (1,15 × 0,38 = 0,44, contre 1,55 × 0,3 = 0,47 auparavant).
+  lampPeak: 1.15,
+  lampsByDay: 0.38
 };
 
 /** Part de lumière gardée en un point d’une surface, d’après la valeur lue dans la carte du ciel (0 à 1). */

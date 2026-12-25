@@ -316,7 +316,8 @@ export const ENTRANCE = {
   startZ: 15,
   // Écran tenu en hauteur : on part de plus loin pour voir le fronton entier.
   startZPortrait: 19.5,
-  endZ: -0.7,
+  // On s’arrête juste après le plan des portes : rien à voir au-delà, sinon l’écran clair.
+  endZ: -0.2,
   podium: 0.68,
   stepsFrom: 3.4,
   stepsTo: 1.2,
@@ -324,9 +325,11 @@ export const ENTRANCE = {
   doorHeight: 6,
   doorsFrom: 0.36,
   doorsTo: 0.74,
-  flashFrom: 0.8,
-  flashTo: 0.94,
-  flashOutSeconds: 0.8
+  // Le voile de lumière ne dure que le temps de passer le seuil : il monte tard et se lève vite
+  // (environ 0,9 s d’écran clair, contre 1,2 s auparavant). Les portes sont toujours franchies dans la lumière.
+  flashFrom: 0.85,
+  flashTo: 0.96,
+  flashOutSeconds: 0.6
 };
 
 function ease(t) {

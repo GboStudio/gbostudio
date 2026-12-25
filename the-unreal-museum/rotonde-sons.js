@@ -3,7 +3,7 @@
  * du néon, carillon des éclats, souffle doré de l’accrochage. Aucun fichier audio n’est téléchargé.
  * Tout reste muet tant que le visiteur n’a pas activé le son avec le bouton de la salle.
  */
-import {NEON_SIGN} from "./rotonde-layout.mjs?v=20261225reel5";
+import {NEON_SIGN} from "./rotonde-layout.mjs?v=20261225reel6";
 
 const STEP_EVERY_M = 0.74;
 

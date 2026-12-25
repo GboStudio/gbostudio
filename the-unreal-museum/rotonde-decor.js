@@ -4,7 +4,7 @@
  * Aucune texture ni modèle téléchargé : tout est construit dans le navigateur.
  * Chargé seulement avec ?scene=rotonde.
  */
-import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261225reel5";
+import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261225reel6";
 
 function seeded(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -100,8 +100,35 @@ export function cofferTexture(THREE) {
   return map;
 }
 
-/** Fût cannelé, base et chapiteau d’une colonne, prêts à fusionner. */
-export function columnParts(THREE, column) {
+/**
+ * Entablement en ressaut porté par chaque colonne : largeur, hauteur de son dessous (le dessus de l’abaque),
+ * et avancée vers le centre de la salle à partir de l’axe de la colonne.
+ */
+export const ENTABLATURE = {width: 0.62, bottom: 6.23, front: 0.34, tone: 0.86};
+
+/** Pavé dont la matière garde son échelle : ses coordonnées de texture sont en mètres (un rapport par mètre). */
+function metricBox(THREE, width, height, depth) {
+  const geometry = new THREE.BoxGeometry(width, height, depth).toNonIndexed();
+  const pos = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  const uv = geometry.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    if (Math.abs(normal.getX(i)) > 0.5) uv.setXY(i, z, y);
+    else if (Math.abs(normal.getY(i)) > 0.5) uv.setXY(i, x, z);
+    else uv.setXY(i, x, y);
+  }
+  return geometry;
+}
+
+/**
+ * Fût cannelé, base et chapiteau d’une colonne, prêts à fusionner. Par défaut, un dé surmonte l’abaque (les
+ * colonnes du temple de l’entrée portent leur propre entablement). `ressaut` : dans la Rotonde, la colonne porte
+ * une poutre qui rejoint l’angle des murs, et chaque pièce reçoit une teinte par sommet.
+ */
+export function columnParts(THREE, column, {ressaut = false} = {}) {
   const parts = [];
   const flutes = 16;
   const shaft = new THREE.CylinderGeometry(0.21, 0.25, 5.3, 64, 6);
@@ -135,64 +162,206 @@ export function columnParts(THREE, column) {
   add(astragal, 5.74);
   add(new THREE.CylinderGeometry(0.4, 0.22, 0.3, 28), 5.92);
   add(new THREE.BoxGeometry(0.92, 0.16, 0.92), 6.15);
-  // Dé au-dessus de l’abaque, jusqu’à la corniche.
-  add(new THREE.BoxGeometry(0.62, ROTONDE.wallHeight - 6.23, 0.62), 6.23 + (ROTONDE.wallHeight - 6.23) / 2);
-  return parts.map(part => (part.index ? part.toNonIndexed() : part));
-}
-
-function bar(THREE, lenX, lenY, depth, x, y, z) {
-  const geometry = new THREE.BoxGeometry(lenX, lenY, depth);
-  const uv = geometry.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, lenX / 0.16), uv.getY(i) * Math.max(1, lenY / 0.16));
-  geometry.translate(x, y, z);
-  return geometry;
-}
-
-function ring(THREE, parts, outerW, outerH, band, depth, z) {
-  parts.push(
-    bar(THREE, outerW, band, depth, 0, outerH / 2 - band / 2, z),
-    bar(THREE, outerW, band, depth, 0, -(outerH / 2 - band / 2), z),
-    bar(THREE, band, outerH - band * 2, depth, -(outerW / 2 - band / 2), 0, z),
-    bar(THREE, band, outerH - band * 2, depth, outerW / 2 - band / 2, 0, z)
-  );
+  if (!ressaut) {
+    // Dé au-dessus de l’abaque, jusqu’à la corniche.
+    add(new THREE.BoxGeometry(0.62, ROTONDE.wallHeight - 6.23, 0.62), 6.23 + (ROTONDE.wallHeight - 6.23) / 2);
+    return parts.map(part => (part.index ? part.toNonIndexed() : part));
+  }
+  // Entablement en ressaut : au-dessus de l’abaque, une poutre de marbre rejoint l’angle des murs, coiffée de la
+  // même corniche qu’eux. La colonne porte quelque chose : elle n’est plus surmontée d’un dé isolé.
+  const outward = Math.atan2(column.x, column.z);
+  const lintel = (width, height, from, to, y) => {
+    const geometry = metricBox(THREE, width, height, to - from);
+    geometry.translate(0, y, (from + to) / 2);
+    geometry.rotateY(outward);
+    geometry.translate(column.x, 0, column.z);
+    parts.push(geometry);
+  };
+  const reach = ROTONDE.radius - 0.1 - Math.hypot(column.x, column.z);
+  const corniceBottom = ROTONDE.wallHeight - 0.19;
+  const carried = parts.length;
+  lintel(ENTABLATURE.width, corniceBottom - ENTABLATURE.bottom, -ENTABLATURE.front, reach, (ENTABLATURE.bottom + corniceBottom) / 2);
+  lintel(ENTABLATURE.width + 0.16, 0.22, -ENTABLATURE.front - 0.08, reach, corniceBottom + 0.11);
+  // Teinte par sommet : l’entablement, tout près de la lumière de l’oculus, reçoit une pierre un peu plus sourde,
+  // pour ne pas brûler ; le fût, la base et le chapiteau gardent le marbre clair.
+  return parts.map((part, index) => {
+    const flat = part.index ? part.toNonIndexed() : part;
+    const tone = index >= carried ? ENTABLATURE.tone : 1;
+    const colour = new Float32Array(flat.attributes.position.count * 3).fill(tone);
+    flat.setAttribute("color", new THREE.Float32BufferAttribute(colour, 3));
+    return flat;
+  });
 }
 
 /** Largeur de la moulure autour de l’ouverture du cadre. */
 export const FRAME_BORDER = 0.15;
 
 /**
- * Cadre doré mouluré : trois ressauts, quatre rosettes d’angle et une applique d’éclairage au-dessus.
- * `w` et `h` sont les dimensions de l’ouverture.
+ * Profil d’une moulure de cadre, du bord extérieur (0) au bord de la toile (1) : un filet haut, une gorge qui
+ * descend, une baguette, puis la feuillure. Seconde valeur : hauteur au-dessus du mur, en part de l’épaisseur.
+ * Le même profil sert aux cadres de la Rotonde et à ceux de la galerie.
  */
-export function ornateFrameParts(THREE, w, h) {
-  const parts = [];
-  const outerW = w + FRAME_BORDER * 2;
-  const outerH = h + FRAME_BORDER * 2;
-  ring(THREE, parts, outerW, outerH, 0.06, 0.07, 0.035);
-  ring(THREE, parts, outerW - 0.08, outerH - 0.08, 0.07, 0.13, 0.065);
-  ring(THREE, parts, outerW - 0.2, outerH - 0.2, 0.05, 0.09, 0.045);
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const rosette = new THREE.SphereGeometry(0.062, 12, 8);
-      rosette.scale(1, 1, 0.55);
-      rosette.translate(sx * (outerW / 2 - 0.075), sy * (outerH / 2 - 0.075), 0.135);
-      parts.push(rosette);
+export const FRAME_PROFILE = [[0, 0], [0, 0.7], [0.14, 1], [0.3, 0.9], [0.66, 0.4], [0.78, 0.56], [0.9, 0.5], [1, 0.26]];
+
+/**
+ * Dorure à l’eau des cadres : la moulure n’est pas une baguette lisse. L’image suit son profil : un filet bruni,
+ * une gorge sculptée de feuilles, un rang de perles, et l’assiette rouge qui affleure dans les creux.
+ * La même image donne la couleur et le relief. Dessinée dans la page, une seule fois pour les deux salles.
+ */
+let gildedSheet = null;
+export function gildedMouldingTexture(THREE) {
+  if (!gildedSheet) {
+    gildedSheet = document.createElement("canvas");
+    gildedSheet.width = 512;
+    gildedSheet.height = 256;
+    const ctx = gildedSheet.getContext("2d");
+    const w = gildedSheet.width;
+    const h = gildedSheet.height;
+    const band = h / FRAME_PROFILE.length;
+    const tone = (y, height, stops) => {
+      const fill = ctx.createLinearGradient(0, y, 0, y + height);
+      stops.forEach(([at, color]) => fill.addColorStop(at, color));
+      ctx.fillStyle = fill;
+      ctx.fillRect(0, y, w, height + 1);
+    };
+    // 0 : chant extérieur, dans l’ombre. 1-2 : filet bruni, le plus clair. 3 : gorge. 4-5 : perles. 6 : pente vers la toile.
+    tone(0, band, [[0, "#4a3414"], [1, "#8a6a2c"]]);
+    tone(band, band, [[0, "#a8842f"], [0.6, "#f0d48a"], [1, "#d9b560"]]);
+    tone(band * 2, band, [[0, "#e6c674"], [1, "#b08a3a"]]);
+    tone(band * 3, band, [[0, "#8f6c2a"], [0.5, "#6a4a1c"], [1, "#7c5c24"]]);
+    tone(band * 4, band, [[0, "#6a4a1c"], [1, "#a9853a"]]);
+    tone(band * 5, band, [[0, "#b38e3e"], [1, "#96742e"]]);
+    tone(band * 6, band * 2, [[0, "#8a6a2a"], [0.5, "#5a3f17"], [1, "#4a3414"]]);
+    // Gorge : un rang de feuilles couchées, chacune avec sa nervure ; le creux entre deux feuilles reste sombre.
+    const leaves = 12;
+    const pitch = w / leaves;
+    for (let i = 0; i < leaves; i++) {
+      const x = i * pitch;
+      const y0 = band * 3 + 2;
+      const y1 = band * 4 - 2;
+      const leaf = ctx.createLinearGradient(x, y0, x + pitch, y1);
+      leaf.addColorStop(0, "#e9c873");
+      leaf.addColorStop(0.55, "#b8913f");
+      leaf.addColorStop(1, "#6f4f1e");
+      ctx.fillStyle = leaf;
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y1);
+      ctx.quadraticCurveTo(x + pitch * 0.12, y0, x + pitch * 0.5, y0 + 1);
+      ctx.quadraticCurveTo(x + pitch * 0.9, y0, x + pitch - 2, y1);
+      ctx.quadraticCurveTo(x + pitch * 0.5, y1 - band * 0.22, x + 2, y1);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(74,48,16,0.6)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x + pitch * 0.5, y0 + 3);
+      ctx.lineTo(x + pitch * 0.5, y1 - band * 0.2);
+      ctx.stroke();
+    }
+    // Perles : un rang serré, chacune avec son point de lumière.
+    const pearls = 24;
+    const step = w / pearls;
+    const cy = band * 5;
+    for (let i = 0; i < pearls; i++) {
+      const cx = (i + 0.5) * step;
+      const pearl = ctx.createRadialGradient(cx - step * 0.12, cy - band * 0.14, 1, cx, cy, step * 0.46);
+      pearl.addColorStop(0, "#fff0b8");
+      pearl.addColorStop(0.45, "#d0a850");
+      pearl.addColorStop(1, "#5c3f16");
+      ctx.fillStyle = pearl;
+      ctx.beginPath();
+      ctx.arc(cx, cy, step * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Usure : l’assiette rouge affleure par endroits, et la dorure n’est jamais uniforme.
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = random() < 0.4 ? "rgba(112,48,22,0.16)" : random() < 0.5 ? "rgba(255,236,170,0.1)" : "rgba(40,26,8,0.13)";
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 16, 1 + random() * 2.4);
     }
   }
-  // Applique : deux bras et une rampe au-dessus de l’œuvre.
+  return new THREE.CanvasTexture(gildedSheet);
+}
+
+/**
+ * Moulure d’un cadre, coupée d’onglet aux quatre angles, au profil de `FRAME_PROFILE`. `w`, `h` : l’ouverture ;
+ * `bar` : largeur de la moulure. Dans le plan du cadre : x vers la droite, y vers le haut, z vers la salle.
+ */
+export function mouldedFrameGeometry(THREE, w, h, bar = FRAME_BORDER) {
+  const depth = bar * 0.82;
+  const positions = [];
+  const uvs = [];
+  const hw = w / 2 + bar;
+  const hh = h / 2 + bar;
+  const push = (a, b, c) => {
+    // Chaque face regarde la salle ou l’extérieur du cadre, jamais le mur.
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const mx = (a[0] + b[0] + c[0]) / 3, my = (a[1] + b[1] + c[1]) / 3;
+    const outward = nz > 1e-9 || (Math.abs(nz) <= 1e-9 && nx * mx + ny * my > 0);
+    for (const point of outward ? [a, b, c] : [a, c, b]) {
+      positions.push(point[0], point[1], point[2]);
+      uvs.push(point[3], point[4]);
+    }
+  };
+  for (let side = 0; side < 4; side++) {
+    const flat = side % 2 === 0;
+    const reach = flat ? hw : hh;
+    const away = flat ? hh : hw;
+    const sign = side < 2 ? 1 : -1;
+    for (let i = 0; i < FRAME_PROFILE.length - 1; i++) {
+      const [u0, v0] = FRAME_PROFILE[i];
+      const [u1, v1] = FRAME_PROFILE[i + 1];
+      const corners = [
+        [-(reach - u0 * bar), away - u0 * bar, v0 * depth, 0],
+        [reach - u0 * bar, away - u0 * bar, v0 * depth, 0],
+        [reach - u1 * bar, away - u1 * bar, v1 * depth, 1],
+        [-(reach - u1 * bar), away - u1 * bar, v1 * depth, 1]
+      ].map(([along, across, out, step]) => [flat ? along : sign * across, flat ? sign * across : along, out, along * 2.4, (i + step) / FRAME_PROFILE.length]);
+      push(corners[0], corners[1], corners[2]);
+      push(corners[0], corners[2], corners[3]);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Où tombe l’or uni dans l’image de la dorure (le filet bruni) : pour les pièces qui n’ont pas de profil. */
+const PLAIN_GOLD = [0.5, 0.81];
+
+/**
+ * Cadre doré mouluré, coupé d’onglet, et son applique d’éclairage au-dessus. `w` et `h` sont les dimensions
+ * de l’ouverture. Même profil et même dorure que les cadres de la galerie.
+ */
+export function ornateFrameParts(THREE, w, h) {
+  const parts = [mouldedFrameGeometry(THREE, w, h, FRAME_BORDER)];
+  const outerH = h + FRAME_BORDER * 2;
+  // Applique : deux bras et une rampe au-dessus de l’œuvre, d’un or uni.
   const lampY = outerH / 2 + 0.2;
   const lampW = Math.min(1.1, w * 0.5);
+  const plain = geometry => {
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+    const uv = flat.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, PLAIN_GOLD[0], PLAIN_GOLD[1]);
+    // Les mêmes attributs que la moulure, pour fusionner les deux.
+    for (const name of Object.keys(flat.attributes)) if (!["position", "normal", "uv"].includes(name)) flat.deleteAttribute(name);
+    return flat;
+  };
   const rail = new THREE.CylinderGeometry(0.028, 0.028, lampW, 10);
   rail.rotateZ(Math.PI / 2);
   rail.translate(0, lampY, 0.27);
-  parts.push(rail);
+  parts.push(plain(rail));
   for (const sx of [-1, 1]) {
     const arm = new THREE.CylinderGeometry(0.012, 0.012, 0.27, 6);
     arm.rotateX(Math.PI / 2);
     arm.translate(sx * lampW * 0.32, lampY, 0.135);
-    parts.push(arm);
+    parts.push(plain(arm));
   }
-  return parts.map(part => (part.index ? part.toNonIndexed() : part));
+  return parts;
 }
 
 /** Rapport de la tenture damassée, en mètres : un motif tous les 50 cm, en quinconce. */
@@ -297,22 +466,115 @@ export function gildingTexture(THREE) {
   return map;
 }
 
-/** Bloc de marbre taillé à la main : un pavé aux arêtes irrégulières, à facettes. */
-export function hewnBlockGeometry(THREE, seed) {
+/**
+ * Les plans d’un bloc de marbre sorti de carrière : six faces sciées, douze arêtes abattues, et deux à quatre
+ * coins partis d’un coup franc. Chaque plan : sa normale `n` et sa distance `d` au centre (le bloc est du côté
+ * `n·p <= d`). Sans WebGL : la forme se vérifie dans les tests.
+ */
+export function hewnBlockPlanes(seed) {
   const random = seeded(seed + 11);
-  const geometry = new THREE.BoxGeometry(1, 0.72 + random() * 0.3, 0.8 + random() * 0.3, 3, 3, 3);
-  const pos = geometry.attributes.position;
-  const moved = new Map();
-  for (let i = 0; i < pos.count; i++) {
-    const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => v.toFixed(3)).join("|");
-    if (!moved.has(key)) moved.set(key, [(random() - 0.5) * 0.14, (random() - 0.5) * 0.14, (random() - 0.5) * 0.14]);
-    const shift = moved.get(key);
-    pos.setXYZ(i, pos.getX(i) + shift[0], pos.getY(i) + shift[1], pos.getZ(i) + shift[2]);
+  const half = [0.5, (0.72 + random() * 0.3) / 2, (0.8 + random() * 0.3) / 2];
+  const planes = [];
+  for (let axis = 0; axis < 3; axis++) {
+    for (const sign of [-1, 1]) {
+      const n = [0, 0, 0];
+      n[axis] = sign;
+      planes.push({n, d: half[axis]});
+    }
   }
-  const flat = geometry.toNonIndexed();
-  geometry.dispose();
-  flat.computeVertexNormals();
-  return flat;
+  for (let a = 0; a < 3; a++) {
+    for (let b = a + 1; b < 3; b++) {
+      for (const sa of [-1, 1]) {
+        for (const sb of [-1, 1]) {
+          const n = [0, 0, 0];
+          n[a] = sa * Math.SQRT1_2;
+          n[b] = sb * Math.SQRT1_2;
+          planes.push({n, d: (half[a] + half[b]) * Math.SQRT1_2 - (0.01 + random() * 0.018)});
+        }
+      }
+    }
+  }
+  const corners = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) corners.push([sx, sy, sz]);
+  const chips = 2 + Math.floor(random() * 3);
+  for (let i = 0; i < chips; i++) {
+    const [corner] = corners.splice(Math.floor(random() * corners.length), 1);
+    const raw = corner.map(sign => sign * (0.45 + random()));
+    const length = Math.hypot(...raw);
+    const n = raw.map(value => value / length);
+    const tip = n[0] * corner[0] * half[0] + n[1] * corner[1] * half[1] + n[2] * corner[2] * half[2];
+    planes.push({n, d: tip - (0.07 + random() * 0.15)});
+  }
+  return {half, planes};
+}
+
+/** Sommets et faces du bloc : l’intersection de ses plans. Chaque face est plane, ses sommets rangés autour d’elle. */
+export function hewnBlockFaces(seed) {
+  const {planes} = hewnBlockPlanes(seed);
+  const points = [];
+  const solve = (p, q, r) => {
+    const [a, b, c] = [p.n, q.n, r.n];
+    const det = a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+    if (Math.abs(det) < 1e-9) return null;
+    const cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const bc = cross(b, c);
+    const ca = cross(c, a);
+    const ab = cross(a, b);
+    return [0, 1, 2].map(k => (p.d * bc[k] + q.d * ca[k] + r.d * ab[k]) / det);
+  };
+  for (let i = 0; i < planes.length; i++) {
+    for (let j = i + 1; j < planes.length; j++) {
+      for (let k = j + 1; k < planes.length; k++) {
+        const point = solve(planes[i], planes[j], planes[k]);
+        if (!point) continue;
+        if (planes.some(plane => plane.n[0] * point[0] + plane.n[1] * point[1] + plane.n[2] * point[2] > plane.d + 1e-7)) continue;
+        if (!points.some(other => Math.hypot(other[0] - point[0], other[1] - point[1], other[2] - point[2]) < 1e-6)) points.push(point);
+      }
+    }
+  }
+  const faces = [];
+  for (const plane of planes) {
+    const on = points.filter(point => Math.abs(plane.n[0] * point[0] + plane.n[1] * point[1] + plane.n[2] * point[2] - plane.d) < 1e-6);
+    if (on.length < 3) continue;
+    const centre = [0, 1, 2].map(k => on.reduce((sum, point) => sum + point[k], 0) / on.length);
+    // Deux axes dans le plan, pour ranger les sommets autour de la face.
+    const n = plane.n;
+    const seedAxis = Math.abs(n[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0];
+    const u = [n[1] * seedAxis[2] - n[2] * seedAxis[1], n[2] * seedAxis[0] - n[0] * seedAxis[2], n[0] * seedAxis[1] - n[1] * seedAxis[0]];
+    const ul = Math.hypot(...u);
+    for (let k = 0; k < 3; k++) u[k] /= ul;
+    const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    const angle = point => Math.atan2((point[0] - centre[0]) * v[0] + (point[1] - centre[1]) * v[1] + (point[2] - centre[2]) * v[2], (point[0] - centre[0]) * u[0] + (point[1] - centre[1]) * u[1] + (point[2] - centre[2]) * u[2]);
+    faces.push({normal: n, points: on.slice().sort((p, q) => angle(p) - angle(q))});
+  }
+  return faces;
+}
+
+/**
+ * Bloc de marbre sorti de carrière : faces sciées bien planes, arêtes abattues, quelques coins partis.
+ * Plus de petites facettes : la pierre se lit à ses grandes faces et à ses cassures franches.
+ */
+export function hewnBlockGeometry(THREE, seed) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  for (const face of hewnBlockFaces(seed)) {
+    const [nx, ny, nz] = face.normal;
+    // La matière garde son échelle : coordonnées de texture en mètres, selon la face.
+    const map = Math.abs(nx) >= Math.abs(ny) && Math.abs(nx) >= Math.abs(nz) ? p => [p[2], p[1]] : Math.abs(ny) >= Math.abs(nz) ? p => [p[0], p[2]] : p => [p[0], p[1]];
+    for (let i = 1; i < face.points.length - 1; i++) {
+      for (const point of [face.points[0], face.points[i], face.points[i + 1]]) {
+        positions.push(point[0], point[1], point[2]);
+        normals.push(nx, ny, nz);
+        uvs.push(...map(point));
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  return geometry;
 }
 
 /** Rosace incrustée au centre de la salle : étoile à seize branches, filets dorés, bord fondu. */
