@@ -235,6 +235,20 @@ test("the room is finished: an entablature on each column, a vault that goes dar
   assert.ok(value(night, "vault") >= 0.3 && value(night, "vault") <= 0.5);
   assert.ok(value(night, "cove") < 0.2 && value(night, "cove") > value(day, "cove"));
   assert.match(engine, /world\.dome\.color\.setScalar\(mix\("vault"\)\);/);
+  // Le jour, le halo des lumières vives se fait discret : un mur clair ne voile plus de blanc tout un côté de la
+  // salle (critique n° 6 : « de jour, son côté gauche est brûlé »). La nuit, il reste celui du néon et des lampes.
+  const halo = (phase, key) => phase.match(new RegExp(`\\b${key}: (?:mobile \\? ([0-9.]+) : )?([0-9.]+)`)).slice(1).filter(Boolean).map(Number);
+  assert.deepEqual(halo(night, "bloom"), [0.12, 0.18]);
+  assert.ok(halo(day, "bloom").every((force, index) => force <= halo(night, "bloom")[index] / 2 && force > 0));
+  assert.ok(halo(day, "bloomAt")[0] > halo(night, "bloomAt")[0] && halo(night, "bloomAt")[0] === 0.82);
+  assert.match(engine, /world\.bloom\.strength = mix\("bloom"\);\s*world\.bloom\.threshold = mix\("bloomAt"\);/);
+  // L’or des cadres : sa lueur propre suit le relief de la dorure (reflets clairs, creux sombres), au lieu d’une
+  // teinte ambrée uniforme qui faisait lire le cadre brun la nuit. La plaque reste lisible le jour comme la nuit.
+  const gilt = engine.match(/const giltMoulding = new THREE\.MeshStandardMaterial\(\{[\s\S]*?\}\);/)[0];
+  assert.match(gilt, /emissive: 0xffffff,\s*emissiveMap: mouldingMap,\s*emissiveIntensity: 0\.16,/);
+  assert.match(engine, /giltMoulding\.emissiveIntensity = 0\.16 \+ 0\.42 \* k;/);
+  assert.match(engine, /nightGlow\.push\(\{material: mesh\.material, min: 0\.2, max: 0\.46\}\);/);
+  assert.match(engine, /item\.material\.emissiveIntensity = \(item\.min \|\| 0\) \+ \(item\.max - \(item\.min \|\| 0\)\) \* k;/);
   // La luciole est la compagne de la Rotonde : dans la nef, elle s’efface.
   assert.match(read("rotonde-luciole.js"), /const hidden = app\.busy \|\| Boolean\(app\.focused\) \|\| app\.room !== "rotonde";/);
   // Derrière le portail de la nef : une niche en plein cintre, tendue comme les murs, cernée de pierre et de laiton.

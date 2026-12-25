@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel10";
+} from "./rotonde-layout.mjs?v=20261225reel11";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel10";
+} from "./rotonde-viral.mjs?v=20261225reel11";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel10";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel10";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel10";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel10";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel10";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel10";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel10";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel10";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel10";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel10";
-import {initSons} from "./rotonde-sons.js?v=20261225reel10";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel10";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel10";
-import {initReel} from "./rotonde-reel.js?v=20261225reel10";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel10";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel10";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel10";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel10";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel10";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel10";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel10";
-import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel10";
+} from "./rotonde-decor.js?v=20261225reel11";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel11";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel11";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel11";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel11";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel11";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel11";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel11";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel11";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel11";
+import {initSons} from "./rotonde-sons.js?v=20261225reel11";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel11";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel11";
+import {initReel} from "./rotonde-reel.js?v=20261225reel11";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel11";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel11";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel11";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel11";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel11";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel11";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel11";
+import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel10";
+style.href = "./rotonde-pilote.css?v=20261225reel11";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -287,9 +287,12 @@ const giltMoulding = new THREE.MeshStandardMaterial({
   bumpScale: 1.5,
   roughness: 0.4,
   metalness: 0.6,
-  // Une pointe d’émission : l’or reste de l’or dans l’ombre et la nuit, même autour d’un cadre libre sans lampe.
-  emissive: 0x6a4a16,
-  emissiveIntensity: 0.34,
+  // Une pointe d’émission, qui suit le relief de la dorure : l’or reste de l’or dans l’ombre et la nuit (ses
+  // reflets brillent, ses creux restent sombres), même autour d’un cadre libre sans lampe. (Jusqu’à la passe
+  // « réel 10 », une teinte ambrée uniforme : de nuit, le cadre du visiteur se lisait brun.)
+  emissive: 0xffffff,
+  emissiveMap: mouldingMap,
+  emissiveIntensity: 0.16,
   envMapIntensity: 1,
   side: THREE.DoubleSide
 });
@@ -787,8 +790,9 @@ function plaque(text) {
     emissiveMap: map,
     emissiveIntensity: 0
   }));
-  // La nuit, une œuvre est éclairée par son projecteur ; il ne reste qu’un soupçon de lueur propre.
-  nightGlow.push({material: mesh.material, max: 0.14});
+  // La plaque prend la lumière de l’applique, comme le cadre : elle reste lisible le jour (sous le cadre, elle est
+  // dans l’ombre) comme la nuit.
+  nightGlow.push({material: mesh.material, min: 0.2, max: 0.46});
   return mesh;
 }
 
@@ -971,7 +975,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel10`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel11`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1512,8 +1516,8 @@ function togglePopover(panel, force) {
 // La nuit est une vraie nuit : les murs tombent dans la pénombre, et ce sont les appliques, la rampe de la corniche,
 // le néon et le rayon de lune qui font la salle. (Jusqu’à la passe « réel 5 », elle restait presque aussi claire que le jour.)
 const PHASES = {
-  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, vault: 1, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.055, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 2.6 : 3.2, exposure: mobile ? 0.78 : 0.8, env: mobile ? 0.095 : 0.09, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.015, vault: 0.4, pool: 0.6, dust: 0.3, spill: 0.1, cove: 0.17, sunPool: 0.1}
+  jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, vault: 1, bloom: mobile ? 0.06 : 0.08, bloomAt: 0.92, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.055, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 2.6 : 3.2, exposure: mobile ? 0.78 : 0.8, env: mobile ? 0.095 : 0.09, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.015, vault: 0.4, bloom: mobile ? 0.12 : 0.18, bloomAt: 0.82, pool: 0.6, dust: 0.3, spill: 0.1, cove: 0.17, sunPool: 0.1}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
@@ -1553,6 +1557,12 @@ function applyPhase(k) {
     world.rays.uniforms.opacity.value = mix("rayOpacity");
   }
   renderer.toneMappingExposure = mix("exposure");
+  // Le halo des lumières vives est celui du néon et des lampes dans la nuit. Le jour, un mur clair le dépassait :
+  // tout un côté de la salle se voilait de blanc (critique n° 6 : « son côté gauche est brûlé »). Il se fait discret.
+  if (world.bloom) {
+    world.bloom.strength = mix("bloom");
+    world.bloom.threshold = mix("bloomAt");
+  }
   scene.environmentIntensity = mix("env");
   const neonTint = NEON_COLORS[neonColor] || NEON_COLORS.rose;
   world.neonBase = mix("neon");
@@ -1566,7 +1576,7 @@ function applyPhase(k) {
     world.sunPool.opacity = mix("sunPool") * (world.sunPoolScale ?? 1);
     world.sunPool.color.copy(phaseColors.oculus.now);
   }
-  for (const item of nightGlow) item.material.emissiveIntensity = item.max * k;
+  for (const item of nightGlow) item.material.emissiveIntensity = (item.min || 0) + (item.max - (item.min || 0)) * k;
   if (world.dome) {
     world.dome.emissiveIntensity = mix("dome");
     // La nuit, la voûte s’assombrit avec les murs : seule la rampe de la corniche y laisse un liseré.
@@ -1576,7 +1586,7 @@ function applyPhase(k) {
   // Les appliques : une fente claire le jour, la lumière de la salle la nuit.
   if (world.slits) world.slits.color.setRGB(1, 0.84, 0.6).multiplyScalar(1.1 + 2.3 * k);
   // La nuit, l’or des cadres prend la lumière de leur applique : il ne s’éteint pas avec la salle.
-  giltMoulding.emissiveIntensity = 0.34 + 0.62 * k;
+  giltMoulding.emissiveIntensity = 0.16 + 0.42 * k;
   if (world.dust) world.dust.material.opacity = mix("dust");
   if (world.neonFloor) {
     world.neonFloor.opacity = mix("spill");
