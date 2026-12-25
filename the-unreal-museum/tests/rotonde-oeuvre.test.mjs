@@ -193,4 +193,16 @@ test("the trial loads on demand, sends nothing, stores nothing, and the visit ha
   assert.match(name, /let brought = globalThis\.__TUM_OEUVRE\?\.url \? globalThis\.__TUM_OEUVRE : null;\s*globalThis\.__TUM_OEUVRE = null;/);
   assert.match(name, /let offered = !brought;/);
   assert.match(name, /if \(brought && !app\.busy\) \{\s*app\.hangOwn\(NAME_FRAME, brought\);\s*brought = null;\s*\}/);
+  // Une photo de téléphone est ramenée à une taille sûre avant d’être accrochée (les trois chemins : le choix
+  // d’une image dans la visite, l’image apportée de l’accueil, l’image posée sur un mur de la galerie).
+  assert.match(engine, /const VISITOR_ART_SIDE = mobile \? 1600 : 2048;/);
+  assert.match(engine, /if \(side <= VISITOR_ART_SIDE\) return clampArtTexture\(texture\);/);
+  assert.equal((engine.match(/const texture = visitorArtTexture\(loaded\);/g) || []).length, 2);
+  // Une fois sa propre image accrochée, la place n’est plus dite « libre » : le cartel dit « à l’essai »,
+  // jamais « exposée », dans les deux langues ; un tableau peint par le musée garde sa propre mention.
+  assert.match(engine, /if \(!title\) exhibit\.kindLabel = t\("kind\.own"\);/);
+  const words = read("rotonde-i18n.mjs");
+  assert.match(words, /"kind\.own": "Votre œuvre, à l’essai",/);
+  assert.match(words, /"kind\.own": "Your work, on trial",/);
+  assert.doesNotMatch(name, /delete exhibit\.kindLabel/);
 });

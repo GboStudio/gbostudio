@@ -214,8 +214,14 @@ test("on a phone the visit shows one thing at a time: a low writing sheet, two a
   assert.match(css, /\.rotonde-cartel\.is-captioning \.rotonde-actions,\s*\.rotonde-cartel\.is-captioning\.is-folded:not\(\.is-open\) \.rotonde-actions \{\s*display: none;\s*\}/);
   assert.match(css, /@media \(max-width: 700px\) \{\s*\.rotonde-cartel\.is-captioning > p,\s*\.rotonde-cartel\.is-captioning\.is-folded:not\(\.is-open\) > p \{\s*display: none;\s*\}/);
   assert.match(engine, /cartel\.classList\.add\("is-captioning"\);\s*if \(!mobile\) captionTitle\.focus\(\);\s*\/\/[^\n]*\n\s*reframe\(\);/);
-  // Deux lignes entières sur un cartel replié, sans points de suspension.
-  assert.match(css, /@supports \(height: 1lh\) \{\s*\.rotonde-cartel\.is-folded:not\(\.is-open\) p \{\s*display: block;\s*max-height: 2lh;/);
+  // Un cartel replié montre ses deux premières lignes, entières ; « Plus » rend le texte complet. Des points de
+  // suspension ne paraissent que si une ligne est vraiment coupée (passe « réel 16 » : la première façon, une
+  // hauteur bornée sans points, coupait une longue phrase sans le dire).
+  assert.match(engine, /function cartelText\(exhibit\) \{\s*const full = String\(exhibit\.artist \|\| ""\);\s*return cartel\.classList\.contains\("is-folded"\) && !cartel\.classList\.contains\("is-open"\) \? full\.split\("\\n"\)\.slice\(0, 2\)\.join\("\\n"\) : full;\s*\}/);
+  assert.match(engine, /cartel\.classList\.toggle\("is-folded", fold\);\s*labelActions\(fold\);\s*cartel\.querySelector\("p"\)\.textContent = cartelText\(exhibit\);/);
+  assert.match(engine, /const next = cartelText\(exhibit\);\s*if \(text\.textContent !== next\) text\.textContent = next;/);
+  assert.match(engine, /if \(focused\) cartel\.querySelector\("p"\)\.textContent = cartelText\(focused\);/);
+  assert.doesNotMatch(css, /max-height: 2lh/);
   // Devant le portail : « Traverser », « Mon néon », et « Plus ».
   assert.match(read("rotonde-passage.js"), /\{label: t\("portal\.cross"\), short: t\("short\.cross"\), run: \(\) => cross\(\), icon: "porte", primary: true\},\s*\{label: t\("neon\.write"\), short: t\("short\.neon"\), run: \(\) => app\.openNeon\(\), icon: "plume"\}/);
   for (const lang of ["fr", "en"]) for (const key of ["short.cross", "short.neon"]) assert.ok(STRINGS[lang][key].length <= 9, `${lang} ${key}`);

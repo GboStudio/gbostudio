@@ -27,7 +27,11 @@ body.um .um-tableau-geste,body.um .um-tableau-duo{margin:0;font:400 13px/1.4 Int
 body.um .um-tableau-duo{margin-top:4px}
 /* L’artiste signe son œuvre : deux champs et un bouton, qui passent à la ligne sur un téléphone. */
 body.um .um-tableau-signe{flex-wrap:wrap;justify-content:center;margin:0}
-body.um .um-tableau-signe input{flex:1 1 150px}
+body.um .um-tableau-signe input{flex:1 1 210px}
+/* Pendant l’essai d’une œuvre, le champ du prénom et le lien du tableau s’effacent. */
+body.um .um-tableau-form[hidden],body.um .um-tableau-visit[hidden]{display:none}
+/* Sur téléphone, le mur de l’essai se fait plus petit : la signature et ses deux boutons restent sous le pouce. */
+@media (max-width:899px){@supports (width:1svh){body.um [data-prenom-etat="oeuvre"] .um-tableau-toile{width:min(88vw,400px,max(200px,38svh))}}}
 body.um .um-tableau-duo[hidden],body.um .um-tableau-ailleurs[hidden]{display:none}
 /* Dans une application : où se fait le film. */
 body.um .um-tableau-ailleurs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:8px 0 0;font:400 13.5px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:#f4efe6}

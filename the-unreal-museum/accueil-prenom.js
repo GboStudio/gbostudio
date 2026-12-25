@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel15";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel15";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel15";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel15";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel16";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel16";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel16";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel16";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -213,6 +213,8 @@ function start(home) {
     paint(name, seconds, () => settle(name, guest));
   }
 
+  /** L’atelier de l’artiste (l’essai d’une œuvre), une fois chargé. */
+  let workshop = null;
   // Toucher le tableau le fait repeindre sous les yeux : rien d’autre ne change.
   let busy = false;
   canvas.addEventListener("click", () => {
@@ -346,7 +348,7 @@ function start(home) {
   }
   async function filmStudioOf() {
     if (studio) return studio;
-    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel15");
+    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel16");
     studio = filmStudio({
       home,
       button: filmButton,
@@ -417,14 +419,13 @@ function start(home) {
   // Tout l’atelier (le cadre à la forme de l’image, la signature, l’affiche, le passage à la visite) vit dans un
   // module chargé au premier toucher. L’image reste dans la mémoire de la page : rien n’est envoyé ni gardé.
   const workFile = $("oeuvre-file");
-  let workshop = null;
   $("oeuvre")?.addEventListener("click", () => workFile?.click());
   workFile?.addEventListener("change", async () => {
     const file = workFile.files?.[0];
     workFile.value = "";
     if (!file) return;
     try {
-      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel15")).workStudio({
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261225reel16")).workStudio({
         home,
         canvas,
         say,
