@@ -169,7 +169,7 @@ test("no price is shown on the landing page without the word « démonstration �
   assert.doesNotMatch(home.replace(/<script[\s\S]*?<\/script>/g, ""), /\d\s?€/);
 });
 
-test("the light page stays light: its own modules weigh less than 44 KB compressed", () => {
+test("the light page stays light: its own modules weigh less than 48 KB compressed", () => {
   const page = read("accueil-prenom.js");
   const imports = [...page.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort();
   // Elle ne charge que le peintre, les adresses de tableau et la cimaise — pas le moteur, pas la visite.
@@ -187,11 +187,15 @@ test("the light page stays light: its own modules weigh less than 44 KB compress
   // la variété est le produit, elle vaut ces 6 Ko (la page entière passe d’environ 58 à 64 Ko à l’ouverture).
   // 44 Ko avec le mot écrit dans les étoiles (les lettres en constellations et leur placement à côté des
   // astres, +3,5 Ko) : c’est ce qui rend chaque tableau unique, même à sujet et à palette égaux.
+  // 48 Ko depuis la passe « réel 13 » (+3,3 Ko, tout dans le peintre) : la critique n° 7 demandait de reprendre
+  // le trait « pendant que c’est encore peu coûteux » — un cerne tracé d’un geste, des fenêtres, des lampes et des
+  // éclats sans marque de machine, le mot écrit en haut à pleine taille, avec ses accents, dans l’ordre écrit, à
+  // la même place sur la page, l’affiche et le film. C’est l’objet qu’on partage : il vaut ces 3 Ko.
   // Toute hausse se décide ici, en connaissance de cause. Piste notée au registre : les commentaires du peintre
-  // pèsent environ 7 Ko compressés ; les retirer à la mise en ligne demanderait une étape de fabrication.
-  assert.ok(weight < 44 * 1024, `${Math.round(weight / 1024)} KB compressed`);
+  // pèsent environ 9 Ko compressés ; les retirer à la mise en ligne demanderait une étape de fabrication.
+  assert.ok(weight < 48 * 1024, `${Math.round(weight / 1024)} KB compressed`);
   // Le peintre reste de loin le plus gros module : c’est lui qu’il faut regarder si la page grossit encore.
-  assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 25 * 1024, "the painter stays under 25 KB compressed");
+  assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 28.5 * 1024, "the painter stays under 28.5 KB compressed");
 });
 
 test("on a small screen the painting and its two buttons hold together, and the app visitor is told where the film is made", () => {

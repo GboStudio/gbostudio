@@ -326,39 +326,128 @@ export function galleryBespokeComposition(layout, cover = null, bar = GALLERY_BE
 }
 
 /**
- * Quelles lettres d’un mot vont à quelle toile d’un mur, quand le peintre l’écrit en étoiles. Rend, pour chaque
- * toile, la liste de ses lignes (vide si elle ne reçoit rien). `mesures` vient du peintre : la largeur de l’image,
- * son unité, la taille de lettre la plus grande (`tall`), la largeur d’un texte en hauteurs de lettre (`span`) et
- * la place de l’astre (`planetX`, de 0 à 1).
- * - Deux prénoms : un de chaque côté, le « & » au milieu d’un nombre impair de toiles, avec le second sinon.
- * - Un nom court : d’un seul tenant sur la toile du milieu — ou, sur un nombre pair, sur celle que l’astre laisse
- *   libre —, tant que ses lettres n’y perdent pas la moitié de leur taille.
- * - Sinon : les lettres se répartissent selon la largeur des toiles ; une espace reste visible à l’intérieur
- *   d’une toile et tombe entre deux toiles au bord.
+ * Les syllabes d’un mot en capitales (« COL·LEC·TION », « BOU·LAN·GE·RIE », « GUIL·LAU·ME ») : on ne coupe un
+ * nom qu’entre elles. Règle simple du français écrit : une consonne seule part avec la voyelle qui suit ; deux
+ * consonnes se séparent, sauf les groupes qui ne se défont pas (CH, PH, TH, GN, BL, BR…) ; de trois, la dernière
+ * seule passe à la suite.
  */
-export function galleryBespokeShares(text, panes, {width, unit, tall, span, planetX}) {
-  /** Répartit `words` sur les toiles `from` à `to` (exclue), selon leur largeur. */
-  const spread = (words, from, to) => {
-    const whole = panes.slice(from, to).reduce((sum, pane) => sum + pane[2], 0);
-    let start = 0;
-    let passed = 0;
-    return panes.slice(from, to).map((pane, index) => {
-      passed += pane[2];
-      const end = index === to - from - 1 ? words.length : Math.round(passed / whole * words.length);
-      const part = words.slice(start, Math.max(start, end)).trim();
-      start = Math.max(start, end);
-      return part ? [part] : [];
-    });
-  };
-  const middle = (panes.length - 1) / 2;
+export function gallerySyllables(word) {
+  const letters = [...String(word)];
+  const vowel = letter => /[AEIOUY]/.test(letter.normalize("NFD")[0]);
+  const bound = /^(?:[BCDFGPTV][LR]|[CPT]H|GN|QU|GU)$/;
+  const cuts = [];
+  for (let i = 1; i < letters.length; i++) {
+    if (!vowel(letters[i - 1])) continue;
+    // De la voyelle `i - 1` à la voyelle suivante : `gap` consonnes.
+    let next = i;
+    while (next < letters.length && !vowel(letters[next])) next++;
+    if (next >= letters.length) break;
+    const gap = next - i;
+    if (!gap) continue;
+    const pair = gap >= 2 ? (letters[next - 2] + letters[next - 1]).normalize("NFD").replace(/\p{M}/gu, "") : "";
+    cuts.push(gap === 1 || bound.test(pair) ? (gap === 1 ? i : next - 2) : next - 1);
+    i = next;
+  }
+  const parts = [];
+  let from = 0;
+  for (const cut of cuts) {
+    if (cut > from) parts.push(letters.slice(from, cut).join(""));
+    from = Math.max(from, cut);
+  }
+  parts.push(letters.slice(from).join(""));
+  return parts.filter(Boolean);
+}
+
+/**
+ * Quelles lettres d’un mot vont à quelle toile d’un mur, quand le peintre l’écrit en étoiles. Rend, pour chaque
+ * toile, la liste de ses lignes (vide si elle ne reçoit rien) ; une suite de lignes d’une lettre s’écrit de haut
+ * en bas. `mesures` vient du peintre : la largeur de l’image, son unité, la taille de lettre la plus grande
+ * (`tall`), la largeur d’un texte en hauteurs de lettre (`span`), la place de l’astre (`planetX`, de 0 à 1) et
+ * la hauteur de ciel où écrire sur chaque toile (`drop(index)`).
+ *
+ * Un nom ne se coupe qu’aux espaces, puis aux syllabes — jamais ailleurs (la critique n° 7 lisait « MAI · SON L ·
+ * UNE », « POU · R · TOU · JO · URS », « COL · LECT · ION »). Plusieurs façons de l’écrire sont essayées ; celle
+ * qui donne les plus grandes lettres l’emporte, les plus naturelles à lire étant préférées à taille voisine :
+ * - le nom entier sur la toile du milieu, un mot par ligne (deux lignes au plus) ;
+ * - un mot par toile ; deux mots sur un triptyque : un de chaque côté ;
+ * - ses syllabes réparties sur les toiles d’un triptyque (« COL · LEC · TION ») ;
+ * - de haut en bas, une lettre par ligne, sur les toiles hautes et étroites (l’arche) : « POUR » et « TOUJOURS »
+ *   de part et d’autre du milieu.
+ * Deux cas passent avant tout : autant de lettres que de toiles (« MERCI » sur l’arche : une lettre par toile),
+ * et deux prénoms (un de chaque côté, le « & » au milieu, ou avec le second sur un diptyque).
+ */
+export function galleryBespokeShares(text, panes, {width, unit, tall, span, planetX, drop = () => Infinity}) {
+  const count = panes.length;
+  const middle = (count - 1) / 2;
+  const home = count % 2 ? middle : planetX < 0.5 ? count / 2 : count / 2 - 1;
+  const words = text.split(" ").filter(Boolean);
+  const letters = [...words.join("")];
   const pair = text.split(" & ");
-  if (pair.length === 2 && panes.length % 2) return [...spread(pair[0], 0, middle), ["&"], ...spread(pair[1], middle + 1, panes.length)];
-  if (pair.length === 2) return [...spread(pair[0], 0, panes.length / 2), ...spread("& " + pair[1], panes.length / 2, panes.length)];
-  const shares = spread(text, 0, panes.length);
+  const down = word => [...word];
+  const on = places => panes.map((pane, index) => places[index] || []);
+  if (count > 3 && letters.length === count && words.length === 1) return letters.map(letter => [letter]);
+  // Deux prénoms simples : un de chaque côté. (Des prénoms composés suivent la règle générale, plus bas.)
+  if (pair.length === 2 && !pair.some(name => name.includes(" "))) {
+    if (count === 2) return [[pair[0]], ["& " + pair[1]]];
+    if (count === 3) return [[pair[0]], ["&"], [pair[1]]];
+    return on({[middle - 1]: down(pair[0]), [middle]: ["&"], [middle + 1]: down(pair[1])});
+  }
   const room = pane => pane[2] * width - 2 * Math.min(unit * 0.05, pane[2] * width * 0.09);
-  const home = panes.length % 2 ? middle : planetX < 0.5 ? panes.length / 2 : panes.length / 2 - 1;
-  const apart = Math.min(tall, ...shares.map((rows, index) => (rows.length ? room(panes[index]) / span(rows[0]) : Infinity)));
-  return Math.min(tall, room(panes[home]) / span(text)) >= apart * 0.55 ? panes.map((pane, index) => (index === home ? [text] : [])) : shares;
+  const sizeOf = shares => Math.min(tall, ...shares.map((rows, index) => (rows.length ? Math.min(room(panes[index]) / Math.max(...rows.map(span)), drop(index) / (rows.length * 1.6 - 0.6)) : Infinity)));
+  // Deux lignes au plus sur une toile : au-delà, les mots se regroupent, au plus près de la moitié.
+  let lines = words;
+  if (words.length > 2) {
+    let cut = 1;
+    for (let i = 1; i < words.length; i++) if (Math.abs(words.slice(0, i).join(" ").length - text.length / 2) < Math.abs(words.slice(0, cut).join(" ").length - text.length / 2)) cut = i;
+    lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+  }
+  // Les façons d’écrire, chacune avec sa préférence (1 : la plus naturelle à lire).
+  // (À taille égale, la première de la liste l’emporte : un mot par toile avant tout.)
+  const ways = words.length === count ? [[words.map(word => [word]), 1]] : [];
+  ways.push([on({[home]: lines}), 1]);
+  if (words.length === 2 && count === 3) ways.push([[[words[0]], [], [words[1]]], 0.95]);
+  if (count === 3 || (words.length > 1 && words.length < count && count < 4)) {
+    // Les morceaux qu’on peut séparer : les mots, puis les syllabes du plus long. On remplit les toiles dans
+    // l’ordre, chacune jusqu’à sa part de la largeur totale.
+    const longest = words.reduce((a, b) => (b.length > a.length ? b : a));
+    const pieces = words.flatMap(word => (word === longest ? gallerySyllables(word).map((part, index, all) => ({part, glue: index < all.length - 1})) : [{part: word, glue: false}]));
+    if (pieces.length >= count && words.length < count) {
+      const whole = panes.reduce((sum, pane) => sum + pane[2], 0);
+      const total = pieces.reduce((sum, piece) => sum + piece.part.length, 0);
+      const spread = [];
+      let at = 0;
+      let passed = 0;
+      let done = 0;
+      panes.forEach((pane, index) => {
+        passed += pane[2];
+        let row = "";
+        while (at < pieces.length && (index === count - 1 || !row || done + pieces[at].part.length / 2 <= passed / whole * total) && pieces.length - at > count - 1 - index - (row ? 0 : 1)) {
+          row += pieces[at].part + (pieces[at].glue ? "" : " ");
+          done += pieces[at].part.length;
+          at++;
+        }
+        spread.push(row.trim() ? [row.trim()] : []);
+      });
+      if (spread.every(rows => rows.length)) ways.push([spread, 0.8]);
+    }
+  }
+  // De haut en bas : un mot seul sur la toile du milieu ; plusieurs, de part et d’autre.
+  if (words.length === 1) ways.push([on({[home]: down(words[0])}), 0.6]);
+  else if (words.length <= count) {
+    const first = count % 2 && words.length % 2 === 0 ? middle - words.length / 2 : Math.floor((count - words.length) / 2);
+    const places = {};
+    words.forEach((word, index) => {
+      // Un nombre pair de mots sur un nombre impair de toiles : la toile du milieu reste libre.
+      places[first + index + (count % 2 && words.length % 2 === 0 && index >= words.length / 2 ? 1 : 0)] = down(word);
+    });
+    ways.push([on(places), 0.6]);
+    // Deux mots sur une arche : le plus long peut aussi prendre la toile du milieu, la plus haute.
+    if (words.length === 2 && count > 3) {
+      ways.push([on({[middle]: down(words[0]), [middle + 1]: down(words[1])}), 0.55]);
+      ways.push([on({[middle - 1]: down(words[0]), [middle]: down(words[1])}), 0.55]);
+    }
+  }
+  return ways.reduce((best, way) => (sizeOf(way[0]) * way[1] > sizeOf(best[0]) * best[1] ? way : best))[0];
 }
 
 /**
