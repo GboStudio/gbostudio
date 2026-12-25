@@ -1455,6 +1455,17 @@
   resize: vertical;
 }
 
+/* « Envoyer » reste sous le doigt : sur une fiche plus haute que l’écran, les champs défilent derrière ses
+   boutons, qui tiennent au bas de la fiche (critique n° 6 : le bouton était coupé par le bas du téléphone). */
+.rotonde-reserve > .rotonde-actions {
+  position: sticky;
+  z-index: 1;
+  bottom: -16px;
+  margin: 0 -6px -6px;
+  padding: 10px 6px 12px;
+  background: linear-gradient(to top, var(--rh-panel-solid) 72%, transparent);
+}
+
 .rotonde-reserve-tried {
   margin: 0;
   font-size: 13px;

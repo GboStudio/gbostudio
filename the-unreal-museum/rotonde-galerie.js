@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel8b";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel9";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -35,14 +35,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel8b";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel8b";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel8b";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel8b";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel8b";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel8b";
-import {WALL} from "./rotonde-murs.js?v=20261225reel8b";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel8b";
+} from "./rotonde-galerie.mjs?v=20261225reel9";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel9";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261225reel9";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel9";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel9";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel9";
+import {WALL} from "./rotonde-murs.js?v=20261225reel9";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel9";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
