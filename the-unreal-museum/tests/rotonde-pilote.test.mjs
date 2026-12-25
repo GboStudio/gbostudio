@@ -14,6 +14,7 @@ import {
   wallPose,
   columnPositions
 } from "../rotonde-layout.mjs";
+import {tourOrder} from "../rotonde-viral.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
@@ -63,8 +64,13 @@ test("the start pose is walkable and the bench, columns and walls stay solid", (
 test("on the landing page, « Entrer dans le musée » opens the rotunda", () => {
   const index = read("index.html");
   const links = [...index.matchAll(/<a\b[^>]*href="([^"]*visit=immersive[^"]*)"[^>]*>/g)].map(match => match[1]);
-  assert.equal(links.length, 4, "header, menu, hero and closing section");
-  for (const href of links) assert.equal(href, "./?visit=immersive&amp;scene=rotonde");
+  const entrance = "./?visit=immersive&amp;scene=rotonde";
+  // L’en-tête, le menu, le tableau de prénom, le temple et la section finale ouvrent la Rotonde ;
+  // deux portes mènent droit devant un mur de sa galerie.
+  assert.equal(links.filter(href => href === entrance).length, 5);
+  assert.deepEqual(links.filter(href => href !== entrance), [entrance + "&amp;oeuvre=mur-07", entrance + "&amp;oeuvre=mur-01"]);
+  const stops = new Set(tourOrder("galerie"));
+  for (const id of ["mur-07", "mur-01"]) assert.ok(stops.has(id), id + " is a stop of the gallery");
   // Le clic reste intercepté sans recharger la page, et le chargeur choisit la Rotonde.
   assert.match(index, /closest\('a\[href\*="visit=immersive"\]'\)/);
   assert.match(read("engine-loader.js"), /const wantsRotonde=visitParams\.get\("scene"\)==="rotonde";/);

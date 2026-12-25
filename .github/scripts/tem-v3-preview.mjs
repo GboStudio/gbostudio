@@ -40,6 +40,7 @@ for(const device of setups){
       const fit=el=>{const r=el.getBoundingClientRect();return {visible:r.width>20&&r.height>20,inside:r.left>=-1&&r.right<=window.innerWidth+1}};
       return {hero:!!hero,style:stylesheet,visual:!!visual,primary:fit(primary),secondary:fit(secondary),
         visitLink:new URL(primary.href).searchParams.get('visit'),
+        secondaryLink:secondary.getAttribute('href'),
         stats:!!document.querySelector('#countHero')&&!!document.querySelector('#metersHero')};
     });
     assert.ok(entry.hero&&entry.style&&entry.visual&&entry.stats,'Editorial landing must load its layout and existing counters');
@@ -83,8 +84,10 @@ for(const device of setups){
     await page.locator('.exhibit-how-buttons button[data-plan="floor"]').click({timeout:15000});
     await page.waitForFunction(()=>document.querySelector('#floorStudio')?.open===true,null,{timeout:15000});
     await page.keyboard.press('Escape');
-    await page.locator('.editorial-secondary').click({timeout:10000});
-    await page.waitForFunction(()=>document.querySelector('#exhibit')?.open===true,null,{timeout:10000});
+    // Since 25 December 2026 the secondary entry leads to a gallery wall of the Rotonde, where the visitor
+    // tries an image in a frame; the classic exhibit dialog stays reachable from the offer (checked above).
+    assert.match(entry.secondaryLink,/^\.\/\?visit=immersive&scene=rotonde&oeuvre=mur-\d{2}$/,
+      'Secondary CTA must open a gallery wall of the Rotonde');
     console.log('PASS editorial homepage',device.name,JSON.stringify(entry));
     const response=await page.goto('http://127.0.0.1:8765/the-unreal-museum/?visit=immersive',{
       waitUntil:'domcontentloaded',timeout:45000

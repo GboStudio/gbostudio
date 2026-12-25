@@ -104,7 +104,7 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261225reel3";
+const VERSION = "20261225reel4";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -1166,14 +1166,15 @@ test("the first load stays light: smaller textures for the rotunda, heavy ones l
   assert.deepEqual(gltf.buffers.map(buffer => buffer.uri), ["mesh.bin"]);
 });
 
-test("a shared link previews the rotunda, with an image that exists and stays light", () => {
+test("a shared link previews the name paintings, with an image that exists and stays light", () => {
   const page = read("index.html");
   const images = [...page.matchAll(/<meta (?:property="og:image"|name="twitter:image") content="([^"]+)">/g)].map(match => match[1]);
   assert.equal(images.length, 2);
   for (const url of images) {
-    assert.match(url, /^https:\/\/gbostudio\.fr\/the-unreal-museum\/assets\/og\/partage-rotonde\.jpg\?v=[a-z0-9]+$/);
+    // Depuis le 25 décembre 2026, l’aperçu montre trois tableaux de prénoms : c’est ce que le lien ouvre.
+    assert.match(url, /^https:\/\/gbostudio\.fr\/the-unreal-museum\/assets\/og\/partage-prenom\.jpg\?v=[a-z0-9]+$/);
   }
-  const file = new URL("../assets/og/partage-rotonde.jpg", import.meta.url);
+  const file = new URL("../assets/og/partage-prenom.jpg", import.meta.url);
   const bytes = readFileSync(file);
   assert.ok(bytes.length > 30 * 1024 && bytes.length < 300 * 1024, "the preview weighs " + bytes.length);
   assert.equal(bytes.readUInt16BE(0), 0xffd8, "the preview is a JPEG");
@@ -1192,6 +1193,6 @@ test("a shared link previews the rotunda, with an image that exists and stays li
   assert.deepEqual(size, {h: 630, w: 1200});
   assert.match(page, /<meta property="og:image:width" content="1200">/);
   assert.match(page, /<meta property="og:image:height" content="630">/);
-  assert.match(page, /og:image:alt" content="Rotonde de THE UNREAL MUSEUM/);
+  assert.match(page, /og:image:alt" content="Trois tableaux de prénoms dans leurs cadres dorés/);
 });
 

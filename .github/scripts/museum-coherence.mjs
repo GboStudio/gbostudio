@@ -23,8 +23,10 @@ const tests=[
   ['Landing entry opens the Rotonde',()=>{
     const links=[...entry.matchAll(/<a\b[^>]*href="([^"]*visit=immersive[^"]*)"/g)].map(match=>match[1]);
     assert.equal(config.landingEntryScene,'rotonde');
-    assert.ok(links.length>=4,'the landing keeps its four visit links');
-    for(const href of links) assert.equal(href,'./?visit=immersive&amp;scene='+config.landingEntryScene);
+    // Every visit link opens the Rotonde: at least four go to its entrance, the others straight to a gallery wall.
+    const entrance='./?visit=immersive&amp;scene='+config.landingEntryScene;
+    assert.ok(links.filter(href=>href===entrance).length>=4,'the landing keeps its four visit links');
+    for(const href of links) assert.match(href.startsWith(entrance)?href.slice(entrance.length):'bad',/^(&amp;oeuvre=mur-\d{2})?$/,'every visit link opens the Rotonde: '+href);
     assert.ok(loader.includes('visitParams.get("scene")==="rotonde"'),'the loader picks the Rotonde from the scene parameter');
   }],
   ['Museum explicitly labelled as demonstration',()=>assert.ok(entry.includes('VERSION DÉMONSTRATION'))],
@@ -39,7 +41,7 @@ const tests=[
   ['Decision register available',()=>assert.ok(existsSync('the-unreal-museum/PROJECT_STATE.md'))],
   ['Agent instructions available',()=>assert.ok(existsSync('AGENTS.md'))],
   ['Active visitor imports, runtime styles and entry assets resolve',()=>{
-    const sources=['the-unreal-museum/index.html','the-unreal-museum/engine-loader.js','the-unreal-museum/floor.js','the-unreal-museum/engine3d.js','the-unreal-museum/museum-v5.js','the-unreal-museum/baked-architecture-v4.js','the-unreal-museum/rotonde-pilote.js','the-unreal-museum/rotonde-entree.js','the-unreal-museum/rotonde-decor.js','the-unreal-museum/rotonde-viral.mjs','the-unreal-museum/rotonde-layout.mjs','the-unreal-museum/rotonde-ciel.js','the-unreal-museum/rotonde-astres.mjs','the-unreal-museum/rotonde-luciole.js','the-unreal-museum/rotonde-sons.js','the-unreal-museum/rotonde-socle.js','the-unreal-museum/rotonde-reserve.js','the-unreal-museum/rotonde-demande.mjs','the-unreal-museum/rotonde-reel.js','the-unreal-museum/rotonde-lumiere.mjs','the-unreal-museum/rotonde-anneau.js','the-unreal-museum/rotonde-murs.js','the-unreal-museum/rotonde-polices.mjs','the-unreal-museum/rotonde-mots.mjs','the-unreal-museum/rotonde-claveaux.mjs','the-unreal-museum/rotonde-galerie.mjs','the-unreal-museum/rotonde-galerie.js','the-unreal-museum/rotonde-passage.js','the-unreal-museum/rotonde-prenom.js','the-unreal-museum/rotonde-peintre.mjs'];
+    const sources=['the-unreal-museum/index.html','the-unreal-museum/engine-loader.js','the-unreal-museum/floor.js','the-unreal-museum/engine3d.js','the-unreal-museum/museum-v5.js','the-unreal-museum/baked-architecture-v4.js','the-unreal-museum/rotonde-pilote.js','the-unreal-museum/rotonde-entree.js','the-unreal-museum/rotonde-decor.js','the-unreal-museum/rotonde-viral.mjs','the-unreal-museum/rotonde-layout.mjs','the-unreal-museum/rotonde-ciel.js','the-unreal-museum/rotonde-astres.mjs','the-unreal-museum/rotonde-luciole.js','the-unreal-museum/rotonde-sons.js','the-unreal-museum/rotonde-socle.js','the-unreal-museum/rotonde-reserve.js','the-unreal-museum/rotonde-demande.mjs','the-unreal-museum/rotonde-reel.js','the-unreal-museum/rotonde-lumiere.mjs','the-unreal-museum/rotonde-anneau.js','the-unreal-museum/rotonde-murs.js','the-unreal-museum/rotonde-polices.mjs','the-unreal-museum/rotonde-mots.mjs','the-unreal-museum/rotonde-claveaux.mjs','the-unreal-museum/rotonde-galerie.mjs','the-unreal-museum/rotonde-galerie.js','the-unreal-museum/rotonde-passage.js','the-unreal-museum/rotonde-prenom.js','the-unreal-museum/rotonde-peintre.mjs','the-unreal-museum/rotonde-tableau.mjs','the-unreal-museum/rotonde-cimaise.mjs','the-unreal-museum/accueil-prenom.js'];
     const missing=sources.flatMap(path=>auditStaticReferences(path,read(path),existsSync));
     assert.deepEqual(missing,[],'Broken local assets or imports: '+missing.join('; '));
   }],

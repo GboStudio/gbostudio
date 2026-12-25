@@ -18,11 +18,10 @@ import {
   columnPositions,
   octagonApothem,
   ringFront
-} from "./rotonde-layout.mjs?v=20261225reel3";
-import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel3";
-import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel3";
-import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel3";
-import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261225reel3";
+} from "./rotonde-layout.mjs?v=20261225reel4";
+import {NEON_DEFAULT_FONT, neonChars, neonFontId} from "./rotonde-polices.mjs?v=20261225reel4";
+import {cleanCaption, isCleanText} from "./rotonde-mots.mjs?v=20261225reel4";
+import {GALLERY_PORTAL_ID, galleryOrder} from "./rotonde-galerie.mjs?v=20261225reel4";
 
 export const NEON_TTL_S = 24 * 60 * 60;
 export const NEON_ROTONDE_MAX = 24;
@@ -110,33 +109,8 @@ export function workLink(id, href) {
 }
 
 /* ---------- Tableau de prénom : le mot voyage dans le lien, le tableau se repeint à l’arrivée ---------- */
-
-/**
- * Un mot que le musée accepte de peindre : nettoyé, non vide une fois ramené à ses lettres, et propre
- * (même filtre que le néon et les titres). Renvoie le mot à afficher, ou une chaîne vide.
- */
-export function paintableName(text) {
-  const name = paintingName(text);
-  if (!name || !paintingKey(name) || /https?:|www\.|[<>]/i.test(name)) return "";
-  return isCleanText(name) ? name : "";
-}
-
-/** Lien direct vers un tableau de prénom : `?scene=rotonde&tableau=Léa`. */
-export function nameLink(name, href) {
-  const url = new URL(href);
-  url.search = "";
-  url.hash = "";
-  url.searchParams.set("scene", "rotonde");
-  const clean = paintableName(name);
-  if (clean) url.searchParams.set("tableau", clean);
-  return url.toString();
-}
-
-/** Le prénom porté par un lien reçu, ou rien s’il est vide, trop long une fois nettoyé, ou refusé par le filtre. */
-export function parseNameParam(search) {
-  const raw = paramsOf(search).get("tableau");
-  return raw ? paintableName(raw) || null : null;
-}
+// Ces fonctions vivent dans un petit module à part, que la page légère du musée charge sans le reste.
+export {nameFromHash, nameLink, nameVisitLink, paintableName, parseNameLink, parseNameParam, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel4";
 
 /** Jour de 7 h à 19 h, nuit le reste du temps, à l’heure de l’appareil du visiteur. */
 export function phaseForHour(hour) {

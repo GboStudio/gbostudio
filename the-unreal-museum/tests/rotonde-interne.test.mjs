@@ -36,9 +36,12 @@ test("the top of the landing page has one button; the other paths are quiet link
   assert.match(actions, /editorial-primary" href="\.\/\?visit=immersive&amp;scene=rotonde">Entrer dans le musée/);
   const more = index.match(/<p class="um-hero-more">([\s\S]*?)<\/p>/)[1];
   assert.doesNotMatch(more, /um-btn/);
-  assert.match(more, /<a href="\.\/\?neon=1">Allumer mon néon 3D<\/a>/);
-  assert.match(more, /<button type="button" class="editorial-secondary" data-open>Exposer une création<\/button>/);
+  // Les trois chemins discrets mènent aux gestes de la Rotonde : accrocher son image devant un mur de la galerie,
+  // demander un mur sur mesure devant un mur d’exemple, pré-réserver. Plus de lien vers l’ancien musée ici.
+  assert.match(more, /<a class="editorial-secondary" href="\.\/\?visit=immersive&amp;scene=rotonde&amp;oeuvre=mur-07">Accrocher mon image<\/a>/);
+  assert.match(more, /<a href="\.\/\?visit=immersive&amp;scene=rotonde&amp;oeuvre=mur-01">Demande sur mesure<\/a>/);
   assert.match(more, /<a href="#prereservation">Pré-réserver une place<\/a>/);
+  assert.doesNotMatch(more, /neon=1|data-open/);
   assert.match(read("entree-premium.css"), /body\.um \.um-hero-more a,body\.um \.um-hero-more button\{[^}]*min-height:44px/);
 });
 
