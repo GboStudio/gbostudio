@@ -638,6 +638,13 @@
   display: none;
 }
 
+/* Sur ordinateur, le cartel d’un mur est un peu plus large : la ligne du prix (ou de la taille) tient sur une ligne. */
+@media (min-width: 701px) {
+  .rotonde-cartel[data-kind="wall"] {
+    width: 352px;
+  }
+}
+
 /* Devant un mur de la galerie : le titre tient sur une ligne. */
 .rotonde-cartel[data-kind="wall"] h2 {
   font-size: 23px;

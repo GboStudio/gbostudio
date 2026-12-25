@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel5";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel6";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -33,19 +33,14 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel5";
-import {createPainting} from "./rotonde-peintre.mjs?v=20261225reel5";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel5";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel5";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel5";
-import {WALL} from "./rotonde-murs.js?v=20261225reel5";
-import {DAMASK, damaskTexture} from "./rotonde-decor.js?v=20261225reel5";
+} from "./rotonde-galerie.mjs?v=20261225reel6";
+import {createPainting} from "./rotonde-peintre.mjs?v=20261225reel6";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel6";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel6";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel6";
+import {WALL} from "./rotonde-murs.js?v=20261225reel6";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel6";
 
-/**
- * Profil de la moulure, du bord extérieur (0) au bord de la toile (1) : un filet haut, une gorge qui descend,
- * une baguette, puis la feuillure. Seconde valeur : hauteur au-dessus du mur, en part de l’épaisseur.
- */
-const PROFILE = [[0, 0], [0, 0.7], [0.14, 1], [0.3, 0.9], [0.66, 0.4], [0.78, 0.56], [0.9, 0.5], [1, 0.26]];
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
 /** Où se trouve la face du panneau de plâtre, devant le mur. */
@@ -206,75 +201,8 @@ export function initGalerie(app) {
   const ribStone = own(new THREE.MeshStandardMaterial({color: 0xd9d1c1, roughness: 0.8, metalness: 0, side: THREE.DoubleSide}), {env: 0.3});
   // Les métaux vivent de leurs reflets : ceux de la nef, sans soleil ni lumière peinte.
   const brass = own(app.materials.brass, {env: 1}, false);
-  /*
-   * Dorure à l’eau des cadres : la moulure n’est pas une baguette lisse. La texture suit son profil (du bord
-   * extérieur à la feuillure, de haut en bas de l’image) : un filet bruni, une gorge sculptée de feuilles,
-   * un rang de perles, et l’assiette rouge qui affleure dans les creux. La même image donne le relief.
-   */
-  const giltMap = gradient(512, 256, (ctx, w, h) => {
-    const band = h / PROFILE.length;
-    const tone = (y, height, stops) => {
-      const fill = ctx.createLinearGradient(0, y, 0, y + height);
-      stops.forEach(([at, color]) => fill.addColorStop(at, color));
-      ctx.fillStyle = fill;
-      ctx.fillRect(0, y, w, height + 1);
-    };
-    // 0 : chant extérieur, dans l’ombre. 1-2 : filet bruni, le plus clair. 3 : gorge. 4-5 : perles. 6 : pente vers la toile.
-    tone(0, band, [[0, "#4a3414"], [1, "#8a6a2c"]]);
-    tone(band, band, [[0, "#a8842f"], [0.6, "#f0d48a"], [1, "#d9b560"]]);
-    tone(band * 2, band, [[0, "#e6c674"], [1, "#b08a3a"]]);
-    tone(band * 3, band, [[0, "#8f6c2a"], [0.5, "#6a4a1c"], [1, "#7c5c24"]]);
-    tone(band * 4, band, [[0, "#6a4a1c"], [1, "#a9853a"]]);
-    tone(band * 5, band, [[0, "#b38e3e"], [1, "#96742e"]]);
-    tone(band * 6, band * 2, [[0, "#8a6a2a"], [0.5, "#5a3f17"], [1, "#4a3414"]]);
-    // Gorge : un rang de feuilles couchées, chacune avec sa nervure ; le creux entre deux feuilles reste sombre.
-    const leaves = 12;
-    const pitch = w / leaves;
-    for (let i = 0; i < leaves; i++) {
-      const x = i * pitch;
-      const y0 = band * 3 + 2;
-      const y1 = band * 4 - 2;
-      const leaf = ctx.createLinearGradient(x, y0, x + pitch, y1);
-      leaf.addColorStop(0, "#e9c873");
-      leaf.addColorStop(0.55, "#b8913f");
-      leaf.addColorStop(1, "#6f4f1e");
-      ctx.fillStyle = leaf;
-      ctx.beginPath();
-      ctx.moveTo(x + 2, y1);
-      ctx.quadraticCurveTo(x + pitch * 0.12, y0, x + pitch * 0.5, y0 + 1);
-      ctx.quadraticCurveTo(x + pitch * 0.9, y0, x + pitch - 2, y1);
-      ctx.quadraticCurveTo(x + pitch * 0.5, y1 - band * 0.22, x + 2, y1);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(74,48,16,0.6)";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(x + pitch * 0.5, y0 + 3);
-      ctx.lineTo(x + pitch * 0.5, y1 - band * 0.2);
-      ctx.stroke();
-    }
-    // Perles : un rang serré, chacune avec son point de lumière.
-    const pearls = 24;
-    const step = w / pearls;
-    const cy = band * 5;
-    for (let i = 0; i < pearls; i++) {
-      const cx = (i + 0.5) * step;
-      const pearl = ctx.createRadialGradient(cx - step * 0.12, cy - band * 0.14, 1, cx, cy, step * 0.46);
-      pearl.addColorStop(0, "#fff0b8");
-      pearl.addColorStop(0.45, "#d0a850");
-      pearl.addColorStop(1, "#5c3f16");
-      ctx.fillStyle = pearl;
-      ctx.beginPath();
-      ctx.arc(cx, cy, step * 0.44, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Usure : l’assiette rouge affleure par endroits, et la dorure n’est jamais uniforme.
-    let seed = 7;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 260; i++) {
-      ctx.fillStyle = random() < 0.4 ? "rgba(112,48,22,0.16)" : random() < 0.5 ? "rgba(255,236,170,0.1)" : "rgba(40,26,8,0.13)";
-      ctx.fillRect(random() * w, random() * h, 2 + random() * 16, 1 + random() * 2.4);
-    }
-  });
+  // Dorure à l’eau des cadres : la même feuille d’or, sculptée de feuilles et de perles, que dans la Rotonde.
+  const giltMap = gildedMouldingTexture(THREE);
   giltMap.colorSpace = THREE.SRGBColorSpace;
   giltMap.wrapS = THREE.RepeatWrapping;
   giltMap.anisotropy = mobile ? 4 : 8;

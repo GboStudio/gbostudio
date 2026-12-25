@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261225reel5";
+} from "./rotonde-layout.mjs?v=20261225reel6";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,13 +97,14 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261225reel5";
+} from "./rotonde-viral.mjs?v=20261225reel6";
 import {
   FRAME_BORDER,
   cofferTexture,
   columnParts,
   domeGeometry,
   dustPositions,
+  gildedMouldingTexture,
   gildingTexture,
   hewnBlockGeometry,
   friezeTexture,
@@ -111,25 +112,25 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261225reel5";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel5";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel5";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel5";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel5";
-import {buildEntrance} from "./rotonde-entree.js?v=20261225reel5";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel5";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel5";
-import {initCiel} from "./rotonde-ciel.js?v=20261225reel5";
-import {initLuciole} from "./rotonde-luciole.js?v=20261225reel5";
-import {initSons} from "./rotonde-sons.js?v=20261225reel5";
-import {initSocle} from "./rotonde-socle.js?v=20261225reel5";
-import {initReserve} from "./rotonde-reserve.js?v=20261225reel5";
-import {initReel} from "./rotonde-reel.js?v=20261225reel5";
-import {initMurs} from "./rotonde-murs.js?v=20261225reel5";
-import {initGalerie} from "./rotonde-galerie.js?v=20261225reel5";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel5";
-import {initPassage} from "./rotonde-passage.js?v=20261225reel5";
-import {initPrenom} from "./rotonde-prenom.js?v=20261225reel5";
+} from "./rotonde-decor.js?v=20261225reel6";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261225reel6";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261225reel6";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261225reel6";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261225reel6";
+import {buildEntrance} from "./rotonde-entree.js?v=20261225reel6";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261225reel6";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261225reel6";
+import {initCiel} from "./rotonde-ciel.js?v=20261225reel6";
+import {initLuciole} from "./rotonde-luciole.js?v=20261225reel6";
+import {initSons} from "./rotonde-sons.js?v=20261225reel6";
+import {initSocle} from "./rotonde-socle.js?v=20261225reel6";
+import {initReserve} from "./rotonde-reserve.js?v=20261225reel6";
+import {initReel} from "./rotonde-reel.js?v=20261225reel6";
+import {initMurs} from "./rotonde-murs.js?v=20261225reel6";
+import {initGalerie} from "./rotonde-galerie.js?v=20261225reel6";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261225reel6";
+import {initPassage} from "./rotonde-passage.js?v=20261225reel6";
+import {initPrenom} from "./rotonde-prenom.js?v=20261225reel6";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -154,7 +155,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261225reel5";
+style.href = "./rotonde-pilote.css?v=20261225reel6";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -268,6 +269,26 @@ const gilt = new THREE.MeshStandardMaterial({
   emissive: 0x4a3410,
   emissiveIntensity: 0.55,
   envMapIntensity: 1.1
+});
+// Moulures des cadres : la même feuille d’or sculptée que dans la galerie (feuilles, perles, assiette rouge).
+const mouldingMap = gildedMouldingTexture(THREE);
+mouldingMap.colorSpace = THREE.SRGBColorSpace;
+mouldingMap.wrapS = THREE.RepeatWrapping;
+mouldingMap.anisotropy = mobile ? 4 : 8;
+const mouldingRelief = new THREE.CanvasTexture(mouldingMap.image);
+mouldingRelief.wrapS = THREE.RepeatWrapping;
+const giltMoulding = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  map: mouldingMap,
+  bumpMap: mouldingRelief,
+  bumpScale: 1.5,
+  roughness: 0.4,
+  metalness: 0.6,
+  // Une pointe d’émission : l’or reste de l’or dans l’ombre et la nuit, même autour d’un cadre libre sans lampe.
+  emissive: 0x6a4a16,
+  emissiveIntensity: 0.34,
+  envMapIntensity: 1,
+  side: THREE.DoubleSide
 });
 // Panneaux d’accrochage : la tenture damassée bleu nuit, la même que dans la nef.
 const panelPlaster = new THREE.MeshStandardMaterial({map: damaskTexture(THREE), roughness: 0.74, metalness: 0});
@@ -398,10 +419,17 @@ function buildArchitecture() {
   band(7.12, 7.18, brass, 0.016);
   addMesh(mergeGeometries(trimGeoms, false), travertine).name = "rotonde-trims";
 
-  // Colonnes cannelées, base et chapiteau.
+  // Colonnes cannelées, base, chapiteau, et l’entablement en ressaut qui les relie aux murs.
+  // Leur marbre est à elles : une teinte par sommet, et la nuit un reste de clarté chaude (la lumière de la
+  // voûte et des appliques qui rebondit), pour qu’elles ne deviennent pas des silhouettes noires.
   const shafts = [];
-  for (const column of columnPositions()) shafts.push(...columnParts(THREE, column));
-  addMesh(mergeGeometries(shafts, false), marble);
+  for (const column of columnPositions()) shafts.push(...columnParts(THREE, column, {ressaut: true}));
+  const columnMarble = marble.clone();
+  columnMarble.vertexColors = true;
+  columnMarble.emissive = new THREE.Color(0x8a7458);
+  columnMarble.emissiveIntensity = 0;
+  nightGlow.push({material: columnMarble, max: 0.16});
+  addMesh(mergeGeometries(shafts, false), columnMarble).name = "rotonde-colonnes";
 
   // Centre de la salle : rosace incrustée, socle bas et grand anneau de marbre.
   const rosace = new THREE.Mesh(
@@ -630,7 +658,7 @@ function hangingOn(wall) {
 function frameGroup({w, h, artMap, free}) {
   const group = new THREE.Group();
   // Cadre doré mouluré, applique comprise : une seule géométrie par cadre.
-  const outer = new THREE.Mesh(mergeGeometries(ornateFrameParts(THREE, w, h), false), gilt);
+  const outer = new THREE.Mesh(mergeGeometries(ornateFrameParts(THREE, w, h), false), giltMoulding);
   outer.castShadow = true;
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.02, h + 0.02), linen);
   mat.position.z = 0.03;
@@ -857,6 +885,15 @@ async function placeSculptures() {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
+        // La nuit, la pierre garde un reste de clarté (le rebond de son projecteur) : pas de silhouette noire.
+        const material = obj.material;
+        if (material?.isMeshStandardMaterial && !material.userData.nightFill) {
+          material.userData.nightFill = true;
+          material.emissive = new THREE.Color(0xfff1dc);
+          material.emissiveMap = material.map || null;
+          material.emissiveIntensity = 0;
+          nightGlow.push({material, max: 0.2});
+        }
       }
     });
     scene.add(root);
@@ -880,8 +917,11 @@ async function placeSculptures() {
     };
     clickables.push(hit);
     exhibits.set(item.id, hit.userData.exhibit);
+    // Le projecteur vient du haut et un peu de face (du côté où l’on se tient) : il modèle la sculpture au lieu
+    // de n’en éclairer que le dessus.
     const spot = new THREE.SpotLight(0xffe6c4, mobile ? 3.6 : 5.2, 7, 0.38, 0.5, 1.1);
-    spot.position.set(item.x, 4.6, item.z);
+    const toCentre = Math.hypot(item.x, item.z) || 1;
+    spot.position.set(item.x - item.x / toCentre * 1.2, 4.5, item.z - item.z / toCentre * 1.2);
     spot.target.position.set(item.x, 1.1, item.z);
     spot.userData.shadow = false;
     scene.add(spot, spot.target);
@@ -903,7 +943,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261225reel5`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261225reel6`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -1438,9 +1478,11 @@ function togglePopover(panel, force) {
 }
 
 /* ---------- Jour et nuit, à l’heure du visiteur ---------- */
+// La nuit est une vraie nuit : les murs tombent dans la pénombre, et ce sont les appliques, la rampe de la corniche,
+// le néon et le rayon de lune qui font la salle. (Jusqu’à la passe « réel 5 », elle restait presque aussi claire que le jour.)
 const PHASES = {
   jour: {top: 0x7eabc8, mid: 0xd8c4a6, bot: 0xe4d3ba, fog: 0xc9bba6, hemiSky: 0xf3e6d2, hemiGround: 0x8a7a66, hemi: 0.2, sun: 0xffe7c4, sunPower: mobile ? 0.5 : 0.6, oculus: 0xffe9c8, oculusPower: mobile ? 17 : 22, exposure: mobile ? 0.9 : 0.94, env: mobile ? 0.24 : 0.3, ray: 0xffe6bf, rayOpacity: 0.028, neon: 1.5, glow: 0.42, halo: 0.3, stars: 0, dome: 0.34, pool: 0.3, dust: 0.5, spill: 0.06, cove: 0.1, sunPool: 0.17},
-  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.12, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 3.2 : 4.2, exposure: mobile ? 0.88 : 0.92, env: mobile ? 0.17 : 0.16, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.06, pool: 0.5, dust: 0.3, spill: 0.1, cove: 0.62, sunPool: 0.1}
+  nuit: {top: 0x0a1430, mid: 0x1b2748, bot: 0x262c44, fog: 0x171b28, hemiSky: 0x8ea2d2, hemiGround: 0x2c2f3a, hemi: 0.055, sun: 0xa9c1ff, sunPower: 0.1, oculus: 0xbcd0ff, oculusPower: mobile ? 2.6 : 3.2, exposure: mobile ? 0.78 : 0.8, env: mobile ? 0.095 : 0.09, ray: 0xa8c4ff, rayOpacity: 0.06, neon: 1.7, glow: 0.85, halo: 0.5, stars: 1, dome: 0.015, pool: 0.6, dust: 0.3, spill: 0.1, cove: 0.3, sunPool: 0.1}
 };
 const phaseColors = {};
 for (const key of ["top", "mid", "bot", "fog", "hemiSky", "hemiGround", "sun", "oculus", "ray"]) {
