@@ -4,7 +4,7 @@
  * puis la langue du navigateur. Tout autre cas reste en français.
  * Données seules : aucun texte de visiteur ne passe par ici.
  */
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel11";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel12";
 
 export const LANG_STORAGE_KEY = "tum.rotonde.langue.v1";
 export const LANGS = ["fr", "en"];

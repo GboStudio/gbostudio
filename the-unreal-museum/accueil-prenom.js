@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel11";
-import {ofName} from "./rotonde-mots.mjs?v=20261225reel11";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel11";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel12";
+import {ofName} from "./rotonde-mots.mjs?v=20261225reel12";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel12";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel12";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -27,8 +27,7 @@ const TEXT = {
   intro: "Écrivez un prénom\u00a0: le musée le peint sous vos yeux.",
   example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez un prénom, le vôtre ou celui d’un proche.`,
   painting: name => `Le musée peint le tableau ${ofName(name)}…`,
-  // Une fois le tableau peint, une seule ligne : sur un petit écran, le tableau et ses deux boutons tiennent
-  // ensemble (critique n° 7 : à 650 points de haut, les boutons étaient sous le bord). « À deux ? » attend plus bas.
+  // Une ligne, pas trois : sur un petit écran, le tableau et ses boutons tiennent ensemble.
   mine: "Envoyez-le, ou peignez celui d’un proche.",
   guest: "Chaque prénom a le sien\u00a0: écrivez le vôtre.",
   // Deux prénoms réunis : le même tableau pour les deux, dans un sens comme dans l’autre.
@@ -40,19 +39,18 @@ const TEXT = {
     ? `Regarde notre tableau, ${name}, peint par The Unreal Museum : deux prénoms, deux astres${paintingStars(name) ? ", et nos prénoms écrits dans les étoiles" : ""}.`
     // Le message dit ce que le musée a peint : de quoi répondre « moi, j’ai une comète ».
     : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum : ${paintingCard(paintingPlan(name)).scene}${paintingStars(name) ? ", et le prénom écrit dans les étoiles" : ""}. Et le tien ?`),
-  // Ce que les étoiles du tableau écrivent : la fiche le dit, pour qu’on le cherche (un sous-bois n’a pas de ciel).
+  // Ce que les étoiles écrivent : la fiche le dit, pour qu’on le cherche.
   stars: name => `Ses étoiles écrivent ${name}. `,
   copied: "Lien copié\u00a0: il montre ce tableau, et invite à peindre le sien.",
   copiedShort: "Lien copié",
-  // Dans le navigateur interne d’une application (TikTok, Instagram…), une vidéo ne se garde pas : la page dit
-  // où le film se fait, et donne le lien à y coller.
+  // Dans une application (TikTok, Instagram…), une vidéo ne se garde pas : où se fait le film.
   elsewhere: browser => `Pour le film de votre tableau, ouvrez cette page dans ${browser || "votre navigateur"}.`,
   copyFailed: "La copie a échoué. Le lien est dans la barre d’adresse.",
   posterKicker: "Tableau de prénom",
   posterKickerDuo: "Tableau à deux prénoms",
   posterFoot: "et le tien ?",
   posterFootDuo: "et le vôtre ?",
-  // Le geste pour la garder est écrit sur le volet de l’affiche, sous l’image : pas ici, tout en haut de la page.
+  // Le geste pour la garder est écrit sous l’affiche.
   posterReady: "Votre affiche est prête.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
   // Le film : huit secondes en hauteur, le tableau qui naît, prêt à poster. Il finit sur l’invitation, en grand.
@@ -234,7 +232,7 @@ function start(home) {
   });
 
   /* ---------- Envoyer, afficher ---------- */
-  /** Copie le lien. Le bouton touché le confirme lui-même : la ligne d’état peut être hors de l’écran. */
+  /** Copie le lien ; le bouton touché le confirme lui-même. */
   async function copyLink(link, button = null) {
     try {
       await navigator.clipboard.writeText(link);
@@ -342,7 +340,7 @@ function start(home) {
   }
   async function filmStudioOf() {
     if (studio) return studio;
-    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel11");
+    const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel12");
     studio = filmStudio({
       home,
       button: filmButton,
