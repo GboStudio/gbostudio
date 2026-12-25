@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {compositionLayout, drawTrialPoster, drawWallPoster, drawWorkPoster, imageSize, workPosterLayout} from "../rotonde-affiche.mjs";
-import {POSTER_SIZE} from "../rotonde-cimaise.mjs";
+import {POSTER_SAFE, POSTER_SIZE, drawNamePoster, posterLayout} from "../rotonde-cimaise.mjs";
 import {GALLERY_BESPOKE, GALLERY_BESPOKE_BAR, galleryBespokeComposition, galleryBespokeCover, galleryBespokeLayout} from "../rotonde-galerie.mjs";
 import {STRINGS} from "../rotonde-i18n.mjs";
 
@@ -58,8 +58,10 @@ test("the poster of a framed work shows the whole image, in a frame of its own s
     assert.ok(Math.abs(layout.opening.w / layout.opening.h - w / h) < 0.01, `${w}×${h} keeps its shape`);
     // Tout tient dans l’affiche : l’applique au-dessus, la plaque en dessous.
     assert.ok(layout.frame.x >= 0 && layout.frame.x + layout.frame.w <= W);
-    assert.ok(layout.lamp.y > H * 0.16 && layout.plate.y + layout.plate.h < H * 0.88, `${w}×${h} leaves room for the texts`);
-    assert.ok(layout.frame.h <= H * 0.6 + 1e-6, `${w}×${h} is not taller than its share`);
+    // (Passe « réel 10 » : le cadre prend au plus la moitié de la hauteur, et pend plus haut — voir le test de
+    // la zone sûre, plus bas.)
+    assert.ok(layout.lamp.y > H * 0.16 && layout.plate.y + layout.plate.h < H * 0.8, `${w}×${h} leaves room for the texts`);
+    assert.ok(layout.frame.h <= H * 0.5 + 1e-6, `${w}×${h} is not taller than its share`);
     const written = texts(ctx);
     // Le nom en grand, le titre sur la plaque, le musée et son adresse en bas.
     for (const text of ["Camille Roy", "Marée basse", "THE UNREAL MUSEUM", "gbostudio.fr/the-unreal-museum", "essayez votre image", "À L’ESSAI AU MUSÉE"]) assert.ok(written.includes(text), text);
@@ -83,7 +85,7 @@ test("a whole wall is laid flat on the poster: every canvas at its place, to sca
     assert.equal(layout.panels.length, composition.panels.length, item.kind);
     const scale = layout.frame.w / composition.width;
     assert.ok(Math.abs(layout.frame.h / composition.height - scale) < 1e-9, "one scale for both directions");
-    assert.ok(layout.frame.w <= W * 0.84 + 1e-6 && layout.frame.h <= H * 0.58 + 1e-6, item.kind + " fits its share of the poster");
+    assert.ok(layout.frame.w <= W * 0.84 + 1e-6 && layout.frame.h <= H * 0.5 + 1e-6, item.kind + " fits its share of the poster");
     layout.panels.forEach((panel, index) => {
       const source = composition.panels[index];
       // À l’échelle, à sa place dans la boîte, sans sortir de l’affiche.
@@ -100,7 +102,7 @@ test("a whole wall is laid flat on the poster: every canvas at its place, to sca
     assert.ok(layout.lamp.y < Math.min(...layout.panels.map(panel => panel.frame.y)));
     assert.ok(layout.lamp.y > H * 0.14, item.kind + " leaves room for the name");
     assert.ok(layout.plate.y - layout.plate.h / 2 > layout.frame.y + layout.frame.h);
-    assert.ok(layout.plate.h >= W * 0.03 && layout.plate.y + layout.plate.h < H * 0.88, item.kind + " leaves room for the museum and its address");
+    assert.ok(layout.plate.h >= W * 0.03 && layout.plate.y + layout.plate.h < H * 0.8, item.kind + " leaves room for the museum and its address");
   }
 });
 
@@ -195,4 +197,36 @@ test("the room composes the poster from the image the visitor tried, in the thre
   }
   assert.match(STRINGS.fr["poster.preview"], /essai/i);
   assert.match(STRINGS.fr["poster.note"], /reste sur votre appareil/);
+});
+
+test("every poster keeps what matters inside the safe zone: nothing in the bottom of the picture, where an app writes", () => {
+  // Critique n° 6 : « THE UNREAL MUSEUM », l’adresse et « et le tien ? » étaient dans le cinquième bas de
+  // l’affiche, sous la légende ou la barre de réponse d’une application (passe « réel 10 »).
+  const {width: W, height: H} = POSTER_SIZE;
+  assert.ok(POSTER_SAFE.top <= 0.07 && POSTER_SAFE.bottom <= 0.86 && POSTER_SAFE.bottom > 0.8);
+  const words = {name: "Léa", plate: "Lueur", kicker: "À l’essai au musée", address: "gbostudio.fr/the-unreal-museum/tableau", foot: "et le tien ?"};
+  const check = (label, draw) => {
+    const ctx = fakeContext();
+    const layout = draw(ctx);
+    const lines = ctx.calls.filter(call => call[0] === "fillText");
+    const rows = lines.map(call => call[3] / H);
+    assert.ok(Math.min(...rows) >= POSTER_SAFE.top, `${label}: first line at ${Math.round(Math.min(...rows) * 100)} %`);
+    assert.ok(Math.max(...rows) <= POSTER_SAFE.bottom, `${label}: last line at ${Math.round(Math.max(...rows) * 100)} %`);
+    // Le musée, l’adresse et l’invitation se suivent sous la plaque, dans cet ordre.
+    const under = ["THE UNREAL MUSEUM", words.address, words.foot].map(text => lines.find(call => call[1] === text)[3]);
+    assert.ok(layout.plate.y + layout.plate.h / 2 < under[0] && under[0] < under[1] && under[1] < under[2], label);
+    assert.ok(layout.frame.y + layout.frame.h <= H * 0.72, `${label}: the frame ends at ${Math.round((layout.frame.y + layout.frame.h) / H * 100)} %`);
+    // L’adresse tient dans la largeur que laissent les boutons d’une application.
+    assert.ok(layout.frame.x >= 0 && layout.frame.x + layout.frame.w <= W);
+  };
+  check("name", ctx => drawNamePoster(ctx, W, H, {painting: {width: 600, height: 800}, ...words}));
+  for (const [w, h] of [[3, 4], [4, 3], [1, 1], [16, 9], [9, 16], [1, 3]]) check(`work ${w}:${h}`, ctx => drawWorkPoster(ctx, W, H, {image: {width: w * 100, height: h * 100}, ...words}));
+  for (const item of GALLERY_BESPOKE) check("wall " + item.kind, ctx => drawWallPoster(ctx, W, H, {image: {width: 900, height: 700}, composition: galleryBespokeComposition(galleryBespokeLayout(item.kind)), ...words}));
+  // L’affiche du prénom est peinte à la taille de son cadre : la page et la visite demandent la même mise en place.
+  const pose = posterLayout(W, H, {width: 3, height: 4});
+  assert.ok(Math.abs(pose.opening.w / pose.opening.h - 3 / 4) < 0.01);
+  for (const file of ["accueil-prenom.js", "rotonde-prenom.js"]) {
+    assert.match(read(file), /const pose = posterLayout\(poster\.width, poster\.height, \{width: PAINTING_PORTRAIT\.w, height: PAINTING_PORTRAIT\.h\}\);/, file);
+    assert.doesNotMatch(read(file), /span: 0\.8, centre: 0\.515/, file);
+  }
 });

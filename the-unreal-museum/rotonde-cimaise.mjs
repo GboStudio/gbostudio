@@ -365,9 +365,16 @@ export function drawNamePoster(ctx, width, height, {painting, name = "", ...text
   return layout;
 }
 
-/** Où pend le tableau sur l’affiche (et sur le film) : la même place, quelle que soit la taille de l’image. */
+/**
+ * La zone sûre d’une affiche ou d’un film en hauteur : ce qui compte (le nom, l’œuvre, le musée, son adresse)
+ * tient entre ces deux parts de la hauteur. Au-dessus et en dessous, une application pose son en-tête, sa
+ * légende ou sa barre de réponse (critique n° 6 : l’adresse était dans le cinquième bas de l’image).
+ */
+export const POSTER_SAFE = {top: 0.065, bottom: 0.86};
+
+/** Où pend le tableau sur l’affiche : la même place, quelle que soit la taille de l’image, dans la zone sûre. */
 export function posterLayout(width, height, painting) {
-  return hangLayout(width, height, {ratio: painting && painting.width > 0 && painting.height > 0 ? painting.width / painting.height : 3 / 4, span: 0.8, centre: 0.515});
+  return hangLayout(width, height, {ratio: painting && painting.width > 0 && painting.height > 0 ? painting.width / painting.height : 3 / 4, span: 0.68, centre: 0.46});
 }
 
 /** Les textes de l’affiche : au-dessus, la nature de l’objet et le prénom ; en dessous, le musée, l’adresse, l’invitation. */
@@ -399,23 +406,25 @@ export function drawPosterTexts(ctx, width, height, layout, {name = "", kicker =
     ctx.fillText(name, width / 2, head - width * 0.02);
     ctx.shadowBlur = 0;
   }
-  // En dessous : le musée, puis l’adresse du tableau et l’invitation.
+  // En dessous : le musée, puis l’adresse du tableau et l’invitation, serrés sous la plaque — le bas de l’image
+  // reste au mur.
   const below = layout.plate.y + layout.plate.h / 2;
-  const left = height - below;
-  ctx.fillStyle = "#e3c27a";
-  spaced(`${Math.round(width * 0.01)}px`);
-  ctx.font = `500 ${Math.round(width * 0.04)}px ${serif}`;
-  ctx.fillText(brand, width / 2, below + left * 0.36);
-  spaced("0px");
+  if (brand) {
+    ctx.fillStyle = "#e3c27a";
+    spaced(`${Math.round(width * 0.01)}px`);
+    ctx.font = `500 ${Math.round(width * 0.04)}px ${serif}`;
+    ctx.fillText(brand, width / 2, below + width * 0.072);
+    spaced("0px");
+  }
   if (address) {
     ctx.fillStyle = "#fbf6ec";
-    fitText(ctx, address, {weight: "500", family: sans, size: width * 0.031, max: width * 0.86});
-    ctx.fillText(address, width / 2, below + left * 0.36 + width * 0.058);
+    fitText(ctx, address, {weight: "500", family: sans, size: width * 0.031, max: width * 0.8});
+    ctx.fillText(address, width / 2, below + width * 0.126);
   }
   if (foot) {
     ctx.fillStyle = "rgba(251,246,236,0.78)";
     ctx.font = `italic 500 ${Math.round(width * 0.036)}px ${serif}`;
-    ctx.fillText(foot, width / 2, below + left * 0.36 + width * 0.058 + width * 0.052);
+    ctx.fillText(foot, width / 2, below + width * 0.176);
   }
   ctx.restore();
 }

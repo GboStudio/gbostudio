@@ -9,7 +9,7 @@
  * Aucun DOM, aucun réseau, aucun stockage : tout se dessine sur le contexte donné, à partir d’une image qui
  * ne quitte pas l’appareil.
  */
-import {drawBefore, drawBehind, drawCanvasLight, drawFrame, drawFrameShadow, drawLamp, drawPlate, drawPosterTexts, drawWall, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel9";
+import {drawBefore, drawBehind, drawCanvasLight, drawFrame, drawFrameShadow, drawLamp, drawPlate, drawPosterTexts, drawWall, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel10";
 
 /** Taille d’une image, d’une toile ou d’une vidéo ; `null` si elle n’est pas lisible. */
 export function imageSize(image) {
@@ -24,13 +24,14 @@ export function imageSize(image) {
  * du nom et en dessous celle de la plaque, du musée et de son adresse (`tall` : part de la hauteur de l’affiche
  * que le cadre peut prendre).
  */
-export function workPosterLayout(width, height, size, {tall = 0.6, bar = 0.058} = {}) {
+export function workPosterLayout(width, height, size, {tall = 0.5, bar = 0.058} = {}) {
   const ratio = size ? size.width / size.height : 3 / 4;
   // Hauteur d’un cadre large de 1 : son ouverture à la forme de l’image, plus deux moulures.
   const rise = (1 - bar * 2) / ratio + bar * 2;
   const frameW = Math.min(width * (ratio > 1 ? 0.86 : 0.8), (height * tall) / rise);
-  // Un cadre en largeur laisse beaucoup de mur : il monte un peu, pour que le nom et l’adresse l’entourent également.
-  return hangLayout(width, height, {ratio, span: frameW / width, centre: ratio > 1.2 ? 0.47 : 0.5, bar});
+  // Le cadre est accroché dans la zone sûre de l’affiche (`POSTER_SAFE`) : le musée et son adresse tiennent sous
+  // lui, au-dessus du bas de l’image. Un cadre en largeur laisse beaucoup de mur : il monte un peu.
+  return hangLayout(width, height, {ratio, span: frameW / width, centre: ratio > 1.2 ? 0.43 : 0.46, bar});
 }
 
 /**
@@ -54,7 +55,7 @@ export function drawWorkPoster(ctx, width, height, {image, name = "", plate = ""
  * le tout en mètres. `span` et `tall` : la part de la largeur et de la hauteur de l’affiche qu’elle peut prendre.
  * Rend la mise en place d’ensemble (celle que lisent la tenture, la plaque et les textes) et celle de chaque toile.
  */
-export function compositionLayout(width, height, composition, {span = 0.84, tall = 0.58, centre = 0.49} = {}) {
+export function compositionLayout(width, height, composition, {span = 0.84, tall = 0.5, centre = 0.455} = {}) {
   const w = Math.max(1, Number(width) || 1);
   const h = Math.max(1, Number(height) || 1);
   const boxW = Math.max(0.01, Number(composition?.width) || 1);

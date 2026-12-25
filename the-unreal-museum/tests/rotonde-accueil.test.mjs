@@ -83,9 +83,11 @@ test("the poster shows the name, the museum and its address, and nothing else", 
   const {ctx, trace} = fakeContext();
   const layout = drawNamePoster(ctx, 1080, 1920, {painting: {width: 810, height: 1080}, name: "Léa", kicker: "Tableau de prénom", address: "gbostudio.fr/the-unreal-museum", foot: "et le tien ?"});
   assert.deepEqual(trace.texts, ["Léa", "TABLEAU DE PRÉNOM", "Léa", "THE UNREAL MUSEUM", "gbostudio.fr/the-unreal-museum", "et le tien ?"]);
-  // Le tableau occupe l’essentiel de la largeur, et le haut comme le bas restent libres pour les stories.
-  assert.ok(layout.frame.w / 1080 >= 0.78);
-  assert.ok(layout.frame.y > 1920 * 0.16 && layout.frame.y + layout.frame.h < 1920 * 0.86);
+  // Le tableau occupe les deux tiers de la largeur, et le haut comme le bas restent libres pour les stories.
+  // (Passe « réel 10 » : le cadre, de 78 % de la largeur, passe à 68 % et pend plus haut ; le musée, l’adresse
+  // et l’invitation remontent ainsi au-dessus du bas de l’image, où une application pose sa légende.)
+  assert.ok(layout.frame.w / 1080 >= 0.66);
+  assert.ok(layout.frame.y > 1920 * 0.16 && layout.frame.y + layout.frame.h < 1920 * 0.72);
   // Un prénom très long tient quand même dans la largeur.
   const long = fakeContext();
   const size = fitText(long.ctx, "W".repeat(PAINTING_NAME_MAX), {size: 127, max: 900});

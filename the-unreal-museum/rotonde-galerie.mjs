@@ -6,9 +6,9 @@
  * partenaires), le découpage des cadres et les tarifs de `commerce-model.mjs`. Les tarifs restent une
  * DÉMONSTRATION : aucune réservation ni aucun paiement ne part de cette salle.
  */
-import "./gallery-mix.js?v=20261225reel9";
-import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel9";
-import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel9";
+import "./gallery-mix.js?v=20261225reel10";
+import {DEFAULT_COMMERCE_CONFIG, WALL_FORMATS, makeWallSlots, wallPrice} from "./commerce-model.mjs?v=20261225reel10";
+import {GALLERY, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel10";
 
 const MIX = globalThis.TUM_GALLERY_MIX;
 
@@ -323,6 +323,42 @@ export function galleryBespokeComposition(layout, cover = null, bar = GALLERY_BE
       sh: (panel.v1 - panel.v0) * repeatY
     }))
   };
+}
+
+/**
+ * Quelles lettres d’un mot vont à quelle toile d’un mur, quand le peintre l’écrit en étoiles. Rend, pour chaque
+ * toile, la liste de ses lignes (vide si elle ne reçoit rien). `mesures` vient du peintre : la largeur de l’image,
+ * son unité, la taille de lettre la plus grande (`tall`), la largeur d’un texte en hauteurs de lettre (`span`) et
+ * la place de l’astre (`planetX`, de 0 à 1).
+ * - Deux prénoms : un de chaque côté, le « & » au milieu d’un nombre impair de toiles, avec le second sinon.
+ * - Un nom court : d’un seul tenant sur la toile du milieu — ou, sur un nombre pair, sur celle que l’astre laisse
+ *   libre —, tant que ses lettres n’y perdent pas la moitié de leur taille.
+ * - Sinon : les lettres se répartissent selon la largeur des toiles ; une espace reste visible à l’intérieur
+ *   d’une toile et tombe entre deux toiles au bord.
+ */
+export function galleryBespokeShares(text, panes, {width, unit, tall, span, planetX}) {
+  /** Répartit `words` sur les toiles `from` à `to` (exclue), selon leur largeur. */
+  const spread = (words, from, to) => {
+    const whole = panes.slice(from, to).reduce((sum, pane) => sum + pane[2], 0);
+    let start = 0;
+    let passed = 0;
+    return panes.slice(from, to).map((pane, index) => {
+      passed += pane[2];
+      const end = index === to - from - 1 ? words.length : Math.round(passed / whole * words.length);
+      const part = words.slice(start, Math.max(start, end)).trim();
+      start = Math.max(start, end);
+      return part ? [part] : [];
+    });
+  };
+  const middle = (panes.length - 1) / 2;
+  const pair = text.split(" & ");
+  if (pair.length === 2 && panes.length % 2) return [...spread(pair[0], 0, middle), ["&"], ...spread(pair[1], middle + 1, panes.length)];
+  if (pair.length === 2) return [...spread(pair[0], 0, panes.length / 2), ...spread("& " + pair[1], panes.length / 2, panes.length)];
+  const shares = spread(text, 0, panes.length);
+  const room = pane => pane[2] * width - 2 * Math.min(unit * 0.05, pane[2] * width * 0.09);
+  const home = panes.length % 2 ? middle : planetX < 0.5 ? panes.length / 2 : panes.length / 2 - 1;
+  const apart = Math.min(tall, ...shares.map((rows, index) => (rows.length ? room(panes[index]) / span(rows[0]) : Infinity)));
+  return Math.min(tall, room(panes[home]) / span(text)) >= apart * 0.55 ? panes.map((pane, index) => (index === home ? [text] : [])) : shares;
 }
 
 /**

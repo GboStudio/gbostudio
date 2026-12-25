@@ -6,10 +6,10 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel9";
-import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel9";
-import {POSTER_SIZE, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel9";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel9";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel10";
+import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel10";
+import {POSTER_SIZE, drawNamePoster, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel10";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261225reel10";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -157,7 +157,7 @@ export function initPrenom(app) {
    */
   const composePoster = name => {
     const poster = makeCanvas(POSTER_SIZE.width, POSTER_SIZE.height);
-    const pose = hangLayout(poster.width, poster.height, {ratio: PAINTING_PORTRAIT.w / PAINTING_PORTRAIT.h, span: 0.8, centre: 0.515});
+    const pose = posterLayout(poster.width, poster.height, {width: PAINTING_PORTRAIT.w, height: PAINTING_PORTRAIT.h});
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
     drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: t("poster.nameKicker"), address: printedNameAddress(location.href), foot: t("poster.nameFoot")});

@@ -6,7 +6,7 @@
  * l’ombre des anneaux sur le globe et celle du globe sur les anneaux sont calculés, pas peints.
  * Seuls des fichiers du musée sont chargés : aucun autre serveur n’est appelé.
  */
-import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261225reel9";
+import {DOME, ENTRANCE} from "./rotonde-layout.mjs?v=20261225reel10";
 import {
   PLANET,
   beamLanding,
@@ -18,7 +18,7 @@ import {
   resolveClock,
   resolveSeason,
   sunVector
-} from "./rotonde-astres.mjs?v=20261225reel9";
+} from "./rotonde-astres.mjs?v=20261225reel10";
 
 const NOISE = `
 float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
