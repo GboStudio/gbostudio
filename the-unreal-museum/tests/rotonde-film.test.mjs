@@ -269,7 +269,7 @@ test("a bespoke wall can be painted from the visitor’s own words, on the devic
   const engine = read("rotonde-pilote.js");
   // La fiche du cartel sert à écrire : son filtre est celui de tout le musée. Depuis la passe « réel 8 », le mot
   // à peindre est une question à part : il ne signe rien, et la signature de l’image garde sa propre fiche.
-  assert.match(gallery, /app\.openCaption\(exhibit, \{\s*labels: \{title: t\(`gallery\.bespokeWord\.\$\{use\}`\),[^\n]*\},\s*value: shown\?\.word \? \{title: shown\.word, text: shown\.note\} : null,\s*save: asked => paintBespoke\(module\.id, asked\.title, asked\.text\)\s*\}\);/);
+  assert.match(gallery, /app\.openCaption\(exhibit, \{\s*labels: \{title: t\(`gallery\.bespokeWord\.\$\{use\}`\),[^\n]*\},\s*value: shown\?\.said \? \{title: shown\.said, text: shown\.note\} : null,\s*save: asked => paintBespoke\(module\.id, asked\.title, asked\.text\)\s*\}\);/);
   assert.match(engine, /const result = captionOf\(captionTitle\.value, captionText\.value\);\s*if \(result\.error\) \{/);
   assert.match(engine, /if \(captionAsk\) \{\s*const \{save\} = captionAsk;\s*closeCaption\(\);\s*save\(\{title: result\.title, text: result\.text\}\);/);
   const saving = engine.slice(engine.indexOf("function saveCaption("));
@@ -294,7 +294,7 @@ test("a bespoke wall can be painted from the visitor’s own words, on the devic
   assert.match(gallery, /engravePlate\(id, note && note\.length <= 30 \? t\("gallery\.bespokePlate", \{word, note\}\) : word\);/);
   assert.equal((gallery.match(/engravePlate\(id\);/g) || []).length, 2, "the plate is restored by an image and by the example");
   // La demande emporte le mur, la composition et les mots.
-  assert.match(gallery, /if \(what && shown\.word\) what \+= t\("gallery\.bespokeWhatWord", \{word: shown\.word\}\) \+ \(shown\.note \? " — " \+ shown\.note : ""\);/);
+  assert.match(gallery, /if \(what && shown\.said\) what \+= t\("gallery\.bespokeWhatWord", \{word: shown\.said\}\) \+ \(shown\.note \? " — " \+ shown\.note : ""\);/);
   // Rien n’est envoyé, rien n’est gardé, et aucun texte ne dit que le mur est exposé.
   assert.doesNotMatch(gallery, /localStorage|sessionStorage|\bfetch\(|XMLHttpRequest|sendBeacon/);
   for (const lang of ["fr", "en"]) {

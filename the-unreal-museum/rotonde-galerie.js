@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel8";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261225reel8b";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -34,13 +34,13 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261225reel8";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel8";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel8";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel8";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel8";
-import {WALL} from "./rotonde-murs.js?v=20261225reel8";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel8";
+} from "./rotonde-galerie.mjs?v=20261225reel8b";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261225reel8b";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261225reel8b";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261225reel8b";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261225reel8b";
+import {WALL} from "./rotonde-murs.js?v=20261225reel8b";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261225reel8b";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -526,7 +526,9 @@ export function initGalerie(app) {
     const layout = item && galleryBespokeLayout(item.kind);
     if (!layout) return null;
     const slots = layout.panels.map((panel, index) => ({ordinal: index + 1, y: DISPLAY.bottom + panel.bottom + panel.h / 2, z: module.z + module.uz * panel.along, w: panel.w, h: panel.h}));
-    return {...item, layout, slots, mesh: null, painted: null, tried: null, word: "", note: "", work: null};
+    // `word` reste le mot de l’exemple du musée (c’est lui que peint le musée) ; ce que le visiteur fait
+    // peindre sur ce mur est gardé à part, dans `said`.
+    return {...item, layout, slots, mesh: null, painted: null, tried: null, said: "", note: "", work: null};
   };
   /**
    * Ce que dit le cartel d’un mur sur mesure : l’invitation, puis ce qui y est accroché — l’exemple peint par le
@@ -540,7 +542,7 @@ export function initGalerie(app) {
       lines.push(t("gallery.bespokeFor", {use: t(`gallery.use.${item.use}`)}));
       const kind = t(`gallery.bespoke.${item.kind}`);
       const shown = entries.get(module.id)?.bespoke;
-      if (shown?.word) lines.push(t("gallery.bespokePainted", {kind, word: shown.word}) + (shown.note ? " " + shown.note : ""));
+      if (shown?.said) lines.push(t("gallery.bespokePainted", {kind, word: shown.said}) + (shown.note ? " " + shown.note : ""));
       else lines.push(shown?.tried ? t("gallery.bespokeTried", {kind}) : t("gallery.bespokeExample", {kind, use: t(`gallery.use.${item.use}`), word: item.word}));
     }
     lines.push(t("gallery.bespokeQuote"));
@@ -686,7 +688,7 @@ export function initGalerie(app) {
         const shown = entries.get(module.id)?.bespoke;
         // La demande dit ce que le visiteur a essayé : le mur, sa composition, et le mot qu’il y a fait peindre.
         let what = shown?.tried ? t("gallery.bespokeWhat", {wall: number, kind: t(`gallery.bespoke.${shown.kind}`)}) : "";
-        if (what && shown.word) what += t("gallery.bespokeWhatWord", {word: shown.word}) + (shown.note ? " — " + shown.note : "");
+        if (what && shown.said) what += t("gallery.bespokeWhatWord", {word: shown.said}) + (shown.note ? " — " + shown.note : "");
         return app.openReserve ? app.openReserve({kind: "special", what, use}) : location.assign("./#prereservation");
       };
       // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
@@ -695,7 +697,7 @@ export function initGalerie(app) {
         const shown = entries.get(module.id)?.bespoke;
         app.openCaption(exhibit, {
           labels: {title: t(`gallery.bespokeWord.${use}`), text: t("gallery.bespokeNote"), save: t("gallery.bespokePaint"), hint: t("gallery.bespokeWordHint")},
-          value: shown?.word ? {title: shown.word, text: shown.note} : null,
+          value: shown?.said ? {title: shown.said, text: shown.note} : null,
           save: asked => paintBespoke(module.id, asked.title, asked.text)
         });
       };
@@ -707,10 +709,10 @@ export function initGalerie(app) {
       exhibit.posterImage = () => bespokePoster(entries.get(module.id));
       exhibit.poster = () => {
         const shown = entries.get(module.id)?.bespoke;
-        if (!shown?.word) return null;
+        if (!shown?.said) return null;
         return {
-          name: shown.word,
-          plate: shown.note && shown.note.length <= 30 ? t("gallery.bespokePlate", {word: shown.word, note: shown.note}) : shown.word,
+          name: shown.said,
+          plate: shown.note && shown.note.length <= 30 ? t("gallery.bespokePlate", {word: shown.said, note: shown.note}) : shown.said,
           kicker: t("poster.wallKicker"),
           foot: t("poster.wallFoot"),
           note: t("poster.wallNote")
@@ -732,8 +734,8 @@ export function initGalerie(app) {
         return [
           poster,
           {label: t("gallery.bespokeAsk"), short: t("short.ask"), run: ask, icon: "place"},
-          {label: shown.word ? t("gallery.bespokeRewrite") : t(`gallery.bespokeWrite.${use}`), short: shown.word ? t("short.rewrite") : t(`short.write.${use}`), run: write, icon: "plume"},
-          {label: shown.word ? t("gallery.try") : t("gallery.change"), short: shown.word ? t("short.try") : t("short.change"), run: tryOn, icon: "image"},
+          {label: shown.said ? t("gallery.bespokeRewrite") : t(`gallery.bespokeWrite.${use}`), short: shown.said ? t("short.rewrite") : t(`short.write.${use}`), run: write, icon: "plume"},
+          {label: shown.said ? t("gallery.try") : t("gallery.change"), short: shown.said ? t("short.try") : t("short.change"), run: tryOn, icon: "image"},
           {label: t("gallery.bespokeBack"), run: () => unhangBespoke(module.id), icon: "cadre"}
         ];
       };
@@ -1280,7 +1282,7 @@ export function initGalerie(app) {
     texture.offset.set(cover.offsetX, cover.offsetY);
     bespoke.tried?.dispose?.();
     bespoke.tried = texture;
-    bespoke.word = "";
+    bespoke.said = "";
     bespoke.note = "";
     bespoke.work = null;
     entry.exhibit.caption = null;
@@ -1316,7 +1318,7 @@ export function initGalerie(app) {
     texture.anisotropy = mobile ? 2 : 8;
     bespoke.tried?.dispose?.();
     bespoke.tried = texture;
-    bespoke.word = word;
+    bespoke.said = word;
     bespoke.note = note;
     // Une signature posée sur l’image d’avant ne concerne pas ce mur peint.
     entry.exhibit.caption = null;
@@ -1345,7 +1347,7 @@ export function initGalerie(app) {
       if (!work.painting.finished) continue;
       entry.bespoke.work = null;
       app.overlay.dataset.rotondeMurPeint = entry.module.id;
-      app.say(t("gallery.bespokeDone", {word: entry.bespoke.word}), 7000);
+      app.say(t("gallery.bespokeDone", {word: entry.bespoke.said}), 7000);
     }
   }
   /** Retire l’image du visiteur : l’exemple peint par le musée revient (s’il est déjà peint). */
@@ -1355,7 +1357,7 @@ export function initGalerie(app) {
     if (!bespoke?.tried) return;
     bespoke.tried.dispose?.();
     bespoke.tried = null;
-    bespoke.word = "";
+    bespoke.said = "";
     bespoke.note = "";
     bespoke.work = null;
     entry.exhibit.caption = null;

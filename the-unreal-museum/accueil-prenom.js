@@ -7,9 +7,9 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel8";
-import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel8";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261225reel8b";
+import {nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel8b";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout} from "./rotonde-cimaise.mjs?v=20261225reel8b";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -287,7 +287,7 @@ function start(home) {
     filmButton.addEventListener("click", async () => {
       if (!shown) return;
       try {
-        const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel8");
+        const {filmStudio} = await import("./accueil-film.mjs?v=20261225reel8b");
         studio ||= filmStudio({
           home,
           button: filmButton,

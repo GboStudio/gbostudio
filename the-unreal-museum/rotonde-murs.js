@@ -10,7 +10,7 @@
  *
  * Tout est dessiné dans le navigateur à partir du marbre scanné déjà chargé : aucun fichier de plus.
  */
-import {ROTONDE, wallPose} from "./rotonde-layout.mjs?v=20261225reel8";
+import {ROTONDE, wallPose} from "./rotonde-layout.mjs?v=20261225reel8b";
 
 /** Mesures d’un pan de mur, en mètres. */
 export const WALL = {
