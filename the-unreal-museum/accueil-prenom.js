@@ -9,7 +9,7 @@
  */
 import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261225reel11";
 import {ofName} from "./rotonde-mots.mjs?v=20261225reel11";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
+import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
 import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261225reel11";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
@@ -27,26 +27,33 @@ const TEXT = {
   intro: "Écrivez un prénom\u00a0: le musée le peint sous vos yeux.",
   example: name => `Exemple accroché\u00a0: «\u00a0${name}\u00a0». Écrivez un prénom, le vôtre ou celui d’un proche.`,
   painting: name => `Le musée peint le tableau ${ofName(name)}…`,
-  mine: "Envoyez-le, ou peignez le prénom d’un proche pour le lui offrir. À deux ? Écrivez « Léa & Tom » : un seul tableau, deux astres.",
-  guest: "Chaque prénom a le sien. Écrivez le vôtre, ou celui de quelqu’un à qui l’offrir.",
+  // Une fois le tableau peint, une seule ligne : sur un petit écran, le tableau et ses deux boutons tiennent
+  // ensemble (critique n° 7 : à 650 points de haut, les boutons étaient sous le bord). « À deux ? » attend plus bas.
+  mine: "Envoyez-le, ou peignez celui d’un proche.",
+  guest: "Chaque prénom a le sien\u00a0: écrivez le vôtre.",
   // Deux prénoms réunis : le même tableau pour les deux, dans un sens comme dans l’autre.
-  duo: "Deux prénoms, deux astres : ce tableau est le vôtre à tous les deux. Envoyez-lui le lien.",
-  duoGuest: "Deux prénoms, deux astres : ce tableau est le leur. Écrivez les vôtres, ou seulement le vôtre.",
+  duo: "Deux prénoms, deux astres\u00a0: envoyez-lui le lien.",
+  duoGuest: "Deux prénoms, deux astres. Écrivez les vôtres.",
   refused: "Ce mot ne peut pas être peint ici.",
   empty: "Écrivez un prénom.",
   shareText: name => (isDuo(name)
     ? `Regarde notre tableau, ${name}, peint par The Unreal Museum : deux prénoms, deux astres${paintingStars(name) ? ", et nos prénoms écrits dans les étoiles" : ""}.`
     // Le message dit ce que le musée a peint : de quoi répondre « moi, j’ai une comète ».
     : `Regarde le tableau du prénom ${name}, peint par The Unreal Museum : ${paintingCard(paintingPlan(name)).scene}${paintingStars(name) ? ", et le prénom écrit dans les étoiles" : ""}. Et le tien ?`),
-  // Ce que le ciel du tableau écrit : la fiche le dit, pour qu’on le cherche.
-  stars: name => `Dans son ciel, les étoiles écrivent ${name}. `,
+  // Ce que les étoiles du tableau écrivent : la fiche le dit, pour qu’on le cherche (un sous-bois n’a pas de ciel).
+  stars: name => `Ses étoiles écrivent ${name}. `,
   copied: "Lien copié\u00a0: il montre ce tableau, et invite à peindre le sien.",
+  copiedShort: "Lien copié",
+  // Dans le navigateur interne d’une application (TikTok, Instagram…), une vidéo ne se garde pas : la page dit
+  // où le film se fait, et donne le lien à y coller.
+  elsewhere: browser => `Pour le film de votre tableau, ouvrez cette page dans ${browser || "votre navigateur"}.`,
   copyFailed: "La copie a échoué. Le lien est dans la barre d’adresse.",
   posterKicker: "Tableau de prénom",
   posterKickerDuo: "Tableau à deux prénoms",
   posterFoot: "et le tien ?",
   posterFootDuo: "et le vôtre ?",
-  posterReady: "Votre affiche est prête. Appuyez longuement sur l’image pour l’enregistrer.",
+  // Le geste pour la garder est écrit sur le volet de l’affiche, sous l’image : pas ici, tout en haut de la page.
+  posterReady: "Votre affiche est prête.",
   posterFailed: "L’affiche n’a pas pu être préparée.",
   // Le film : huit secondes en hauteur, le tableau qui naît, prêt à poster. Il finit sur l’invitation, en grand.
   filmFailed: "Le film n’a pas pu être préparé sur ce navigateur. L’affiche, elle, fonctionne partout.",
@@ -77,6 +84,9 @@ function start(home) {
   const visit = $("visit");
   const sheetOf = $("fiche");
   const sheet = $("affiche");
+  const duoHint = $("duo");
+  const elsewhere = $("ailleurs");
+  const hostApp = inAppBrowser(navigator.userAgent);
   if (!canvas || !form || !input) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -181,6 +191,8 @@ function start(home) {
     }
     // « Envoyer ce tableau » et « Faire l’affiche » viennent après avoir peint ; l’invité a d’abord le champ.
     if (actions) actions.hidden = guest;
+    if (elsewhere) elsewhere.hidden = guest || !hostApp;
+    if (duoHint) duoHint.hidden = guest || isDuo(name);
     if (visit) visit.setAttribute("href", nameVisitLink(name, location.href, !guest));
     // La visite saura que ce tableau est celui du visiteur, pas celui d’un ami (tant que la page n’est pas rechargée).
     window.__TUM_PRENOM_AUTEUR = guest ? "" : name;
@@ -222,10 +234,19 @@ function start(home) {
   });
 
   /* ---------- Envoyer, afficher ---------- */
-  async function copyLink(link) {
+  /** Copie le lien. Le bouton touché le confirme lui-même : la ligne d’état peut être hors de l’écran. */
+  async function copyLink(link, button = null) {
     try {
       await navigator.clipboard.writeText(link);
       say(TEXT.copied);
+      if (button && !button.dataset.mot) {
+        button.dataset.mot = button.textContent;
+        button.textContent = TEXT.copiedShort;
+        setTimeout(() => {
+          button.textContent = button.dataset.mot;
+          delete button.dataset.mot;
+        }, 2200);
+      }
     } catch {
       say(TEXT.copyFailed);
     }
@@ -288,9 +309,15 @@ function start(home) {
     home.dataset.prenomAffiche = name;
     sheet.scrollIntoView({block: "nearest", behavior: reducedMotion ? "auto" : "smooth"});
   });
-  $("copy")?.addEventListener("click", () => {
-    if (shown) copyLink(nameLink(shown, location.href));
-  });
+  for (const button of [$("copy"), $("ailleurs-copy")]) {
+    button?.addEventListener("click", () => {
+      if (shown) copyLink(nameLink(shown, location.href), button);
+    });
+  }
+  if (elsewhere && hostApp) {
+    const word = $("ailleurs-mot");
+    if (word) word.textContent = TEXT.elsewhere(ownBrowser(navigator.userAgent));
+  }
 
   /* ---------- Filmer : le tableau se peint sous l’objectif ---------- */
   // La page dessine le film image par image et le navigateur l’enregistre : rien ne part sur le réseau.
@@ -301,7 +328,7 @@ function start(home) {
   const filmButton = $("film");
   const posterButton = $("poster");
   const replayButton = $("film-replay");
-  const canFilm = !inAppBrowser(navigator.userAgent) && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
+  const canFilm = !hostApp && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
   let studio = null;
   let sound = null;
   /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */

@@ -133,7 +133,7 @@ import {initPassage} from "./rotonde-passage.js?v=20261225reel11";
 import {initPrenom} from "./rotonde-prenom.js?v=20261225reel11";
 import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261225reel11";
 import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261225reel11";
-import {printedAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
+import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261225reel11";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -2913,7 +2913,9 @@ async function capturePoster(exhibit) {
     return null;
   }
   overlay.dataset.rotondeAffiche = exhibit.id;
-  openShare({blob, kind: "image", name: "affiche-the-unreal-museum.jpg", title: words?.name || exhibit.caption.title || t("title.name"), url: words?.url || workLink(exhibit.id, location.href), note: words?.note || t("poster.note")});
+  // Le fichier porte le nom de ce qu’il montre (« affiche-tom-lea.jpg »), comme celui d’un tableau de prénom.
+  const shownName = words?.name || exhibit.caption.title || "";
+  openShare({blob, kind: "image", name: shownName ? `affiche-${nameFileSlug(shownName).slice(0, 40)}.jpg` : "affiche-the-unreal-museum.jpg", title: shownName || t("title.name"), url: words?.url || workLink(exhibit.id, location.href), note: words?.note || t("poster.note")});
   return {width: out.width, height: out.height, size: blob.size};
 }
 

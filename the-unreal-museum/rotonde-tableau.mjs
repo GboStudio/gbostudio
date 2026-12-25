@@ -135,3 +135,11 @@ export function inAppBrowser(userAgent) {
   if (/Android/.test(ua) && /; wv\)/.test(ua)) return "appli";
   return "";
 }
+
+/** Le navigateur du téléphone, à nommer à qui est dans une application : « Safari », « Chrome », ou "" ailleurs. */
+export function ownBrowser(userAgent) {
+  const ua = String(userAgent || "");
+  if (/iPhone|iPad|iPod/.test(ua)) return "Safari";
+  if (/Android/.test(ua)) return "Chrome";
+  return "";
+}

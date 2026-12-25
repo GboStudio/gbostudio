@@ -740,7 +740,9 @@ export function initGalerie(app) {
         const project = t(`gallery.bespokeProject.${use}`, {kind: kind[0].toUpperCase() + kind.slice(1)})
           + (shown?.said ? t("gallery.bespokeProjectWord", {word: shown.said}) : shown?.tried ? t("gallery.bespokeProjectImage") : "") + ".";
         const when = shown?.said && looksLikeDate(shown.note) ? shown.note : "";
-        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when}) : location.assign("./#prereservation");
+        // Pour un lancement, le mot peint est un nom ou une marque : il arrive dans « Nom ou marque ».
+        const brand = use === "lancement" && shown?.said ? shown.said : "";
+        return app.openReserve ? app.openReserve({kind: "special", what, use, project, when, brand}) : location.assign("./#prereservation");
       };
       // Troisième chemin, sans image : un prénom, deux prénoms ou un mot, et le musée peint tout le mur pour le
       // visiteur, sous ses yeux. La fiche du cartel sert à l’écrire (même filtre des mots que partout).
