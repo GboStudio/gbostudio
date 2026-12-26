@@ -13,7 +13,7 @@ import {
   ROTONDE,
   SCULPTURES,
   wallPose
-} from "./rotonde-layout.mjs?v=20261226reel20";
+} from "./rotonde-layout.mjs?v=20261226reel21";
 
 /** Atlas carré. Rectangles en fractions de l’image, origine en haut à gauche. */
 export const ATLAS = {

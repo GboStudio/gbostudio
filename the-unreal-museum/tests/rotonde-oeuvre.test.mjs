@@ -194,7 +194,8 @@ test("the trial loads on demand, sends nothing, stores nothing, and the visit ha
   assert.match(engine, /captionTitle\.value = String\(title\)\.slice\(0, 80\);\s*captionText\.value = String\(name\)\.slice\(0, 80\);\s*saveCaption\(\);/);
   const name = read("rotonde-prenom.js");
   assert.match(name, /let brought = globalThis\.__TUM_OEUVRE\?\.url \? globalThis\.__TUM_OEUVRE : null;\s*globalThis\.__TUM_OEUVRE = null;/);
-  assert.match(name, /let offered = !brought;/);
+  // (26 décembre 2026 : la carte du prénom ne s’offre plus à personne à l’arrivée ; elle vient sur demande.)
+  assert.match(name, /let offered = false;/);
   assert.match(name, /if \(brought && !app\.busy\) \{\s*app\.hangOwn\(NAME_FRAME, brought\);\s*brought = null;\s*\}/);
   // Une photo de téléphone est ramenée à une taille sûre avant d’être accrochée (les trois chemins : le choix
   // d’une image dans la visite, l’image apportée de l’accueil, l’image posée sur un mur de la galerie).

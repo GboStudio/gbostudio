@@ -1405,3 +1405,12 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Tests** : 232 tests passent ; deux tests mis à jour avec commentaire daté (six œuvres, deux places libres, toujours un cadre par mur).
 - **Vérifié en local** : l’œuvre dans la Rotonde de nuit, sur téléphone et sur ordinateur (cartel « Napouléonne — GBO Studio »). **Non vérifié** : de jour ; un vrai téléphone.
 - État : branche `feat/napouleonne-20261226` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## L’arrivée libre : la carte du prénom ne s’ouvre plus à l’entrée — 26 décembre 2026
+- **Mise en ligne de « Napouléonne »** : PR #151 fusionnée (`main` `1240011`), cinq contrôles réussis sur `194752b` avant fusion, déploiement GitHub Pages réussi à 20 h 21 (heure de Paris).
+- **Demande du propriétaire (26 décembre 2026, 20 h 20)** : « je trouve pas ça super d’arriver sur le prénom quand on entre dans le musée ».
+- **Livré** : la carte « Votre prénom » ne s’offre plus d’elle-même à l’arrivée dans la Rotonde. Le visiteur entre dans la salle, libre, avec « Œuvre suivante ». La carte vient sur demande : l’action « Prénom » du cadre libre, « Mon prénom » au menu. Un lien de tableau reçu (`#tableau=…`) mène toujours au cadre et le peint.
+- **Tests** : 232 tests passent ; un test mis à jour avec commentaire daté.
+- **Vérifié en local** : arrivée de nuit sur téléphone (carte fermée), actions du cadre libre (« Prénom | Mon image | Plus »). **Non vérifié** : un vrai téléphone ; l’entrée « Mon prénom » du menu n’a pas été relue sur le banc.
+- **Ma critique** : le prénom, qui est le geste le plus partagé du site, n’est plus proposé dans la visite qu’à qui s’arrête devant le cadre libre ; la page d’accueil le porte toujours.
+- État : branche `feat/arrivee-libre-20261226` ; fusion et déploiement à constater dans l’historique de `main`.
