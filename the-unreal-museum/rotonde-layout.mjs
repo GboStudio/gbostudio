@@ -36,13 +36,14 @@ export const ARTWORKS = [
   {id: "chair-04", title: "Chair 04", artist: "Niko", file: "./assets/demo-artworks/chair-04.webp", wall: 2, w: 2.0, h: 1.51},
   {id: "ocean-interface", title: "Ocean Interface", artist: "Sami", file: "./assets/demo-artworks/ocean-interface.webp", wall: 3, w: 1.9, h: 1.43},
   {id: "fold-lamp", title: "Fold Lamp", artist: "Ana", file: "./assets/demo-artworks/fold-lamp.webp", wall: 5, w: 1.9, h: 1.43},
-  {id: "wrong-fruit", title: "Wrong Fruit", artist: "Pablo", file: "./assets/demo-artworks/wrong-fruit.webp", wall: 6, w: 1.9, h: 1.43}
+  {id: "wrong-fruit", title: "Wrong Fruit", artist: "Pablo", file: "./assets/demo-artworks/wrong-fruit.webp", wall: 6, w: 1.9, h: 1.43},
+  // Accrochée à la demande du propriétaire (26 décembre 2026), à la place du troisième cadre libre.
+  {id: "napouleonne", title: "Napouléonne", artist: "GBO Studio", file: "./assets/demo-artworks/napouleonne.webp", wall: 7, w: 1.4, h: 1.94}
 ];
 
 export const FREE_FRAMES = [
   {id: "free-a", wall: 0, w: 1.55, h: 1.95},
-  {id: "free-b", wall: 4, w: 1.4, h: 1.76},
-  {id: "free-c", wall: 7, w: 1.6, h: 1.22}
+  {id: "free-b", wall: 4, w: 1.4, h: 1.76}
 ];
 
 /** Blocs de marbre en apesanteur dans le faisceau, du dessus des têtes jusqu’au-delà de l’oculus. */

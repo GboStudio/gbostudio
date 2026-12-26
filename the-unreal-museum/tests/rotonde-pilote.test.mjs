@@ -30,8 +30,12 @@ test("the dedicated rotunda URL loads a separate module and keeps the classic en
 });
 
 test("the rotunda catalog reuses the museum demo artworks and CC0 sculptures", () => {
-  assert.equal(ARTWORKS.length, 5);
-  assert.equal(FREE_FRAMES.length, 3);
+  // (26 décembre 2026 : « Napouléonne », accrochée à la demande du propriétaire, prend le huitième mur à la
+  // place du troisième cadre libre. Cinq œuvres de démonstration, la sienne, deux places libres.)
+  assert.equal(ARTWORKS.length, 6);
+  assert.equal(FREE_FRAMES.length, 2);
+  assert.deepEqual(ARTWORKS.at(-1), {id: "napouleonne", title: "Napouléonne", artist: "GBO Studio", file: "./assets/demo-artworks/napouleonne.webp", wall: 7, w: 1.4, h: 1.94});
+  assert.equal(new Set([...ARTWORKS, ...FREE_FRAMES].map(item => item.wall)).size, 8, "one work or one free place per wall");
   assert.equal(SCULPTURES.length, 3);
   assert.equal(NEON_SIGN.text, "Rotonde");
   assert.ok(Math.hypot(NEON_SIGN.x, NEON_SIGN.z) < 0.01, "the neon hangs in the axis of the portal");

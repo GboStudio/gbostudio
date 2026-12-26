@@ -104,7 +104,7 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261225reel19";
+const VERSION = "20261226reel20";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -890,7 +890,8 @@ test("the computed light only shades and adds: open surfaces keep their look, la
   const asked = new Set([...script.matchAll(/spec\["([a-zA-Z]+)"\]/g)].map(match => match[1]));
   assert.ok(asked.size >= 8);
   for (const key of asked) assert.ok(Object.hasOwn(spec, key), "the bake script asks for " + key);
-  assert.equal(spec.hung.length, ARTWORKS.length + 3);
+  // (26 décembre 2026 : six œuvres et deux places libres — toujours huit cadres, un par mur.)
+  assert.equal(spec.hung.length, ARTWORKS.length + 2);
   assert.equal(spec.plinths.length, SCULPTURES.length + 1);
   assert.equal(spec.walls.length, ROTONDE.sides);
   // Le soleil reste en temps réel : le précalcul ne l’embarque pas.

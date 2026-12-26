@@ -1395,3 +1395,13 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : un vrai téléphone ; la nef de jour avec les silhouettes ; la qualité « légère ».
 - **Ma critique** : la carte du prénom s’ouvre par-dessus la montée de lumière au lieu d’attendre sa fin ; les silhouettes tiennent du pictogramme vues de près ; restent du défaut n° 5 : le tableau du visiteur seul et décentré, l’anneau du portail gris vu de la nef, le voile blanc de jour en haut à gauche.
 - État : construit sur la branche `feat/reel-r19-20261225` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## « Napouléonne » accrochée dans la Rotonde — 26 décembre 2026
+- **Critique n° 9** (25 décembre, sur l’état en ligne de la passe 19 ; rapport : `/home/claude/critique/p19/critique.md`) : réalisme 8,5, simplicité 8,5, grandiose 9, envie de partager 9, parcours de l’artiste 8,5, demandes particulières 9. Elle relève que le cerne noir subsiste sur des horizons et des crêtes (« Guillaume », « Suzanne », « Valentin », « Zoé », « Elsa ») : l’annonce de la passe 18 (« plus de segments noirs ») était trop large.
+- **Demande du propriétaire (26 décembre 2026, 20 h 05)** : accrocher dans la Rotonde l’image qu’il a fournie.
+- **Livré** : « Napouléonne » (artiste affiché : GBO Studio) sur le huitième mur de la Rotonde, 1,40 × 1,94 m, à la place du troisième cadre libre (`free-c`). Fichier `assets/demo-artworks/napouleonne.webp` (698 × 964), recadré sur la peinture : le cadre doré peint et la plaque de l’image d’origine sont retirés, le musée posant les siens. Lien direct : `?scene=rotonde&oeuvre=napouleonne`. Crédit ajouté à `CREDITS.md`.
+- **Décisions prises seul, à confirmer par le propriétaire** : le nom d’artiste affiché (« GBO Studio ») ; la place prise (il reste deux cadres libres au lieu de trois) ; le recadrage.
+- **À savoir** : la lumière précalculée de la Rotonde a été faite avec l’ancien cadre de ce mur (1,60 × 1,22 m) ; l’ombre de contact derrière le nouveau cadre n’a pas été recalculée.
+- **Tests** : 232 tests passent ; deux tests mis à jour avec commentaire daté (six œuvres, deux places libres, toujours un cadre par mur).
+- **Vérifié en local** : l’œuvre dans la Rotonde de nuit, sur téléphone et sur ordinateur (cartel « Napouléonne — GBO Studio »). **Non vérifié** : de jour ; un vrai téléphone.
+- État : branche `feat/napouleonne-20261226` ; fusion et déploiement à constater dans l’historique de `main`.
