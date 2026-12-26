@@ -6,7 +6,7 @@
  * À l’arrivée du visiteur, les derniers claveaux descendent et se calent un par un. Ensuite, sans fin :
  * un claveau repart vers le ciel, puis un autre vient prendre la place laissée vide.
  */
-import {RING} from "./rotonde-layout.mjs?v=20261225reel19";
+import {RING} from "./rotonde-layout.mjs?v=20261226reel20";
 
 export const RING_LIFE = {
   // Secondes : attente avant le premier claveau, écart entre deux arrivées, durée d’un vol,

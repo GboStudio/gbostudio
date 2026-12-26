@@ -13,6 +13,7 @@ Cinq visuels originaux, créés pour THE UNREAL MUSEUM. Ils ne viennent d’aucu
 | `assets/demo-artworks/ocean-interface.webp` | Ocean Interface | Sami | `M017-medium-1` |
 | `assets/demo-artworks/fold-lamp.webp` | Fold Lamp | Ana | `M015-normal-1` |
 | `assets/demo-artworks/wrong-fruit.webp` | Wrong Fruit | Pablo | `M018-normal-1` |
+| `assets/demo-artworks/napouleonne.webp` | Napouléonne | GBO Studio | image fournie par le propriétaire le 26 décembre 2026 (698 × 964, recadrée sur la peinture : son cadre peint et sa plaque sont retirés) |
 
 Fichiers WebP 960 × 720, faits pour le musée, canaux source plafonnés. Le rendu 3D recadre en `cover` et reclôt les canaux à 250.
 
