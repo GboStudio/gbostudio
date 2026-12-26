@@ -4,7 +4,7 @@
  * Aucune texture ni modèle téléchargé : tout est construit dans le navigateur.
  * Chargé seulement avec ?scene=rotonde.
  */
-import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261226reel20";
+import {ROTONDE, DOME} from "./rotonde-layout.mjs?v=20261226reel21";
 
 function seeded(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;

@@ -5,7 +5,7 @@
  * Le visiteur est mené devant le portail, monte ses deux marches, franchit le voile de lumière et ressort
  * par le portail de l’autre salle. Tout se passe dans la même scène : rien n’est chargé ni envoyé.
  */
-import {GALLERY, RING, ROTONDE, galleryFront, ringFront, slideMove} from "./rotonde-layout.mjs?v=20261226reel20";
+import {GALLERY, RING, ROTONDE, galleryFront, ringFront, slideMove} from "./rotonde-layout.mjs?v=20261226reel21";
 
 /** Distances (m), vitesse (m/s) et durées (s) du passage. */
 export const PASSAGE = {gate: 3.4, speed: 4.4, approachMax: 6, enter: 1.9, leave: 1.7, veilAt: 1.15};
