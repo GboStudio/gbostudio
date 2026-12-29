@@ -197,7 +197,8 @@ test("the light page stays light: its own modules weigh less than 48 KB compress
   // décision du propriétaire après la critique n° 8.)
   assert.ok(weight < 50 * 1024, `${Math.round(weight / 1024)} KB compressed`);
   // Le peintre reste de loin le plus gros module : c’est lui qu’il faut regarder si la page grossit encore.
-  assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 28.5 * 1024, "the painter stays under 28.5 KB compressed");
+  // (29 décembre 2026 : 30 Ko — trois gabarits pour le sous-bois, cerne réservé aux astres.)
+  assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 30 * 1024, "the painter stays under 30 KB compressed");
 });
 
 test("on a small screen the painting and its two buttons hold together, and the app visitor is told where the film is made", () => {

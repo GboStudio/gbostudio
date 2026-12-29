@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261226reel21";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261229reel22";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,15 +36,15 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261226reel21";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261226reel21";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261226reel21";
-import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261226reel21";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261226reel21";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261226reel21";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261226reel21";
-import {WALL} from "./rotonde-murs.js?v=20261226reel21";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261226reel21";
+} from "./rotonde-galerie.mjs?v=20261229reel22";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261229reel22";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261229reel22";
+import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261229reel22";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261229reel22";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261229reel22";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261229reel22";
+import {WALL} from "./rotonde-murs.js?v=20261229reel22";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261229reel22";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -1530,36 +1530,48 @@ export function initGalerie(app) {
   // Deux silhouettes dessinées, plates et sombres, tournées vers le mur qu’elles regardent : devant un mur de
   // 3,70 m, on lit enfin son échelle (critiques n° 7 et n° 8 : « aucune silhouette »). Elles se tournent autour
   // de leur axe pour rester de face à la caméra ; rien d’autre ne bouge.
-  const figureMap = gradient(128, 320, (ctx, w, h) => {
-    ctx.fillStyle = "#15120f";
-    // La tête, le cou.
+  const figureMap = gradient(160, 400, (ctx, w, h) => {
+    // Un visiteur de dos, le poids sur une jambe, un sac à l’épaule : une silhouette, pas un pictogramme. Le
+    // bord est flou, le bas plus sombre que le haut ; aucun trou (les jambes se touchent sous le manteau).
+    const tone = ctx.createLinearGradient(0, 0, 0, h);
+    tone.addColorStop(0, "#2a231d");
+    tone.addColorStop(0.5, "#1c1713");
+    tone.addColorStop(1, "#0f0c0a");
+    ctx.fillStyle = tone;
+    ctx.filter = "blur(1.6px)";
     ctx.beginPath();
-    ctx.ellipse(w / 2, h * 0.075, w * 0.115, h * 0.058, 0, 0, Math.PI * 2);
+    ctx.ellipse(w * 0.49, h * 0.083, w * 0.098, h * 0.056, -0.08, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(w / 2 - w * 0.05, h * 0.12, w * 0.1, h * 0.04);
-    // Les épaules, le manteau qui tombe droit, puis les jambes.
     ctx.beginPath();
-    ctx.moveTo(w * 0.5, h * 0.145);
-    ctx.bezierCurveTo(w * 0.82, h * 0.15, w * 0.86, h * 0.2, w * 0.84, h * 0.3);
-    ctx.lineTo(w * 0.8, h * 0.62);
-    ctx.lineTo(w * 0.7, h * 0.64);
-    ctx.lineTo(w * 0.68, h * 0.985);
-    ctx.lineTo(w * 0.535, h * 0.985);
-    ctx.lineTo(w * 0.52, h * 0.66);
-    ctx.lineTo(w * 0.48, h * 0.66);
-    ctx.lineTo(w * 0.465, h * 0.985);
-    ctx.lineTo(w * 0.32, h * 0.985);
-    ctx.lineTo(w * 0.3, h * 0.64);
-    ctx.lineTo(w * 0.2, h * 0.62);
-    ctx.lineTo(w * 0.16, h * 0.3);
-    ctx.bezierCurveTo(w * 0.14, h * 0.2, w * 0.18, h * 0.15, w * 0.5, h * 0.145);
+    ctx.moveTo(w * 0.44, h * 0.125);
+    ctx.bezierCurveTo(w * 0.46, h * 0.15, w * 0.3, h * 0.15, w * 0.22, h * 0.19);
+    ctx.bezierCurveTo(w * 0.15, h * 0.23, w * 0.16, h * 0.34, w * 0.15, h * 0.46);
+    ctx.bezierCurveTo(w * 0.15, h * 0.52, w * 0.2, h * 0.53, w * 0.23, h * 0.5);
+    ctx.bezierCurveTo(w * 0.22, h * 0.58, w * 0.24, h * 0.64, w * 0.27, h * 0.66);
+    ctx.bezierCurveTo(w * 0.29, h * 0.78, w * 0.3, h * 0.9, w * 0.31, h * 0.965);
+    ctx.bezierCurveTo(w * 0.3, h * 0.99, w * 0.47, h * 0.99, w * 0.47, h * 0.965);
+    ctx.bezierCurveTo(w * 0.47, h * 0.86, w * 0.49, h * 0.76, w * 0.5, h * 0.7);
+    ctx.bezierCurveTo(w * 0.53, h * 0.78, w * 0.56, h * 0.88, w * 0.57, h * 0.97);
+    ctx.bezierCurveTo(w * 0.57, h * 0.995, w * 0.74, h * 0.99, w * 0.72, h * 0.965);
+    ctx.bezierCurveTo(w * 0.72, h * 0.86, w * 0.73, h * 0.75, w * 0.74, h * 0.65);
+    ctx.bezierCurveTo(w * 0.78, h * 0.62, w * 0.79, h * 0.55, w * 0.78, h * 0.49);
+    ctx.bezierCurveTo(w * 0.83, h * 0.52, w * 0.87, h * 0.49, w * 0.86, h * 0.43);
+    ctx.bezierCurveTo(w * 0.85, h * 0.33, w * 0.85, h * 0.24, w * 0.79, h * 0.2);
+    ctx.bezierCurveTo(w * 0.71, h * 0.15, w * 0.53, h * 0.15, w * 0.55, h * 0.125);
+    ctx.closePath();
     ctx.fill();
+    // Le sac, en bandoulière sur la hanche.
+    ctx.beginPath();
+    ctx.ellipse(w * 0.8, h * 0.5, w * 0.1, h * 0.05, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.filter = "none";
   });
   figureMap.colorSpace = THREE.SRGBColorSpace;
-  const figureInk = new THREE.MeshBasicMaterial({map: figureMap, transparent: true, alphaTest: 0.35, opacity: 0.94, side: THREE.DoubleSide, toneMapped: true});
+  const figureInk = new THREE.MeshBasicMaterial({map: figureMap, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: true});
   const figures = [];
   // (Chacune se tient devant un trumeau, entre deux murs : elle ne cache aucune œuvre à qui s’arrête devant.)
-  for (const [x, z, tall] of [[3.5, GALLERY.firstZ - 1.5, 1.74], [-3.5, GALLERY.firstZ - 10.5, 1.66]]) {
+  // (29 décembre 2026 : la première se tient entre les murs 01 et 03, à gauche — elle ne cache plus l’arche.)
+  for (const [x, z, tall] of [[-3.5, GALLERY.firstZ - 1.5, 1.74], [3.5, GALLERY.firstZ - 13.5, 1.66]]) {
     const figure = new THREE.Mesh(new THREE.PlaneGeometry(tall * 0.4, tall).translate(0, tall / 2, 0), figureInk);
     figure.position.set(x, 0, z);
     figure.name = "galerie-silhouette";

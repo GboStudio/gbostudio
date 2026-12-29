@@ -270,6 +270,22 @@ export function paintingPlan(word) {
       plan.marine.lighthouse = false;
       planet.radius *= 1.25;
     }
+  } else if (plan.forest && kind >= 0.4) {
+    // (29 décembre 2026, critique n° 9 : le sous-bois sortait identique.)
+    const trunks = plan.forest.trunks;
+    if (kind < 0.7) {
+      // Une clairière : les troncs s’écartent, la lumière tient le milieu.
+      plan.forest.shape = "clairiere";
+      for (const trunk of trunks) trunk.x = trunk.x < 0.5 ? trunk.x * 0.6 : 1 - (1 - trunk.x) * 0.6;
+    } else {
+      // Un taillis : beaucoup de fûts minces, qui penchent davantage.
+      plan.forest.shape = "taillis";
+      for (const trunk of trunks) {
+        trunk.width *= 0.6;
+        trunk.lean *= 2;
+      }
+      for (let i = 0; i < 7; i++) trunks.unshift({x: cast(), near: 0.1 + cast() * 0.35, width: between(cast, 0.008, 0.016), lean: between(cast, -0.09, 0.09)});
+    }
   } else if (plan.city && kind >= 0.4) {
     const towers = plan.city.towers;
     if (kind < 0.7) {
@@ -1038,7 +1054,9 @@ export function starLines(plan, width, height, panes = [[0, 0, 1, 1]], lightAt =
     // L’encre se choisit lettre par lettre : claire sur un ciel sombre, sombre sur un ciel clair ou sur un astre.
     const lights = [...part].map((letter, at) => lightAt(x + (at * 7 + 2) * size / 6, y + size / 2));
     const pales = lights.map(light => light > 0.52);
-    return {text: part, x, y, size, pales, lights, pale: pales.filter(Boolean).length * 2 > pales.length};
+    // (Le ciel est dit pâle à la moyenne de sa clarté sous le mot, et non plus à la majorité des lettres : un
+    // ciel moyen, où des étoiles ne brillaient pas, reçoit lui aussi son glacis de nuit.)
+    return {text: part, x, y, size, pales, lights, pale: lights.reduce((sum, light) => sum + light, 0) / Math.max(1, lights.length) > 0.4};
   });
 }
 
@@ -1250,10 +1268,18 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     // Une lueur n’est pas une forme : rien ne cerne le feu d’un phare, une lune, une fenêtre, un éclat.
     // Un horizon non plus : le cerne y laissait des segments noirs isolés (critique n° 8).
     const level = plan.horizon * height;
+    const unit = Math.min(width, height);
+    const bodies = [[plan.planet.x * width, plan.planet.y * height, plan.planet.radius * unit * (plan.ring ? plan.ring.reach * 1.12 : 1.18), plan.planet.radius * unit * (plan.ring ? 0 : 0.8)], ...plan.moons.map(moon => [moon.x * width, moon.y * height, moon.radius * unit * 1.7, 0])];
     const shape = (x, y, found) => found[2] >= 46 && found[3] < 0.84 && !(beacon && Math.hypot(x - beacon[0], y - beacon[1]) < beacon[2])
       && !(Math.abs(y - level) < height * 0.022 && Math.abs(found[0]) < Math.abs(found[1]) * 0.6)
       // Ni un relief (crêtes, dunes, vagues) : le cerne reste aux formes fermées — astre, anneau, cap, tours, troncs.
-      && !(y > level - height * 0.05 && !plan.marine && !plan.city && !plan.forest);
+      && !(y > level - height * 0.05 && !plan.marine && !plan.city && !plan.forest)
+      // (29 décembre 2026, critique n° 9 : des griffures restaient sur des crêtes hautes et des bords de nuages.
+      // Hors marine, ville et sous-bois, le cerne ne suit plus que les astres : la planète, son anneau, ses lunes.)
+      && (Boolean(plan.marine || plan.city || plan.forest) || bodies.some(body => {
+        const far = Math.hypot(x - body[0], y - body[1]);
+        return far < body[2] && far > body[3];
+      }));
     let found = edge(item.x, item.y);
     if (!inside(item.x, item.y) || !shape(item.x, item.y, found) || inked[inkAt(item.x, item.y)]) return;
     const walk = turn => {
@@ -1419,11 +1445,12 @@ export function createPainting(ctx, word, {width, height, makeCanvas, signature 
     // mot garde ainsi une seule encre, celle des étoiles (critique n° 8).
     const dim = written.filter(line => line.pale);
     if (dim.length) {
-      const foot = Math.max(...dim.map(line => line.y + line.size)) + dim[0].size * 2.2;
+      const foot = Math.max(...dim.map(line => line.y + line.size)) + dim[0].size * 4.2;
       const night = ctx.createLinearGradient(0, 0, 0, foot);
       const dusk = mixRgb(rgbOf(plan.palette.sky[0]), [6, 8, 26], 0.62);
-      night.addColorStop(0, css(dusk, 0.86));
-      night.addColorStop(0.62, css(dusk, 0.66));
+      night.addColorStop(0, css(dusk, 0.84));
+      night.addColorStop(0.4, css(dusk, 0.7));
+      night.addColorStop(0.7, css(dusk, 0.36));
       night.addColorStop(1, css(dusk, 0));
       ctx.fillStyle = night;
       ctx.fillRect(0, 0, width, foot);

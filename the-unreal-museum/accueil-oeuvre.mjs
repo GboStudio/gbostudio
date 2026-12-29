@@ -7,15 +7,21 @@
  * éteinte puis l’applique qui se rallume sur son œuvre. Rien n’est envoyé, rien n’est gardé ; aucun HTML n’est
  * construit à partir de ce qu’il écrit. Ce module ne se charge qu’au premier toucher : la page reste légère.
  */
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, hangLayout} from "./rotonde-cimaise.mjs?v=20261226reel21";
-import {drawWorkPoster} from "./rotonde-affiche.mjs?v=20261226reel21";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261226reel21";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, hangLayout} from "./rotonde-cimaise.mjs?v=20261229reel22";
+import {drawWorkPoster} from "./rotonde-affiche.mjs?v=20261229reel22";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel22";
 
 /** Ce qui peut s’accrocher : une image JPEG, PNG ou WebP de 15 Mo au plus (comme dans la visite). */
 export const WORK_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const WORK_MAX_BYTES = 15 * 1024 * 1024;
 export const WORK_LIMITS = {title: 60, name: 40};
-export const workAccepted = file => Boolean(file) && WORK_TYPES.includes(file.type) && file.size <= WORK_MAX_BYTES;
+/**
+ * Une photo d’iPhone (HEIC ou HEIF) : la plupart des téléphones la convertissent en JPEG avant de la donner ;
+ * quand elle arrive telle quelle, on tente de la lire (Safari le sait), et l’on dit pourquoi si le navigateur
+ * ne le sait pas.
+ */
+export const workHeic = file => /^image\/hei[cf]/.test(file?.type || "") || (!file?.type && /\.hei[cf]$/i.test(file?.name || ""));
+export const workAccepted = file => Boolean(file) && (WORK_TYPES.includes(file.type) || workHeic(file)) && file.size <= WORK_MAX_BYTES;
 
 /** La forme du cadre : celle de l’image, entre un panorama (2 pour 1) et un format très haut (1 pour 2). */
 export const workRatio = (width, height) => (width > 0 && height > 0 ? Math.max(0.5, Math.min(2, width / height)) : 1);
@@ -89,6 +95,7 @@ export const WORK_TEXT = {
   shown: "Vous seul la voyez\u00a0: rien n’est envoyé, rien n’est gardé.",
   refused: "Image refusée\u00a0: JPG, PNG ou WebP, 15 Mo au plus.",
   unreadable: "Cette image n’a pas pu être lue.",
+  heic: "Ce navigateur ne lit pas les photos au format HEIC. Choisissez-la depuis la photothèque du téléphone, ou envoyez-la en JPEG.",
   needName: "Écrivez votre nom d’artiste\u00a0: il signe l’affiche et le film.",
   words: "Ce mot ne peut pas être écrit ici.",
   kicker: "À l’essai au musée",
@@ -151,7 +158,7 @@ export function workStudio({home, canvas, say, heading, makeCanvas, pause, resum
       image = await loadImage(url);
     } catch {
       URL.revokeObjectURL(url);
-      say(WORK_TEXT.unreadable);
+      say(workHeic(file) ? WORK_TEXT.heic : WORK_TEXT.unreadable);
       return false;
     }
     const size = {width: image.naturalWidth || image.width, height: image.naturalHeight || image.height};

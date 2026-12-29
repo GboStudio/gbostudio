@@ -71,7 +71,7 @@ test("five hands share the paintings: three ways of laying oil, flat colour ring
   // Passe « réel 13 » (critique n° 7 : « un feutre passé sur une image », « un lavis gris, peu contrasté ») : le
   // cerne est un trait d’encre continu, fin, effilé aux deux bouts, qui remonte et descend le bord d’une forme
   // en se recalant dessus ; il ne cerne ni une lueur ni un bord déjà cerné. Le lavis porte plus de pigment.
-  assert.match(painter, /const shape = \(x, y, found\) => found\[2\] >= 46 && found\[3\] < 0\.84 && !\(beacon && Math\.hypot\(x - beacon\[0\], y - beacon\[1\]\) < beacon\[2\]\)\s*&& !\(Math\.abs\(y - level\) < height \* 0\.022 && Math\.abs\(found\[0\]\) < Math\.abs\(found\[1\]\) \* 0\.6\)\s*\/\/[^\n]*\n\s*&& !\(y > level - height \* 0\.05 && !plan\.marine && !plan\.city && !plan\.forest\);/);
+  assert.match(painter, /const shape = \(x, y, found\) => found\[2\] >= 46 && found\[3\] < 0\.84 && !\(beacon && Math\.hypot\(x - beacon\[0\], y - beacon\[1\]\) < beacon\[2\]\)\s*&& !\(Math\.abs\(y - level\) < height \* 0\.022 && Math\.abs\(found\[0\]\) < Math\.abs\(found\[1\]\) \* 0\.6\)\s*\/\/[^\n]*\n\s*&& !\(y > level - height \* 0\.05 && !plan\.marine && !plan\.city && !plan\.forest\)\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*&& \(Boolean\(plan\.marine \|\| plan\.city \|\| plan\.forest\) \|\| bodies\.some\(body => \{/);
   assert.match(painter, /const points = \[\.\.\.walk\(-1\)\.reverse\(\), \[item\.x, item\.y\], \.\.\.walk\(1\)\];\s*if \(points\.length < 7\) return;\s*for \(const \[qx, qy\] of points\) inked\[inkAt\(qx, qy\)\] = 1;/);
   assert.match(painter, /coatCtx\.lineWidth = Math\.max\(0\.6, full \* \(0\.28 \+ 0\.72 \* Math\.sin\(Math\.PI \* i \/ last\) \*\* 0\.7\)\);/);
   assert.match(painter, /if \(part >= 1 && plan\.touch === "lavis"\) \{\s*\/\/[^\n]*\n\s*primed\(\);\s*ctx\.globalAlpha = 0\.72;/);
@@ -388,16 +388,16 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
   // sans une décision écrite dans le registre du projet.
   const frozen = [
     ["Léa", "marine", "rose-noir", "mer", "cerne", "647dee560fa7"], ["Guillaume", "jumeaux", "azur", "nuages", "cerne", "4e473e96a30e"],
-    ["Camille", "foret", "aube", "dunes", "lavis", "7fc691f16f6e"], ["Noah", "foret", "rose-noir", "dunes", "cerne", "9c826910fe99"],
+    ["Camille", "foret", "aube", "dunes", "lavis", "c47729730389"], ["Noah", "foret", "rose-noir", "dunes", "cerne", "71e97539465b"],
     ["Inès", "aurore", "azur", "nuages", "tourbillons", "f8706c676ca1"], ["Lucas", "comete", "orage", "dunes", "lavis", "23b78fc4446a"],
-    ["Emma", "marine", "aube", "mer", "aplats", "1bd3c8c50af9"], ["Mohamed", "foret", "rose-noir", "dunes", "aplats", "e5ee52267e69"],
+    ["Emma", "marine", "aube", "mer", "aplats", "1bd3c8c50af9"], ["Mohamed", "foret", "rose-noir", "dunes", "aplats", "fb2139988c5d"],
     ["Jade", "ville", "rose-noir", "mer", "touches", "06beebee6b9c"], ["Louis", "marine", "aube", "mer", "lavis", "932caba934b7"],
     ["Chloé", "jumeaux", "lavande", "montagnes", "tourbillons", "4b9b58a33d9b"], ["Gabriel", "aurore", "givre", "montagnes", "aplats", "d9cac8db13ad"],
     ["Manon", "astre", "givre", "mer", "cerne", "c85f938bcc3e"], ["Raphaël", "comete", "azur", "mer", "lavis", "aed0c7639a4b"],
     ["Zoé", "aurore", "orage", "montagnes", "cerne", "4dcc23c9d2e5"], ["Arthur", "comete", "corail", "mer", "lavis", "e58771ed8aa7"],
     ["Lina", "croissant", "emeraude", "nuages", "lavis", "2200a7abf5db"], ["Hugo", "astre", "givre", "montagnes", "touches", "a8305a7d8e91"],
     ["Sarah", "marine", "aube", "mer", "lavis", "8f97a4e633bd"], ["Adam", "jumeaux", "rose-noir", "nuages", "aplats", "6c697cff4f63"],
-    ["Alice", "foret", "rose-noir", "dunes", "touches", "caa3acd3bdba"], ["Jules", "astre", "lavande", "mer", "touches", "4d924eaf393a"],
+    ["Alice", "foret", "rose-noir", "dunes", "touches", "9de97ea34f7c"], ["Jules", "astre", "lavande", "mer", "touches", "4d924eaf393a"],
     ["Rose", "ville", "emeraude", "mer", "cerne", "3a6dc6ed0fcc"], ["Tom", "marine", "braise", "mer", "touches", "f86e8e7998eb"],
     ["Léa & Tom", "jumeaux", "aube", "dunes", "aplats", "ef6427135af4"], ["Aurore", "ville", "aube", "mer", "lavis", "407d5970b220"],
     ["Collection", "ville", "corail", "mer", "touches", "4f18957b61b5"], ["Merci", "marine", "or", "mer", "aplats", "f57fcf76b92e"],
@@ -427,5 +427,8 @@ test("the painter is frozen: a name already sent to a friend keeps its painting"
   // trente-quatre changent — des marines et des villes qui prennent un autre gabarit (« Emma », « Louis »,
   // « Merci » : une pointe basse ; « Jade » : une vieille ville et son campanile) ; la place du mot n’a pas
   // bougé ; le trait change (cerne réservé aux formes fermées, glacis de nuit sous un mot écrit sur ciel pâle).
-  assert.equal(digest(code), "17c4f5bae8cf", "the painter’s hand has changed");
+  // 29 décembre 2026 (« Go tout » du propriétaire, après la critique n° 9) : le sous-bois reçoit deux gabarits
+  // (clairière, taillis) — quatre plans de plus changent (« Camille », « Noah », « Mohamed », « Alice ») ; le
+  // cerne ne suit plus que le bord des astres hors marine, ville et sous-bois ; le glacis de nuit est plus fondu.
+  assert.equal(digest(code), "eb7fbfdf1148", "the painter’s hand has changed");
 });

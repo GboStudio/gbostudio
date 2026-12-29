@@ -6,9 +6,9 @@
  * Ses claveaux vivent (`rotonde-claveaux.mjs`) : ils descendent de l’oculus, se calent, puis se relaient.
  * Un voile de lumière occupe l’ouverture ; le néon du visiteur pend du claveau du sommet.
  */
-import {NEON_SIGN, RING} from "./rotonde-layout.mjs?v=20261226reel21";
-import {roundCorners} from "./rotonde-polices.mjs?v=20261226reel21";
-import {ringAway, ringMovable} from "./rotonde-claveaux.mjs?v=20261226reel21";
+import {NEON_SIGN, RING} from "./rotonde-layout.mjs?v=20261229reel22";
+import {roundCorners} from "./rotonde-polices.mjs?v=20261229reel22";
+import {ringAway, ringMovable} from "./rotonde-claveaux.mjs?v=20261229reel22";
 
 /** Géométrie sans index, prête à être fusionnée (certaines le sont déjà). */
 function flat(geometry) {

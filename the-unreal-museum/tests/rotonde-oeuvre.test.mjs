@@ -8,7 +8,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gzipSync} from "node:zlib";
-import {WORK_LIMITS, WORK_MAX_BYTES, WORK_TEXT, WORK_TYPES, drawWork, workAccepted, workPainter, workRatio, workSlug, workStudio, workWords} from "../accueil-oeuvre.mjs";
+import {WORK_LIMITS, WORK_MAX_BYTES, WORK_TEXT, WORK_TYPES, drawWork, workAccepted, workHeic, workPainter, workRatio, workSlug, workStudio, workWords} from "../accueil-oeuvre.mjs";
 import {FILM, filmLayers, filmShow} from "../accueil-film.mjs";
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
@@ -44,7 +44,15 @@ test("an artist’s image is accepted like in the visit, and its frame takes its
   assert.equal(workAccepted({type: "image/png", size: WORK_MAX_BYTES + 1}), false);
   assert.equal(workAccepted(null), false);
   // Les mêmes limites que la visite.
-  assert.match(read("rotonde-pilote.js"), /\["image\/jpeg", "image\/png", "image\/webp"\]\.includes\(file\.type\) \|\| file\.size > 15 \* 1024 \* 1024/);
+  // (29 décembre 2026 : une photo d’iPhone restée en HEIC est tentée — Safari sait la lire — et, si le
+  // navigateur ne le sait pas, la page dit pourquoi au lieu de la refuser sans un mot. Critique n° 9.)
+  assert.match(read("rotonde-pilote.js"), /if \(!\(\["image\/jpeg", "image\/png", "image\/webp"\]\.includes\(file\.type\) \|\| heic\) \|\| file\.size > 15 \* 1024 \* 1024\) \{/);
+  assert.match(read("rotonde-pilote.js"), /say\(heic \? t\("free\.heic"\) : t\("free\.unreadable"\)\);/);
+  for (const [file, heic] of [[{type: "image/heic", size: 10, name: "a.heic"}, true], [{type: "image/heif", size: 10, name: "a"}, true], [{type: "", size: 10, name: "IMG_1.HEIC"}, true], [{type: "", size: 10, name: "a.exe"}, false], [{type: "image/jpeg", size: 10, name: "a.heic"}, false]]) {
+    assert.equal(workHeic(file), heic, JSON.stringify(file));
+  }
+  assert.ok(workAccepted({type: "image/heic", size: 10, name: "a.heic"}) && !workAccepted({type: "image/heic", size: WORK_MAX_BYTES + 1, name: "a.heic"}) && !workAccepted({type: "", size: 10, name: "a.gif"}));
+  assert.match(WORK_TEXT.heic, /HEIC/);
   // Le cadre : la forme de l’image, entre un panorama et un format très haut.
   assert.equal(workRatio(1200, 800), 1.5);
   assert.equal(workRatio(800, 1200), 800 / 1200);
@@ -180,7 +188,7 @@ test("the trial loads on demand, sends nothing, stores nothing, and the visit ha
   // La porte est sur la page d’accueil, sous le tableau ; la page du tableau, autre document, ne la porte pas
   // (l’image ne pourrait pas suivre jusqu’à la visite).
   const home = read("index.html");
-  assert.match(home, /<p class="um-tableau-ailleurs" data-prenom-artiste><span>Vous peignez, dessinez, photographiez&nbsp;\?<\/span> <button type="button" data-prenom-oeuvre>Essayer mon image<\/button><input type="file" accept="image\/jpeg,image\/png,image\/webp" hidden data-prenom-oeuvre-file><\/p>/);
+  assert.match(home, /<p class="um-tableau-ailleurs um-tableau-porte" data-prenom-artiste><span>Artiste, photographe&nbsp;\?<\/span> <button type="button" data-prenom-oeuvre>Essayer mon image<\/button><input type="file" accept="image\/jpeg,image\/png,image\/webp" hidden data-prenom-oeuvre-file><\/p>/);
   assert.match(home, /<a href="\.\/\?visit=immersive&amp;scene=rotonde" data-prenom-oeuvre-visit>La voir dans le musée<\/a><button type="button" data-prenom-oeuvre-back>Revenir au tableau<\/button>/);
   assert.doesNotMatch(read("tableau/index.html"), /data-prenom-oeuvre/);
   // L’affiche est celle de la visite : « À l’essai au musée », jamais « exposé ».
