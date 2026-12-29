@@ -181,7 +181,8 @@ test("the trial loads on demand, sends nothing, stores nothing, and the visit ha
   assert.doesNotMatch(page, /from "\.\/accueil-oeuvre\.mjs/);
   // 4,5 Ko à la passe « réel 16 » ; 5,5 Ko depuis la passe « réel 17 » : le module porte aussi le film de
   // l’œuvre (son « peintre », ses textes, son branchement). Il reste chargé au toucher seulement.
-  assert.ok(gzipSync(readFileSync(new URL("../accueil-oeuvre.mjs", import.meta.url))).length < 5.5 * 1024, "under 5.5 KB compressed");
+  // (29 décembre 2026 : 5,75 Ko — le format HEIC et le code à scanner de l’affiche.)
+  assert.ok(gzipSync(readFileSync(new URL("../accueil-oeuvre.mjs", import.meta.url))).length < 5.75 * 1024, "under 5.75 KB compressed");
   assert.deepEqual([...module.matchAll(/from "\.\/([a-z-]+\.mjs)\?v=/g)].map(match => match[1]).sort(), ["rotonde-affiche.mjs", "rotonde-cimaise.mjs", "rotonde-mots.mjs"]);
   // Rien ne part, rien n’est gardé, aucun HTML construit avec ce que l’artiste écrit.
   assert.doesNotMatch(module, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|insertAdjacentHTML|https?:\/\//);

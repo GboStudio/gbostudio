@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261229reel23";
-import {ofName} from "./rotonde-mots.mjs?v=20261229reel23";
-import {giverFromHash, inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel23";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel23";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261229reel24";
+import {ofName} from "./rotonde-mots.mjs?v=20261229reel24";
+import {giverFromHash, inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel24";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel24";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -293,6 +293,12 @@ function start(home) {
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
     drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: isDuo(name) ? TEXT.posterKickerDuo : TEXT.posterKicker, address: printedNameAddress(location.href), foot: isDuo(name) ? TEXT.posterFootDuo : TEXT.posterFoot});
+    // Le code à scanner ramène à ce tableau (chargé au toucher : la page reste légère).
+    try {
+      (await qr()).stampPosterQr(poster.getContext("2d"), poster.width, poster.height, linkOf(name), nameLink(name, location.href));
+    } catch {
+      /* Sans le code, l’affiche reste entière. */
+    }
     const blob = await new Promise(resolve => poster.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) {
       say(TEXT.posterFailed);
@@ -342,7 +348,8 @@ function start(home) {
   const posterButton = $("poster");
   const replayButton = $("film-replay");
   const canFilm = !hostApp && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
-  const filmModule = () => import("./accueil-film.mjs?v=20261229reel23");
+  const qr = () => import("./rotonde-qr.mjs?v=20261229reel24");
+  const filmModule = () => import("./accueil-film.mjs?v=20261229reel24");
   let studio = null;
   let sound = null;
   /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */
@@ -434,13 +441,15 @@ function start(home) {
     workFile.value = "";
     if (!file) return;
     try {
-      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261229reel23")).workStudio({
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261229reel24")).workStudio({
         home,
         canvas,
         say,
         heading,
         makeCanvas,
         address: () => printedNameAddress(location.href).replace(/\/tableau$/, ""),
+        qr,
+        link: () => location.origin + location.pathname.replace(/index\.html$/, ""),
         film: canFilm ? filmModule : null,
         sound: openSound,
         calm: reducedMotion,

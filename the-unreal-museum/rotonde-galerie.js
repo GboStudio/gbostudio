@@ -8,7 +8,7 @@
  * Première version : l’architecture, la lumière peinte, les cadres. Pas de lumière précalculée ici.
  */
 import {Reflector} from "three/addons/objects/Reflector.js";
-import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261229reel23";
+import {GALLERY, RING, galleryFront} from "./rotonde-layout.mjs?v=20261229reel24";
 import {
   DISPLAY,
   GALLERY_BAR as BAR,
@@ -36,15 +36,15 @@ import {
   GALLERY_COLLECTION,
   galleryFirstFree,
   galleryPaintingSize
-} from "./rotonde-galerie.mjs?v=20261229reel23";
-import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261229reel23";
-import {looksLikeDate} from "./rotonde-demande.mjs?v=20261229reel23";
-import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261229reel23";
-import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261229reel23";
-import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261229reel23";
-import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261229reel23";
-import {WALL} from "./rotonde-murs.js?v=20261229reel23";
-import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261229reel23";
+} from "./rotonde-galerie.mjs?v=20261229reel24";
+import {createPainting, paintingKey} from "./rotonde-peintre.mjs?v=20261229reel24";
+import {looksLikeDate} from "./rotonde-demande.mjs?v=20261229reel24";
+import {parseWallLink, wallLink} from "./rotonde-viral.mjs?v=20261229reel24";
+import {clockSun, resolveClock, sunVector} from "./rotonde-astres.mjs?v=20261229reel24";
+import {ringOpeningEnd} from "./rotonde-claveaux.mjs?v=20261229reel24";
+import {buildRing, ringMarble} from "./rotonde-anneau.js?v=20261229reel24";
+import {WALL} from "./rotonde-murs.js?v=20261229reel24";
+import {DAMASK, FRAME_PROFILE as PROFILE, damaskTexture, gildedMouldingTexture} from "./rotonde-decor.js?v=20261229reel24";
 
 /** Hauteur des yeux du visiteur (m), comme dans la Rotonde. */
 const EYE = 1.62;
@@ -771,7 +771,9 @@ export function initGalerie(app) {
           plate: shown.note && shown.note.length <= 30 ? t("gallery.bespokePlate", {word: shown.said, note: shown.note}) : shown.said,
           kicker: t("poster.wallKicker"),
           foot: t("poster.wallFoot"),
-          note: t("poster.wallNote")
+          note: t("poster.wallNote"),
+          // Le code de l’affiche repeint ce mur, aux mêmes mots, chez qui le scanne.
+          link: wallLink(module.id, shown.said, shown.note, location.href)
         };
       };
       const poster = {label: t("poster.make"), run: () => app.sharePoster(exhibit), icon: "cadre", primary: true};

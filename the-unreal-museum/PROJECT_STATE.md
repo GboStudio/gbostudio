@@ -1444,3 +1444,16 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Vérifié en local** à 390 × 650 : le lien reçu (« De la part de Tom. Et le vôtre ? », champ caché) ; côté auteur, le champ sous les boutons (550 à 592) et le lien copié (`…#tableau=Jade&de=Mamie%20Rose`). Parcours de bout en bout rejoués.
 - **Non vérifié** : le partage natif d’un vrai téléphone ; le film et l’affiche ne disent pas de la part de qui.
 - État : branche `feat/reel-r23-20261229` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Passe « réel 24 » : un code à scanner sur les affiches, un peu moins de poids — 29 décembre 2026
+- **Mise en ligne de la passe « réel 23 »** : PR #154 fusionnée (`main` `5562fe6`), cinq contrôles réussis sur `625fb47`, déploiement GitHub Pages réussi à 19 h 15.
+- **Décision du propriétaire (29 décembre 2026, 19 h 16 : « Go »)** : continuer par le poids, le code à scanner et la planche de famille. Cette passe traite les deux premiers ; la planche de famille reste à faire.
+- **Livré**
+  1. **Un code à scanner (QR) sur les quatre affiches**, dessiné dans la page par un module à nous (`rotonde-qr.mjs` : aucune bibliothèque, aucun service, rien d’envoyé ; mode octets, correction moyenne, jusqu’à 106 octets). Affiche d’un prénom : le lien de ce tableau (avec « de la part de » s’il y en a un) ; affiche d’une œuvre à l’essai : le musée ; affiche d’un mur peint : le lien qui repeint ce mur s’il tient dans un code, sinon le lien de sa place. Le code est posé dans la marge du bas, sous les textes.
+  2. **Poids de la visite** : le maillage des rochers est compressé (meshopt, coordonnées laissées en nombres à virgule : 286 → 179 Ko), deux textures de marbre allégées (couleur 86 → 67 Ko, rugosité 123 → 83 Ko). Visite mesurée sur le banc : 2 292 → 2 129 Ko. L’accueil ne change pas (285 Ko).
+- **Ce qui n’est pas fait** : charger la galerie et les sculptures à la demande (le vrai gisement de poids) ; le code à scanner à la fin des films.
+- **Invariants conservés** : aucun appel réseau, aucun stockage ; prix inchangés ; le module du code n’importe rien.
+- **Tests** : 234 tests passent ; un test s’ajoute (le code à scanner), trois sont mis à jour avec commentaire daté (poids des fichiers, budget du module de l’essai).
+- **Vérifié en local** : seize codes (de 1 à 106 octets, toutes les tailles) relus par un lecteur indépendant (jsQR) ; le code d’une affiche de prénom réelle (JPEG de 1 080 × 1 920) relu à pleine et à demi-taille : il rend le lien du tableau avec « &de=Tom » ; les rochers s’affichent toujours ; essai de l’artiste et parcours de bout en bout rejoués.
+- **Non vérifié** : la lecture du code par l’appareil photo d’un vrai téléphone, sur un écran et sur papier ; l’affiche d’un mur peint et celle d’une œuvre n’ont pas été relues (même fonction).
+- État : branche `feat/reel-r24-20261229` ; fusion et déploiement à constater dans l’historique de `main`.

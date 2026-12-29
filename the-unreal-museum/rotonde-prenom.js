@@ -6,10 +6,11 @@
  * lien `?tableau=Léa` le montre accroché ici à quiconque l’ouvre. Rien n’est enregistré ni envoyé : le mot
  * voyage dans le lien, et le tableau se repeint à l’arrivée.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261229reel23";
-import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel23";
-import {POSTER_SIZE, drawNamePoster, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel23";
-import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261229reel23";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingKey, paintingPair} from "./rotonde-peintre.mjs?v=20261229reel24";
+import {nameLink, ownNameHash, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel24";
+import {POSTER_SIZE, drawNamePoster, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel24";
+import {stampPosterQr} from "./rotonde-qr.mjs?v=20261229reel24";
+import {FREE_FRAMES, ROTONDE} from "./rotonde-layout.mjs?v=20261229reel24";
 
 /** Le cadre qui reçoit le tableau : le premier cadre libre, vertical. */
 export const NAME_FRAME = FREE_FRAMES[0].id;
@@ -169,6 +170,8 @@ export function initPrenom(app) {
     const paper = makeCanvas(Math.round(pose.opening.w), Math.round(pose.opening.h));
     createPainting(paper.getContext("2d"), name, {width: paper.width, height: paper.height, makeCanvas, signature: name}).step();
     drawNamePoster(poster.getContext("2d"), poster.width, poster.height, {painting: paper, name, kicker: t("poster.nameKicker"), address: printedNameAddress(location.href), foot: t("poster.nameFoot")});
+    // Le code à scanner ramène à ce tableau : qui le lit le voit se peindre.
+    stampPosterQr(poster.getContext("2d"), poster.width, poster.height, nameLink(name, location.href));
     return poster;
   };
   /** L’adresse et le titre de la page suivent le tableau : ce qu’on partage depuis le navigateur porte le bon prénom. */

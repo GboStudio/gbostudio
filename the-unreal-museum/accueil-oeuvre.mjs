@@ -7,9 +7,9 @@
  * éteinte puis l’applique qui se rallume sur son œuvre. Rien n’est envoyé, rien n’est gardé ; aucun HTML n’est
  * construit à partir de ce qu’il écrit. Ce module ne se charge qu’au premier toucher : la page reste légère.
  */
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, hangLayout} from "./rotonde-cimaise.mjs?v=20261229reel23";
-import {drawWorkPoster} from "./rotonde-affiche.mjs?v=20261229reel23";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel23";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, hangLayout} from "./rotonde-cimaise.mjs?v=20261229reel24";
+import {drawWorkPoster} from "./rotonde-affiche.mjs?v=20261229reel24";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel24";
 
 /** Ce qui peut s’accrocher : une image JPEG, PNG ou WebP de 15 Mo au plus (comme dans la visite). */
 export const WORK_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -118,7 +118,7 @@ export const WORK_TEXT = {
  * `sound()` ouvre le son de la page au toucher, `calm` dit que l’appareil demande moins de mouvement. Rend
  * `{open(file), redraw(), close()}`. `open` rend une promesse : vrai si l’image est au mur.
  */
-export function workStudio({home, canvas, say, heading, makeCanvas, pause, resume, address, film = null, sound = () => null, calm = false, loadImage = defaultLoad}) {
+export function workStudio({home, canvas, say, heading, makeCanvas, pause, resume, address, film = null, sound = () => null, calm = false, qr = null, link = () => "", loadImage = defaultLoad}) {
   const $ = name => home.querySelector(`[data-prenom-${name}]`);
   const sheet = $("oeuvre-sheet");
   const form = $("oeuvre-form");
@@ -218,6 +218,12 @@ export function workStudio({home, canvas, say, heading, makeCanvas, pause, resum
     // L’affiche : la même que celle de la visite, composée en deux dimensions à sa propre taille.
     const poster = makeCanvas(POSTER_SIZE.width, POSTER_SIZE.height);
     drawWorkPoster(poster.getContext("2d"), POSTER_SIZE.width, POSTER_SIZE.height, {image: work.image, name: words.name, plate: words.title, kicker: WORK_TEXT.kicker, address: address(), foot: WORK_TEXT.foot});
+    // Le code à scanner ramène au musée, là où chacun essaie son image.
+    try {
+      if (qr) (await qr()).stampPosterQr(poster.getContext("2d"), POSTER_SIZE.width, POSTER_SIZE.height, link());
+    } catch {
+      /* Sans le code, l’affiche reste entière. */
+    }
     const blob = await new Promise(resolve => poster.toBlob(resolve, "image/jpeg", 0.92));
     if (!blob) {
       say(WORK_TEXT.posterFailed);
