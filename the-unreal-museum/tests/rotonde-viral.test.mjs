@@ -104,7 +104,7 @@ import {ATLAS, BAKE, DOME_SPAN, FLOOR_SPAN, WALL_SPAN, WALL_TOP, bakeLamps, bake
 
 const read = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 const HOME = "https://gbostudio.fr/the-unreal-museum/?visit=immersive&scene=rotonde#x";
-const VERSION = "20261229reel23";
+const VERSION = "20261229reel24";
 const exists = name => existsSync(new URL("../" + name, import.meta.url));
 /** Modules du navigateur chargés par la rotonde : moteur, décor, entrée, puis chaque module annexe présent. */
 const BROWSER_MODULES = readdirSync(new URL("../", import.meta.url)).filter(name => /^rotonde-[a-z]+\.js$/.test(name)).sort();
@@ -1166,7 +1166,9 @@ test("the first load stays light: smaller textures for the rotunda, heavy ones l
   // Les panneaux d’accrochage portent une tenture dessinée dans la page : plus aucune texture de plâtre à charger.
   assert.doesNotMatch(read("rotonde-reel.js"), /white-plaster/);
   const limits = {
-    "assets/marble/marble005-color-1k.webp": 110, "assets/marble/marble005-normal-1k.webp": 60, "assets/marble/marble005-rough-1k.webp": 150,
+    // (29 décembre 2026 : deux textures de marbre allégées, le maillage des rochers compressé — meshopt.)
+    "assets/marble/marble005-color-1k.webp": 70, "assets/marble/marble005-normal-1k.webp": 60, "assets/marble/marble005-rough-1k.webp": 90,
+    "assets/rocks/ph-b/rotonde.bin": 190,
     "assets/marble/marble005-color-2k.webp": 340,
     "assets/rocks/ph-b/rotonde-diff.jpg": 50, "assets/rocks/ph-b/rotonde-nor.jpg": 80, "assets/rocks/ph-b/rotonde-arm.jpg": 40
   };
@@ -1177,7 +1179,10 @@ test("the first load stays light: smaller textures for the rotunda, heavy ones l
   }
   const gltf = JSON.parse(read("assets/rocks/ph-b/rotonde.gltf"));
   for (const image of gltf.images) assert.match(image.uri, /^rotonde-(diff|nor|arm)\.jpg/);
-  assert.deepEqual(gltf.buffers.map(buffer => buffer.uri), ["mesh.bin"]);
+  assert.equal(gltf.buffers[0].uri, "rotonde.bin");
+  assert.deepEqual(gltf.extensionsUsed, ["EXT_meshopt_compression"]);
+  // (Les coordonnées restent en nombres à virgule : le ciel recentre et redimensionne ce maillage.)
+  assert.ok(!(gltf.extensionsUsed || []).includes("KHR_mesh_quantization"));
 });
 
 test("a shared link previews the name paintings, with an image that exists and stays light", () => {
@@ -1210,3 +1215,49 @@ test("a shared link previews the name paintings, with an image that exists and s
   assert.match(page, /og:image:alt" content="Trois tableaux de prénoms dans leurs cadres dorés/);
 });
 
+
+test("the code to scan is drawn in the page and carries the link of the painting, the wall or the museum", async () => {
+  const {qrGrid, drawQr, stampPosterQr, QR_MAX_BYTES} = await import("../rotonde-qr.mjs");
+  // Tailles : 21 cases pour un texte court, quatre de plus par version, jusqu’à 41 (106 octets).
+  assert.equal(qrGrid("A").length, 21);
+  assert.equal(qrGrid("x".repeat(14)).length, 21);
+  assert.equal(qrGrid("x".repeat(15)).length, 25);
+  assert.equal(qrGrid("https://gbostudio.fr/the-unreal-museum/tableau/#tableau=L%C3%A9a").length, 37);
+  assert.equal(qrGrid("x".repeat(QR_MAX_BYTES)).length, 41);
+  assert.equal(qrGrid("x".repeat(QR_MAX_BYTES + 1)), null);
+  assert.equal(qrGrid("é".repeat(54)), null, "bytes are counted, not letters");
+  assert.equal(qrGrid(""), null);
+  // Les trois repères d’angle, la ligne de synchronisation et la case sombre sont à leur place.
+  const grid = qrGrid("https://gbostudio.fr/the-unreal-museum/");
+  const size = grid.length;
+  for (const [x, y] of [[0, 0], [size - 7, 0], [0, size - 7]]) {
+    assert.ok(grid[y][x] && grid[y + 6][x + 6] && grid[y + 3][x + 3] && !grid[y + 1][x + 1] && !grid[y + 5][x + 5]);
+  }
+  for (let i = 8; i < size - 8; i++) assert.equal(grid[6][i], i % 2 === 0);
+  assert.ok(grid[size - 8][8]);
+  // Le même texte donne toujours la même grille.
+  assert.deepEqual(qrGrid("Léa"), qrGrid("Léa"));
+  assert.notDeepEqual(qrGrid("Léa"), qrGrid("Lea"));
+  // Dessiné avec sa marge de quatre cases ; un texte trop long ne dessine rien.
+  const calls = [];
+  const ctx = {fillRect: (...args) => calls.push(args), strokeRect: (...args) => calls.push(["stroke", ...args])};
+  assert.equal(drawQr(ctx, "x".repeat(200), 0, 0, 100), false);
+  assert.equal(calls.length, 0);
+  assert.equal(drawQr(ctx, "A", 10, 20, 290), true);
+  assert.deepEqual(calls[0], [10, 20, 290, 290]);
+  assert.ok(calls.slice(1).every(([x, y]) => x >= 10 + 40 && y >= 20 + 40 && x < 10 + 250 && y < 20 + 250), "a quiet margin of four cells");
+  // Sur l’affiche : le premier lien qui tient dans un code (le lien long d’un mur cède au lien de sa place).
+  calls.length = 0;
+  assert.equal(stampPosterQr(ctx, 1080, 1920, "x".repeat(200), "", "https://gbostudio.fr/the-unreal-museum/"), "https://gbostudio.fr/the-unreal-museum/");
+  assert.deepEqual(calls[0], [455, 1667, 171, 171]);
+  assert.equal(stampPosterQr(ctx, 1080, 1920, "x".repeat(200)), "");
+  // Aucun service, aucune bibliothèque : le module n’importe rien et n’appelle rien.
+  const source = read("rotonde-qr.mjs");
+  assert.doesNotMatch(source, /\bimport\b|fetch\(|XMLHttpRequest|https?:\/\//);
+  // Les quatre affiches le portent.
+  assert.match(read("rotonde-pilote.js"), /stampPosterQr\(out\.getContext\("2d"\), out\.width, out\.height, words\?\.link, workLink\(exhibit\.id, location\.href\)\);/);
+  assert.match(read("rotonde-prenom.js"), /stampPosterQr\(poster\.getContext\("2d"\), poster\.width, poster\.height, nameLink\(name, location\.href\)\);/);
+  assert.match(read("accueil-prenom.js"), /\(await qr\(\)\)\.stampPosterQr\(poster\.getContext\("2d"\), poster\.width, poster\.height, linkOf\(name\), nameLink\(name, location\.href\)\);/);
+  assert.match(read("accueil-oeuvre.mjs"), /if \(qr\) \(await qr\(\)\)\.stampPosterQr\(poster\.getContext\("2d"\), POSTER_SIZE\.width, POSTER_SIZE\.height, link\(\)\);/);
+  assert.match(read("rotonde-galerie.js"), /link: wallLink\(module\.id, shown\.said, shown\.note, location\.href\)/);
+});
