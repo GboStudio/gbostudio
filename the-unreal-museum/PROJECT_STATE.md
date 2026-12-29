@@ -1414,3 +1414,21 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Vérifié en local** : arrivée de nuit sur téléphone (carte fermée), actions du cadre libre (« Prénom | Mon image | Plus »). **Non vérifié** : un vrai téléphone ; l’entrée « Mon prénom » du menu n’a pas été relue sur le banc.
 - **Ma critique** : le prénom, qui est le geste le plus partagé du site, n’est plus proposé dans la visite qu’à qui s’arrête devant le cadre libre ; la page d’accueil le porte toujours.
 - État : branche `feat/arrivee-libre-20261226` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Passe « réel 22 » : photos d’iPhone, porte de l’artiste visible, peintre repris, silhouettes redessinées — 29 décembre 2026
+- **Mise en ligne de l’arrivée libre** : PR #152 fusionnée (`main` `de03abb`), cinq contrôles réussis sur `e68a653`, déploiement GitHub Pages réussi le 26 décembre à 20 h 36.
+- **Décision du propriétaire (29 décembre 2026, 18 h 39 : « Go tout »)** sur les six chantiers proposés d’après la critique n° 9 : poids, peintre, photos d’iPhone, petits écrans, silhouettes, idées de partage. Cette passe traite les cinq premiers ; les idées de partage (planche de famille, « de la part de », code à scanner) restent à faire.
+- **Livré dans cette passe**
+  1. **Photos d’iPhone (HEIC, HEIF)** : acceptées à l’essai de l’artiste et dans la visite ; le navigateur qui sait les lire (Safari) les accroche, les autres disent pourquoi (« Ce navigateur ne lit pas les photos au format HEIC… ») au lieu de refuser sans un mot. La liste proposée par le sélecteur de fichiers ne change pas : un iPhone continue de convertir en JPEG.
+  2. **La porte de l’artiste** (« Artiste, photographe ? — Essayer mon image ») passe juste sous le champ du prénom : visible sans faire défiler à 650, 740 et 844 points de haut (elle était sous le bord de l’écran partout).
+  3. **Le peintre** : le sous-bois reçoit deux gabarits de plus (clairière aux troncs écartés, taillis aux fûts minces) ; hors marine, ville et sous-bois, le cerne ne suit plus que le bord des astres (planète, anneau, lunes) — les griffures sur les crêtes et les bords de nuages relevées par la critique n° 9 disparaissent ; le glacis de nuit sous le mot en étoiles est plus long et plus fondu, et se décide à la clarté moyenne du ciel sous le mot. Quatre plans figés de plus changent (« Camille », « Noah », « Mohamed », « Alice »). Le peintre est de nouveau figé.
+  4. **Les silhouettes de la nef** : redessinées (un visiteur de dos, le poids sur une jambe, un sac à l’épaule ; bord flou, sans trou, bas plus sombre) et déplacées — la première se tient entre les murs 01 et 03 et ne cache plus l’arche.
+  5. **Chargement** : les œuvres et les sculptures de la Rotonde se chargent ensemble, et non plus l’une après l’autre ; l’image de « Napouléonne » passe de 135 à 72 Ko.
+- **Ce qui n’est pas fait, dit sans détour** : le poids total n’a presque pas bougé (visite : 2 352 → 2 292 Ko mesurés sur le banc ; accueil : 285 Ko). Un vrai allègement demande de charger la galerie et les sculptures à la demande : c’est un chantier à part.
+- **Invariants conservés** : aucun appel réseau, aucun stockage ; même filtre de mots ; prix inchangés ; la place du mot dans le ciel n’a pas bougé (empreinte `5dfb6a31351a`).
+- **Poids** : peintre 28,5 Ko (budget relevé de 28,5 à 30 Ko) ; page légère 49,7 Ko (budget 50).
+- **Tests** : 232 tests passent ; tests mis à jour avec commentaire daté (empreintes du peintre, sous-bois, cerne, budgets, format HEIC, porte de l’artiste, silhouettes).
+- **Vérifié en local** : la porte à trois hauteurs d’écran ; planches de vingt tableaux (trois sous-bois, astres sans griffure) ; la nef de nuit avec les silhouettes ; l’essai de l’artiste à 650 points ; parcours de bout en bout rejoués.
+- **Non vérifié** : une vraie photo HEIC (aucune sous la main : seul le tri par type et par nom est testé) ; un vrai téléphone ; la nef de jour ; « Guillaume » reste en étoiles claires sur un ciel moyen, sans glacis.
+- **Ma critique** : « Emma » et « Louis » donnent encore deux marines très proches (même palette, même pointe) ; dans « Valentin », un trait subsiste près du grand croissant ; le cartel déplié d’un mur peint a toujours six boutons.
+- État : branche `feat/reel-r22-20261229` ; fusion et déploiement à constater dans l’historique de `main`.

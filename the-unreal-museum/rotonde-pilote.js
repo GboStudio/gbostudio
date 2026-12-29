@@ -39,7 +39,7 @@ import {
   slideMove,
   clampToWalkable,
   approachPose
-} from "./rotonde-layout.mjs?v=20261226reel21";
+} from "./rotonde-layout.mjs?v=20261229reel22";
 import {
   CLIP_REVEAL_AT,
   CLIP_SECONDS,
@@ -97,7 +97,7 @@ import {
   roomLink,
   zoomFov,
   zoomShiftLimit
-} from "./rotonde-viral.mjs?v=20261226reel21";
+} from "./rotonde-viral.mjs?v=20261229reel22";
 import {
   FRAME_BORDER,
   cofferTexture,
@@ -112,28 +112,28 @@ import {
   damaskTexture,
   damaskUv,
   rosaceTexture
-} from "./rotonde-decor.js?v=20261226reel21";
-import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261226reel21";
-import {textVerdict} from "./rotonde-mots.mjs?v=20261226reel21";
-import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261226reel21";
-import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261226reel21";
-import {buildEntrance} from "./rotonde-entree.js?v=20261226reel21";
-import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261226reel21";
-import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261226reel21";
-import {initCiel} from "./rotonde-ciel.js?v=20261226reel21";
-import {initLuciole} from "./rotonde-luciole.js?v=20261226reel21";
-import {initSons} from "./rotonde-sons.js?v=20261226reel21";
-import {initSocle} from "./rotonde-socle.js?v=20261226reel21";
-import {initReserve} from "./rotonde-reserve.js?v=20261226reel21";
-import {initReel} from "./rotonde-reel.js?v=20261226reel21";
-import {initMurs} from "./rotonde-murs.js?v=20261226reel21";
-import {initGalerie} from "./rotonde-galerie.js?v=20261226reel21";
-import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261226reel21";
-import {initPassage} from "./rotonde-passage.js?v=20261226reel21";
-import {initPrenom} from "./rotonde-prenom.js?v=20261226reel21";
-import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261226reel21";
-import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261226reel21";
-import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261226reel21";
+} from "./rotonde-decor.js?v=20261229reel22";
+import {buildRing, neonMount, neonTubes, ringMarble} from "./rotonde-anneau.js?v=20261229reel22";
+import {textVerdict} from "./rotonde-mots.mjs?v=20261229reel22";
+import {NEON_DEFAULT_FONT, NEON_FONT_IDS, neonFontFile, neonFontId, neonLayout, outlineFont} from "./rotonde-polices.mjs?v=20261229reel22";
+import signatureFont from "./assets/fonts/neon/signature.mjs?v=20261229reel22";
+import {buildEntrance} from "./rotonde-entree.js?v=20261229reel22";
+import {iconMarkup, iconNode} from "./rotonde-icons.mjs?v=20261229reel22";
+import {LANG_STORAGE_KEY, langLink, makeT, resolveLang} from "./rotonde-i18n.mjs?v=20261229reel22";
+import {initCiel} from "./rotonde-ciel.js?v=20261229reel22";
+import {initLuciole} from "./rotonde-luciole.js?v=20261229reel22";
+import {initSons} from "./rotonde-sons.js?v=20261229reel22";
+import {initSocle} from "./rotonde-socle.js?v=20261229reel22";
+import {initReserve} from "./rotonde-reserve.js?v=20261229reel22";
+import {initReel} from "./rotonde-reel.js?v=20261229reel22";
+import {initMurs} from "./rotonde-murs.js?v=20261229reel22";
+import {initGalerie} from "./rotonde-galerie.js?v=20261229reel22";
+import {galleryClipCamera} from "./rotonde-galerie.mjs?v=20261229reel22";
+import {initPassage} from "./rotonde-passage.js?v=20261229reel22";
+import {initPrenom} from "./rotonde-prenom.js?v=20261229reel22";
+import {POSTER_SIZE} from "./rotonde-cimaise.mjs?v=20261229reel22";
+import {drawTrialPoster, imageSize} from "./rotonde-affiche.mjs?v=20261229reel22";
+import {nameFileSlug, printedAddress} from "./rotonde-tableau.mjs?v=20261229reel22";
 
 const overlay = document.getElementById("walkOverlay");
 const canvas = document.getElementById("walkCanvas");
@@ -158,7 +158,7 @@ const lang = resolveLang(location.search, readStore(localStorage, LANG_STORAGE_K
 const t = makeT(lang);
 const style = document.createElement("link");
 style.rel = "stylesheet";
-style.href = "./rotonde-pilote.css?v=20261226reel21";
+style.href = "./rotonde-pilote.css?v=20261229reel22";
 document.head.appendChild(style);
 
 overlay.classList.add("is-rotonde");
@@ -840,8 +840,10 @@ function visitorArtTexture(texture) {
 
 async function hangArtworks() {
   const texLoader = new THREE.TextureLoader();
-  for (const art of ARTWORKS) {
-    const map = clampArtTexture(await texLoader.loadAsync(art.file));
+  // Les œuvres se chargent ensemble (et non l’une après l’autre) : la salle est prête plus tôt sur un réseau lent.
+  const maps = await Promise.all(ARTWORKS.map(art => texLoader.loadAsync(art.file)));
+  for (const [index, art] of ARTWORKS.entries()) {
+    const map = clampArtTexture(maps[index]);
     const group = frameGroup({w: art.w, h: art.h, artMap: map, free: false});
     const pose = hangOnWall(art.wall, group, ART_Y);
     group.userData.exhibit = {
@@ -930,9 +932,10 @@ function hangFreeFrames() {
 async function placeSculptures() {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  for (const item of SCULPTURES) {
+  const models = await Promise.all(SCULPTURES.map(item => loader.loadAsync(item.file)));
+  for (const [index, item] of SCULPTURES.entries()) {
     plinth(item.x, item.z, 0.88);
-    const gltf = await loader.loadAsync(item.file);
+    const gltf = models[index];
     const root = gltf.scene;
     const box = new THREE.Box3().setFromObject(root);
     const size = new THREE.Vector3();
@@ -1005,7 +1008,7 @@ function loadNeonFont(id) {
   if (neonFonts.has(font)) return Promise.resolve(neonFonts.get(font));
   const pending = font === "contour"
     ? import("./assets/fonts/dream-orphans.js?v=20261218cc0").then(module => outlineFont(module.CC0_FONT))
-    : import(`${neonFontFile(font)}?v=20261226reel21`).then(module => module.default);
+    : import(`${neonFontFile(font)}?v=20261229reel22`).then(module => module.default);
   return pending.then(data => {
     neonFonts.set(font, data);
     return data;
@@ -3699,7 +3702,9 @@ fileInput.addEventListener("change", () => {
   pendingPick = null;
   fileInput.value = "";
   if (!file || (!target && !pick)) return;
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 15 * 1024 * 1024) {
+  // Une photo d’iPhone restée en HEIC : on tente de la lire (Safari le sait) ; sinon, on dit pourquoi.
+  const heic = /^image\/hei[cf]/.test(file.type) || (!file.type && /\.hei[cf]$/i.test(file.name));
+  if (!(["image/jpeg", "image/png", "image/webp"].includes(file.type) || heic) || file.size > 15 * 1024 * 1024) {
     say(t("free.refused"));
     return;
   }
@@ -3719,7 +3724,7 @@ fileInput.addEventListener("change", () => {
     URL.revokeObjectURL(url);
   }, undefined, () => {
     URL.revokeObjectURL(url);
-    say(t("free.unreadable"));
+    say(heic ? t("free.heic") : t("free.unreadable"));
   });
 });
 

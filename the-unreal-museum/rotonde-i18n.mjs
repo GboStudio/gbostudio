@@ -4,7 +4,7 @@
  * puis la langue du navigateur. Tout autre cas reste en français.
  * Données seules : aucun texte de visiteur ne passe par ici.
  */
-import {ofName} from "./rotonde-mots.mjs?v=20261226reel21";
+import {ofName} from "./rotonde-mots.mjs?v=20261229reel22";
 
 export const LANG_STORAGE_KEY = "tum.rotonde.langue.v1";
 export const LANGS = ["fr", "en"];
@@ -81,6 +81,7 @@ export const STRINGS = {
     "free.hung": "Votre image est accrochée. Elle reste sur cet appareil.",
     "free.refused": "Image refusée : JPG, PNG ou WebP, 15 Mo au plus.",
     "free.unreadable": "Cette image n’a pas pu être lue.",
+    "free.heic": "Ce navigateur ne lit pas les photos au format HEIC. Choisissez-la depuis la photothèque du téléphone, ou envoyez-la en JPEG.",
     "neon.title": "Néon 3D",
     "neon.local": "Prévisualisation locale",
     "neon.label": "VOTRE NÉON 3D",
@@ -471,6 +472,7 @@ export const STRINGS = {
     "free.hung": "Your image is hung. It stays on this device.",
     "free.refused": "Image refused: JPG, PNG or WebP, 15 MB at most.",
     "free.unreadable": "This image could not be read.",
+    "free.heic": "This browser cannot read HEIC photos. Pick it from the phone’s photo library, or send it as a JPEG.",
     "neon.title": "3D neon",
     "neon.local": "Local preview",
     "neon.label": "YOUR 3D NEON",

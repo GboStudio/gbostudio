@@ -272,7 +272,9 @@ test("the first image of the visit is the room coming out of the dark, and the n
   assert.match(engine, /nightGlow\.push\(\{material: blockMarble, max: 0\.26\}\);/);
   // Deux silhouettes de dos dans la nef, devant un trumeau : le témoin de la hauteur des murs.
   const gallery = readFileSync(new URL("../rotonde-galerie.js", import.meta.url), "utf8");
-  assert.match(gallery, /for \(const \[x, z, tall\] of \[\[3\.5, GALLERY\.firstZ - 1\.5, 1\.74\], \[-3\.5, GALLERY\.firstZ - 10\.5, 1\.66\]\]\) \{/);
+  // (29 décembre 2026 : redessinées — bord flou, sans trou — et déplacées : aucune ne cache l’arche.)
+  assert.match(gallery, /for \(const \[x, z, tall\] of \[\[-3\.5, GALLERY\.firstZ - 1\.5, 1\.74\], \[3\.5, GALLERY\.firstZ - 13\.5, 1\.66\]\]\) \{/);
+  assert.match(gallery, /const figureInk = new THREE\.MeshBasicMaterial\(\{map: figureMap, transparent: true, opacity: 0\.9, depthWrite: false,/);
   assert.match(gallery, /figure\.name = "galerie-silhouette";/);
   assert.match(gallery, /for \(const figure of figures\) figure\.rotation\.y = Math\.atan2\(app\.camera\.position\.x - figure\.position\.x, app\.camera\.position\.z - figure\.position\.z\);/);
 });

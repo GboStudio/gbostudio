@@ -135,8 +135,12 @@ test("eight subjects share the paintings — three of them without any star — 
       if (plan.marine.sail) assert.ok(plan.marine.sail.x > 0.15 && plan.marine.sail.x < 0.85);
     }
     if (plan.subject === "foret") {
-      assert.ok(plan.forest.trunks.length >= 7 && plan.forest.trunks.length <= 11 && plan.stars === 0 && plan.clouds.length === 0);
-      assert.ok(plan.forest.trunks.every(trunk => trunk.x >= 0 && trunk.x < 1 && trunk.width > 0.01 && trunk.near >= 0 && trunk.near <= 1));
+      // (29 décembre 2026 : trois gabarits — la futaie, la clairière aux troncs écartés, le taillis aux fûts minces.)
+      assert.ok([undefined, "clairiere", "taillis"].includes(plan.forest.shape));
+      assert.ok(plan.forest.trunks.length >= 7 && plan.forest.trunks.length <= 18 && plan.stars === 0 && plan.clouds.length === 0);
+      assert.ok(plan.forest.trunks.every(trunk => trunk.x >= 0 && trunk.x < 1 && trunk.width > 0.007 && trunk.near >= 0 && trunk.near <= 1));
+      if (plan.forest.shape === "clairiere") assert.ok(plan.forest.trunks.every(trunk => trunk.x < 0.3 || trunk.x > 0.7), "the middle stays open");
+      if (plan.forest.shape === "taillis") assert.ok(plan.forest.trunks.length >= 14);
       assert.ok(plan.horizon >= 0.74, "the forest floor is a low strip");
     }
     if (plan.subject === "ville") {
