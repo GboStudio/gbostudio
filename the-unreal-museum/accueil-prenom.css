@@ -35,6 +35,9 @@ body.um .um-tableau-form[hidden],body.um .um-tableau-visit[hidden]{display:none}
 /* Sur téléphone, le mur de l’essai se fait plus petit : la signature et ses deux boutons restent sous le pouce. */
 @media (max-width:899px){@supports (width:1svh){body.um [data-prenom-etat="oeuvre"] .um-tableau-toile{width:min(88vw,400px,max(200px,35svh))}body.um .um-tableau[data-prenom-etat="oeuvre"]{min-height:calc(100svh - 56px)}}}
 body.um .um-tableau-duo[hidden],body.um .um-tableau-ailleurs[hidden]{display:none}
+/* « De la part de… » : un petit champ sous les boutons, pour signer le tableau qu’on offre. */
+body.um .um-tableau-de{display:block;width:min(100%,280px);min-height:40px;margin:8px auto 0;padding:0 14px;border:1px solid rgba(227,194,122,.4);border-radius:999px;background:rgba(5,9,13,.5);color:#fbf6ec;font:400 14px/1 Inter,system-ui,sans-serif;text-align:center}
+body.um .um-tableau-de[hidden]{display:none}
 /* La porte de l’artiste, juste sous le champ du prénom : visible sans faire défiler, même sur un petit écran. */
 body.um .um-tableau-porte{margin:2px 0 10px}
 body.um .um-tableau-porte button{min-height:32px;padding:0 12px}

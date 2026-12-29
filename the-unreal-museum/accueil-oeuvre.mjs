@@ -7,9 +7,9 @@
  * éteinte puis l’applique qui se rallume sur son œuvre. Rien n’est envoyé, rien n’est gardé ; aucun HTML n’est
  * construit à partir de ce qu’il écrit. Ce module ne se charge qu’au premier toucher : la page reste légère.
  */
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, hangLayout} from "./rotonde-cimaise.mjs?v=20261229reel22";
-import {drawWorkPoster} from "./rotonde-affiche.mjs?v=20261229reel22";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel22";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, hangLayout} from "./rotonde-cimaise.mjs?v=20261229reel23";
+import {drawWorkPoster} from "./rotonde-affiche.mjs?v=20261229reel23";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel23";
 
 /** Ce qui peut s’accrocher : une image JPEG, PNG ou WebP de 15 Mo au plus (comme dans la visite). */
 export const WORK_TYPES = ["image/jpeg", "image/png", "image/webp"];

@@ -195,7 +195,8 @@ test("the light page stays light: its own modules weigh less than 48 KB compress
   // pèsent environ 9 Ko compressés ; les retirer à la mise en ligne demanderait une étape de fabrication.
   // (Passe « réel 18 » : 50 Ko — le peintre porte deux gabarits de plus pour la marine et pour la ville,
   // décision du propriétaire après la critique n° 8.)
-  assert.ok(weight < 50 * 1024, `${Math.round(weight / 1024)} KB compressed`);
+  // (29 décembre 2026 : 51 Ko — « de la part de », le tableau qu’on offre ; trois sous-bois.)
+  assert.ok(weight < 51 * 1024, `${Math.round(weight / 1024)} KB compressed`);
   // Le peintre reste de loin le plus gros module : c’est lui qu’il faut regarder si la page grossit encore.
   // (29 décembre 2026 : 30 Ko — trois gabarits pour le sous-bois, cerne réservé aux astres.)
   assert.ok(gzipSync(readFileSync(at("rotonde-peintre.mjs"))).length < 30 * 1024, "the painter stays under 30 KB compressed");
@@ -239,7 +240,7 @@ test("on a small screen the painting and its two buttons hold together, and the 
   assert.match(page, /if \(word\) word\.textContent = TEXT\.elsewhere\(ownBrowser\(navigator\.userAgent\)\);/);
   assert.match(page, /elsewhere: browser => `Pour le film de votre tableau, ouvrez cette page dans \$\{browser \|\| "votre navigateur"\}\.`,/);
   // Le bouton touché confirme la copie lui-même : la ligne d’état peut être hors de l’écran.
-  assert.match(page, /for \(const button of \[\$\("copy"\), \$\("ailleurs-copy"\)\]\) \{\s*button\?\.addEventListener\("click", \(\) => \{\s*if \(shown\) copyLink\(nameLink\(shown, location\.href\), button\);/);
+  assert.match(page, /for \(const button of \[\$\("copy"\), \$\("ailleurs-copy"\)\]\) \{\s*button\?\.addEventListener\("click", \(\) => \{\s*if \(shown\) copyLink\(linkOf\(shown\), button\);/);
   assert.match(page, /button\.textContent = TEXT\.copiedShort;/);
   // Le navigateur à nommer : Safari sur iPhone, Chrome sur Android.
   const tiktokIphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_33.5.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/fr Region/FR";

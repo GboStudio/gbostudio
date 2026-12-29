@@ -1432,3 +1432,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Non vérifié** : une vraie photo HEIC (aucune sous la main : seul le tri par type et par nom est testé) ; un vrai téléphone ; la nef de jour ; « Guillaume » reste en étoiles claires sur un ciel moyen, sans glacis.
 - **Ma critique** : « Emma » et « Louis » donnent encore deux marines très proches (même palette, même pointe) ; dans « Valentin », un trait subsiste près du grand croissant ; le cartel déplié d’un mur peint a toujours six boutons.
 - État : branche `feat/reel-r22-20261229` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Passe « réel 23 » : offrir un tableau, « de la part de… » — 29 décembre 2026
+- **Mise en ligne de la passe « réel 22 »** : PR #153 fusionnée (`main` `5f9f144`), cinq contrôles réussis sur `49b22bc` avant fusion ; déploiement à constater dans l’historique de `main`.
+- **Ce que cette passe traite** : la première des idées de partage retenues par le propriétaire (« Go tout », 29 décembre 2026) — idée n° 3 de la critique n° 9.
+- **Livré** : sous les boutons d’un tableau qu’on vient de peindre, un petit champ « De la part de… (facultatif) ». Le lien envoyé le porte après le prénom (`#tableau=Léa&de=Tom`, toujours après « # ») ; celui qui l’ouvre lit « De la part de Tom. Et le vôtre ? ». Le donateur passe par le même filtre qu’un prénom ; refusé, il disparaît et le tableau reste. Sans donateur, le lien est celui d’avant, au caractère près. Rien n’est gardé.
+- **Reste à faire des idées de partage** : la planche de famille (six prénoms, une image, un lien), le code à scanner sur l’affiche et à la fin du film.
+- **Invariants conservés** : aucun appel réseau, aucun stockage ; texte du visiteur posé par `textContent` ou `value` ; même filtre de mots, liens reçus compris.
+- **Poids** : page légère 50,1 Ko (budget relevé de 50 à 51 Ko).
+- **Tests** : 233 tests passent ; un test s’ajoute, trois sont mis à jour avec commentaire daté.
+- **Vérifié en local** à 390 × 650 : le lien reçu (« De la part de Tom. Et le vôtre ? », champ caché) ; côté auteur, le champ sous les boutons (550 à 592) et le lien copié (`…#tableau=Jade&de=Mamie%20Rose`). Parcours de bout en bout rejoués.
+- **Non vérifié** : le partage natif d’un vrai téléphone ; le film et l’affiche ne disent pas de la part de qui.
+- État : branche `feat/reel-r23-20261229` ; fusion et déploiement à constater dans l’historique de `main`.
