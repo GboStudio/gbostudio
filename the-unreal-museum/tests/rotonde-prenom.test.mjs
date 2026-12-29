@@ -224,7 +224,7 @@ test("two names share one painting, whatever the order, and it shows two bodies 
   // L’accueil et la page du tableau invitent à peindre à deux, et le disent quand c’est fait.
   const page = read("accueil-prenom.js");
   assert.match(page, /Léa & Tom/);
-  assert.match(page, /say\(isDuo\(name\) \? \(guest \? TEXT\.duoGuest : TEXT\.duo\) : guest \? TEXT\.guest : TEXT\.mine\);/);
+  assert.match(page, /say\(guest && gift \? TEXT\.gift\(gift\) : isDuo\(name\) \? \(guest \? TEXT\.duoGuest : TEXT\.duo\) : guest \? TEXT\.guest : TEXT\.mine\);/);
   for (const file of ["index.html", "tableau/index.html"]) assert.match(read(file), /maxlength="32" placeholder="Votre prénom" aria-label="Votre prénom, ou deux prénoms réunis par &amp;"/, file);
 });
 
@@ -362,4 +362,38 @@ test("« le tableau d’Inès », « le tableau de Léa » : the name is introdu
   assert.match(page, /painting: name => `Le musée peint le tableau \$\{ofName\(name\)\}…`,/);
   assert.match(page, /pageTitle: name => `Le tableau \$\{ofName\(name\)\} — The Unreal Museum`,/);
   assert.doesNotMatch(page, /tableau de \$\{name\}/);
+});
+
+test("a painting can be offered: the link says who it comes from, and nothing else changes", async () => {
+  const {nameLink, parseNameLink, giverFromHash, ownNameHash} = await import("../rotonde-tableau.mjs");
+  const home = "https://gbostudio.fr/the-unreal-museum/";
+  // Sans donateur, le lien est celui d’avant, au caractère près.
+  assert.equal(nameLink("Léa", home), home + "tableau/#tableau=L%C3%A9a");
+  assert.equal(nameLink("Léa", home, ""), nameLink("Léa", home));
+  // Avec : « &de=… » après le prénom, toujours après « # » (rien ne part chez l’hébergeur).
+  const gift = new URL(nameLink("Léa", home, "Tom"));
+  assert.equal(gift.search, "");
+  assert.equal(gift.hash, "#tableau=L%C3%A9a&de=Tom");
+  assert.equal(parseNameLink(gift.search, gift.hash), "Léa", "the giver is not part of the name");
+  assert.equal(giverFromHash(gift.hash), "Tom");
+  // Deux prénoms offerts par une troisième personne.
+  const duo = new URL(nameLink("Léa & Tom", home, "Mamie Rose"));
+  assert.equal(parseNameLink("", duo.hash), "Léa & Tom");
+  assert.equal(giverFromHash(duo.hash), "Mamie Rose");
+  // Même filtre que pour un prénom : un donateur refusé disparaît, le tableau reste.
+  assert.equal(nameLink("Léa", home, "www.exemple.com"), nameLink("Léa", home));
+  assert.equal(giverFromHash("#tableau=L%C3%A9a&de=www.exemple.com"), "");
+  assert.equal(giverFromHash("#tableau=L%C3%A9a&de=%E0%A4%A"), "");
+  assert.equal(giverFromHash("#tableau=L%C3%A9a"), "");
+  assert.equal(parseNameLink("", "#tableau=L%C3%A9a&de=www.exemple.com"), "Léa");
+  assert.ok(ownNameHash("#mon-tableau=L%C3%A9a&de=Tom"));
+  // La page : un petit champ sous les boutons, caché à qui reçoit ; celui qui reçoit lit de qui vient le tableau.
+  const page = readFileSync(new URL("../accueil-prenom.js", import.meta.url), "utf8");
+  assert.match(page, /const linkOf = name => nameLink\(name, location\.href, giver\?\.value \|\| ""\);/);
+  assert.match(page, /gift = giverFromHash\(location\.hash\);\s*show\(guest, \{guest: true, seconds: GUEST_SECONDS\}\);/);
+  assert.match(page, /if \(giver\) giver\.hidden = guest;/);
+  assert.match(page, /gift: from => `De la part de \$\{from\}\. Et le vôtre\\u00a0\?`,/);
+  for (const file of ["../index.html", "../tableau/index.html"]) {
+    assert.match(readFileSync(new URL(file, import.meta.url), "utf8"), /<input type="text" class="um-tableau-de" maxlength="24" placeholder="De la part de… \(facultatif\)"[^>]* hidden data-prenom-de>/);
+  }
 });

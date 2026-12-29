@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261229reel22";
-import {ofName} from "./rotonde-mots.mjs?v=20261229reel22";
-import {inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel22";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel22";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261229reel23";
+import {ofName} from "./rotonde-mots.mjs?v=20261229reel23";
+import {giverFromHash, inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel23";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel23";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -29,6 +29,8 @@ const TEXT = {
   painting: name => `Le musée peint le tableau ${ofName(name)}…`,
   // Une ligne, pas trois : sur un petit écran, le tableau et ses boutons tiennent ensemble.
   mine: "Envoyez-le, ou peignez celui d’un proche.",
+  // Un tableau offert : le lien dit de la part de qui.
+  gift: from => `De la part de ${from}. Et le vôtre\u00a0?`,
   guest: "Chaque prénom a le sien\u00a0: écrivez le vôtre.",
   // Deux prénoms réunis : le même tableau pour les deux, dans un sens comme dans l’autre.
   duo: "Deux prénoms, deux astres\u00a0: envoyez-lui le lien.",
@@ -86,6 +88,10 @@ function start(home) {
   const sheetOf = $("fiche");
   const sheet = $("affiche");
   const duoHint = $("duo");
+  /** « De la part de… » : celui qui envoie peut signer son cadeau ; le lien le porte, rien n’est gardé. */
+  const giver = $("de");
+  const linkOf = name => nameLink(name, location.href, giver?.value || "");
+  let gift = "";
   const elsewhere = $("ailleurs");
   const hostApp = inAppBrowser(navigator.userAgent);
   if (!canvas || !form || !input) return;
@@ -181,7 +187,7 @@ function start(home) {
     }
     document.title = TEXT.pageTitle(name);
     heading(TEXT.titleOf(name));
-    say(isDuo(name) ? (guest ? TEXT.duoGuest : TEXT.duo) : guest ? TEXT.guest : TEXT.mine);
+    say(guest && gift ? TEXT.gift(gift) : isDuo(name) ? (guest ? TEXT.duoGuest : TEXT.duo) : guest ? TEXT.guest : TEXT.mine);
     // La fiche du tableau : ce que le musée a peint, sa palette, sa main, et sa rareté.
     if (sheetOf) {
       const card = paintingCard(paintingPlan(name));
@@ -192,6 +198,7 @@ function start(home) {
     }
     // « Envoyer ce tableau » et « Faire l’affiche » viennent après avoir peint ; l’invité a d’abord le champ.
     if (actions) actions.hidden = guest;
+    if (giver) giver.hidden = guest;
     if (elsewhere) elsewhere.hidden = guest || !hostApp;
     if (duoHint) duoHint.hidden = guest || isDuo(name);
     if (visit) visit.setAttribute("href", nameVisitLink(name, location.href, !guest));
@@ -259,7 +266,7 @@ function start(home) {
   }
   $("share")?.addEventListener("click", async () => {
     if (!shown) return;
-    const link = nameLink(shown, location.href);
+    const link = linkOf(shown);
     if (navigator.share) {
       try {
         await navigator.share({title: TEXT.pageTitle(shown), text: TEXT.shareText(shown), url: link});
@@ -294,7 +301,7 @@ function start(home) {
     const file = new File([blob], "tableau-" + nameFileSlug(name) + ".jpg", {type: "image/jpeg"});
     if (navigator.canShare?.({files: [file]})) {
       try {
-        await navigator.share({files: [file], title: TEXT.pageTitle(name), text: TEXT.shareText(name) + " " + nameLink(name, location.href)});
+        await navigator.share({files: [file], title: TEXT.pageTitle(name), text: TEXT.shareText(name) + " " + linkOf(name)});
         return;
       } catch (error) {
         if (error?.name === "AbortError") return;
@@ -317,7 +324,7 @@ function start(home) {
   });
   for (const button of [$("copy"), $("ailleurs-copy")]) {
     button?.addEventListener("click", () => {
-      if (shown) copyLink(nameLink(shown, location.href), button);
+      if (shown) copyLink(linkOf(shown), button);
     });
   }
   if (elsewhere && hostApp) {
@@ -335,7 +342,7 @@ function start(home) {
   const posterButton = $("poster");
   const replayButton = $("film-replay");
   const canFilm = !hostApp && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
-  const filmModule = () => import("./accueil-film.mjs?v=20261229reel22");
+  const filmModule = () => import("./accueil-film.mjs?v=20261229reel23");
   let studio = null;
   let sound = null;
   /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */
@@ -377,7 +384,7 @@ function start(home) {
         },
         file: "tableau-" + nameFileSlug(name),
         title: TEXT.pageTitle(name),
-        message: TEXT.shareText(name) + " " + nameLink(name, location.href)
+        message: TEXT.shareText(name) + " " + linkOf(name)
       })
     });
     return studio;
@@ -427,7 +434,7 @@ function start(home) {
     workFile.value = "";
     if (!file) return;
     try {
-      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261229reel22")).workStudio({
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261229reel23")).workStudio({
         home,
         canvas,
         say,
@@ -456,6 +463,7 @@ function start(home) {
   function open() {
     const guest = fromLink();
     if (guest) {
+      gift = giverFromHash(location.hash);
       show(guest, {guest: true, seconds: GUEST_SECONDS});
       return;
     }
@@ -467,7 +475,10 @@ function start(home) {
   }
   window.addEventListener("hashchange", () => {
     const next = fromLink();
-    if (next && next !== shown) show(next, {guest: true, seconds: GUEST_SECONDS});
+    if (next && next !== shown) {
+      gift = giverFromHash(location.hash);
+      show(next, {guest: true, seconds: GUEST_SECONDS});
+    }
   });
   let resizing = 0;
   window.addEventListener("resize", () => {

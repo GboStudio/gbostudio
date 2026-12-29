@@ -8,8 +8,8 @@
  * devant le tableau accroché dans la Rotonde.
  * Module volontairement petit : c’est tout ce que la page légère charge, avec le peintre et le filtre des mots.
  */
-import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261229reel22";
-import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel22";
+import {paintingKey, paintingName} from "./rotonde-peintre.mjs?v=20261229reel23";
+import {isCleanText} from "./rotonde-mots.mjs?v=20261229reel23";
 
 /** Le mot tel qu’il sera peint et montré, ou une chaîne vide s’il est vide, illisible, une adresse, ou refusé par le filtre. */
 export function paintableName(text) {
@@ -25,7 +25,8 @@ const paramsOf = search => (search instanceof URLSearchParams ? search : new URL
  * `#mon-tableau=Léa` porte le même prénom : c’est le lien que suit l’auteur lui-même (voir `ownNameHash`).
  */
 export function nameFromHash(hash) {
-  const match = String(hash || "").match(/^#?(?:mon-)?tableau=(.*)$/i);
+  // (Un lien offert porte, après le prénom, « &de=… » : celui qui l’offre. Il ne fait pas partie du prénom.)
+  const match = String(hash || "").match(/^#?(?:mon-)?tableau=(.*?)(?:&de=[^&]*)?$/i);
   if (!match) return null;
   let raw = match[1];
   try {
@@ -73,12 +74,27 @@ export function museumHome(href) {
  * Lien d’un tableau : la page du tableau, suivie de `#tableau=Prénom`. Un mot refusé ne laisse rien dans le
  * lien : il ouvre simplement la page, qui demande un prénom.
  */
-export function nameLink(name, href) {
+export function nameLink(name, href, from = "") {
   const url = museumHome(href);
   url.pathname += NAME_PAGE;
   const clean = paintableName(name);
-  url.hash = clean ? "tableau=" + encodeURIComponent(clean) : "";
+  const giver = clean ? paintableName(from) : "";
+  url.hash = clean ? "tableau=" + encodeURIComponent(clean) + (giver ? "&de=" + encodeURIComponent(giver) : "") : "";
   return url.toString();
+}
+
+/**
+ * Celui qui offre le tableau (« de la part de Tom »), lu dans un lien reçu et passé au même filtre qu’un
+ * prénom ; "" s’il n’y en a pas ou s’il est refusé.
+ */
+export function giverFromHash(hash) {
+  const match = String(hash || "").match(/&de=([^&]*)$/i);
+  if (!match) return "";
+  try {
+    return paintableName(decodeURIComponent(match[1])) || "";
+  } catch {
+    return "";
+  }
 }
 
 /**
