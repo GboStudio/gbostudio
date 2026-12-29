@@ -7,10 +7,10 @@
  * lien, après « # ». De là, un lien mène devant le tableau accroché dans la Rotonde.
  * Aucun appel réseau, aucun stockage, aucun HTML construit à partir du texte du visiteur.
  */
-import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261229reel24";
-import {ofName} from "./rotonde-mots.mjs?v=20261229reel24";
-import {giverFromHash, inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel24";
-import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel24";
+import {PAINTING_NAME_MAX, PAINTING_PORTRAIT, createPainting, paintingCard, paintingKey, paintingPair, paintingPlan, paintingStars} from "./rotonde-peintre.mjs?v=20261229reel25";
+import {ofName} from "./rotonde-mots.mjs?v=20261229reel25";
+import {giverFromHash, inAppBrowser, nameFileSlug, nameLink, nameVisitLink, ownBrowser, paintableName, parseNameLink, printedNameAddress} from "./rotonde-tableau.mjs?v=20261229reel25";
+import {POSTER_SIZE, WALL_EDGE, drawBefore, drawBehind, drawNamePoster, hangLayout, posterLayout} from "./rotonde-cimaise.mjs?v=20261229reel25";
 
 /** Le tableau montré tant qu’aucun prénom n’est écrit. */
 export const EXAMPLE_NAME = "Aurore";
@@ -348,8 +348,8 @@ function start(home) {
   const posterButton = $("poster");
   const replayButton = $("film-replay");
   const canFilm = !hostApp && typeof window.MediaRecorder === "function" && typeof HTMLCanvasElement.prototype.captureStream === "function";
-  const qr = () => import("./rotonde-qr.mjs?v=20261229reel24");
-  const filmModule = () => import("./accueil-film.mjs?v=20261229reel24");
+  const qr = () => import("./rotonde-qr.mjs?v=20261229reel25");
+  const filmModule = () => import("./accueil-film.mjs?v=20261229reel25");
   let studio = null;
   let sound = null;
   /** Le son de la page s’ouvre au toucher : un navigateur ne le permet pas avant. */
@@ -441,7 +441,7 @@ function start(home) {
     workFile.value = "";
     if (!file) return;
     try {
-      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261229reel24")).workStudio({
+      workshop ||= (await import("./accueil-oeuvre.mjs?v=20261229reel25")).workStudio({
         home,
         canvas,
         say,
@@ -467,6 +467,14 @@ function start(home) {
     }
   });
 
+  /* ---------- La planche de famille : six prénoms, une image, un lien (chargée au toucher) ---------- */
+  let family = null;
+  const familyOf = async () => (family ||= (await import("./accueil-famille.mjs?v=20261229reel25")).familyStudio({home, slot: $("famille"), say, makeCanvas, pause() {
+    hideSheet();
+    hideFilm();
+  }}));
+  $("famille-open")?.addEventListener("click", async () => (await familyOf()).open());
+
   /* ---------- Départ : le tableau d’un ami, ou un exemple ---------- */
   const fromLink = () => parseNameLink(location.search, location.hash);
   function open() {
@@ -482,6 +490,8 @@ function start(home) {
     paint(EXAMPLE_NAME, PAINT_SECONDS, () => say(TEXT.example(EXAMPLE_NAME)));
     say(TEXT.intro);
   }
+  // Venu par le lien d’une planche : elle se repeint sous l’exemple.
+  if (/^#famille=/i.test(location.hash)) familyOf().then(studio => studio.arrive(location.hash)).catch(() => {});
   window.addEventListener("hashchange", () => {
     const next = fromLink();
     if (next && next !== shown) {
