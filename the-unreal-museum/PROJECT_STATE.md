@@ -1457,3 +1457,15 @@ Hors série, pour le moteur 3D : le compteur masqué au téléphone, et les cadr
 - **Vérifié en local** : seize codes (de 1 à 106 octets, toutes les tailles) relus par un lecteur indépendant (jsQR) ; le code d’une affiche de prénom réelle (JPEG de 1 080 × 1 920) relu à pleine et à demi-taille : il rend le lien du tableau avec « &de=Tom » ; les rochers s’affichent toujours ; essai de l’artiste et parcours de bout en bout rejoués.
 - **Non vérifié** : la lecture du code par l’appareil photo d’un vrai téléphone, sur un écran et sur papier ; l’affiche d’un mur peint et celle d’une œuvre n’ont pas été relues (même fonction).
 - État : branche `feat/reel-r24-20261229` ; fusion et déploiement à constater dans l’historique de `main`.
+
+## Passe « réel 25 » : la planche de famille — 29 décembre 2026
+- **Mise en ligne de la passe « réel 24 »** : PR #155 fusionnée (`main` `57b7e5a`), cinq contrôles réussis sur `e9a1be6` avant fusion ; déploiement à constater dans l’historique de `main`.
+- **Ce que cette passe traite** : la dernière des idées de partage retenues par le propriétaire (« Go », 29 décembre 2026) — idée n° 1 des critiques n° 8 et n° 9.
+- **Livré** : sous le tableau, sur la page d’accueil et la page du tableau, « Une planche pour toute la famille ». De deux à six prénoms, séparés par une virgule : le musée les peint tous et les accroche ensemble sur une seule image en hauteur (1 080 × 1 920) — un mur, un cadre et une plaque par prénom, deux rangées au plus, le titre (« Léa · Tom · Jade », ou « Notre famille » au-delà de trois), le musée, puis le code à scanner. Le lien de la planche (`tableau/#famille=Léa,Tom,Jade`, après « # ») la repeint à l’identique chez qui l’ouvre : elle s’y montre, sans proposer de l’envoyer. Chaque prénom passe par le filtre d’un prénom ; doublons et textes refusés sont omis. Module `accueil-famille.mjs`, chargé au toucher.
+- **Invariants conservés** : aucun appel réseau, aucun stockage, aucun HTML construit à partir de ce qui est écrit ; même filtre de mots, liens reçus compris ; rien ne dit qu’une planche est exposée.
+- **Poids** : le module de la planche 3,6 Ko compressé (budget 4,5) ; page légère 50,4 Ko (budget 51).
+- **Tests** : 238 tests passent ; quatre s’ajoutent (`tests/rotonde-famille.test.mjs`).
+- **Vérifié en local** : une planche de six prénoms (peinte en 0,9 s sur le banc), son code relu par un lecteur indépendant (il rend le lien des six prénoms) ; une planche de trois reçue par lien ; le message quand il manque des prénoms.
+- **Non vérifié** : un vrai téléphone (le partage natif, la lecture du code) ; l’anglais (la planche n’existe qu’en français) ; la planche sur écran large.
+- **Ma critique** : les plaques sont petites sur une planche de six ; la planche reçue paraît sous l’exemple « Aurore », qui continue de se peindre au-dessus ; pas de film de la planche.
+- État : branche `feat/reel-r25-20261229` ; fusion et déploiement à constater dans l’historique de `main`.
